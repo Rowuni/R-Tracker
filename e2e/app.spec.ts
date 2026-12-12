@@ -1,0 +1,223 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import * as XLSX from 'xlsx';
+import { column, createApplication, resetData, statusOf, test } from './helpers';
+
+function xlsxBuffer(rows: unknown[][]): Buffer {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Suivi');
+  return XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' }) as Buffer;
+}
+
+async function grab(page: Page, card: Locator): Promise<void> {
+  await card.hover();
+  await page.mouse.down();
+}
+
+async function moveOver(page: Page, target: Locator): Promise<void> {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('Colonne introuvable');
+  await page.mouse.move(box.x + box.width / 2, box.y + 250, { steps: 15 });
+}
+
+test.beforeEach(async ({ request }) => {
+  await resetData(request);
+});
+
+test('importe un fichier Excel avec détection des colonnes et des doublons', async ({ page, request }) => {
+  await createApplication(request, { company: 'Globex', position: 'Stage Data' });
+  const file = xlsxBuffer([
+    ['Société', 'Intitulé du poste', 'Statut', 'Date de candidature', 'Lien', 'Colonne perso'],
+    ['Acme', 'Stage Backend', 'Envoyée', '03/11/2026', 'acme.com/jobs/1', 'x'],
+    ['Initech', 'Stage Frontend', 'Entretien RH', '', '', ''],
+    ['Globex', 'Stage Data', 'Refusé', '', '', ''],
+    ['', 'Sans entreprise', '', '', '', ''],
+  ]);
+
+  await page.goto('/import');
+  await page.setInputFiles('input[type="file"]', { name: 'suivi.xlsx', mimeType: 'application/octet-stream', buffer: file });
+
+  await expect(page.getByText('suivi.xlsx')).toBeVisible();
+  await expect(page.getByLabel('Champ pour la colonne Société')).toHaveValue('company');
+  await expect(page.getByLabel('Champ pour la colonne Intitulé du poste')).toHaveValue('position');
+  await expect(page.getByLabel('Champ pour la colonne Colonne perso')).toHaveValue('');
+  await expect(page.getByText('prêtes à importer').locator('..')).toContainText('2');
+  await expect(page.getByText('Doublon (même entreprise et poste) — ignoré')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Importer 2' }).click();
+  await expect(page.getByRole('heading', { name: 'Import terminé' })).toBeVisible();
+
+  const apps = (await (await request.get('/api/applications')).json()).data as { company: string; status: string; appliedAt: string | null; url: string }[];
+  const acme = apps.find((a) => a.company === 'Acme');
+  expect(apps).toHaveLength(3);
+  expect(acme).toMatchObject({ status: 'applied', appliedAt: '2026-11-03', url: 'https://acme.com/jobs/1' });
+  expect(apps.find((a) => a.company === 'Initech')?.status).toBe('interview');
+
+  await page.getByRole('link', { name: 'Voir le pipeline' }).click();
+  await expect(column(page, 'Postulée').getByText('Acme', { exact: true })).toBeVisible();
+  await expect(column(page, 'Postulée').getByRole('link', { name: 'Ouvrir l’offre sur acme.com' })).toBeVisible();
+  await expect(column(page, 'Entretien').getByText('Initech')).toBeVisible();
+});
+
+test('crée une candidature au clavier puis consigne un entretien', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Bienvenue/ })).toBeVisible();
+  await page.keyboard.press('n');
+
+  const company = page.getByLabel('Entreprise *');
+  await expect(company).toBeFocused();
+  await company.fill('Hooli');
+  await page.getByLabel('Poste').fill('Stage ML');
+  await page.getByLabel('Statut').selectOption('applied');
+  await page.getByRole('button', { name: 'Créer' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Hooli' })).toBeVisible();
+  await page.getByRole('tab', { name: /Suivi/ }).click();
+  await page.getByRole('radio', { name: 'Entretien' }).click();
+  await page.getByLabel('Titre').fill('Entretien technique');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(page.getByText('Statut : Entretien')).toBeVisible();
+
+  const apps = (await (await request.get('/api/applications')).json()).data as { id: string; appliedAt: string | null }[];
+  expect(apps).toHaveLength(1);
+  expect(apps[0].appliedAt).not.toBeNull();
+  expect(await statusOf(request, apps[0].id)).toBe('interview');
+});
+
+test("n'écrase pas un statut changé ailleurs et protège les modifications non enregistrées", async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Soylent', status: 'applied' });
+  await page.goto('/pipeline');
+  await column(page, 'Postulée').getByText('Soylent').click();
+  await expect(page).toHaveURL(new RegExp(`app=${id}`));
+
+  const notes = page.getByPlaceholder(/Missions, stack technique/);
+  await notes.fill('Équipe sympa');
+  await page.getByRole('tab', { name: /Suivi/ }).click();
+  await page.getByRole('radio', { name: 'Entretien' }).click();
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(page.getByText('Statut : Entretien')).toBeVisible();
+
+  // Le brouillon (notes) survit, le statut affiché suit le serveur, et l'enregistrement ne le rétablit pas.
+  await page.getByRole('tab', { name: /Détails/ }).click();
+  await expect(page.locator('#f-status')).toHaveValue('interview');
+  await expect(notes).toHaveValue('Équipe sympa');
+
+  // Retour navigateur avec des modifications non enregistrées : confirmation demandée, on reste.
+  await page.goBack();
+  const dialog = page.getByRole('dialog', { name: 'Abandonner les modifications ?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Annuler' }).click();
+  await expect(page).toHaveURL(new RegExp(`app=${id}`));
+
+  await page.keyboard.press('Control+s');
+  await expect(page.getByText('Modifications enregistrées')).toBeVisible();
+  const saved = (await (await request.get(`/api/applications/${id}`)).json()).data;
+  expect(saved).toMatchObject({ status: 'interview', notes: 'Équipe sympa' });
+  expect(saved.events.filter((e: { type: string }) => e.type === 'status_change')).toHaveLength(1);
+});
+
+test("ouvre le lien de l'offre en un clic et marque une candidature comme refusée", async ({ page, request, context }) => {
+  const id = await createApplication(request, { company: 'Vandelay', status: 'applied', url: 'https://jobs.example.com/offre-42' });
+  await page.route('https://jobs.example.com/**', (route) => route.fulfill({ body: 'offre' }));
+  await context.route('https://jobs.example.com/**', (route) => route.fulfill({ body: 'offre' }));
+
+  // Pipeline : le lien ouvre l'offre dans un nouvel onglet, sans ouvrir la fiche.
+  await page.goto('/pipeline');
+  await expect(column(page, 'Refusée')).toBeVisible();
+  const card = column(page, 'Postulée');
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup'),
+    card.getByRole('link', { name: /Ouvrir l’offre sur jobs\.example\.com/ }).click(),
+  ]);
+  expect(popup.url()).toBe('https://jobs.example.com/offre-42');
+  await popup.close();
+  await expect(page).not.toHaveURL(/app=/);
+
+  // Liste : même lien dans la colonne Offre.
+  await page.goto('/candidatures');
+  await expect(page.getByRole('row', { name: /Vandelay/ }).getByRole('link', { name: /Ouvrir l’offre/ })).toHaveAttribute('href', 'https://jobs.example.com/offre-42');
+
+  // Fiche : bouton rapide « Refusée ».
+  await page.getByRole('row', { name: /Vandelay/ }).getByText('Vandelay').click();
+  await page.getByRole('button', { name: 'Refusée' }).click();
+  await expect.poll(() => statusOf(request, id)).toBe('rejected');
+  await page.keyboard.press('Escape');
+  await page.goto('/pipeline');
+  await expect(column(page, 'Refusée').getByText('Vandelay')).toBeVisible();
+});
+
+test('affiche le mode de travail et abandonne une idée', async ({ page, request }) => {
+  await createApplication(request, { company: 'Initrode', status: 'applied', location: 'Paris', workMode: 'hybrid', appliedAt: '2026-11-01' });
+  await createApplication(request, { company: 'Gekko', status: 'idea' });
+
+  // Pipeline : lieu + mode de télétravail sur la carte.
+  await page.goto('/pipeline');
+  const applied = column(page, 'Postulée');
+  await expect(applied.getByText('Paris')).toBeVisible();
+  await expect(applied.getByText('Hybride')).toBeVisible();
+
+  // Idées : « Abandonner » range l'offre dans « Abandonnée », sans la compter comme envoyée.
+  await page.goto('/idees');
+  await page.getByRole('button', { name: 'Abandonner' }).click();
+  await expect(page.getByText('Aucune idée pour l’instant')).toBeVisible();
+  await page.goto('/pipeline');
+  await expect(column(page, 'Abandonnée').getByText('Gekko')).toBeVisible();
+  const gekko = ((await (await request.get('/api/applications')).json()).data as { company: string; appliedAt: string | null }[]).find((a) => a.company === 'Gekko');
+  expect(gekko?.appliedAt).toBeNull();
+});
+
+test('déplace une carte dans le pipeline par glisser-déposer', async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Umbrella', status: 'applied' });
+  await page.goto('/pipeline');
+  const card = column(page, 'Postulée').getByText('Umbrella');
+  await expect(card).toBeVisible();
+
+  // Vers une colonne visible.
+  const ready = column(page, 'À postuler');
+  await grab(page, card);
+  await moveOver(page, ready);
+  await page.mouse.up();
+  await expect(ready.getByText('Umbrella')).toBeVisible();
+  await expect.poll(() => statusOf(request, id)).toBe('to_apply');
+
+  // Vers une colonne hors écran : approcher du bord fait défiler le pipeline.
+  const target = column(page, 'Entretien');
+  await expect(target).not.toBeInViewport();
+  await grab(page, ready.getByText('Umbrella'));
+  await page.mouse.move(1425, 400, { steps: 20 });
+  await expect(target).toBeInViewport({ ratio: 0.9 });
+  await page.mouse.move(850, 400, { steps: 10 });
+  await moveOver(page, target);
+  await page.mouse.up();
+  await expect(target.getByText('Umbrella')).toBeVisible();
+  await expect.poll(() => statusOf(request, id)).toBe('interview');
+});
+
+test('capture une idée puis la transforme en candidature envoyée', async ({ page, request }) => {
+  await page.goto('/idees');
+  await page.getByLabel('Entreprise').fill('Stark Industries');
+  await page.getByLabel('Poste').fill('Stage R&D');
+  await page.getByRole('button', { name: 'Ajouter' }).click();
+
+  const card = page.locator('div').filter({ has: page.getByText('Stark Industries', { exact: true }) }).last();
+  await expect(card).toBeVisible();
+  await page.getByRole('button', { name: 'J’ai postulé' }).click();
+  await expect(page.getByText('Aucune idée pour l’instant')).toBeVisible();
+
+  const apps = (await (await request.get('/api/applications')).json()).data as { status: string }[];
+  expect(apps.map((a) => a.status)).toEqual(['applied']);
+});
+
+test('retrouve une candidature avec la palette de commandes', async ({ page, request }) => {
+  await createApplication(request, { company: 'Wayne Enterprises', position: 'Stage Sécurité' });
+  await createApplication(request, { company: 'Cyberdyne', position: 'Stage IA' });
+  await page.goto('/candidatures');
+  await expect(page.getByRole('row', { name: /Cyberdyne/ })).toBeVisible();
+  await page.keyboard.press('Control+k');
+  const palette = page.getByRole('dialog', { name: 'Rechercher' });
+  await palette.getByRole('textbox', { name: 'Rechercher' }).fill('securite');
+  await expect(page.getByRole('option', { name: /Wayne Enterprises/ })).toBeVisible();
+  await expect(page.getByRole('option', { name: /Cyberdyne/ })).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Wayne Enterprises' })).toBeVisible();
+  await expect(page).toHaveURL(/app=/);
+});

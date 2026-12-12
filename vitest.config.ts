@@ -1,0 +1,21 @@
+import { fileURLToPath, URL } from 'node:url';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@shared': fileURLToPath(new URL('./shared', import.meta.url)),
+    },
+  },
+  test: {
+    environment: 'node',
+    include: ['shared/**/*.test.ts', 'server/**/*.test.ts', 'src/**/*.test.ts', 'extension/**/*.test.ts', 'scripts/**/*.test.mjs'],
+    coverage: {
+      provider: 'v8',
+      include: ['shared/**/*.ts', 'server/**/*.ts', 'src/lib/spreadsheet.ts', 'src/lib/filters.ts', 'src/lib/chart.ts', 'src/lib/triage.ts', 'src/lib/ai-links.ts', 'extension/src/offer.ts'],
+      exclude: ['**/*.test.ts', 'server/index.ts', 'server/mcp/index.ts'],
+      thresholds: { lines: 80, functions: 80, branches: 75, statements: 80 },
+    },
+  },
+});

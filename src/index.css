@@ -1,0 +1,422 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', var(--font-sans);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+}
+
+/* Palette par défaut : Ardoise. */
+:root {
+  --canvas: #f3f4f6;
+  --surface: #ffffff;
+  --subtle: #e9ebef;
+  --line: #d8dce3;
+  --fg: #151a22;
+  --muted: #5b6472;
+  --accent: #3b4a5e;
+  --accent-hover: #2c394b;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+
+:root.dark {
+  --canvas: #0f1114;
+  --surface: #16191e;
+  --subtle: #1f2329;
+  --line: #2d323a;
+  --fg: #e8eaee;
+  --muted: #9aa2ae;
+  --accent: #a3b3c7;
+  --accent-hover: #bccadb;
+  --accent-fg: #0e1218;
+  color-scheme: dark;
+}
+
+/* Palettes (Paramètres, Apparence) : chaque bloc redéfinit toutes les couleurs, en clair puis en sombre. */
+
+:root[data-palette='foret'] {
+  --canvas: #f2f5f2;
+  --surface: #ffffff;
+  --subtle: #e9eeea;
+  --line: #d9e0db;
+  --fg: #15201a;
+  --muted: #586860;
+  --accent: #1f7a57;
+  --accent-hover: #176246;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+:root.dark[data-palette='foret'] {
+  --canvas: #0e1311;
+  --surface: #151b18;
+  --subtle: #1e2622;
+  --line: #2b3630;
+  --fg: #e7ede9;
+  --muted: #98a69e;
+  --accent: #3fa77c;
+  --accent-hover: #55bd91;
+  --accent-fg: #07140e;
+  color-scheme: dark;
+}
+
+:root[data-palette='ocean'] {
+  --canvas: #f1f4f9;
+  --surface: #ffffff;
+  --subtle: #e7ecf4;
+  --line: #d5dde9;
+  --fg: #121a26;
+  --muted: #56627a;
+  --accent: #1d64d8;
+  --accent-hover: #1650b0;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+:root.dark[data-palette='ocean'] {
+  --canvas: #0c1118;
+  --surface: #131a24;
+  --subtle: #1b2431;
+  --line: #283445;
+  --fg: #e6ecf5;
+  --muted: #93a1b6;
+  --accent: #4c8dfa;
+  --accent-hover: #6ea3fb;
+  --accent-fg: #06101f;
+  color-scheme: dark;
+}
+
+:root[data-palette='amethyste'] {
+  --canvas: #f5f3fa;
+  --surface: #ffffff;
+  --subtle: #ece8f5;
+  --line: #ddd7ea;
+  --fg: #1b1626;
+  --muted: #645c78;
+  --accent: #7344d6;
+  --accent-hover: #5d33b8;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+:root.dark[data-palette='amethyste'] {
+  --canvas: #110e18;
+  --surface: #181421;
+  --subtle: #221c2e;
+  --line: #322a42;
+  --fg: #ece8f4;
+  --muted: #a59cba;
+  --accent: #9d7cf2;
+  --accent-hover: #b49cf6;
+  --accent-fg: #12081f;
+  color-scheme: dark;
+}
+
+:root[data-palette='framboise'] {
+  --canvas: #f9f3f5;
+  --surface: #ffffff;
+  --subtle: #f2e8ec;
+  --line: #e7d7de;
+  --fg: #26141b;
+  --muted: #7a5a66;
+  --accent: #c02a5f;
+  --accent-hover: #a1214f;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+:root.dark[data-palette='framboise'] {
+  --canvas: #160d11;
+  --surface: #1e1318;
+  --subtle: #2a1b22;
+  --line: #3d2731;
+  --fg: #f4e8ed;
+  --muted: #bb9aa7;
+  --accent: #ec6593;
+  --accent-hover: #f283a8;
+  --accent-fg: #1f0710;
+  color-scheme: dark;
+}
+
+:root[data-palette='lagon'] {
+  --canvas: #f0f6f6;
+  --surface: #ffffff;
+  --subtle: #e4eeee;
+  --line: #d2e1e1;
+  --fg: #112022;
+  --muted: #52686a;
+  --accent: #0e7480;
+  --accent-hover: #0a5d67;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+:root.dark[data-palette='lagon'] {
+  --canvas: #0b1415;
+  --surface: #121c1e;
+  --subtle: #1a2729;
+  --line: #27383b;
+  --fg: #e4efef;
+  --muted: #91a8aa;
+  --accent: #2fb3bf;
+  --accent-hover: #52c4ce;
+  --accent-fg: #04161a;
+  color-scheme: dark;
+}
+
+:root[data-palette='ambre'] {
+  --canvas: #f8f4ee;
+  --surface: #ffffff;
+  --subtle: #f1ebe2;
+  --line: #e5dccf;
+  --fg: #221a12;
+  --muted: #6e5f4f;
+  --accent: #a14a08;
+  --accent-hover: #843c06;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+:root.dark[data-palette='ambre'] {
+  --canvas: #14100c;
+  --surface: #1c1712;
+  --subtle: #271f18;
+  --line: #3a2f25;
+  --fg: #f3ece4;
+  --muted: #b3a491;
+  --accent: #f0953a;
+  --accent-hover: #f4ab5f;
+  --accent-fg: #1d0f02;
+  color-scheme: dark;
+}
+
+:root[data-palette='indigo'] {
+  --canvas: #f3f3fb;
+  --surface: #ffffff;
+  --subtle: #e9e9f6;
+  --line: #d9d9ec;
+  --fg: #161628;
+  --muted: #5c5c7a;
+  --accent: #4338ca;
+  --accent-hover: #3730a3;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+:root.dark[data-palette='indigo'] {
+  --canvas: #0e0e1a;
+  --surface: #16162a;
+  --subtle: #1f1f36;
+  --line: #2e2e4a;
+  --fg: #e9e9f6;
+  --muted: #a0a0c0;
+  --accent: #8b91f7;
+  --accent-hover: #a5aaf9;
+  --accent-fg: #0b0b24;
+  color-scheme: dark;
+}
+
+:root[data-palette='corail'] {
+  --canvas: #faf3f1;
+  --surface: #ffffff;
+  --subtle: #f3e8e5;
+  --line: #e8d8d3;
+  --fg: #261614;
+  --muted: #7a5a55;
+  --accent: #c0392b;
+  --accent-hover: #a02f23;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+:root.dark[data-palette='corail'] {
+  --canvas: #170e0d;
+  --surface: #1f1514;
+  --subtle: #2b1e1c;
+  --line: #3f2c29;
+  --fg: #f6eae8;
+  --muted: #c09c97;
+  --accent: #f27a6e;
+  --accent-hover: #f5968c;
+  --accent-fg: #220705;
+  color-scheme: dark;
+}
+
+:root[data-palette='graphite'] {
+  --canvas: #f4f4f5;
+  --surface: #ffffff;
+  --subtle: #ebebed;
+  --line: #dcdce0;
+  --fg: #18181b;
+  --muted: #5f5f68;
+  --accent: #18181b;
+  --accent-hover: #3f3f46;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+:root.dark[data-palette='graphite'] {
+  --canvas: #0d0d0f;
+  --surface: #161618;
+  --subtle: #202023;
+  --line: #2f2f33;
+  --fg: #ececee;
+  --muted: #a1a1aa;
+  --accent: #e4e4e7;
+  --accent-hover: #ffffff;
+  --accent-fg: #18181b;
+  color-scheme: dark;
+}
+
+/* Changement de thème : pas de transition de couleur sur chaque élément. */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-canvas text-fg font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  h1 {
+    @apply font-display;
+  }
+
+  ::selection {
+    @apply bg-accent/20;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+}
+
+@utility select-chevron {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 16px;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Pas de transform ici : les classes -translate-* de Tailwind 4 centrent avec la propriété translate,
+   qu'un transform animé décalerait une seconde fois (la fenêtre partirait du coin en haut à gauche). */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes card-out {
+  to {
+    opacity: 0;
+    transform: translate(var(--out-x, 0), var(--out-y, 0)) rotate(var(--out-r, 0deg));
+  }
+}
+
+/* Carte qui quitte la file de tri, dans la direction de la décision (variables --out-x, --out-y, --out-r). */
+@utility animate-card-out {
+  animation: card-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@utility animate-sheet-in {
+  animation: sheet-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@utility animate-card-in {
+  animation: card-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@utility animate-fade-in {
+  animation: fade-in 150ms ease-out;
+}
+
+@utility animate-pop-in {
+  animation: pop-in 160ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Halo qui bat autour de l'élément où la visite guidée demande de cliquer. */
+@keyframes tour-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.75);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+
+@utility animate-tour-pulse {
+  animation: tour-pulse 1.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* Une seule fois : une animation sans fin (halo de la visite, roue de chargement) clignoterait toutes les millisecondes. */
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

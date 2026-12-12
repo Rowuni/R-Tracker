@@ -1,0 +1,19 @@
+test('un e-mail de refus collé est reconnu, ajouté à l’historique et classe la candidature', async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Ondine Eau', position: 'Stage Data', status: 'applied', contactEmail: 'rh@ondine-eau.fr' });
+  await createApplication(request, { company: 'Basalte', status: 'applied' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Coller un e-mail' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ajouter un e-mail reçu' });
+  await dialog.getByRole('textbox', { name: 'E-mail reçu' }).fill(
+    'De : Service RH <rh@ondine-eau.fr>\nObjet : Votre candidature\n\nMalheureusement, nous ne donnerons pas suite à votre candidature.',
+  );
+  await dialog.getByRole('button', { name: 'Analyser' }).click();
+  await expect(dialog.getByText('Refus', { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel('Candidature', { exact: true })).toHaveValue(id);
+  await expect(dialog.getByRole('checkbox', { name: 'Déplacer la candidature dans « Refusée »' })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Ajouter à l’historique' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => statusOf(request, id)).toBe('rejected');
+  const events = (await (await request.get(`/api/applications/${id}`)).json()).data.events as { type: string; title: string }[];
+  expect(events.some((e) => e.type === 'email' && e.title === 'Votre candidature')).toBe(true);
+});

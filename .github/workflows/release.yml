@@ -1,0 +1,144 @@
+name: Release
+
+# Pousser une étiquette « v2.1.0 » construit l'exécutable de chaque système et publie la version sur GitHub.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            asset: r-tracker-windows-x64.zip
+          - os: macos-latest
+            asset: r-tracker-macos-arm64.tar.gz
+          - os: ubuntu-latest
+            asset: r-tracker-linux-x64.tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        # L'exécutable compare sa version (package.json) à la dernière publiée : les deux doivent concorder.
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - name: Smoke test
+        shell: bash
+        run: |
+          exe=release/r-tracker; [ "$RUNNER_OS" = Windows ] && exe=release/r-tracker.exe
+          STAGE_DATA_DIR="$RUNNER_TEMP/data" PORT=3399 "$exe" --no-open &
+          for i in $(seq 1 30); do curl -sf http://localhost:3399/api/health && break; sleep 1; done
+          curl -sf http://localhost:3399/ | grep -q '<div id="root">'
+          curl -sf -o /dev/null http://localhost:3399/r-tracker-extension.zip
+      - name: Archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path release/r-tracker.exe -DestinationPath ${{ matrix.asset }}
+      - name: Archive (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: tar -czf ${{ matrix.asset }} -C release r-tracker
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+      - name: Upload the browser extension
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: r-tracker-extension.zip
+          path: release/r-tracker-extension.zip
+      # Variante Firefox : envoyée à addons.mozilla.org, pas jointe à la version (non signée, Firefox ne la garderait pas).
+      - name: Upload the Firefox extension
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefox-extension
+          path: release/r-tracker-extension-firefox.zip
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          pattern: r-tracker-*
+          merge-multiple: true
+      # Permet de vérifier un téléchargement : sha256sum -c SHA256SUMS.txt
+      - name: Checksums
+        working-directory: assets
+        run: sha256sum * > SHA256SUMS.txt
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" --title "R-Tracker $GITHUB_REF_NAME" --generate-notes
+
+  # Boutiques d'extensions : chaque envoi n'a lieu que si ses secrets sont définis, et l'extension doit y avoir
+  # été publiée une première fois à la main. Un échec n'empêche pas les autres envois.
+  extension-stores:
+    needs: publish
+    runs-on: ubuntu-latest
+    env:
+      HAS_CHROME: ${{ secrets.CHROME_REFRESH_TOKEN != '' }}
+      HAS_FIREFOX: ${{ secrets.AMO_API_KEY != '' }}
+      HAS_EDGE: ${{ secrets.EDGE_API_KEY != '' }}
+      ARCHIVE: ext/r-tracker-extension.zip
+      FIREFOX_ARCHIVE: ext/r-tracker-extension-firefox.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: r-tracker-extension.zip
+          path: ext
+      - uses: actions/download-artifact@v4
+        with:
+          name: firefox-extension
+          path: ext
+      - name: Chrome Web Store
+        if: ${{ !cancelled() && env.HAS_CHROME == 'true' }}
+        env:
+          EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: npx --yes chrome-webstore-upload-cli@4.0.2 --source "$ARCHIVE"
+      - name: Firefox Add-ons
+        if: ${{ !cancelled() && env.HAS_FIREFOX == 'true' }}
+        env:
+          AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
+          AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        # Le code est assemblé par esbuild : Mozilla demande les sources pour vérifier la construction.
+        run: |
+          unzip -q "$FIREFOX_ARCHIVE" -d ext/unpacked
+          git archive --format=zip -o ext/source.zip HEAD
+          npx --yes web-ext@10.9.0 sign --channel listed --approval-timeout 0 \
+            --source-dir ext/unpacked --artifacts-dir ext/signed --upload-source-code ext/source.zip \
+            --api-key "$AMO_API_KEY" --api-secret "$AMO_API_SECRET"
+      - name: Edge Add-ons
+        if: ${{ !cancelled() && env.HAS_EDGE == 'true' }}
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: node scripts/publish-edge.mjs "$ARCHIVE" "R-Tracker $GITHUB_REF_NAME"

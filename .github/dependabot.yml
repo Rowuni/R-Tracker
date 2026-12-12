@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Une seule pull request par semaine pour les mises à jour mineures.
+      minor-and-patch:
+        update-types: [minor, patch]
+    # xlsx vient du site de SheetJS, pas de npm : à vérifier à la main (voir CONTRIBUTING.md).
+    ignore:
+      - dependency-name: xlsx
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

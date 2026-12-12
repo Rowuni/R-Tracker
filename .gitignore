@@ -1,0 +1,23 @@
+node_modules/
+dist/
+build/
+release/
+coverage/
+test-results/
+playwright-report/
+*.log
+*.tsbuildinfo
+
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Données personnelles : jamais dans le dépôt
+data/
+*.db
+*.db-shm
+*.db-wal
+*.bak
+.env
+.env.*

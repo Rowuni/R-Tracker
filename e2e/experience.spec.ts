@@ -1,0 +1,124 @@
+import { expect } from '@playwright/test';
+import { createApplication, resetData, test } from './helpers';
+
+test.beforeEach(async ({ request }) => {
+  await resetData(request);
+});
+
+test('la visite guidée fait créer, retrouver et trier une candidature, puis ouvre les paramètres', async ({ page, request }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Tutoriel' }).click();
+  const card = page.locator('[data-tour-card]');
+  // Pendant que la fiche est ouverte, la bulle est masquée aux lecteurs d'écran : ses boutons se cherchent par leur texte.
+  const button = (name: string) => card.locator('button', { hasText: name });
+  const next = () => button('Suivant').click();
+  const menu = (name: string | RegExp) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name });
+  await button('Commencer').click();
+  await expect(card).toContainText('Le tableau de bord');
+  await next();
+  await expect(card).toContainText('Le menu');
+  await next();
+
+  // Étapes à faire soi-même : la visite attend chaque action.
+  await expect(card).toContainText('Créez votre première candidature');
+  await page.getByRole('button', { name: 'Nouvelle candidature' }).first().click();
+  // Le panneau ouvert masque le reste aux lecteurs d'écran : la bulle se cherche par son contenu.
+  await expect(card).toContainText('L’entreprise');
+  const company = page.locator('#f-company');
+  // Une lettre suffit à passer à la suite, sans interrompre la saisie.
+  await company.pressSequentially('Visite SA', { delay: 60 });
+  await expect(card).toContainText('Le reste de la fiche');
+  await expect(company).toHaveValue('Visite SA');
+  await page.getByLabel('Statut').selectOption({ label: 'À trier' });
+  await page.getByRole('button', { name: 'Créer', exact: true }).click();
+
+  // Revenir sur la fiche la rouvre ; continuer la referme pour laisser cliquer dans le menu.
+  await expect(card).toContainText('Ouvrez le pipeline');
+  await button('Précédent').click();
+  await expect(card).toContainText('Le reste de la fiche');
+  await expect(page.locator('#f-company')).toHaveValue('Visite SA');
+  await next();
+  await expect(page.getByRole('dialog', { name: 'Ouvrez le pipeline' })).toBeVisible();
+  await menu('Pipeline').click();
+  await expect(page.getByRole('dialog', { name: 'Votre candidature' })).toBeVisible();
+  await next();
+  await expect(card).toContainText('Des colonnes à votre image');
+  await next();
+
+  await menu('Recherche IA').click();
+  await expect(card).toContainText('Trouver des offres avec une IA');
+  await next();
+  await menu(/Offres à trier/).click();
+
+  // Le tri se fait sur la candidature créée.
+  await expect(card).toContainText('Triez votre offre');
+  await expect(page.getByRole('heading', { name: 'Visite SA' })).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(card).toContainText('Ouvrez les paramètres');
+  const apps = (await (await request.get('/api/applications')).json()).data as { company: string; status: string }[];
+  expect(apps.find((a) => a.company === 'Visite SA')?.status).toBe('to_apply');
+
+  await menu(/Paramètres/).click();
+  await expect(card).toContainText('Paramètres : suivi et objectifs');
+  await page.getByRole('button', { name: 'Quitter la visite' }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test('une page devenue introuvable après une mise à jour propose de recharger', async ({ page }) => {
+  // L'onglet tourne encore sur l'ancienne version : la page Pipeline, chargée à la demande, a changé de nom.
+  await page.route('**/assets/pipeline-page-*.js', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Pipeline' }).first().click();
+  await expect(page.getByText('Cette page n’a pas pu s’afficher')).toBeVisible();
+  await page.unroute('**/assets/pipeline-page-*.js');
+  await page.getByRole('button', { name: 'Recharger' }).click();
+  await expect(page.getByRole('heading', { name: 'Pipeline', level: 1 })).toBeVisible();
+});
+
+test('la couleur de l’application se change et reste après rechargement', async ({ page }) => {
+  await page.goto('/parametres');
+  await page.getByRole('radio', { name: 'Océan' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'ocean');
+  const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+  expect(await accent()).toBe('#1d64d8');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'ocean');
+  await expect(page.getByRole('radio', { name: 'Océan' })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('le tri compte pour l’objectif de la semaine, une seule fois par offre', async ({ page, request }) => {
+  await request.put('/api/settings', { data: { weeklyTriageGoal: 3 } });
+  const id = await createApplication(request, { company: 'Acme', status: 'to_sort', interest: 3 });
+  await createApplication(request, { company: 'Globex', status: 'to_sort', interest: 2 });
+  await page.goto('/tri');
+  await expect(page.getByText('0 / 3 cette semaine')).toBeVisible();
+
+  // Noter au clavier, puis garder l'offre.
+  await page.keyboard.press('5');
+  await expect.poll(async () => (await (await request.get(`/api/applications/${id}`)).json()).data.interest).toBe(5);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByText('1 / 3 cette semaine')).toBeVisible();
+
+  // Annuler puis retrier la même offre ne la compte qu'une fois.
+  await page.keyboard.press('z');
+  await expect(page.getByText('0 / 3 cette semaine')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Acme', level: 2 })).toBeVisible();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByText('1 / 3 cette semaine')).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByRole('meter', { name: 'Offres triées' })).toHaveAttribute('aria-valuenow', '1');
+});
+
+test('le pipeline exporte les candidatures affichées', async ({ page, request }) => {
+  await createApplication(request, { company: 'Initrode', status: 'applied' });
+  await createApplication(request, { company: 'Hooli', status: 'interview' });
+  await page.goto('/pipeline');
+  await page.getByLabel('Filtrer').fill('Hooli');
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Exporter' });
+  await expect(dialog).toContainText('filtres appliqués');
+  await expect(dialog).toContainText('1 candidature');
+  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: /CSV/ }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^candidatures_.*\.csv$/);
+});

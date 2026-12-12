@@ -1,0 +1,6 @@
+# Fins de ligne LF dans le dépôt et à l'extraction, quel que soit le système.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.woff2 binary

@@ -1,0 +1,110 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { t } from '@/lib/i18n';
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+
+export const PALETTES = ['ardoise', 'foret', 'ocean', 'lagon', 'indigo', 'amethyste', 'framboise', 'corail', 'ambre', 'graphite'] as const;
+export type Palette = (typeof PALETTES)[number];
+
+export interface PaletteMeta {
+  label: string;
+  /** Couleur d'accent claire et sombre, pour l'aperçu dans les paramètres. */
+  swatch: { light: string; dark: string };
+}
+
+/** Les valeurs complètes sont dans index.css ([data-palette=…]) ; celles-ci servent à l'aperçu. */
+export const PALETTE_META: Readonly<Record<Palette, PaletteMeta>> = {
+  ardoise: { label: t('Ardoise'), swatch: { light: '#3b4a5e', dark: '#a3b3c7' } },
+  foret: { label: t('Forêt'), swatch: { light: '#1f7a57', dark: '#3fa77c' } },
+  ocean: { label: t('Océan'), swatch: { light: '#1d64d8', dark: '#4c8dfa' } },
+  lagon: { label: t('Lagon'), swatch: { light: '#0e7480', dark: '#2fb3bf' } },
+  indigo: { label: t('Indigo'), swatch: { light: '#4338ca', dark: '#8b91f7' } },
+  amethyste: { label: t('Améthyste'), swatch: { light: '#7344d6', dark: '#9d7cf2' } },
+  framboise: { label: t('Framboise'), swatch: { light: '#c02a5f', dark: '#ec6593' } },
+  corail: { label: t('Corail'), swatch: { light: '#c0392b', dark: '#f27a6e' } },
+  ambre: { label: t('Ambre'), swatch: { light: '#a14a08', dark: '#f0953a' } },
+  graphite: { label: t('Graphite'), swatch: { light: '#18181b', dark: '#e4e4e7' } },
+};
+
+const THEME_KEY = 'r-tracker:theme';
+const PALETTE_KEY = 'r-tracker:palette';
+
+interface ThemeContextValue {
+  preference: ThemePreference;
+  resolved: 'light' | 'dark';
+  setPreference: (value: ThemePreference) => void;
+  palette: Palette;
+  setPalette: (value: Palette) => void;
+}
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+function readStored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  try {
+    const value = localStorage.getItem(key);
+    return allowed.find((a) => a === value) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function store(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // stockage indisponible : le choix reste valable pour la session
+  }
+}
+
+function systemPrefersDark(): boolean {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+/** Évite que chaque élément anime sa couleur pendant le changement de thème (coûteux et peu lisible). */
+function withoutTransitions(apply: () => void): void {
+  const root = document.documentElement;
+  root.classList.add('theme-switching');
+  apply();
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [preference, setPreferenceState] = useState<ThemePreference>(() => readStored(THEME_KEY, ['light', 'dark', 'system'], 'system'));
+  const [palette, setPaletteState] = useState<Palette>(() => readStored(PALETTE_KEY, PALETTES, 'ardoise'));
+  const [systemDark, setSystemDark] = useState(systemPrefersDark);
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  const resolved = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (root.classList.contains('dark') === (resolved === 'dark') && root.dataset.palette === palette) return;
+    withoutTransitions(() => {
+      root.classList.toggle('dark', resolved === 'dark');
+      root.dataset.palette = palette;
+    });
+  }, [resolved, palette]);
+
+  // Rendu une seule fois à la racine, et seulement quand son état change : rien à mémoriser.
+  const setPreference = (value: ThemePreference) => {
+    setPreferenceState(value);
+    store(THEME_KEY, value);
+  };
+  const setPalette = (value: Palette) => {
+    setPaletteState(value);
+    store(PALETTE_KEY, value);
+  };
+  return <ThemeContext.Provider value={{ preference, resolved, setPreference, palette, setPalette }}>{children}</ThemeContext.Provider>;
+}
+
+export function useTheme(): ThemeContextValue {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) throw new Error('useTheme doit être utilisé dans <ThemeProvider>');
+  return ctx;
+}

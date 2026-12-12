@@ -1,0 +1,185 @@
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect } from '@playwright/test';
+import { addDays, toLocalISODate } from '../shared/dates';
+import { column, createApplication, resetData, test } from './helpers';
+
+test.beforeEach(async ({ request }) => {
+  await resetData(request);
+});
+
+test('les données d’exemple se chargent depuis l’accueil puis s’effacent en un clic', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Essayer avec des données d’exemple' }).click();
+  const banner = page.getByRole('status').filter({ hasText: 'Données d’exemple.' });
+  await expect(banner).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
+
+  await page.goto('/pipeline');
+  await expect(banner).toBeVisible();
+  await expect(column(page, 'Entretien').getByText('Ondine Eau')).toBeVisible();
+
+  await banner.getByRole('button', { name: 'Tout effacer et commencer' }).click();
+  await page.getByRole('dialog', { name: 'Effacer les données d’exemple ?' }).getByRole('button', { name: 'Tout effacer et commencer' }).click();
+  await expect(page.getByRole('heading', { name: 'Par où commencer ?' })).toBeVisible();
+  await expect(banner).toHaveCount(0);
+});
+
+test('une nouvelle candidature signale une entreprise ou une offre déjà suivie', async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Acme', position: 'Stage Data', status: 'applied' });
+  await page.goto('/candidatures');
+  await page.getByRole('button', { name: 'Nouvelle candidature' }).first().click();
+  await page.getByLabel('Entreprise *').fill('ACME');
+  const warning = page.getByRole('status').filter({ hasText: 'déjà' });
+  await expect(warning).toContainText('Vous suivez déjà cette entreprise');
+  await page.getByLabel('Poste').fill('stage data');
+  await expect(warning).toContainText('Cette offre est peut-être déjà suivie');
+  // Le brouillon n'est pas perdu sans confirmation.
+  await warning.getByRole('button', { name: 'Ouvrir' }).click();
+  await page.getByRole('dialog', { name: 'Abandonner les modifications ?' }).getByRole('button', { name: 'Abandonner' }).click();
+  await expect(page).toHaveURL(new RegExp(`app=${id}`));
+});
+
+test('les entretiens à venir s’exportent vers un agenda (.ics)', async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Ondine Eau', position: 'Stage Data', status: 'interview' });
+  const day = addDays(toLocalISODate(new Date()), 2);
+  await request.post(`/api/applications/${id}/events`, { data: { type: 'interview', date: `${day}T14:00`, title: 'Entretien technique' } });
+
+  await page.goto('/');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Ajouter à l’agenda' }).click();
+  const file = await (await download).path();
+  const ics = await readFile(file, 'utf8');
+  expect(ics).toContain('BEGIN:VEVENT');
+  expect(ics).toContain(`DTSTART:${day.replaceAll('-', '')}T140000`);
+  expect(ics).toContain('SUMMARY:Entretien technique · Ondine Eau');
+});
+
+test('les sauvegardes automatiques se font dans le dossier choisi et se restaurent', async ({ page, request }) => {
+  const folder = await mkdtemp(join(tmpdir(), 'r-tracker-e2e-backups-'));
+  try {
+    await createApplication(request, { company: 'Acme', status: 'applied' });
+    await page.goto('/parametres');
+    const card = page.locator('section, div')
+      .filter({ has: page.getByRole('heading', { name: 'Sauvegardes automatiques' }) })
+      .filter({ has: page.getByRole('switch', { name: 'Sauvegarder automatiquement' }) })
+      .last();
+    await expect(card.getByRole('switch', { name: 'Sauvegarder automatiquement' })).toHaveAttribute('aria-checked', 'true');
+
+    await card.getByRole('button', { name: 'Changer' }).click();
+    await card.getByLabel('Chemin du dossier').fill(folder);
+    await card.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(card.locator('code')).toHaveText(folder);
+    // Première copie dès le choix du dossier.
+    const list = card.getByRole('list', { name: 'Sauvegardes disponibles' });
+    await expect(list.getByRole('listitem')).toHaveCount(1);
+    await expect(list).toContainText('1 candidature');
+    expect((await readdir(folder)).filter((f) => f.startsWith('r-tracker-'))).toHaveLength(1);
+
+    await card.getByRole('button', { name: 'Sauvegarder maintenant' }).click();
+    await expect(page.getByText('Rien n’a changé depuis la dernière sauvegarde.')).toBeVisible();
+
+    await createApplication(request, { company: 'Bêta', status: 'applied' });
+    await page.reload();
+    await list.getByRole('button', { name: 'Restaurer' }).first().click();
+    const dialog = page.getByRole('dialog', { name: /Restaurer la sauvegarde du/ });
+    await expect(dialog).toContainText('2 candidatures');
+    await dialog.getByRole('button', { name: 'Restaurer' }).click();
+    await expect(page.getByText('Restauration terminée : 1 candidature')).toBeVisible();
+    // La copie de sécurité de l'état d'avant (2 candidatures) a rejoint la liste.
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await expect(list).toContainText('2 candidatures');
+  } finally {
+    await request.put('/api/backup/auto', { data: { dir: null } });
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test('les notifications et le dossier des données apparaissent dans les paramètres', async ({ page }) => {
+  await page.goto('/parametres');
+  // Les tests désactivent les vraies notifications (STAGE_NOTIFICATIONS=off).
+  await expect(page.getByText('Les notifications ne sont pas disponibles sur ce système.')).toBeVisible();
+  await expect(page.getByText('Les notifications arrivent tant que R-Tracker est lancé.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Fichier des données :')).toContainText('e2e.db');
+});
+
+test('l’extension de navigateur se télécharge, ajoute des offres à trier et apparaît comme installée', async ({ page, request }) => {
+  const archive = await request.get('/r-tracker-extension.zip');
+  expect(archive.ok()).toBeTruthy();
+  expect((await archive.body()).subarray(0, 2).toString()).toBe('PK');
+
+  // Ce que fait la fenêtre de l'extension, vue du serveur.
+  const extension = { Origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' };
+  const res = await request.post('/api/extension/offers', { headers: extension, data: { offer: { company: 'Ondine Eau', position: 'Stage Data', source: 'LinkedIn' } } });
+  expect(res.status()).toBe(201);
+
+  await page.goto('/tri');
+  await expect(page.getByText('Ondine Eau').first()).toBeVisible();
+  await page.goto('/parametres');
+  await expect(page.getByRole('status').filter({ hasText: 'Extension installée' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Télécharger l’extension' })).toHaveAttribute('href', '/r-tracker-extension.zip');
+});
+
+test('la page À propos donne la version, les mises à jour, la licence et le contact', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'À propos' }).click();
+  await expect(page.getByText(/^Version \d+\.\d+\.\d+$/)).toBeVisible();
+  // Depuis le code source, pas de vérification automatique des mises à jour.
+  await expect(page.getByRole('switch', { name: 'Vérifier les mises à jour automatiquement' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('link', { name: 'Lire la licence' })).toHaveAttribute('href', /\/blob\/main\/LICENSE$/);
+  await expect(page.getByRole('link', { name: 'contactrowuni@gmail.com' })).toHaveAttribute('href', 'mailto:contactrowuni@gmail.com');
+  await page.getByRole('button', { name: 'Relancer la visite guidée' }).click();
+  await expect(page.locator('[data-tour-card]')).toContainText('Bienvenue');
+});
+
+test.describe('en anglais', () => {
+  test.use({ locale: 'en-US' });
+
+  test('l’interface suit la langue du navigateur et se change dans les paramètres', async ({ page, request }) => {
+    await createApplication(request, { company: 'Acme', status: 'applied' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+
+    await page.goto('/pipeline');
+    await expect(column(page, 'To sort')).toBeVisible();
+    await expect(column(page, 'Applied').getByText('Acme')).toBeVisible();
+    // Le serveur apprend la langue, pour écrire les prompts de recherche en anglais.
+    await expect.poll(async () => (await (await request.get('/api/settings')).json()).data.language).toBe('en');
+
+    await page.goto('/parametres');
+    await page.getByRole('tab', { name: 'Français' }).click();
+    await expect(page.getByRole('heading', { name: 'Paramètres', level: 1 })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  });
+});
+
+test('les données plus récentes d’un autre ordinateur se reprennent depuis le bandeau', async ({ page, request }) => {
+  const folder = await mkdtemp(join(tmpdir(), 'r-tracker-e2e-sync-'));
+  try {
+    await createApplication(request, { company: 'Acme', status: 'applied' });
+    await request.put('/api/backup/auto', { data: { dir: folder } });
+    // Copie laissée par un portable dans le même dossier synchronisé, avec une candidature de plus.
+    const { data: backup } = await (await request.get('/api/backup')).json();
+    const exportedAt = new Date(Date.now() + 60_000).toISOString();
+    const applications = [...backup.applications, { ...backup.applications[0], id: crypto.randomUUID(), company: 'Globex' }];
+    const copy = { ...backup, exportedAt, applications, device: { id: 'ffffff', name: 'PC-Portable', basedOn: null } };
+    await writeFile(join(folder, `r-tracker-${toLocalISODate(new Date())}.ffffff.json`), JSON.stringify(copy));
+
+    await page.goto('/');
+    const banner = page.getByRole('status').filter({ hasText: 'Données plus récentes sur PC-Portable.' });
+    await expect(banner).toContainText('vos candidatures ont aussi changé ici');
+    await banner.getByRole('button', { name: 'Reprendre ces données' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Remplacer les données de cet ordinateur ?' });
+    await expect(dialog).toContainText('2 candidatures');
+    await dialog.getByRole('button', { name: 'Remplacer' }).click();
+    await expect(page.getByText('Données de PC-Portable reprises')).toBeVisible();
+    await expect(banner).toBeHidden();
+    const { data: apps } = await (await request.get('/api/applications')).json();
+    expect(apps.map((a: { company: string }) => a.company).sort()).toEqual(['Acme', 'Globex']);
+  } finally {
+    await request.put('/api/backup/auto', { data: { dir: null } });
+    await rm(folder, { recursive: true, force: true });
+  }
+});

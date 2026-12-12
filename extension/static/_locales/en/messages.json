@@ -1,0 +1,5 @@
+{
+  "name": { "message": "R-Tracker: add an offer" },
+  "description": { "message": "Adds the job offer you are viewing to the offers to sort in R-Tracker, in one click. Nothing leaves your computer." },
+  "action": { "message": "Add to R-Tracker (Alt+Shift+S)" }
+}

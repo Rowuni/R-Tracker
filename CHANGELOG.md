@@ -1,0 +1,39 @@
+# Changelog
+
+Les changements notables de chaque version. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les numéros de version suivent [Semantic Versioning](https://semver.org/lang/fr/).
+
+*English: notable changes for each release. The application and its documentation are French-first; the interface is also available in English.*
+
+## [Non publié]
+
+## [2.0.0] - 2026-12-11
+
+Première version publique, sous le nom R-Tracker. Elle reprend d'elle-même la base de Stage Tracker 1.0 (`data/stage.db`), qui devient `data/r-tracker.db`.
+
+### Suivi des candidatures
+- Pipeline en colonnes personnalisables (ajout, renommage, couleur, ordre), chacune avec une signification (envoyée, entretien, refus…) qui garde relances et statistiques justes. Une colonne **Abandonnée** fait partie du pipeline par défaut.
+- Fiche de candidature : lien, contact, notes, intérêt, date limite, historique des entretiens, appels et relances ; alerte quand l'entreprise et le poste sont déjà suivis, rapide même sur plusieurs milliers de candidatures.
+- Plusieurs recherches (« Stage M2 », « CDI ») avec leurs candidatures, statistiques et profil ; une recherche terminée s'archive.
+- Tableau de bord : objectifs de la semaine, relances, dates limites, entretiens à venir, candidatures restées sans réponse.
+- Visite guidée : une bulle montre où cliquer, fait ouvrir chaque page depuis le menu, créer puis trier une première candidature, et présente les paramètres.
+- Page Statistiques : entonnoir, délai et taux de réponse par source, étiquette et mode de travail.
+- Export vers l'agenda (`.ics`), import Excel, OpenDocument, CSV, JSON ou texte, export Excel, CSV et JSON. Après un import, les offres à trier sont annoncées tout de suite.
+
+### Recherche d'offres avec une IA
+- Profil de recherche avec l'importance de chaque critère.
+- Page **Recherche IA** : prompts prêts à copier dans n'importe quelle IA, rangés par usage et présentés en trois étapes, et guide pas à pas pour connecter une IA.
+- Recherche depuis l'application avec Claude Code, et recherche automatique programmée.
+- Serveur MCP pour Claude Code, Claude Desktop ou Codex, sans outil de suppression.
+- Tri des offres au clavier : une note de 1 à 5, y compris avec la rangée des chiffres d'un clavier AZERTY, sans Maj.
+
+### Sur l'ordinateur
+- Exécutable autonome pour Windows, macOS et Linux, avec vérification hebdomadaire des mises à jour (désactivable).
+- Page **À propos** : version, mises à jour, licence, confidentialité, aide, contact et journal des erreurs (`r-tracker.log`).
+- Extension de navigateur pour Chrome, Edge et Firefox : ajout d'une offre en un clic, bouton « J'ai postulé », badges sur les offres déjà suivies. [Politique de confidentialité](PRIVACY.md).
+- Sauvegardes automatiques, éventuellement dans un dossier synchronisé, et reprise des données d'un autre ordinateur.
+- Notifications du système : résumé du matin, rappel avant un entretien, offres trouvées.
+- Interface en français et en anglais (heures au format 12 heures en anglais), thème clair ou sombre, dix palettes de couleurs.
+- Licence [CC BY-NC-SA 4.0](LICENSE) : gratuit, modifiable et partageable, sans usage commercial. Contact : contactrowuni@gmail.com.
+
+[Non publié]: https://github.com/Rowuni/R-Tracker/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Rowuni/R-Tracker/releases/tag/v2.0.0

@@ -1,0 +1,5 @@
+{
+  "name": { "message": "R-Tracker : ajouter une offre" },
+  "description": { "message": "Ajoute l’offre d’emploi ouverte à vos offres à trier dans R-Tracker, en un clic. Rien ne quitte votre ordinateur." },
+  "action": { "message": "Ajouter à R-Tracker (Alt+Maj+S)" }
+}

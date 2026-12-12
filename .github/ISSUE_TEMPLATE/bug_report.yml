@@ -1,0 +1,55 @@
+name: Bug
+description: Quelque chose ne marche pas comme prévu. / Something does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! N'incluez **aucune donnée réelle** (noms d'entreprises, contacts, e-mails) : `npm run demo` fournit des candidatures fictives pour reproduire.
+        Thanks! Please include **no real data** (company names, contacts, e-mails): `npm run demo` provides fictitious applications to reproduce with.
+  - type: textarea
+    id: what
+    attributes:
+      label: Ce qui se passe / What happens
+      description: Et ce que vous attendiez. / And what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pour reproduire / Steps to reproduce
+      placeholder: |
+        1. Ouvrir le pipeline
+        2. Glisser une carte vers « Entretien »
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation
+      options:
+        - Exécutable (Releases) / Executable
+        - Code source (npm run app) / From source
+        - Extension de navigateur / Browser extension
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Page À propos. / About page.
+      placeholder: 2.0.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Système et navigateur / OS and browser
+      placeholder: Windows 11, Edge 142
+  - type: textarea
+    id: logs
+    attributes:
+      label: Messages d'erreur / Error output
+      description: Journal des erreurs (page À propos), console du programme ou du navigateur (F12). Relisez-le avant de le coller. / Error log (About page), program or browser console (F12). Read it before pasting.
+      render: text
