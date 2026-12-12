@@ -23,8 +23,8 @@ jobs:
             asset: r-tracker-linux-x64.tar.gz
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -51,20 +51,20 @@ jobs:
       - name: Archive (macOS, Linux)
         if: runner.os != 'Windows'
         run: tar -czf ${{ matrix.asset }} -C release r-tracker
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.asset }}
           path: ${{ matrix.asset }}
       - name: Upload the browser extension
         if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: r-tracker-extension.zip
           path: release/r-tracker-extension.zip
       # Variante Firefox : envoyée à addons.mozilla.org, pas jointe à la version (non signée, Firefox ne la garderait pas).
       - name: Upload the Firefox extension
         if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firefox-extension
           path: release/r-tracker-extension-firefox.zip
@@ -76,7 +76,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: assets
           pattern: r-tracker-*
@@ -102,15 +102,15 @@ jobs:
       ARCHIVE: ext/r-tracker-extension.zip
       FIREFOX_ARCHIVE: ext/r-tracker-extension-firefox.zip
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: r-tracker-extension.zip
           path: ext
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: firefox-extension
           path: ext
