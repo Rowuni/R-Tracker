@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { posix, win32 } from 'node:path';
 import type { FolderSuggestion } from '../shared/system';
 
 export interface FolderEnv {
@@ -23,8 +23,12 @@ function safeList(path: string): string[] {
 
 const DEFAULT_ENV: FolderEnv = { env: process.env, platform: process.platform, home: homedir(), exists: existsSync, list: safeList };
 
+/** Règles de chemin de la plateforme visée, et non de celle qui exécute le code (les tests simulent les autres). */
+const joinFor = (platform: NodeJS.Platform): typeof posix.join => (platform === 'win32' ? win32.join : posix.join);
+
 /** Google Drive range les fichiers dans « My Drive » (ou sa traduction). */
-function googleDriveRoot(base: string, { exists }: FolderEnv): string | null {
+function googleDriveRoot(base: string, { exists, platform }: FolderEnv): string | null {
+  const join = joinFor(platform);
   for (const name of ['My Drive', 'Mon Drive', 'Mi unidad', 'Meine Ablage']) {
     if (exists(join(base, name))) return join(base, name);
   }
@@ -38,6 +42,7 @@ function googleDriveRoot(base: string, { exists }: FolderEnv): string | null {
 export function cloudFolders(over: Partial<FolderEnv> = {}): FolderSuggestion[] {
   const fx = { ...DEFAULT_ENV, ...over };
   const { env, platform, home, exists, list } = fx;
+  const join = joinFor(platform);
   const found: FolderSuggestion[] = [];
   const add = (label: string, base: string | null | undefined) => {
     if (!base || !exists(base)) return;

@@ -142,6 +142,8 @@ describe('dossiers synchronisés', () => {
     });
     expect(found.map((f) => f.label)).toEqual(['OneDrive', 'Dropbox', 'Google Drive']);
     expect(found[0]!.path).toMatch(/OneDrive[\\/]R-Tracker$/);
+    // Chemins Windows quel que soit le système qui exécute le code (la CI tourne aussi sur Linux et macOS).
+    expect(found[2]!.path).toBe('G:\\Mon Drive\\R-Tracker');
   });
 
   it('macOS : iCloud Drive et les dossiers de CloudStorage', () => {
@@ -154,7 +156,7 @@ describe('dossiers synchronisés', () => {
       list: () => ['OneDrive-Personnel', 'GoogleDrive-a@example.com'],
     });
     expect(found.map((f) => f.label)).toEqual(['iCloud Drive', 'OneDrive', 'Google Drive']);
-    expect(found[2]!.path).toContain('My Drive');
+    expect(found[2]!.path).toBe('/Users/a/Library/CloudStorage/GoogleDrive-a@example.com/My Drive/R-Tracker');
   });
 
   it('rien quand aucun dossier n’existe', () => {

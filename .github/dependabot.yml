@@ -6,6 +6,9 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Vitest refuse de tourner avec un @vitest/* d'une autre version : ils montent ensemble, même en majeure.
+      vitest:
+        patterns: ['vitest', '@vitest/*']
       # Une seule pull request par semaine pour les mises à jour mineures.
       minor-and-patch:
         update-types: [minor, patch]

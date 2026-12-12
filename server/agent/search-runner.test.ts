@@ -8,7 +8,7 @@ import { createApp } from '../app';
 import { mcpLaunch } from '../config';
 import { openDatabase, type Db } from '../db';
 import { findClaude, searchArguments, toInvocation } from './claude-cli';
-import { createSearchRunner } from './search-runner';
+import { createSearchRunner, signalGroup } from './search-runner';
 import { parseStreamLine } from './stream';
 
 const FAKE = resolve(import.meta.dirname, '..', '..', 'test', 'fake-claude.mjs');
@@ -103,6 +103,23 @@ describe('recherche lancée depuis l’application', () => {
     const res = await api.post('/api/assistant/search/cancel').expect(200);
     expect(res.body.data.run.status).toBe('cancelled');
   }, 20_000);
+
+  it('ignore un groupe de processus déjà terminé, que macOS signale par EPERM', () => {
+    const refuse = (code: string) => () => {
+      throw Object.assign(new Error(`kill ${code}`), { code });
+    };
+    const kill = vi.spyOn(process, 'kill');
+    try {
+      kill.mockImplementation(refuse('EPERM'));
+      expect(() => signalGroup(12345, 'SIGTERM')).not.toThrow();
+      kill.mockImplementation(refuse('ESRCH'));
+      expect(() => signalGroup(12345, 'SIGTERM')).not.toThrow();
+      kill.mockImplementation(refuse('EINVAL'));
+      expect(() => signalGroup(12345, 'SIGTERM')).toThrow(/EINVAL/);
+    } finally {
+      kill.mockRestore();
+    }
+  });
 
   it('exige un profil renseigné', async () => {
     await api.put('/api/profile').send(DEFAULT_PROFILE);

@@ -38,11 +38,14 @@ function killTree(child: ChildProcess): void {
   child.once('close', () => clearTimeout(force));
 }
 
-function signalGroup(pid: number, signal: NodeJS.Signals): void {
+/** Signal à tout le groupe ; un groupe déjà terminé n'est pas une erreur. */
+export function signalGroup(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(-pid, signal);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error; // ESRCH : déjà terminé
+    // ESRCH : déjà terminé. EPERM : macOS le renvoie quand le groupe ne compte plus que des processus terminés.
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== 'ESRCH' && code !== 'EPERM') throw error;
   }
 }
 
