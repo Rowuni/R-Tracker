@@ -15,6 +15,10 @@ updates:
     # xlsx vient du site de SheetJS, pas de npm : à vérifier à la main (voir CONTRIBUTING.md).
     ignore:
       - dependency-name: xlsx
+      # Les types suivent la plus ancienne version de Node prise en charge (22, voir engines) : des types plus
+      # récents laisseraient passer des API absentes de Node 22.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
