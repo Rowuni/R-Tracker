@@ -55,6 +55,7 @@ Première version publique, sous le nom R-Tracker. Elle reprend d'elle-même la 
 - Interface en français et en anglais (heures au format 12 heures en anglais), thème clair ou sombre, dix palettes de couleurs.
 - Licence [CC BY-NC-SA 4.0](LICENSE) : gratuit, modifiable et partageable, sans usage commercial. Contact : contactrowuni@gmail.com.
 
-[Non publié]: https://github.com/Rowuni/R-Tracker/compare/v2.1.0...HEAD
+[Non publié]: https://github.com/Rowuni/R-Tracker/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Rowuni/R-Tracker/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Rowuni/R-Tracker/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Rowuni/R-Tracker/releases/tag/v2.0.0

@@ -1,7 +1,7 @@
 {
   "name": "r-tracker",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Suivi local de candidatures : pipeline personnalisable, recherche d'offres par IA (MCP), relances et statistiques",
   "keywords": [
     "job-tracker",
