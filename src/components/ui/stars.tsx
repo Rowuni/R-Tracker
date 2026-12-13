@@ -88,7 +88,7 @@ export function Stars({ value, onChange, size, className }: StarsProps) {
                 type="button"
                 role="radio"
                 aria-checked={value === half}
-                aria-label={`${formatValue(half)} sur 5 — ${LABELS[Math.floor(half)]}`}
+                aria-label={`${formatValue(half)} sur 5, ${LABELS[Math.floor(half)]}`}
                 tabIndex={value === half ? 0 : -1}
                 onMouseEnter={() => setHover(half)}
                 onFocus={() => setHover(null)}

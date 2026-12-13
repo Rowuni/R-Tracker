@@ -202,5 +202,5 @@ for (const target of TARGETS) {
   const archive = zip(dir);
   writeFileSync(join(ROOT, 'release', target.archive), archive);
   if (hasDist && target.archive === ARCHIVE) writeFileSync(join(ROOT, 'dist', ARCHIVE), archive);
-  console.info(`✓ extension ${version} : ${relative(ROOT, dir)} et ${target.archive} (${Math.round(archive.length / 1024)} Ko)`);
+  console.info(`Extension ${version} : ${relative(ROOT, dir)} et ${target.archive} (${Math.round(archive.length / 1024)} Ko)`);
 }

@@ -16,9 +16,9 @@ export function duplicateKey(company: string, position: string): string {
   return `${normalizeText(company)}|${normalizeText(position)}`;
 }
 
-/** « Entreprise — Poste », ou l'entreprise seule. */
+/** « Entreprise · Poste », ou l'entreprise seule. */
 export function offerTitle(app: { company: string; position?: string }): string {
-  return app.position ? `${app.company} — ${app.position}` : app.company;
+  return app.position ? `${app.company} · ${app.position}` : app.company;
 }
 
 /** Nom de domaine lisible d'une URL (sans « www. ») ; l'adresse telle quelle si elle est invalide. */

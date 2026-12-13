@@ -40,7 +40,7 @@ export function PreviewTable({ rows, skipDuplicates }: { rows: readonly RowResul
                   <td className="px-3 py-2 text-xs text-muted tabular-nums">{row.rowNumber}</td>
                   <td className="px-1 py-2"><RowState row={row} skipDuplicates={skipDuplicates} /></td>
                   <td className="px-3 py-2">
-                    <p className={cn('font-medium', skipped ? 'text-muted' : 'text-fg')}>{row.data?.company ?? '—'}</p>
+                    <p className={cn('font-medium', skipped ? 'text-muted' : 'text-fg')}>{row.data?.company ?? '-'}</p>
                     <p className="max-w-xs truncate text-xs text-muted">{row.data?.position || ''}</p>
                   </td>
                   <td className="px-3 py-2">{row.data?.status && <StatusBadge status={row.data.status} />}</td>
@@ -49,7 +49,7 @@ export function PreviewTable({ rows, skipDuplicates }: { rows: readonly RowResul
                   <td className="px-3 py-2 text-xs">
                     {row.errors.map((e) => <p key={e} className="text-rose-600 dark:text-rose-400">{e}</p>)}
                     {row.duplicate && (
-                      <p className="text-muted">{t('Doublon (même entreprise et poste){0}', skipDuplicates ? t(' — ignoré') : '')}</p>
+                      <p className="text-muted">{t('Doublon (même entreprise et poste){0}', skipDuplicates ? t(', ignoré') : '')}</p>
                     )}
                     {row.warnings.map((w) => <p key={w} className="text-amber-700 dark:text-amber-300">{w}</p>)}
                   </td>

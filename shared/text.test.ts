@@ -4,7 +4,7 @@ import { duplicateKey, matchesSearch, normalizeText, offerUrlKey } from './text'
 
 describe('normalizeText', () => {
   it('retire accents et ponctuation', () => {
-    expect(normalizeText('  Société Générale — Paris!  ')).toBe('societe generale paris');
+    expect(normalizeText('  Société Générale / Paris!  ')).toBe('societe generale paris');
   });
 
   it('distingue C, C++ et C#', () => {

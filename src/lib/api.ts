@@ -54,7 +54,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
       keepalive: json !== undefined && json.length <= KEEPALIVE_MAX_CHARS,
     });
   } catch {
-    throw new ApiError(0, t('Serveur injoignable — vérifiez que l’application est bien démarrée.'));
+    throw new ApiError(0, t('Serveur injoignable : vérifiez que l’application est bien démarrée.'));
   }
   const payload = (await res.json().catch(() => null)) as ApiResponse<T> | null;
   if (payload === null) throw new ApiError(res.status, t('Réponse inattendue du serveur ({0})', res.status));

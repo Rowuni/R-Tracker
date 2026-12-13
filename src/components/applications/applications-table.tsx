@@ -65,21 +65,21 @@ const Row = memo(function Row({ app, reminder, selected, onToggle, onOpen }: Row
       </Cell>
       <Cell>
         <p className="font-medium text-fg">{app.company}</p>
-        <p className="max-w-xs truncate text-xs text-muted">{app.position || '—'}</p>
+        <p className="max-w-xs truncate text-xs text-muted">{app.position || '-'}</p>
       </Cell>
       <Cell className="max-w-40">
-        {app.url ? <OfferLink url={app.url} className="-ml-1.5 max-w-full text-xs" /> : <span className="text-muted">—</span>}
+        {app.url ? <OfferLink url={app.url} className="-ml-1.5 max-w-full text-xs" /> : <span className="text-muted">-</span>}
       </Cell>
       <Cell><StatusBadge status={app.status} /></Cell>
       <Cell className="hidden text-muted lg:table-cell">
-        {app.location || '—'}
+        {app.location || '-'}
         {app.workMode && <span className="block text-xs">{WORK_MODE_LABELS[app.workMode]}</span>}
       </Cell>
-      <Cell className="hidden text-muted xl:table-cell">{app.source || '—'}</Cell>
+      <Cell className="hidden text-muted xl:table-cell">{app.source || '-'}</Cell>
       <Cell className="whitespace-nowrap text-muted">
         {app.appliedAt ? (
           <span title={formatDate(app.appliedAt)}>{formatRelative(app.appliedAt)}</span>
-        ) : '—'}
+        ) : '-'}
       </Cell>
       <Cell className="hidden md:table-cell">
         {reminder ? (
@@ -92,7 +92,7 @@ const Row = memo(function Row({ app, reminder, selected, onToggle, onOpen }: Row
         ) : app.nextActionAt ? (
           <span className="text-xs text-muted">{formatDate(app.nextActionAt)}</span>
         ) : (
-          <span className="text-muted">—</span>
+          <span className="text-muted">-</span>
         )}
       </Cell>
       <Cell><Stars value={app.interest} size="xs" /></Cell>

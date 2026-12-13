@@ -51,7 +51,7 @@ describe('serveur MCP', () => {
         { company: 'Globex', position: 'Dev', url: 'javascript:alert(1)' },
       ],
     });
-    expect(result.json()).toMatchObject({ created: 2, duplicates: ['ACME — Stage data engineer'] });
+    expect(result.json()).toMatchObject({ created: 2, duplicates: ['ACME · Stage data engineer'] });
     expect(result.json().problems).toHaveLength(2);
     const apps = services.applications.list();
     expect(apps.find((a) => a.company === 'Acme')).toMatchObject({ status: 'to_sort', workMode: 'hybrid', interest: 4, startDate: null });

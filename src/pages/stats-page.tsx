@@ -31,7 +31,7 @@ const BUCKET_LABELS: Record<string, string> = {
 };
 
 function days(value: number | null): string {
-  return value === null ? '—' : t('{0} j', formatNumber(value));
+  return value === null ? '-' : t('{0} j', formatNumber(value));
 }
 
 function KeyFigures({ insights }: { insights: Insights }) {
@@ -90,7 +90,7 @@ const DIMENSIONS: Record<Dimension, { option: string; header: string; rows: (i: 
 };
 
 function Rate({ value, sample }: { value: number | null; sample: number }) {
-  if (value === null || sample < MIN_SAMPLE) return <span className="block text-right text-muted">—</span>;
+  if (value === null || sample < MIN_SAMPLE) return <span className="block text-right text-muted">-</span>;
   return (
     <span className="flex items-center justify-end gap-2">
       <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-subtle sm:block" aria-hidden>

@@ -69,7 +69,7 @@ describe('prompts', () => {
 
   it('ne joint la liste des offres suivies que si on le demande', () => {
     const ctx = context({ applications: [makeApp({ company: 'Globex', position: 'Dev', contactEmail: 'rh@globex.example' })] });
-    expect(getPrompt('search').build(ctx, XLSX)).toContain('- Globex — Dev');
+    expect(getPrompt('search').build(ctx, XLSX)).toContain('- Globex · Dev');
     expect(getPrompt('search').build(ctx, { ...XLSX, includeKnown: false })).not.toContain('Globex');
   });
 

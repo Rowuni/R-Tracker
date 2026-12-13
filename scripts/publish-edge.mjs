@@ -57,5 +57,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     process.exit(1);
   }
   await publishToEdge({ productId: EDGE_PRODUCT_ID, clientId: EDGE_CLIENT_ID, apiKey: EDGE_API_KEY, zip: readFileSync(zipPath), notes });
-  console.info('✓ Version envoyée à Edge Add-ons : elle sera en ligne après la validation de Microsoft.');
+  console.info('Version envoyée à Edge Add-ons : elle sera en ligne après la validation de Microsoft.');
 }

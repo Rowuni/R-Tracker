@@ -93,7 +93,7 @@ const server = app.listen(PORT, HOST, (error?: Error) => {
     console.info(`\n  R-Tracker est lancé : ${URL_}\n  Vos données : ${DB_FILE}\n\n  Gardez cette fenêtre ouverte pendant que vous utilisez l’application ; fermez-la pour l’arrêter.\n`);
   } else {
     const ui = built ? `Interface : ${URL_}` : 'Interface : http://localhost:5173 (npm run dev)';
-    console.info(`\n  R-Tracker — API sur ${URL_}/api\n  ${ui}\n  Base de données : ${DB_FILE}\n`);
+    console.info(`\n  R-Tracker : API sur ${URL_}/api\n  ${ui}\n  Base de données : ${DB_FILE}\n`);
   }
   stopTasks = desktop.start();
 });

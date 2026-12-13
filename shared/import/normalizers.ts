@@ -155,8 +155,8 @@ export function parseInterest(value: unknown): number | null {
   if (typeof value === 'number') return scaleInterest(value);
   const raw = toText(value, 50);
   if (raw === '') return null;
-  const stars = raw.match(/[★⭐*]/g);
-  if (stars && raw.replace(/[★⭐*☆\s]/g, '') === '') return scaleInterest(stars.length);
+  const stars = raw.match(/[★\u2B50*]/g);
+  if (stars && raw.replace(/[★\u2B50*☆\s]/g, '') === '') return scaleInterest(stars.length);
   const fraction = /^(\d+(?:[.,]\d+)?)\s*\/\s*(\d+)$/.exec(raw);
   if (fraction) return scaleInterest(Number(fraction[1].replace(',', '.')), Number(fraction[2]));
   if (/^\d+(?:[.,]\d+)?$/.test(raw)) return scaleInterest(Number(raw.replace(',', '.')));

@@ -14,7 +14,7 @@ function toDate(value: string): Date {
 
 /** 12 nov. 2026 (l'année est omise si c'est l'année courante). */
 export function formatDate(value: string | null | undefined): string {
-  if (!value) return '—';
+  if (!value) return '-';
   const date = toDate(value);
   return date.getFullYear() === new Date().getFullYear()
     ? shortDateFormatter.format(date)
@@ -38,7 +38,7 @@ export function formatHour(hour: number): string {
 
 /** "aujourd'hui", "hier", "il y a 5 j", "dans 3 j". */
 export function formatRelative(value: string | null | undefined, today = todayISO()): string {
-  if (!value) return '—';
+  if (!value) return '-';
   const diff = daysBetween(today, value);
   if (diff === 0) return t('aujourd’hui');
   if (diff === -1) return t('hier');
@@ -60,7 +60,7 @@ export function formatDue(reminder: { dueDate: string; overdueDays: number }): s
 }
 
 export function formatPercent(value: number | null): string {
-  return value === null ? '—' : t('{0} %', Math.round(value * 100));
+  return value === null ? '-' : t('{0} %', Math.round(value * 100));
 }
 
 /** « 3 candidatures » : accord en nombre, dans la langue de l'interface. */

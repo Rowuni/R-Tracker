@@ -57,7 +57,7 @@ function deadlineReminder(app: Application, today: string, tr: Tr): Reminder | n
   const overdueDays = daysBetween(app.deadline, today);
   if (overdueDays < -UPCOMING_WINDOW_DAYS || overdueDays > DEADLINE_GRACE_DAYS) return null;
   let reason: string;
-  if (overdueDays > 0) reason = tr('Date limite passée depuis {0} j — postuler quand même ou écarter ?', overdueDays);
+  if (overdueDays > 0) reason = tr('Date limite passée depuis {0} j. Postuler quand même ou écarter ?', overdueDays);
   else if (overdueDays === 0) reason = tr('Dernier jour pour postuler');
   else reason = tr('Date limite de candidature dans {0} j', -overdueDays);
   return { application: app, kind: 'deadline', dueDate: app.deadline, overdueDays, reason };
@@ -111,8 +111,8 @@ function followUpReminder(
     dueDate,
     overdueDays,
     reason: sinceFollowUp
-      ? tr('Relancée il y a {0} j — toujours sans réponse', silentDays)
-      : tr('Pas de réponse depuis {0} j — relancer ?', silentDays),
+      ? tr('Relancée il y a {0} j, toujours sans réponse', silentDays)
+      : tr('Pas de réponse depuis {0} j. Relancer ?', silentDays),
   };
 }
 

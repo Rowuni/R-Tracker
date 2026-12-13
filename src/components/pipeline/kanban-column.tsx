@@ -42,7 +42,7 @@ const DraggableCard = memo(function DraggableCard({ app, reminder, onOpen }: Dra
         else listeners?.onKeyDown?.(e);
       }}
       className="cursor-grab touch-manipulation rounded-xl focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing"
-      aria-label={t('{0}{1} — glisser pour changer de statut', app.company, app.position ? `, ${app.position}` : '')}
+      aria-label={t('{0}{1}. Glisser pour changer de statut', app.company, app.position ? `, ${app.position}` : '')}
     >
       <ApplicationCard app={app} reminder={reminder} dragging={isDragging} />
     </div>
@@ -51,8 +51,8 @@ const DraggableCard = memo(function DraggableCard({ app, reminder, onOpen }: Dra
 
 const SORT_BUTTONS: Record<ColumnSort, { icon: LucideIcon; label: string }> = {
   updated: { icon: ArrowUpDown, label: t('Trier par note') },
-  interestDesc: { icon: ArrowDownWideNarrow, label: t('Meilleures notes en premier — cliquer pour inverser') },
-  interestAsc: { icon: ArrowUpNarrowWide, label: t('Moins bonnes notes en premier — cliquer pour revenir au tri par date') },
+  interestDesc: { icon: ArrowDownWideNarrow, label: t('Meilleures notes en premier (cliquer pour inverser)') },
+  interestAsc: { icon: ArrowUpNarrowWide, label: t('Moins bonnes notes en premier (cliquer pour revenir au tri par date)') },
 };
 
 /** Cartes affichées d'emblée : au-delà, le glisser-déposer ralentit et personne ne les lit toutes. */

@@ -85,4 +85,4 @@ execFileSync(process.execPath, [
 if (process.platform === 'darwin') execFileSync('codesign', ['--sign', '-', output], { stdio: 'inherit' });
 
 const size = (statSync(output).size / 1024 / 1024).toFixed(0);
-console.info(`\n✓ ${relative(ROOT, output)} (${size} Mo)\n`);
+console.info(`\n${relative(ROOT, output)} (${size} Mo)\n`);

@@ -168,7 +168,7 @@ function postingDeadline(posting: Json | null): string {
 
 /** « Stage Data | Acme | LinkedIn » : le premier morceau d'un titre de page, sans le nom du site. */
 function titleHead(title: string): string {
-  return title.split(/\s+[|–—-]\s+/)[0]?.trim() ?? '';
+  return title.split(/\s+[|\u2013\u2014-]\s+/)[0]?.trim() ?? '';
 }
 
 /** Interprète la page : JSON-LD d'abord (le plus fiable), puis les champs propres au site, puis les métadonnées. */
