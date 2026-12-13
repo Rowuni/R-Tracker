@@ -4,6 +4,18 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 *English: notable changes for each release. The application and its documentation are French-first; the interface is also available in English.*
 
+## [Non publié]
+
+## [2.2.0] - 2026-12-13
+
+### Ajouté
+- Mise à jour en un clic : avec l'exécutable, **À propos › Installer la version…** télécharge la nouvelle version, vérifie son empreinte publiée (`SHA256SUMS.txt`), s'assure qu'elle démarre sur cet ordinateur, remplace le programme et relance R-Tracker ; la page se recharge d'elle-même. En cas de problème (pas de réseau, dossier non modifiable, fichier qui ne correspond pas), rien n'est changé et le lien de téléchargement reste proposé. Sous Windows, la nouvelle version rouvre sa fenêtre ; sous macOS et Linux, elle tourne sans fenêtre, et **Paramètres › Arrêter R-Tracker** l'arrête. Les versions 2.1.0 et antérieures n'ont pas ce bouton : la mise à jour vers celle-ci se fait encore à la main.
+- `r-tracker --version` affiche le numéro de version sans lancer l'application.
+
+### Corrigé
+- Publication des versions : une release créée à la main sur GitHub reçoit ses fichiers au lieu de faire échouer le workflow, et elle est marquée comme dernière version (sauf préversion, `vX.Y.Z-beta.1`), pour que la page À propos la propose.
+- Un test des sauvegardes automatiques ne dépend plus de l'horloge du système, qui le faisait échouer de temps en temps sur macOS.
+
 ## [2.1.0] - 2026-12-13
 
 ### Modifié

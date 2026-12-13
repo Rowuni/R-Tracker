@@ -9,6 +9,7 @@ import type { Services } from './services';
 import { createAutoBackup, ensureFolder } from './services/auto-backup';
 import { createNotifier } from './services/notifier';
 import { createScheduledSearch } from './services/scheduled-search';
+import type { Installer } from './services/self-update';
 import { createUpdateChecker, type UpdateChecker } from './services/updates';
 import { REPOSITORY, VERSION } from './version';
 
@@ -31,6 +32,10 @@ export interface DesktopOptions {
   /** Arrêt de l'application depuis l'interface ; absent : impossible (code source, tests). */
   quit?: () => void;
   updates: UpdateChecker;
+  /** Installation des nouvelles versions ; null : impossible ici (code source, système sans exécutable publié). */
+  installer?: Installer | null;
+  /** Arrêt puis relance de l'exécutable, une fois une nouvelle version installée. */
+  restart?: () => void;
   /** Lanceur des recherches Claude Code ; null : pas de recherche programmée. */
   runner?: SearchRunner | null;
 }
@@ -57,7 +62,7 @@ export function every(label: string, task: () => unknown, first: number, period:
 
 /** Ce qui relie l'application à l'ordinateur : sauvegardes, notifications, lancement à l'ouverture de session. */
 export function createDesktop(options: DesktopOptions) {
-  const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, runner = null, errorLog = null } = options;
+  const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, restart, installer = null, runner = null, errorLog = null } = options;
   const autoBackup = createAutoBackup({ backup: services.backup, settings: services.settings, defaultDir: backupDir, now: services.now, suggestions });
   const notifier = createNotifier({ services, send, url, supported: notificationsSupported });
   const schedule = createScheduledSearch({
@@ -112,6 +117,18 @@ export function createDesktop(options: DesktopOptions) {
 
     quit,
 
+    /** Installe la dernière version trouvée ; l'appelant relance ensuite l'application (restart). */
+    async installUpdate(): Promise<{ version: string }> {
+      if (installer === null || !installer.supported || restart === undefined) {
+        throw new RuleError('L’installation automatique n’est possible qu’avec l’exécutable : téléchargez la nouvelle version.');
+      }
+      const { available, latest } = updates.status();
+      if (!available || latest === null) throw new RuleError('Aucune nouvelle version à installer.');
+      return installer.install(latest.version);
+    },
+
+    restart,
+
     /** Tâches régulières du serveur lancé pour de vrai ; renvoie de quoi les arrêter, après une dernière copie. */
     start(): () => void {
       try {
@@ -124,6 +141,8 @@ export function createDesktop(options: DesktopOptions) {
         every('notifications', () => notifier.tick(), 10_000, NOTIFY_EVERY_MS),
         every('mises à jour', () => updates.check(), 20_000, UPDATES_EVERY_MS),
         every('recherche programmée', () => schedule.tick(), 30_000, SCHEDULE_EVERY_MS),
+        // Après une mise à jour : l'ancienne version a fini de s'arrêter, son fichier peut être effacé.
+        setTimeout(() => installer?.cleanup(), 10_000).unref(),
       ].flat();
       return () => {
         for (const timer of timers) clearTimeout(timer);

@@ -28,7 +28,12 @@ Les exécutables ne sont pas signés. Au premier lancement, Windows affiche « W
 
 Vos données sont rangées dans votre dossier utilisateur, pas à côté du programme : vous pouvez le déplacer ou le mettre à jour sans rien perdre (voir [Données et réglages](#données-et-réglages)).
 
-**Mettre à jour** : quand une nouvelle version est publiée, un point apparaît sur **À propos**, dans le menu, et cette page mène à son téléchargement. Remplacez le programme par le nouveau, vos données restent où elles sont. L'application vérifie une fois par semaine ; vous pouvez le désactiver.
+**Mettre à jour** : quand une nouvelle version est publiée, un point apparaît sur **À propos**, dans le menu. À partir de la version 2.2.0, le bouton **Installer la version…** de cette page fait tout :
+- il télécharge le programme de votre système et vérifie son empreinte (`SHA256SUMS.txt`) ;
+- il remplace le programme et redémarre R-Tracker, puis la page se recharge d'elle-même ;
+- il garde l'ancienne version à côté (`r-tracker.old.exe`) jusqu'au démarrage suivant.
+
+Vos données restent où elles sont. Depuis une version plus ancienne, ou si le dossier du programme n'est pas modifiable, la page mène au téléchargement : remplacez le programme par le nouveau. L'application vérifie une fois par semaine ; vous pouvez le désactiver.
 
 ### Depuis le code source
 

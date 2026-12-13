@@ -128,6 +128,7 @@ export const api = {
   getUpdates: () => request<UpdateStatus>('GET', '/system/updates'),
   updateUpdates: (config: Partial<UpdateConfig>) => request<UpdateStatus>('PUT', '/system/updates', config),
   checkUpdates: () => request<UpdateStatus>('POST', '/system/updates/check'),
+  installUpdate: () => request<{ version: string }>('POST', '/system/updates/install'),
   getExtension: () => request<ExtensionStatus>('GET', '/system/extension'),
 };
 

@@ -80,6 +80,42 @@ test('une page devenue introuvable après une mise à jour propose de recharger'
   await expect(page.getByRole('heading', { name: 'Pipeline', level: 1 })).toBeVisible();
 });
 
+test('une nouvelle version s’installe d’un clic, puis la page se recharge sur l’application relancée', async ({ page }) => {
+  // L'exécutable et GitHub sont simulés : l'installation répond, puis l'application « redémarre » en 2.2.0.
+  let version = '2.1.0';
+  let installed = false;
+  const ok = (data: unknown) => ({ json: { success: true, data } });
+  await page.route('**/api/system/updates', (route) =>
+    route.fulfill(ok({
+      current: version,
+      enabled: true,
+      checkedAt: '2026-12-13T09:00:00.000Z',
+      latest: { version: '2.2.0', url: 'https://github.com/exemple/stage/releases/tag/v2.2.0', publishedAt: null },
+      available: !installed,
+      failed: false,
+      installable: true,
+    })),
+  );
+  await page.route('**/api/system/updates/install', (route) => {
+    installed = true;
+    setTimeout(() => (version = '2.2.0'), 1_500);
+    return route.fulfill(ok({ version: '2.2.0' }));
+  });
+  await page.route('**/api/system', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { data: { version: string } };
+    await route.fulfill({ response, json: { ...body, data: { ...body.data, version } } });
+  });
+
+  await page.goto('/a-propos');
+  await expect(page.getByText('La version 2.2.0 est disponible')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Voir les nouveautés' })).toHaveAttribute('href', /releases\/tag\/v2\.2\.0$/);
+  await page.getByRole('button', { name: 'Installer la version 2.2.0' }).click();
+  await expect(page.getByRole('button', { name: 'Redémarrage…' })).toBeDisabled();
+  await expect(page.getByText('R-Tracker 2.2.0 est installé.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('La version 2.2.0 est disponible')).toBeHidden();
+});
+
 test('la couleur de l’application se change et reste après rechargement', async ({ page }) => {
   await page.goto('/parametres');
   await page.getByRole('radio', { name: 'Océan' }).click();

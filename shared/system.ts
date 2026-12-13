@@ -119,6 +119,8 @@ export interface UpdateStatus {
   available: boolean;
   /** La dernière vérification a échoué (pas de réseau…). */
   failed: boolean;
+  /** La nouvelle version peut être installée d'ici (exécutable d'un système pour lequel elle est publiée). */
+  installable: boolean;
 }
 
 /* ------------------------------------------------------------------ */

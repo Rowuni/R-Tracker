@@ -94,6 +94,11 @@ export function systemRouter(desktop: Desktop, services: Services): Router {
   router.get('/updates', respond(() => desktop.updates.status()));
   router.put('/updates', respond((req) => desktop.updates.configure(updateConfigSchema.partial().parse(req.body))));
   router.post('/updates/check', respond(() => desktop.updates.check(true)));
+  // La réponse part d'abord : l'interface sait que la version est installée et attend le redémarrage.
+  router.post('/updates/install', async (_req, res) => {
+    sendData(res, await desktop.installUpdate());
+    res.on('finish', () => setTimeout(() => desktop.restart?.(), 100));
+  });
   router.get('/extension', respond((): ExtensionStatus => ({ lastSeenAt: extensionLastSeen(services), downloadUrl: `/${EXTENSION_ARCHIVE}` })));
   router.get('/', respond(() => desktop.status()));
   router.put('/notifications', respond((req) => {

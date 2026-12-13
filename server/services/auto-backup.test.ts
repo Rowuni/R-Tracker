@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -302,6 +302,9 @@ describe('synchronisation entre deux ordinateurs', () => {
     auto.configure({ keep: 1 });
     services.applications.create({ company: 'Alpha' });
     auto.run();
+    // Les copies se classent par date de fichier : celle du matin la garde, même si l'horloge du système recule un peu.
+    const morning = new Date(Date.now() - 60_000);
+    utimesSync(join(dir, 'r-tracker-2026-12-09.aaaaaa.json'), morning, morning);
     now = new Date(2026, 11, 9, 15, 30);
     services.applications.create({ company: 'Bêta' });
     auto.snapshot();

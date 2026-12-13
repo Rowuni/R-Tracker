@@ -30,7 +30,12 @@ The executables are not signed. On first launch, Windows shows "Windows protecte
 
 Your data is stored in your user folder, not next to the program: you can move or update the program without losing anything (see [Data and settings](#data-and-settings)).
 
-**Updating**: when a new version is published, a dot appears on **About** in the menu, and that page links to the download. Replace the program with the new one; your data stays where it is. The app checks once a week; you can turn this off.
+**Updating**: when a new version is published, a dot appears on **About** in the menu. From version 2.2.0, the **Install version…** button on that page does everything:
+- it downloads the program for your system and checks its fingerprint (`SHA256SUMS.txt`);
+- it replaces the program and restarts R-Tracker, then the page reloads by itself;
+- it keeps the old version next to it (`r-tracker.old.exe`) until the next start.
+
+Your data stays where it is. From an older version, or if the program's folder cannot be written to, the page links to the download: replace the program with the new one. The app checks once a week; you can turn this off.
 
 ### From source
 

@@ -44,6 +44,8 @@ export interface UpdateCheckerDeps {
   repo: string | null;
   /** Vérification automatique par défaut : oui pour l'exécutable, non depuis le code source (git pull suffit). */
   enabledByDefault: boolean;
+  /** La version trouvée peut être installée depuis l'application (voir createInstaller). */
+  installable?: boolean;
   fetch: typeof globalThis.fetch;
   now: () => Date;
 }
@@ -52,7 +54,7 @@ export interface UpdateCheckerDeps {
  * Cherche une version plus récente sur GitHub, au plus une fois par semaine. Seul le numéro de la dernière
  * version est demandé : aucune donnée de l'utilisateur n'est envoyée.
  */
-export function createUpdateChecker({ settings, current, repo, enabledByDefault, fetch, now }: UpdateCheckerDeps) {
+export function createUpdateChecker({ settings, current, repo, enabledByDefault, installable = false, fetch, now }: UpdateCheckerDeps) {
   let failed = false;
   const config = (): UpdateConfig => settings.local(CONFIG_KEY, updateConfigSchema, { enabled: enabledByDefault });
   const state = (): State => settings.local(STATE_KEY, stateSchema, EMPTY_STATE);
@@ -66,6 +68,7 @@ export function createUpdateChecker({ settings, current, repo, enabledByDefault,
       latest,
       available: latest !== null && isNewer(latest.version, current),
       failed,
+      installable,
     };
   }
 

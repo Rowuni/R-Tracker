@@ -12,7 +12,9 @@ import { createDesktop, inertDesktop } from './desktop';
 import { captureErrors, ERROR_LOG_NAME } from './error-log';
 import { cloudFolders } from './folders';
 import { createSystemNotifier, notificationsSupported } from './notify';
+import { relaunch } from './relaunch';
 import { createServices } from './services';
+import { createInstaller } from './services/self-update';
 import { createUpdateChecker } from './services/updates';
 import { REPOSITORY, VERSION } from './version';
 
@@ -53,6 +55,13 @@ const db = openDatabase(DB_FILE);
 const services = createServices({ db });
 if (DEMO_DIR) services.backup.restore(demoBackup(new Date()));
 const runner = createAppRunner(DB_FILE);
+const installer = createInstaller({
+  repo: REPOSITORY,
+  execPath: PACKAGED ? process.execPath : null,
+  platform: process.platform,
+  arch: process.arch,
+  fetch: globalThis.fetch,
+});
 // La démonstration ne sauvegarde rien et ne notifie personne : ses données sont fictives et jetables.
 const desktop = !REAL_DATA
   ? inertDesktop(services, DB_FILE)
@@ -69,11 +78,14 @@ const desktop = !REAL_DATA
       openFolder: (path) => openFolder(path),
       errorLog: LOG_FILE,
       quit: PACKAGED ? () => void shutdown() : undefined,
+      installer,
+      restart: PACKAGED ? () => void shutdown(() => relaunch(process.execPath, BACKGROUND)) : undefined,
       updates: createUpdateChecker({
         settings: services.settings,
         current: VERSION,
         repo: REPOSITORY,
         enabledByDefault: PACKAGED,
+        installable: installer.supported,
         fetch: globalThis.fetch,
         now: services.now,
       }),
@@ -136,14 +148,18 @@ server.on('error', async (error: NodeJS.ErrnoException) => {
 
 let closing = false;
 
-/** Un second signal (Ctrl+C répété, bouton « Arrêter ») ne refait rien : la base serait fermée deux fois. */
-async function shutdown(): Promise<void> {
+/**
+ * Un second signal (Ctrl+C répété, bouton « Arrêter ») ne refait rien : la base serait fermée deux fois.
+ * `then` : après une mise à jour, la nouvelle version est lancée une fois le port libéré et la base fermée.
+ */
+async function shutdown(then?: () => void): Promise<void> {
   if (closing) return;
   closing = true;
   stopTasks();
   await runner.dispose();
   server.close(() => {
     release();
+    then?.();
     process.exit(0);
   });
   server.closeAllConnections();

@@ -291,6 +291,8 @@ describe('API sauvegardes automatiques et système', () => {
   let dir: string;
   let opened: string[];
   let quits: number;
+  let restarts: number;
+  let installs: string[];
   let fetched: string[];
 
   function setupDesktop() {
@@ -312,11 +314,21 @@ describe('API sauvegardes automatiques et système', () => {
             suggestions: () => [{ label: 'OneDrive', path: join(dir, 'OneDrive', 'R-Tracker') }],
             openFolder: (path) => opened.push(path),
             quit: () => quits++,
+            restart: () => restarts++,
+            installer: {
+              supported: true,
+              install: async (version) => {
+                installs.push(version);
+                return { version };
+              },
+              cleanup: () => undefined,
+            },
             updates: createUpdateChecker({
               settings: services.settings,
               current: '2.0.0',
               repo: 'exemple/stage',
               enabledByDefault: true,
+              installable: true,
               now: () => NOW,
               fetch: async (url) => {
                 fetched.push(String(url));
@@ -332,6 +344,8 @@ describe('API sauvegardes automatiques et système', () => {
     dir = mkdtempSync(join(tmpdir(), 'r-tracker-api-'));
     opened = [];
     quits = 0;
+    restarts = 0;
+    installs = [];
     fetched = [];
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -416,9 +430,23 @@ describe('API sauvegardes automatiques et système', () => {
       latest: { version: '2.1.0', url: 'https://github.com/exemple/stage/releases/tag/v2.1.0', publishedAt: '2026-11-01T10:00:00Z' },
       available: true,
       failed: false,
+      installable: true,
     });
     expect(fetched).toEqual(['https://api.github.com/repos/exemple/stage/releases/latest']);
     expect((await api.put('/api/system/updates').send({ enabled: false }).expect(200)).body.data.enabled).toBe(false);
+  });
+
+  it('installent la nouvelle version trouvée, puis relancent l’application', async () => {
+    const inert = setup();
+    expect((await inert.post('/api/system/updates/install').expect(400)).body.error.message).toMatch(/qu’avec l’exécutable/);
+
+    const api = setupDesktop();
+    expect((await api.post('/api/system/updates/install').expect(400)).body.error.message).toBe('Aucune nouvelle version à installer.');
+    await api.post('/api/system/updates/check').expect(200);
+    expect((await api.post('/api/system/updates/install').expect(200)).body.data).toEqual({ version: '2.1.0' });
+    expect(installs).toEqual(['2.1.0']);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(restarts).toBe(1);
   });
 });
 

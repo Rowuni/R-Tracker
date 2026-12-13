@@ -333,6 +333,8 @@ export function useUpdates() {
 
 export const useUpdateUpdates = () => useCachingMutation(queryKeys.updates, api.updateUpdates);
 export const useCheckUpdates = () => useCachingMutation(queryKeys.updates, api.checkUpdates);
+/** Installée, la nouvelle version redémarre l'application : rien à mettre en cache. */
+export const useInstallUpdate = () => useMutation({ mutationFn: api.installUpdate });
 
 export function useExtensionStatus() {
   return useQuery({ queryKey: queryKeys.extension, queryFn: api.getExtension });

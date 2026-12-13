@@ -40,6 +40,8 @@ jobs:
         shell: bash
         run: |
           exe=release/r-tracker; [ "$RUNNER_OS" = Windows ] && exe=release/r-tracker.exe
+          # La version précédente lit ce numéro avant d'installer celle-ci : il doit être celui de package.json.
+          test "$("$exe" --version | tr -d '\r')" = "$(node -p "require('./package.json').version")"
           STAGE_DATA_DIR="$RUNNER_TEMP/data" PORT=3399 "$exe" --no-open &
           for i in $(seq 1 30); do curl -sf http://localhost:3399/api/health && break; sleep 1; done
           curl -sf http://localhost:3399/ | grep -q '<div id="root">'
@@ -85,10 +87,24 @@ jobs:
       - name: Checksums
         working-directory: assets
         run: sha256sum * > SHA256SUMS.txt
+      # La version a pu être créée à la main sur GitHub (ce qui crée aussi l'étiquette) : les fichiers s'y ajoutent.
+      # Seule une étiquette avec un tiret (v2.2.0-beta.1) est une préversion : l'application ne cherche ses mises à
+      # jour que parmi les versions normales, la plus récente étant marquée « Latest ».
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" --title "R-Tracker $GITHUB_REF_NAME" --generate-notes
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" assets/* --clobber
+          else
+            gh release create "$TAG" assets/* --title "R-Tracker $TAG" --generate-notes
+          fi
+          case "$TAG" in
+            *-*) gh release edit "$TAG" --prerelease ;;
+            *) gh release edit "$TAG" --prerelease=false --draft=false --latest ;;
+          esac
 
   # Boutiques d'extensions : chaque envoi n'a lieu que si ses secrets sont définis, et l'extension doit y avoir
   # été publiée une première fois à la main. Un échec n'empêche pas les autres envois.
