@@ -1,7 +1,7 @@
 import { CLIENT_HEADER } from '../../shared/http';
 
 /** Appels à l'application locale, partagés par la fenêtre et le service d'arrière-plan. */
-export const DEFAULT_BASE = 'http://localhost:3001';
+export const DEFAULT_BASE = 'http://localhost:18742';
 
 /** L'application tourne sur cet ordinateur : aucune autre adresse n'est acceptée (les liens lus n'iront nulle part ailleurs). */
 export function isLocalBase(value: string): boolean {

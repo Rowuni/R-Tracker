@@ -151,7 +151,7 @@ A `.bak` copy is made before each format change. Errors are written to `r-tracke
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `PORT` | App port | `3001` |
+| `PORT` | App port | `18742` |
 | `STAGE_DB` | Database path | `data/r-tracker.db`, or the folder above for the executable |
 | `STAGE_DATA_DIR` | Executable data folder | see the table above |
 | `STAGE_WEB_DIR` | Built interface folder | `dist/` |

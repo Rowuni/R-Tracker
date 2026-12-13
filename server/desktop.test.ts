@@ -10,7 +10,7 @@ import { createUpdateChecker } from './services/updates';
 import { cloudFolders } from './folders';
 import { notificationCommand, windowsToastScript } from './notify';
 
-const NOTE = { title: 'Entretien à 14:00', body: `L'Oréal <R&D> "test"`, url: 'http://localhost:3001' };
+const NOTE = { title: 'Entretien à 14:00', body: `L'Oréal <R&D> "test"`, url: 'http://localhost:18742' };
 
 describe('notifications du système', () => {
   it('Windows : les textes sont passés en base64, jamais dans le code du script', () => {
@@ -21,7 +21,7 @@ describe('notifications du système', () => {
     for (const literal of script.match(/'[^']*'/g) ?? []) expect(literal).toMatch(/^'[A-Za-z0-9+/=]*'$|^'Stop'$|^'\{[^']+'$/);
     const xml = Buffer.from(script.match(/FromBase64String\('([^']+)'\)/)![1], 'base64').toString('utf8');
     expect(xml).toContain('<text>Acme’;Write-Output PIRATE;‘ ‚ ‛ &apos; &lt;b&gt;</text>');
-    expect(xml).toContain('launch="http://localhost:3001"');
+    expect(xml).toContain('launch="http://localhost:18742"');
     const [command, args] = notificationCommand(hostile, 'win32')!;
     expect(command).toMatch(/powershell\.exe$/i);
     expect(Buffer.from(args.at(-1)!, 'base64').toString('utf16le')).toBe(script);
@@ -170,7 +170,7 @@ describe('tâches régulières', () => {
     try {
       const services = createServices({ db: openDatabase(':memory:') });
       const desktop = createDesktop({
-        services, dataFile: join(dir, 'r-tracker.db'), backupDir: join(dir, 'backups'), url: 'http://localhost:3001',
+        services, dataFile: join(dir, 'r-tracker.db'), backupDir: join(dir, 'backups'), url: 'http://localhost:18742',
         packaged: false, send: async () => true, notificationsSupported: false, autostart: createAutostart(false),
         suggestions: () => [], openFolder: () => undefined,
         updates: createUpdateChecker({ settings: services.settings, current: '2.0.0', repo: 'exemple/stage', enabledByDefault: false, now: () => new Date(), fetch }),

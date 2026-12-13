@@ -1,10 +1,11 @@
 import { cn } from '@/lib/cn';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { toLocalISODateTime } from '@shared/dates';
+import { ISO_DATE_TIME_RE, toLocalISODateTime } from '@shared/dates';
 import { MANUAL_EVENT_TYPES, type ManualEventType } from '@shared/schema';
 import { useAddEvent, usePipeline } from '@/lib/queries';
 import { Button } from '../ui/button';
+import { DateInput } from '../ui/date-input';
 import { Input, Textarea } from '../ui/field';
 import { EventIcon } from './event-icon';
 import { t } from '@/lib/i18n';
@@ -65,14 +66,7 @@ export function AddEventForm({ applicationId }: { applicationId: string }) {
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={PLACEHOLDERS[type]} aria-label={t('Titre')} />
-        <Input
-          type="datetime-local"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          required
-          aria-label={t('Date')}
-          className="sm:w-52"
-        />
+        <DateInput withTime value={date} onChange={setDate} required aria-label={t('Date')} className="sm:w-52" />
       </div>
       <Textarea
         value={description}
@@ -85,7 +79,7 @@ export function AddEventForm({ applicationId }: { applicationId: string }) {
         <p className="text-xs text-muted">
           {type === 'interview' && t('Passe la candidature en « {0} » si besoin.', pipeline.first('interview').label)}
         </p>
-        <Button type="submit" variant="primary" size="sm" disabled={addEvent.isPending || date === ''}>
+        <Button type="submit" variant="primary" size="sm" disabled={addEvent.isPending || !ISO_DATE_TIME_RE.test(date)}>
           {t('Ajouter')}
         </Button>
       </div>

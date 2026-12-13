@@ -36,7 +36,7 @@ const FR = {
   badgesEnable: 'Activer',
   badgesDisable: 'Désactiver',
   trackedBadge: 'Suivie · {0}',
-  localOnly: 'Indiquez une adresse sur cet ordinateur, par exemple http://localhost:3001.',
+  localOnly: 'Indiquez une adresse sur cet ordinateur, par exemple http://localhost:18742.',
 };
 
 type Messages = Record<keyof typeof FR, string>;
@@ -76,7 +76,7 @@ const EN: Messages = {
   badgesEnable: 'Turn on',
   badgesDisable: 'Turn off',
   trackedBadge: 'Tracked · {0}',
-  localOnly: 'Enter an address on this computer, for example http://localhost:3001.',
+  localOnly: 'Enter an address on this computer, for example http://localhost:18742.',
 };
 
 export const MESSAGES: Record<Lang, Messages> = { fr: FR, en: EN };

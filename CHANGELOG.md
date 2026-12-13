@@ -4,7 +4,15 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 *English: notable changes for each release. The application and its documentation are French-first; the interface is also available in English.*
 
-## [Non publié]
+## [2.1.0] - 2026-12-13
+
+### Modifié
+- L'application écoute désormais sur le port **18742** au lieu de 3001, trop souvent pris par d'autres outils de développement. Les favoris vers `http://localhost:3001` sont à mettre à jour. L'extension vise la nouvelle adresse par défaut ; une adresse saisie à la main dans l'extension reste à corriger. Arrêtez l'ancienne version avant de lancer la nouvelle. Le navigateur range les préférences d'affichage (langue, thème, palette) par adresse : elles sont à refaire une fois.
+- Les dates se saisissent dans le format choisi dans **Paramètres › Apparence › Format des dates** : AAAA/MM/JJ par défaut, le seul où le jour et le mois ne se confondent jamais, ou JJ/MM/AAAA, ou MM/JJ/AAAA. Jusqu'ici, la langue du navigateur imposait son format. Le bouton calendrier reste disponible, et la visite guidée présente ce réglage.
+- `@types/node` 22.20.7.
+
+### Corrigé
+- Statistiques : dans l'entonnoir, chaque étape reste alignée sur sa barre quand la part de l'étape précédente s'affiche dessous.
 
 ## [2.0.0] - 2026-12-11
 
@@ -35,5 +43,6 @@ Première version publique, sous le nom R-Tracker. Elle reprend d'elle-même la 
 - Interface en français et en anglais (heures au format 12 heures en anglais), thème clair ou sombre, dix palettes de couleurs.
 - Licence [CC BY-NC-SA 4.0](LICENSE) : gratuit, modifiable et partageable, sans usage commercial. Contact : contactrowuni@gmail.com.
 
-[Non publié]: https://github.com/Rowuni/R-Tracker/compare/v2.0.0...HEAD
+[Non publié]: https://github.com/Rowuni/R-Tracker/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Rowuni/R-Tracker/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Rowuni/R-Tracker/releases/tag/v2.0.0

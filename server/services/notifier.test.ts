@@ -11,7 +11,7 @@ function setup({ supported = true } = {}) {
   const services = createServices({ db: openDatabase(':memory:'), now: () => now });
   const notifier = createNotifier({
     services,
-    url: 'http://localhost:3001',
+    url: 'http://localhost:18742',
     supported,
     send: async (n) => {
       sent.push(n);
@@ -47,7 +47,7 @@ describe('notifications', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.title).toBe('R-Tracker : votre journée');
     expect(sent[0]!.body).toBe('Entretien à 14:00 : Entretenia\n1 action à faire : Relancia');
-    expect(sent[0]!.url).toBe('http://localhost:3001');
+    expect(sent[0]!.url).toBe('http://localhost:18742');
 
     now = new Date(2026, 11, 10, 9, 0);
     await notifier.tick();

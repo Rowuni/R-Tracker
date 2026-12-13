@@ -60,6 +60,11 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
 
   await menu(/Paramètres/).click();
   await expect(card).toContainText('Paramètres : suivi et objectifs');
+  await next();
+  await expect(card).toContainText('Paramètres : apparence');
+  await next();
+  await expect(card).toContainText('Paramètres : format des dates');
+  await expect(card).toContainText('AAAA/MM/JJ');
   await page.getByRole('button', { name: 'Quitter la visite' }).click();
   await expect(card).toHaveCount(0);
 });

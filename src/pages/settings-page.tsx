@@ -5,6 +5,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { toast } from 'sonner';
+import { DATE_FORMATS, type DateFormat } from '@shared/dates';
 import { backupSchema, type Settings } from '@shared/schema';
 import { ExportDialog } from '@/components/export-dialog';
 import { AutoBackupCard } from '@/components/settings/auto-backup-card';
@@ -23,6 +24,7 @@ import { pluralize } from '@/lib/format';
 import { useApplications, useResetData, useRestoreBackup, useSettings, useSystem, useUpdateSettings } from '@/lib/queries';
 import { decodeText } from '@/lib/text-decode';
 import { cn } from '@/lib/cn';
+import { DATE_FORMAT_PATTERNS, useDateFormat } from '@/lib/date-format';
 import { PALETTES, PALETTE_META, useTheme, type ThemePreference } from '@/lib/theme';
 import { LANG, LANGUAGES, LANGUAGE_META, setLanguage, t, type Language } from '@/lib/i18n';
 
@@ -124,6 +126,7 @@ function PalettePicker() {
 
 function AppearanceCard() {
   const { preference, setPreference } = useTheme();
+  const [dateFormat, setDateFormat] = useDateFormat();
   const changeLanguage = async (lang: Language) => {
     // Le serveur suit, pour écrire les prompts de recherche dans la même langue ; l'échec n'empêche rien.
     await api.updateSettings({ language: lang }).catch(() => undefined);
@@ -131,7 +134,7 @@ function AppearanceCard() {
   };
   return (
     <Card>
-      <CardHeader icon={<Palette />} title={t('Apparence')} description={t('Langue, thème et couleur de l’application, propres à ce navigateur.')} />
+      <CardHeader icon={<Palette />} title={t('Apparence')} description={t('Langue, thème, couleur et format des dates, propres à ce navigateur.')} />
       <CardBody className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="space-y-2">
           <p className="text-xs font-medium text-muted">{t('Couleur de l’application')}</p>
@@ -159,6 +162,16 @@ function AppearanceCard() {
               onChange={(lang) => void changeLanguage(lang)}
               options={LANGUAGES.map((lang) => ({ value: lang, label: LANGUAGE_META[lang].label, icon: <Languages /> }))}
             />
+          </div>
+          <div className="space-y-2" data-tour="date-format">
+            <p className="text-xs font-medium text-muted">{t('Format des dates')}</p>
+            <Segmented<DateFormat>
+              label={t('Format des dates')}
+              value={dateFormat}
+              onChange={setDateFormat}
+              options={DATE_FORMATS.map((format) => ({ value: format, label: DATE_FORMAT_PATTERNS[format] }))}
+            />
+            <p className="max-w-xs text-xs text-muted">{t('Pour saisir une date. Les dates écrites en toutes lettres (12 déc.) ne changent pas.')}</p>
           </div>
         </div>
       </CardBody>

@@ -3,8 +3,10 @@ import {
   addDays,
   clockOf,
   formatClock,
+  formatDateInput,
   daysBetween,
   isValidISODate,
+  parseDateInput,
   startOfWeek,
   toLocalISODate,
   toLocalISODateTime,
@@ -50,5 +52,74 @@ describe('formatClock', () => {
     expect(formatClock(0, 30, 'en')).toBe('12:30 am');
     expect(formatClock(12, 0, 'en')).toBe('12:00 pm');
     expect(clockOf('2026-12-10T08:15', 'en')).toBe('8:15 am');
+  });
+});
+
+describe('champ de date AAAA/MM/JJ', () => {
+  it('affiche un jour ou une date-heure au format informatique', () => {
+    expect(formatDateInput('2026-03-07')).toBe('2026/03/07');
+    expect(formatDateInput('2026-03-07T09:05')).toBe('2026/03/07 09:05');
+    expect(formatDateInput('')).toBe('');
+  });
+
+  it('lit un jour, avec ou sans zéros, et quelques séparateurs', () => {
+    expect(parseDateInput('2026/03/07', false)).toBe('2026-03-07');
+    expect(parseDateInput(' 2026/3/7 ', false)).toBe('2026-03-07');
+    expect(parseDateInput('2026-03-07', false)).toBe('2026-03-07');
+    expect(parseDateInput('2026.03.07', false)).toBe('2026-03-07');
+  });
+
+  it('rend une chaîne vide pour un champ vide', () => {
+    expect(parseDateInput('   ', false)).toBe('');
+    expect(parseDateInput('', true)).toBe('');
+  });
+
+  it('refuse les dates ambiguës, incomplètes ou qui n’existent pas', () => {
+    expect(parseDateInput('07/03/2026', false)).toBeNull();
+    expect(parseDateInput('03/07/2026', false)).toBeNull();
+    expect(parseDateInput('2026/03', false)).toBeNull();
+    expect(parseDateInput('2026/02/30', false)).toBeNull();
+    expect(parseDateInput('2026/13/01', false)).toBeNull();
+    expect(parseDateInput('2026/03/07 09:00', false)).toBeNull();
+  });
+
+  it('lit une date-heure sur 24 heures', () => {
+    expect(parseDateInput('2026/03/07 09:05', true)).toBe('2026-03-07T09:05');
+    expect(parseDateInput('2026/3/7 9:05', true)).toBe('2026-03-07T09:05');
+    expect(parseDateInput('2026-03-07T23:59', true)).toBe('2026-03-07T23:59');
+  });
+
+  it('exige une heure valide pour une date-heure', () => {
+    expect(parseDateInput('2026/03/07', true)).toBeNull();
+    expect(parseDateInput('2026/03/07 24:00', true)).toBeNull();
+    expect(parseDateInput('2026/03/07 12:60', true)).toBeNull();
+  });
+});
+
+describe('champ de date au format choisi', () => {
+  it('affiche le jour ou le mois en premier', () => {
+    expect(formatDateInput('2026-03-07', 'dmy')).toBe('07/03/2026');
+    expect(formatDateInput('2026-03-07T09:05', 'dmy')).toBe('07/03/2026 09:05');
+    expect(formatDateInput('2026-03-07', 'mdy')).toBe('03/07/2026');
+    expect(formatDateInput('2026-03-07', 'ymd')).toBe('2026/03/07');
+  });
+
+  it('lit la date dans le format choisi', () => {
+    expect(parseDateInput('07/03/2026', false, 'dmy')).toBe('2026-03-07');
+    expect(parseDateInput('7.3.2026', false, 'dmy')).toBe('2026-03-07');
+    expect(parseDateInput('03/07/2026', false, 'mdy')).toBe('2026-03-07');
+    expect(parseDateInput('07/03/2026 09:05', true, 'dmy')).toBe('2026-03-07T09:05');
+    expect(parseDateInput('03/07/2026 9:05', true, 'mdy')).toBe('2026-03-07T09:05');
+  });
+
+  it('accepte toujours une date qui commence par l’année', () => {
+    expect(parseDateInput('2026/03/07', false, 'dmy')).toBe('2026-03-07');
+    expect(parseDateInput('2026-03-07T09:05', true, 'mdy')).toBe('2026-03-07T09:05');
+  });
+
+  it('refuse un jour ou un mois qui n’existe pas dans ce format', () => {
+    expect(parseDateInput('13/01/2026', false, 'mdy')).toBeNull();
+    expect(parseDateInput('31/02/2026', false, 'dmy')).toBeNull();
+    expect(parseDateInput('07/03/26', false, 'dmy')).toBeNull();
   });
 });

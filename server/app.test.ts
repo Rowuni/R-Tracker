@@ -304,7 +304,7 @@ describe('API sauvegardes automatiques et système', () => {
             services,
             dataFile: join(dir, 'r-tracker.db'),
             backupDir: join(dir, 'backups'),
-            url: 'http://localhost:3001',
+            url: 'http://localhost:18742',
             packaged: true,
             send: async () => true,
             notificationsSupported: true,

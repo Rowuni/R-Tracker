@@ -56,6 +56,54 @@ export function isoDate(year: number, month: number, day: number): string | null
   return isValidISODate(value) ? value : null;
 }
 
+/**
+ * Format de saisie des dates : année, jour ou mois en premier. Par défaut le format informatique (AAAA/MM/JJ),
+ * le seul sans ambiguïté entre jour et mois.
+ */
+export const DATE_FORMATS = ['ymd', 'dmy', 'mdy'] as const;
+export type DateFormat = (typeof DATE_FORMATS)[number];
+export const DEFAULT_DATE_FORMAT: DateFormat = 'ymd';
+
+export function isDateFormat(value: unknown): value is DateFormat {
+  return typeof value === 'string' && (DATE_FORMATS as readonly string[]).includes(value);
+}
+
+// Les zéros sont facultatifs ; « - » et « . » valent « / », et « T » vaut l'espace avant l'heure.
+const YEAR_FIRST_RE = /^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?$/;
+const YEAR_LAST_RE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?: +(\d{1,2}):(\d{2}))?$/;
+
+/** Valeur stockée (AAAA-MM-JJ ou AAAA-MM-JJTHH:mm) telle qu'affichée dans un champ de date. */
+export function formatDateInput(value: string, format: DateFormat = DEFAULT_DATE_FORMAT): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/.exec(value);
+  if (!match) return value;
+  const [, y, m, d, time] = match;
+  const day = format === 'ymd' ? `${y}/${m}/${d}` : format === 'dmy' ? `${d}/${m}/${y}` : `${m}/${d}/${y}`;
+  return time ? `${day} ${time}` : day;
+}
+
+/** Année, mois, jour, heures et minutes lus dans le texte ; une date qui commence par l'année se lit dans tous les formats. */
+function dateParts(text: string, format: DateFormat): (string | undefined)[] | null {
+  const yearFirst = YEAR_FIRST_RE.exec(text);
+  if (yearFirst) return yearFirst.slice(1);
+  const yearLast = format === 'ymd' ? null : YEAR_LAST_RE.exec(text);
+  if (!yearLast) return null;
+  const [, a, b, y, hours, minutes] = yearLast;
+  return format === 'dmy' ? [y, b, a, hours, minutes] : [y, a, b, hours, minutes];
+}
+
+/** Texte d'un champ de date en valeur stockée ; '' s'il est vide, null s'il n'est pas une date (ou date-heure) réelle. */
+export function parseDateInput(text: string, withTime: boolean, format: DateFormat = DEFAULT_DATE_FORMAT): string | null {
+  const trimmed = text.trim();
+  if (trimmed === '') return '';
+  const parts = dateParts(trimmed, format);
+  if (!parts) return null;
+  const [y, m, d, hours, minutes] = parts;
+  const day = isoDate(Number(y), Number(m), Number(d));
+  if (!day || (hours === undefined) === withTime) return null;
+  if (!withTime) return day;
+  return Number(hours) < 24 && Number(minutes) < 60 ? `${day}T${pad(Number(hours))}:${minutes}` : null;
+}
+
 function toUTCDay(value: string): number {
   const [y, m, d] = value.slice(0, 10).split('-').map(Number);
   return Date.UTC(y, m - 1, d);

@@ -83,6 +83,52 @@ test('crée une candidature au clavier puis consigne un entretien', async ({ pag
   expect(await statusOf(request, apps[0].id)).toBe('interview');
 });
 
+test('saisit les dates au format AAAA/MM/JJ, sans ambiguïté entre jour et mois', async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Initech', status: 'applied', deadline: '2026-03-07' });
+  await page.goto('/pipeline');
+  await column(page, 'Postulée').getByText('Initech').click();
+
+  const deadline = page.getByLabel('Date limite de candidature');
+  await expect(deadline).toHaveValue('2026/03/07');
+
+  // Saisie sans les zéros : complétée en quittant le champ.
+  const start = page.getByLabel('Date de début');
+  await start.fill('2026/9/1');
+  await start.blur();
+  await expect(start).toHaveValue('2026/09/01');
+
+  // Jour et mois d'abord : refusé, rien n'est enregistré.
+  await deadline.fill('07/03/2026');
+  await page.keyboard.press('Control+s');
+  await expect(page.getByText('Date invalide (format AAAA/MM/JJ)')).toBeVisible();
+
+  await deadline.fill('2026/04/15');
+  await page.keyboard.press('Control+s');
+  await expect(page.getByText('Modifications enregistrées')).toBeVisible();
+  const saved = (await (await request.get(`/api/applications/${id}`)).json()).data;
+  expect(saved).toMatchObject({ startDate: '2026-09-01', deadline: '2026-04-15' });
+
+  // L'événement à consigner propose la date et l'heure du moment, au même format.
+  await page.getByRole('tab', { name: /Suivi/ }).click();
+  await expect(page.getByLabel('Date', { exact: true })).toHaveValue(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/);
+});
+
+test('saisit les dates dans le format choisi dans les paramètres', async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Umbrella', status: 'applied', deadline: '2026-03-07' });
+  await page.goto('/parametres');
+  await page.getByRole('tablist', { name: 'Format des dates' }).getByRole('tab', { name: 'JJ/MM/AAAA' }).click();
+
+  await page.goto('/pipeline');
+  await column(page, 'Postulée').getByText('Umbrella').click();
+  const deadline = page.getByLabel('Date limite de candidature');
+  await expect(deadline).toHaveValue('07/03/2026');
+  await expect(page.getByLabel('Date de début')).toHaveAttribute('placeholder', 'JJ/MM/AAAA');
+  await deadline.fill('15/04/2026');
+  await page.keyboard.press('Control+s');
+  await expect(page.getByText('Modifications enregistrées')).toBeVisible();
+  expect((await (await request.get(`/api/applications/${id}`)).json()).data.deadline).toBe('2026-04-15');
+});
+
 test("n'écrase pas un statut changé ailleurs et protège les modifications non enregistrées", async ({ page, request }) => {
   const id = await createApplication(request, { company: 'Soylent', status: 'applied' });
   await page.goto('/pipeline');

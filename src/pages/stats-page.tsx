@@ -57,15 +57,15 @@ function Funnel({ steps }: { steps: readonly FunnelStep[] }) {
     <figure aria-label={t('Entonnoir de conversion')}>
       <ol className="space-y-3">
         {steps.map((step) => (
-          <li key={step.key} className="grid grid-cols-[minmax(6rem,8rem)_1fr] items-center gap-3">
-            <span className="text-sm text-fg">{FUNNEL_LABELS[step.key]}</span>
+          <li key={step.key} className="grid grid-cols-[minmax(6rem,8rem)_1fr] items-start gap-x-3">
+            <span className="text-sm leading-6 text-fg">{FUNNEL_LABELS[step.key]}</span>
             <span className="min-w-0">
-              <span className="flex items-center gap-2">
+              <span className="flex h-6 items-center gap-2">
                 <span className="h-2 rounded-r bg-accent" style={{ width: `calc((100% - 3rem) * ${step.fromSent ?? 0})`, minWidth: step.count > 0 ? 3 : 0 }} />
                 <strong className="text-xs font-semibold text-fg tabular-nums">{step.count}</strong>
               </span>
               {step.fromPrevious !== null && (
-                <span className="mt-0.5 block text-xs text-muted">
+                <span className="block text-xs text-muted">
                   {t('{0} de l’étape précédente', formatPercent(step.fromPrevious))}
                 </span>
               )}

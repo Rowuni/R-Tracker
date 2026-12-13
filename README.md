@@ -149,7 +149,7 @@ Une copie `.bak` est faite avant chaque changement de format. Les erreurs sont n
 
 | Variable | Rôle | Par défaut |
 |---|---|---|
-| `PORT` | Port de l'application | `3001` |
+| `PORT` | Port de l'application | `18742` |
 | `STAGE_DB` | Chemin de la base | `data/r-tracker.db`, ou le dossier ci-dessus pour l'exécutable |
 | `STAGE_DATA_DIR` | Dossier des données de l'exécutable | voir le tableau ci-dessus |
 | `STAGE_WEB_DIR` | Dossier de l'interface construite | `dist/` |

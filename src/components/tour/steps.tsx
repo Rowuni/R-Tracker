@@ -223,6 +223,13 @@ export const STEPS: readonly TourStep[] = [
     body: <p>{t('Dix couleurs, un thème clair ou sombre, et la langue de l’interface (français ou anglais). Ces choix sont propres à ce navigateur.')}</p>,
   },
   {
+    id: 'settings-date-format',
+    title: t('Paramètres : format des dates'),
+    route: '/parametres',
+    target: '[data-tour="date-format"]',
+    body: <p>{t('Les dates se saisissent par défaut au format AAAA/MM/JJ, le seul où le jour et le mois ne se confondent jamais. Choisissez ici JJ/MM/AAAA ou MM/JJ/AAAA si vous préférez.')}</p>,
+  },
+  {
     id: 'settings-backups',
     title: t('Paramètres : sauvegardes'),
     route: '/parametres',

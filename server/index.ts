@@ -30,7 +30,7 @@ if (BACKGROUND && PACKAGED && process.platform === 'win32' && !process.env.STAGE
   process.exit(0);
 }
 
-const PORT = Number(process.env.PORT ?? 3001);
+const PORT = Number(process.env.PORT ?? 18742);
 const HOST = '127.0.0.1';
 if (!Number.isInteger(PORT) || PORT <= 0 || PORT > 65_535) {
   throw new Error(`PORT invalide : ${process.env.PORT}`);

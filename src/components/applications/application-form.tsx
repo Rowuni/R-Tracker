@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
 import type { ApplicationData } from '@shared/schema';
 import { COMMON_SOURCES, WORK_MODES, type WorkMode } from '@shared/work';
+import { DateInput } from '../ui/date-input';
 import { Field, Input, Select, Textarea } from '../ui/field';
 import { Stars } from '../ui/stars';
 import { StatusSelect } from './status-badge';
 import { TagInput } from './tag-input';
+import { DATE_FORMAT_PATTERNS, useDateFormat } from '@/lib/date-format';
 import { t } from '@/lib/i18n';
 import { WORK_MODE_LABELS } from '@/lib/labels';
 export type FormErrors = Partial<Record<keyof ApplicationData, string>>;
+type DateKey = 'startDate' | 'appliedAt' | 'deadline' | 'nextActionAt';
 
 interface ApplicationFormProps {
   value: ApplicationData;
@@ -27,6 +30,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function ApplicationForm({ value, onChange, errors, tagSuggestions, autoFocus }: ApplicationFormProps) {
+  const [dateFormat] = useDateFormat();
   const set = <K extends keyof ApplicationData>(key: K, v: ApplicationData[K]) => onChange({ ...value, [key]: v });
   const text = (key: keyof ApplicationData) => ({
     id: `f-${key}`,
@@ -34,13 +38,14 @@ export function ApplicationForm({ value, onChange, errors, tagSuggestions, autoF
     onChange: (e: { target: { value: string } }) => set(key, e.target.value as never),
     invalid: Boolean(errors[key]),
   });
-  const date = (key: 'startDate' | 'appliedAt' | 'deadline' | 'nextActionAt') => ({
+  const date = (key: DateKey) => ({
     id: `f-${key}`,
-    type: 'date',
     value: value[key] ?? '',
-    onChange: (e: { target: { value: string } }) => set(key, e.target.value === '' ? null : e.target.value),
+    onChange: (v: string) => set(key, v === '' ? null : v),
     invalid: Boolean(errors[key]),
   });
+  // Le message du schéma cite le format de l'API (AAAA-MM-JJ) ; le champ se saisit dans le format choisi.
+  const dateError = (key: DateKey) => (errors[key] ? t('Date invalide (format {0})', DATE_FORMAT_PATTERNS[dateFormat]) : undefined);
 
   return (
     <div className="space-y-7" data-tour="application-form">
@@ -82,23 +87,23 @@ export function ApplicationForm({ value, onChange, errors, tagSuggestions, autoF
         <Field label={t('Rémunération')} htmlFor="f-salary">
           <Input {...text('salary')} placeholder={t('Ex. 1 600 € brut/mois')} />
         </Field>
-        <Field label={t('Date de début')} htmlFor="f-startDate" error={errors.startDate}>
-          <Input {...date('startDate')} />
+        <Field label={t('Date de début')} htmlFor="f-startDate" error={dateError('startDate')}>
+          <DateInput {...date('startDate')} />
         </Field>
         <Field label={t('Durée')} htmlFor="f-duration">
           <Input {...text('duration')} placeholder={t('Ex. 4 mois')} />
         </Field>
-        <Field label={t('Date limite de candidature')} htmlFor="f-deadline" error={errors.deadline} hint={t('Rappelée la semaine qui précède')}>
-          <Input {...date('deadline')} />
+        <Field label={t('Date limite de candidature')} htmlFor="f-deadline" error={dateError('deadline')} hint={t('Rappelée la semaine qui précède')}>
+          <DateInput {...date('deadline')} />
         </Field>
       </Section>
 
       <Section title={t('Suivi')}>
-        <Field label={t('Date de candidature')} htmlFor="f-appliedAt" error={errors.appliedAt} hint={t('Renseignée automatiquement à l’envoi')}>
-          <Input {...date('appliedAt')} />
+        <Field label={t('Date de candidature')} htmlFor="f-appliedAt" error={dateError('appliedAt')} hint={t('Renseignée automatiquement à l’envoi')}>
+          <DateInput {...date('appliedAt')} />
         </Field>
-        <Field label={t('Prochaine action le')} htmlFor="f-nextActionAt" error={errors.nextActionAt}>
-          <Input {...date('nextActionAt')} />
+        <Field label={t('Prochaine action le')} htmlFor="f-nextActionAt" error={dateError('nextActionAt')}>
+          <DateInput {...date('nextActionAt')} />
         </Field>
         <Field label={t('Prochaine action')} htmlFor="f-nextAction" className="sm:col-span-2">
           <Input {...text('nextAction')} placeholder={t('Ex. Relancer par mail, préparer l’entretien technique…')} />
