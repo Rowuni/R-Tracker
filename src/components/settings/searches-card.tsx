@@ -15,7 +15,6 @@ import { formatDate, pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { useActivateSearch, useDeleteSearch, useUpdateSearch } from '@/lib/queries';
 
-/** Date du jour (locale) d'un horodatage. */
 const dayOf = (timestamp: string | null): string | null => (timestamp ? timestampToLocalDate(timestamp) : null);
 
 function RenameForm({ search, onClose }: { search: SearchSummary; onClose: () => void }) {
@@ -102,7 +101,6 @@ function SearchRow({ search, active, onRename }: SearchRowProps) {
   );
 }
 
-/** Créer, renommer, archiver ou supprimer les recherches. */
 export function SearchesCard() {
   const { active, searches } = useActiveSearch();
   const [renaming, setRenaming] = useState<SearchSummary | null>(null);

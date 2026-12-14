@@ -6,7 +6,6 @@ import { formatDateTime } from '@/lib/format';
 import { t, tx } from '@/lib/i18n';
 import { useExtensionStatus } from '@/lib/queries';
 
-/** Installation de l'extension « Ajouter à R-Tracker », en attendant sa publication dans les boutiques. */
 export function ExtensionCard() {
   const { data: status } = useExtensionStatus();
   const code = (text: string) => <code className="rounded bg-subtle px-1 py-px font-mono text-[0.85em] text-fg">{text}</code>;

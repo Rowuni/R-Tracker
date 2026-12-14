@@ -26,7 +26,6 @@ function matches(text: string, pattern: string): string[] {
   return [...text.matchAll(new RegExp(pattern, 'g'))].flatMap((m) => m.slice(1).filter((g) => g !== undefined).map(unescape));
 }
 
-/** Toutes les clés que l'application peut demander au dictionnaire. */
 function requiredKeys(): Set<string> {
   const keys = new Set<string>();
   const add = (...values: string[]) => values.filter((v) => v.trim() !== '').forEach((v) => keys.add(v));
@@ -50,7 +49,6 @@ function requiredKeys(): Set<string> {
   for (const file of sourceFiles(join(ROOT, 'server'))) {
     const text = readFileSync(file, 'utf8');
     add(...matches(text, String.raw`new (?:RuleError|NotFoundError)\(\s*${STRING}`));
-    // Notifications : textes passés au traducteur (t ou tr). Les données d'exemple ont leur propre dictionnaire.
     if (!/demo/.test(file)) add(...matches(text, String.raw`\b(?:t|tr)\(\s*${STRING}`));
   }
   for (const file of ['schema.ts', 'profile.ts', 'pipeline.ts'].map((f) => join(ROOT, 'shared', f))) {

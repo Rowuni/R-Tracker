@@ -23,7 +23,6 @@ function Start({ title, text, action }: StartProps) {
   );
 }
 
-/** Premier lancement : trois façons de commencer. */
 export function Welcome({ onNew }: { onNew: () => void }) {
   return (
     <Card className="overflow-hidden">

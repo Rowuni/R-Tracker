@@ -102,7 +102,7 @@ describe('recherche programmée', () => {
     current = { ...current, status: 'done' };
     await s.tick();
     expect(started).toBe(1);
-    expect(sent).toEqual([]); // la recherche manuelle ne donne pas lieu à une notification
+    expect(sent).toEqual([]);
   });
 
   it('passe le créneau sans rien lancer si Claude Code manque ou si le profil est vide', async () => {

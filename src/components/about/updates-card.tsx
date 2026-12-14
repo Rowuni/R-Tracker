@@ -10,17 +10,14 @@ import { t } from '@/lib/i18n';
 import { useCheckUpdates, useInstallUpdate, useSystem, useUpdateUpdates, useUpdates } from '@/lib/queries';
 import { UPDATED_KEY, waitForVersion } from '@/lib/restart';
 
-/** Nouvelle version disponible (installée d'un clic avec l'exécutable), vérification automatique et à la demande. */
 export function UpdatesCard() {
   const { data: system } = useSystem();
   const { data: updates } = useUpdates();
   const configure = useUpdateUpdates();
   const check = useCheckUpdates();
   const install = useInstallUpdate();
-  /** Version installée dont on attend le redémarrage ; `stalled` : elle n'a pas répondu à temps. */
   const [restart, setRestart] = useState<{ version: string; stalled: boolean } | null>(null);
 
-  // La page vient d'être rechargée sur la nouvelle version.
   useEffect(() => {
     const updated = sessionStorage.getItem(UPDATED_KEY);
     if (updated === null) return;

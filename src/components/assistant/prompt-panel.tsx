@@ -18,11 +18,9 @@ import { t } from '@/lib/i18n';
 interface PromptPanelProps {
   prompt: PromptDefinition;
   profile: SearchProfile;
-  /** Candidature concernée, pour les prompts qui portent sur une candidature. */
   application?: Application;
 }
 
-/** Prompt personnalisé, en trois étapes : le copier, l'envoyer à une IA, importer sa réponse. */
 export function PromptPanel({ prompt, profile, application }: PromptPanelProps) {
   const { data: applications = [] } = useApplications();
   const pipeline = usePipeline();
@@ -45,7 +43,7 @@ export function PromptPanel({ prompt, profile, application }: PromptPanelProps) 
 
   const openIn = async (target: ChatTarget) => {
     const { url, prefilled } = chatUrl(target, text);
-    // Ouvrir avant d'attendre la copie : sinon le navigateur bloque la fenêtre.
+    // Ouvrir avant la copie, sinon le navigateur bloque la fenêtre.
     window.open(url, '_blank', 'noopener,noreferrer');
     if (await copyText(text, prefilled ? t('Prompt transmis à {0}', target.label) : t('Prompt copié'))) {
       if (!prefilled) toast.info(t('Collez-le dans {0} : il est trop long pour être prérempli.', target.label));

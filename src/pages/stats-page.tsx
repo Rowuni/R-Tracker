@@ -11,7 +11,6 @@ import { t, tl } from '@/lib/i18n';
 import { WORK_MODE_LABELS } from '@/lib/labels';
 import { useApplications, useEvents, usePipeline } from '@/lib/queries';
 
-/** En dessous, un taux ne veut pas dire grand-chose : il n'est pas affiché. */
 const MIN_SAMPLE = 3;
 
 const FUNNEL_LABELS: Record<FunnelKey, string> = {
@@ -79,7 +78,6 @@ function Funnel({ steps }: { steps: readonly FunnelStep[] }) {
 
 type Dimension = 'source' | 'tag' | 'workMode';
 
-/** Chaque façon de comparer : son bouton, son en-tête de colonne, ses lignes et leur libellé. */
 const DIMENSIONS: Record<Dimension, { option: string; header: string; rows: (i: Insights) => BreakdownRow[]; label: (key: string) => string }> = {
   source: { option: t('Sources'), header: t('Source'), rows: (i) => i.bySource, label: (key) => (key === '' ? tl(UNKNOWN_SOURCE) : key) },
   tag: { option: t('Étiquettes'), header: t('Étiquette'), rows: (i) => i.byTag, label: (key) => key },

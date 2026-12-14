@@ -48,7 +48,6 @@ type NumberDraft = Record<NumberSetting, string>;
 const toDraft = (settings: Settings): NumberDraft =>
   Object.fromEntries(NUMBER_SETTINGS.map(({ key }) => [key, String(settings[key])])) as NumberDraft;
 
-/** Message d'erreur d'un champ, ou null s'il est valide. Un champ vide reste modifiable pendant la saisie. */
 function numberError(value: string, min: number, max: number): string | null {
   if (value === '') return t('Indiquez un nombre.');
   const n = Number(value);
@@ -59,7 +58,7 @@ function PreferencesCard() {
   const settings = useSettings();
   const save = useUpdateSettings();
   const [draft, setDraft] = useState<NumberDraft>(() => toDraft(settings));
-  // Réglages rechargés (autre onglet, restauration) : le formulaire repart d'eux.
+  // Réglages rechargés ailleurs : le formulaire repart d'eux.
   const [base, setBase] = useState(settings);
   if (base !== settings) {
     setBase(settings);
@@ -128,7 +127,6 @@ function AppearanceCard() {
   const { preference, setPreference } = useTheme();
   const [dateFormat, setDateFormat] = useDateFormat();
   const changeLanguage = async (lang: Language) => {
-    // Le serveur suit, pour écrire les prompts de recherche dans la même langue ; l'échec n'empêche rien.
     await api.updateSettings({ language: lang }).catch(() => undefined);
     setLanguage(lang);
   };
@@ -303,7 +301,6 @@ function ShortcutsCard() {
   );
 }
 
-/** Sections de la page, dans l'ordre : le menu de gauche y mène (« /parametres#recherches »). */
 const SECTIONS: readonly { id: string; label: string; icon: LucideIcon; render: () => ReactNode }[] = [
   { id: 'suivi', label: t('Suivi et objectifs'), icon: Timer, render: () => <PreferencesCard /> },
   { id: 'recherches', label: t('Recherches'), icon: FolderOpen, render: () => <SearchesCard /> },
@@ -316,7 +313,6 @@ const SECTIONS: readonly { id: string; label: string; icon: LucideIcon; render: 
   { id: 'danger', label: t('Zone de danger'), icon: Trash2, render: () => <DangerCard /> },
 ];
 
-/** Fait défiler jusqu'à la carte visée par le lien, et suit la section affichée pendant le défilement. */
 function useActiveSection(): string {
   const { hash } = useLocation();
   const [active, setActive] = useState(SECTIONS[0].id);

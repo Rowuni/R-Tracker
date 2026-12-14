@@ -48,7 +48,7 @@
   color-scheme: dark;
 }
 
-/* Palettes (Paramètres, Apparence) : chaque bloc redéfinit toutes les couleurs, en clair puis en sombre. */
+/* Palettes : clair puis sombre. */
 
 :root[data-palette='foret'] {
   --canvas: #f2f5f2;
@@ -275,7 +275,6 @@
   color-scheme: dark;
 }
 
-/* Changement de thème : pas de transition de couleur sur chaque élément. */
 .theme-switching,
 .theme-switching * {
   transition: none !important;
@@ -355,8 +354,7 @@
   }
 }
 
-/* Pas de transform ici : les classes -translate-* de Tailwind 4 centrent avec la propriété translate,
-   qu'un transform animé décalerait une seconde fois (la fenêtre partirait du coin en haut à gauche). */
+/* `scale` et non `transform`, qui s'ajouterait au `translate` de centrage de Tailwind. */
 @keyframes pop-in {
   from {
     opacity: 0;
@@ -375,7 +373,6 @@
   }
 }
 
-/* Carte qui quitte la file de tri, dans la direction de la décision (variables --out-x, --out-y, --out-r). */
 @utility animate-card-out {
   animation: card-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
@@ -396,7 +393,6 @@
   animation: pop-in 160ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Halo qui bat autour de l'élément où la visite guidée demande de cliquer. */
 @keyframes tour-pulse {
   from {
     box-shadow: 0 0 0 0 rgb(255 255 255 / 0.75);
@@ -414,7 +410,7 @@
   *,
   *::before,
   *::after {
-    /* Une seule fois : une animation sans fin (halo de la visite, roue de chargement) clignoterait toutes les millisecondes. */
+    /* Une seule fois : une animation infinie de 1 ms clignoterait. */
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;

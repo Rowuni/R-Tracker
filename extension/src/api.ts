@@ -1,14 +1,12 @@
 import { CLIENT_HEADER } from '../../shared/http';
 
-/** Appels à l'application locale, partagés par la fenêtre et le service d'arrière-plan. */
 export const DEFAULT_BASE = 'http://localhost:18742';
 
-/** L'application tourne sur cet ordinateur : aucune autre adresse n'est acceptée (les liens lus n'iront nulle part ailleurs). */
+/** Seule une adresse locale est acceptée. */
 export function isLocalBase(value: string): boolean {
   return /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(value);
 }
 
-/** Adresse de l'application : celle saisie dans la fenêtre, sinon le port par défaut. */
 export async function loadBase(): Promise<string> {
   const stored = await chrome.storage.local.get('base');
   return typeof stored.base === 'string' && isLocalBase(stored.base) ? stored.base : DEFAULT_BASE;
@@ -26,10 +24,7 @@ export async function callApp<T>(base: string, method: 'GET' | 'POST', path: str
   return payload.data as T;
 }
 
-/**
- * Sites où l'extension peut signaler les offres déjà suivies, sur autorisation de l'utilisateur
- * (optional_host_permissions du manifeste : les deux listes doivent rester identiques).
- */
+/** À garder identique à optional_host_permissions du manifeste. */
 export const JOB_BOARDS = [
   'https://*.linkedin.com/*',
   'https://*.indeed.com/*',
@@ -38,7 +33,6 @@ export const JOB_BOARDS = [
 
 export const BADGES_SCRIPT_ID = 'r-tracker-badges';
 
-/** Sites des badges, reconnus à leur nom d'hôte. */
 export function isJobBoardHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
   return /(^|\.)linkedin\.com$/.test(host) || /(^|\.)indeed\.com$/.test(host) || host === 'www.welcometothejungle.com';
@@ -51,7 +45,6 @@ export interface TrackedOffer {
   status: string;
 }
 
-/** Message du script de page vers le service d'arrière-plan. */
 export interface TrackedRequest {
   type: 'tracked';
   urls: string[];

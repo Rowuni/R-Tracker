@@ -8,10 +8,7 @@ import { t } from '@/lib/i18n';
 import { buttonClasses } from '../ui/button';
 import { Card } from '../ui/card';
 
-/**
- * Semaines consécutives où l'objectif a été atteint, en partant de la semaine en cours
- * si elle est déjà réussie, sinon de la précédente (la semaine n'est pas finie).
- */
+/** La semaine en cours ne compte que si l'objectif est déjà atteint. */
 function goalStreak(weekly: readonly WeeklyPoint[], goal: number): number {
   if (goal <= 0) return 0;
   const weeks = weekly.map((w) => w.count >= goal);
@@ -48,13 +45,10 @@ interface GoalProps {
   label: string;
   weekly: readonly WeeklyPoint[];
   goal: number;
-  /** [singulier, pluriel] de ce qui reste à faire. */
   noun: [string, string];
-  /** Remplace le « encore N » sous la jauge. */
   footer?: ReactNode;
 }
 
-/** Chiffre de la semaine, avec sa jauge quand un objectif est fixé. */
 function Goal({ icon, label, weekly, goal, noun, footer }: GoalProps) {
   const done = weekly.at(-1)?.count ?? 0;
   const streak = goalStreak(weekly, goal);
@@ -101,7 +95,6 @@ interface KeyFiguresProps {
   inboxCount: number;
 }
 
-/** Rangée du haut : le rythme de la semaine face aux objectifs, puis l'état de la recherche. */
 export function KeyFigures({ stats, sentGoal, triageGoal, inboxCount }: KeyFiguresProps) {
   const inboxLink = inboxCount > 0 && (
     <Link to="/tri" className="group inline-flex items-center gap-1 font-medium text-accent hover:underline">

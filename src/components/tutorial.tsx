@@ -11,8 +11,6 @@ import { STEPS, type TourContext, type TourTools } from './tour/steps';
 import { Button } from './ui/button';
 import { t } from '@/lib/i18n';
 
-/* ------------------------------- Placement -------------------------------- */
-
 const CARD_WIDTH = 352;
 const GAP = 14;
 const MARGIN = 12;
@@ -25,7 +23,7 @@ interface Box {
   height: number;
 }
 
-/** Premier élément visible qui correspond (le menu existe en double : barre latérale et menu mobile). */
+/** Le menu existe en double (barre latérale et mobile). */
 function findTarget(selector: string): HTMLElement | null {
   for (const element of document.querySelectorAll<HTMLElement>(selector)) {
     const rect = element.getBoundingClientRect();
@@ -37,14 +35,12 @@ function findTarget(selector: string): HTMLElement | null {
 const sameBox = (a: Box | null, b: Box | null) =>
   a === b || (a !== null && b !== null && Math.abs(a.top - b.top) < 1 && Math.abs(a.left - b.left) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1);
 
-/** Amène l'élément à l'écran s'il n'y est pas : centré, ou par le haut s'il est plus grand que l'écran. */
 function reveal(element: HTMLElement): void {
   const rect = element.getBoundingClientRect();
   if (rect.top >= 0 && rect.bottom <= window.innerHeight) return;
   element.scrollIntoView({ block: rect.height > window.innerHeight * 0.8 ? 'start' : 'center', inline: 'nearest' });
 }
 
-/** Suit la position de l'élément visé (défilement, page qui se charge, panneau qui s'ouvre). */
 function useTargetBox(selector: string | undefined): Box | null {
   const [box, setBox] = useState<Box | null>(null);
   useEffect(() => {
@@ -72,7 +68,6 @@ function useTargetBox(selector: string | undefined): Box | null {
   return selector ? box : null;
 }
 
-/** Le champ contient du texte (relu régulièrement : il peut apparaître, être rempli ou vidé à tout moment). */
 function useFieldFilled(selector: string, active: boolean): boolean {
   const [filled, setFilled] = useState(false);
   useEffect(() => {
@@ -85,10 +80,6 @@ function useFieldFilled(selector: string, active: boolean): boolean {
   return active && filled;
 }
 
-/**
- * À droite de l'élément si la place le permet, sinon dessous, dessus, puis à gauche ; toujours dans l'écran.
- * Sans place autour d'un grand élément, `inside` pose la bulle dans son coin en haut à droite.
- */
 function cardPosition(box: Box | null, height: number, inside = false): CSSProperties {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -105,7 +96,6 @@ function cardPosition(box: Box | null, height: number, inside = false): CSSPrope
   return { width, left: clampLeft(box.left), top: vh - height - MARGIN };
 }
 
-/** Assombrit l'écran autour de l'élément visé ; l'élément où cliquer est teinté et bat. */
 function Spotlight({ box, emphasis }: { box: Box | null; emphasis: boolean }) {
   if (!box) return <div aria-hidden className="pointer-events-none fixed inset-0 z-[60] bg-zinc-950/50" />;
   return (
@@ -122,9 +112,6 @@ function Spotlight({ box, emphasis }: { box: Box | null; emphasis: boolean }) {
   );
 }
 
-/* --------------------------------- Visite --------------------------------- */
-
-/** Candidature créée pendant la visite : la première absente de la liste du départ. */
 function useCreatedApplication() {
   const { data: apps } = useApplications();
   const [startIds, setStartIds] = useState<ReadonlySet<string> | null>(null);
@@ -144,7 +131,6 @@ function Tour() {
   const sheet = new URLSearchParams(search).get('app');
   const companyTyped = useFieldFilled('#f-company', step.id === 'company');
 
-  // Tri : la candidature doit être passée par « À trier » pendant l'étape, puis en être sortie.
   const [waiting, setWaiting] = useState({ index, seen: false });
   if (waiting.index !== index) setWaiting({ index, seen: false });
   else if (step.id === 'triage' && !waiting.seen && created?.status === inbox.id) setWaiting({ index, seen: true });
@@ -164,19 +150,18 @@ function Tour() {
     moveToInbox: (id) => update.mutate({ id, patch: { status: inbox.id } }),
   };
 
-  // La page de l'étape s'affiche d'elle-même (ce qui ferme une fiche restée ouverte).
   useEffect(() => {
     if (step.route && pathname !== step.route) void navigate(step.route);
   }, [step.route, pathname, navigate]);
 
-  // Revenir sur une étape de la fiche rouvre la candidature créée. Pour cliquer dans le menu, la fiche doit être fermée.
+  // Cliquer dans le menu exige que la fiche soit fermée.
   const createdId = created?.id;
   useEffect(() => {
     if (step.inSheet && sheet === null && createdId) sheetActions.open(createdId);
     if (step.id.startsWith('open-') && sheet !== null) sheetActions.close();
   }, [step, sheet, createdId, sheetActions]);
 
-  // Une action faite pendant l'étape fait passer à la suivante ; revenir sur une étape déjà faite ne relance rien.
+  // Revenir sur une étape faite ne relance rien.
   const [entry, setEntry] = useState({ index, done });
   if (entry.index !== index) setEntry({ index, done });
   const advance = Boolean(step.action) && done && !(entry.index === index && entry.done);
@@ -190,7 +175,7 @@ function Tour() {
     if (card.current) setHeight(card.current.offsetHeight);
   }, [index, box]);
 
-  // La bulle prend le focus, sauf pendant une saisie : taper le nom de l'entreprise ne doit pas être interrompu.
+  // Pas de prise de focus pendant une saisie.
   useEffect(() => {
     if (!isTypingTarget(document.activeElement)) card.current?.focus();
   }, [index]);
@@ -250,7 +235,6 @@ function Tour() {
   );
 }
 
-/** Visite guidée de l'application, montée dans la mise en page quand on la lance. */
 export function TutorialDialog() {
   return useTutorialOpen() ? <Tour /> : null;
 }

@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// Construit l'exécutable autonome de R-Tracker pour le système courant (Node SEA) :
-// un seul fichier, sans Node ni npm à installer, interface web et serveur MCP compris.
-// Prérequis : `npm run build` (dossier dist/). Résultat : release/r-tracker[.exe]
+// Construit l'exécutable autonome (Node SEA) dans release/. Prérequis : npm run build.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -20,7 +18,6 @@ function step(label) {
   console.info(`\n› ${label}`);
 }
 
-/** Tous les fichiers du dossier et de ses sous-dossiers. */
 function filesOf(dir) {
   return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
 }
@@ -52,7 +49,7 @@ await build({
   platform: 'node',
   format: 'cjs',
   target: 'node22',
-  // Les modules natifs de Node restent des require() : seuls ceux-là sont permis dans un exécutable SEA.
+  // SEA n'accepte que les require() de modules natifs de Node.
   external: ['node:*'],
   define: { 'import.meta.dirname': '__dirname', STAGE_BUILD_ID: JSON.stringify(buildId) },
   legalComments: 'none',

@@ -46,7 +46,6 @@ interface RowProps {
   onOpen: (id: string) => void;
 }
 
-/** Ligne mémoïsée : cocher une case ne redessine qu'une ligne. */
 const Row = memo(function Row({ app, reminder, selected, onToggle, onOpen }: RowProps) {
   return (
     <tr
@@ -100,7 +99,7 @@ const Row = memo(function Row({ app, reminder, selected, onToggle, onOpen }: Row
   );
 });
 
-/** Lignes affichées d'emblée : au-delà, la page se charge lentement et personne ne les lit toutes. */
+/** Au-delà, la page se charge lentement. */
 const PAGE_SIZE = 100;
 
 export function ApplicationsTable({ apps, reminders, selected, onToggle, onToggleAll, sort, onSort, onOpen }: TableProps) {

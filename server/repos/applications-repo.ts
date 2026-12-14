@@ -2,12 +2,9 @@ import type { Application } from '../../shared/schema';
 import { duplicateKey, offerUrlKey } from '../../shared/text';
 import type { Db } from '../db';
 
-/**
- * Champs d'une candidature, dans l'ordre des colonnes de la table : chaque colonne porte le nom du champ
- * en snake_case (contactName → contact_name). Les étiquettes sont stockées en JSON.
- */
+/** Dans l'ordre des colonnes de la table (contactName → contact_name). */
 type Field = keyof Application;
-/** Refuse à la compilation une liste qui oublierait un champ de Application. */
+/** Erreur de compilation s'il manque un champ de Application. */
 const everyField = <const F extends readonly Field[]>(fields: F & ([Exclude<Field, F[number]>] extends [never] ? unknown : { missing: Exclude<Field, F[number]> })): F =>
   fields;
 
@@ -23,7 +20,6 @@ const COLUMN = Object.fromEntries(FIELDS.map((field) => [field, field.replace(/[
 >;
 const COLUMNS = FIELDS.map((field) => COLUMN[field]);
 
-/** Candidature avec sa recherche, pour la sauvegarde. */
 export type StoredApplication = Application & { searchId: string };
 
 function parseTags(raw: string): string[] {
@@ -51,22 +47,18 @@ const UPDATE_SQL = `UPDATE applications SET ${COLUMNS.filter((c) => c !== 'id' &
   .map((c) => `${c} = :${c}`)
   .join(', ')} WHERE id = :id`;
 
-/** Les listes ne voient que la recherche ouverte ; un identifiant, lui, désigne une candidature de n'importe laquelle. */
+/** Les listes ne voient que la recherche ouverte ; un identifiant, n'importe laquelle. */
 export interface ApplicationsRepo {
   findAll(): Application[];
-  /** Toutes les candidatures de toutes les recherches. */
   findEverything(): StoredApplication[];
-  /** Nombre de candidatures, toutes recherches confondues. */
   count(): number;
   findById(id: string): Application | null;
-  /** Dans la recherche ouverte, sauf si une autre est indiquée. */
   insert(app: Application, searchId?: string): void;
   update(app: Application): void;
   delete(id: string): boolean;
   deleteMany(ids: readonly string[]): number;
   deleteAll(): void;
   idsByStatus(status: string): string[];
-  /** Clés des candidatures de la recherche ouverte (entreprise et poste, annonce), sans lire les fiches entières. */
   duplicateKeys(): { keys: Set<string>; urls: Set<string> };
 }
 

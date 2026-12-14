@@ -11,7 +11,6 @@ export default tseslint.config(
     languageOptions: { ecmaVersion: 2024, globals: { ...globals.node } },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     rules: {
-      // Le préfixe « _ » marque une variable volontairement ignorée (déstructuration pour retirer une clé).
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
       'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
       eqeqeq: ['error', 'always', { null: 'ignore' }],
@@ -30,7 +29,6 @@ export default tseslint.config(
     ...reactHooks.configs.flat.recommended,
   },
   {
-    // Scripts en ligne de commande et tests : la sortie console y est voulue.
     files: ['scripts/**', 'bin/**', 'test/**', 'e2e/**', 'server/index.ts', 'server/standalone/**', 'server/mcp/main.ts', '**/*.test.ts', '**/*.test.tsx'],
     rules: { 'no-console': 'off' },
   },

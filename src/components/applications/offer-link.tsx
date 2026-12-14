@@ -9,10 +9,9 @@ interface OfferLinkProps {
   className?: string;
 }
 
-/** N'ouvre ni la fiche (clic sur la ligne / carte) ni le glisser-déposer du pipeline. */
+/** N'ouvre ni la fiche ni le glisser-déposer. */
 const stop = (e: SyntheticEvent) => e.stopPropagation();
 
-/** Lien vers l'offre (icône et nom de domaine), ouvert dans un nouvel onglet. */
 export function OfferLink({ url, className }: OfferLinkProps) {
   const host = hostname(url);
   return (

@@ -3,13 +3,11 @@ import { IMPORT_FIELDS } from '@shared/import/mapping';
 import type { Application } from '@shared/schema';
 import type { Pipeline } from '@shared/pipeline';
 
-
 export interface ParsedTable {
   columns: string[];
   rows: Record<string, unknown>[];
   sheetNames: string[];
   sheetName: string | null;
-  /** Le fichier JSON est une sauvegarde complète de l'application. */
   isBackup: boolean;
 }
 
@@ -36,7 +34,6 @@ function uniqueColumns(header: readonly unknown[], width: number): string[] {
   });
 }
 
-/** Construit un tableau d'objets à partir d'une matrice (première ligne non vide = en-têtes). */
 export function tableFromMatrix(matrix: readonly (readonly unknown[])[]): Pick<ParsedTable, 'columns' | 'rows'> {
   const headerIndex = matrix.findIndex((row) => row.some((cell) => !isBlank(cell)));
   if (headerIndex === -1) return { columns: [], rows: [] };
@@ -50,7 +47,6 @@ export function tableFromMatrix(matrix: readonly (readonly unknown[])[]): Pick<P
   return { columns, rows };
 }
 
-/** Remplace les nombres au format date par une chaîne AAAA-MM-JJ (sans problème de fuseau). */
 function normalizeDateCells(sheet: XLSX.WorkSheet): void {
   for (const [address, cell] of Object.entries(sheet)) {
     if (address.startsWith('!')) continue;
@@ -81,7 +77,7 @@ function fromWorkbook(workbook: XLSX.WorkBook, sheetName?: string): ParsedTable 
   return { ...sheetToTable(workbook, chosen), sheetNames: names, sheetName: chosen, isBackup: false };
 }
 
-/** xlsx/ods = archive zip, xls = conteneur OLE ; les exports "xls" HTML/XML sont du texte. */
+/** xlsx/ods : zip ; xls : OLE ; un « xls » en HTML ou XML est du texte. */
 function looksLikeSpreadsheet(bytes: Uint8Array): boolean {
   const zip = bytes[0] === 0x50 && bytes[1] === 0x4b;
   const ole = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
@@ -89,7 +85,6 @@ function looksLikeSpreadsheet(bytes: Uint8Array): boolean {
   return zip || ole || text;
 }
 
-/** Lit un classeur Excel / OpenDocument (xlsx, xls, ods). */
 export function parseWorkbook(data: ArrayBuffer | Uint8Array, sheetName?: string): ParsedTable {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   if (!looksLikeSpreadsheet(bytes)) {
@@ -103,7 +98,6 @@ export function parseWorkbook(data: ArrayBuffer | Uint8Array, sheetName?: string
   }
 }
 
-/** Lit du texte délimité : CSV (virgule / point-virgule) ou cellules copiées depuis un tableur (tabulations). */
 export function parseDelimitedText(text: string): ParsedTable {
   if (text.trim() === '') throw new ParseError(t('Aucune donnée à importer'));
   const workbook = XLSX.read(text.replace(/^\uFEFF/, ''), { type: 'string', raw: true });
@@ -121,7 +115,6 @@ function findRecords(data: unknown): unknown[] | null {
   return Object.values(data).find((v): v is unknown[] => Array.isArray(v) && v.some(isPlainObject)) ?? null;
 }
 
-/** Lit un JSON : tableau d'objets, objet { applications: [...] } ou sauvegarde complète. */
 export function parseJsonText(text: string): ParsedTable {
   let data: unknown;
   try {
@@ -141,13 +134,12 @@ export function parseJsonText(text: string): ParsedTable {
 
 const CODE_BLOCK = /```[a-z]*\s*\n([\s\S]*?)```/i;
 
-/** Lit un texte collé : réponse d'une IA (bloc de code ou JSON brut), ou cellules copiées depuis un tableur. */
 export function parsePastedText(text: string): ParsedTable {
   const content = (CODE_BLOCK.exec(text)?.[1] ?? text).trim();
   return /^[[{]/.test(content) ? parseJsonText(content) : parseDelimitedText(content);
 }
 
-/** Décode un CSV en UTF-8, ou en Windows-1252 (export Excel français) si l'UTF-8 est invalide. */
+/** Windows-1252 : export Excel français. */
 export { decodeText } from './text-decode';
 import { decodeText } from './text-decode';
 import { t } from '@/lib/i18n';
@@ -166,7 +158,6 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 export interface LoadedSource {
   name: string;
-  /** Contenu brut d'un classeur, conservé pour changer de feuille. */
   buffer: ArrayBuffer | null;
   table: ParsedTable;
 }
@@ -181,8 +172,6 @@ export async function loadFile(file: File): Promise<LoadedSource> {
   const table = kind === 'json' ? parseJsonText(text) : parseDelimitedText(text);
   return { name: file.name, buffer: null, table };
 }
-
-/* ------------------------------- Export -------------------------------- */
 
 function applicationsToRows(apps: readonly Application[], pipeline: Pipeline): Record<string, string | number>[] {
   return apps.map((app) =>
@@ -212,7 +201,7 @@ const COLUMN_WIDTHS: Partial<Record<(typeof IMPORT_FIELDS)[number], number>> = {
 
 const FORMULA_START = /^[=+\-@\t\r]/;
 
-/** Empêche Excel d'interpréter une cellule CSV comme une formule (=HYPERLINK…, +33…, @SUM…). */
+/** Neutralise l'injection de formules CSV dans Excel. */
 export function neutralizeFormula<T extends string | number>(value: T): T | string {
   return typeof value === 'string' && FORMULA_START.test(value) ? `'${value}` : value;
 }
@@ -238,7 +227,6 @@ export function workbookToBlob(workbook: XLSX.WorkBook): Blob {
   return new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
-/** CSV au format Excel français (point-virgule + BOM UTF-8), cellules « formule » neutralisées. */
 export function applicationsToCsv(apps: readonly Application[], pipeline: Pipeline): string {
   return `\uFEFF${XLSX.utils.sheet_to_csv(sheetFromApplications(apps, pipeline, true), { FS: ';' })}`;
 }

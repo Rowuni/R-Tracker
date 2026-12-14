@@ -261,7 +261,6 @@ describe('API paramètres et sauvegarde', () => {
     expect(loaded.body.data.applications).toBeGreaterThan(10);
     expect((await api.get('/api/backup/sample')).body.data).toEqual({ active: true });
     expect((await api.get('/api/settings')).body.data).not.toHaveProperty('sampleData');
-    // Une seconde fois : l'application n'est plus vide.
     await api.post('/api/backup/sample').expect(400);
 
     await api.put('/api/settings').send({ weeklyGoal: 9 }).expect(200);
@@ -463,11 +462,9 @@ describe('API de l’extension de navigateur', () => {
       .send({ offer: { company: 'Pirate' } }).expect(403);
     await request(createApp({ db: openDatabase(':memory:'), now: () => NOW }))
       .post('/api/extension/offers').set('Origin', EXTENSION).send({ offer: { company: 'Sans en-tête' } }).expect(403);
-    // Pré-vérification CORS accordée aux seules extensions.
     const preflight = await request(createApp({ db: openDatabase(':memory:'), now: () => NOW }))
       .options('/api/extension/offers').set('Origin', EXTENSION).expect(204);
     expect(preflight.headers['access-control-allow-origin']).toBe(EXTENSION);
-    // Et l'extension n'a pas accès au reste de l'API.
     await api.get('/api/applications').set('Origin', EXTENSION).expect(403);
   });
 
@@ -501,7 +498,6 @@ describe('API de l’extension de navigateur', () => {
     const detail = (await api.get(`/api/applications/${offer.id}`).expect(200)).body.data as Application;
     expect(detail).toMatchObject({ status: 'applied', appliedAt: '2026-11-12' });
 
-    // Déjà envoyée : l'extension ne peut pas la faire reculer ni avancer.
     await api.post('/api/extension/applied').set('Origin', EXTENSION).send({ id: offer.id }).expect(400);
     const lookup = await api.post('/api/extension/lookup').set('Origin', EXTENSION).send({ company: 'Acme' }).expect(200);
     expect(lookup.body.data.matches[0].canApply).toBe(false);

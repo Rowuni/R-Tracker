@@ -23,7 +23,7 @@ function safeList(path: string): string[] {
 
 const DEFAULT_ENV: FolderEnv = { env: process.env, platform: process.platform, home: homedir(), exists: existsSync, list: safeList };
 
-/** Règles de chemin de la plateforme visée, et non de celle qui exécute le code (les tests simulent les autres). */
+/** Chemins de la plateforme visée, que les tests simulent. */
 const joinFor = (platform: NodeJS.Platform): typeof posix.join => (platform === 'win32' ? win32.join : posix.join);
 
 /** Google Drive range les fichiers dans « My Drive » (ou sa traduction). */
@@ -35,10 +35,6 @@ function googleDriveRoot(base: string, { exists, platform }: FolderEnv): string 
   return null;
 }
 
-/**
- * Dossiers synchronisés détectés sur cet ordinateur : y ranger les sauvegardes les met à l'abri d'une panne
- * et les rend disponibles sur un autre ordinateur.
- */
 export function cloudFolders(over: Partial<FolderEnv> = {}): FolderSuggestion[] {
   const fx = { ...DEFAULT_ENV, ...over };
   const { env, platform, home, exists, list } = fx;

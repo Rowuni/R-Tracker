@@ -35,7 +35,6 @@ test('une nouvelle candidature signale une entreprise ou une offre déjà suivie
   await expect(warning).toContainText('Vous suivez déjà cette entreprise');
   await page.getByLabel('Poste').fill('stage data');
   await expect(warning).toContainText('Cette offre est peut-être déjà suivie');
-  // Le brouillon n'est pas perdu sans confirmation.
   await warning.getByRole('button', { name: 'Ouvrir' }).click();
   await page.getByRole('dialog', { name: 'Abandonner les modifications ?' }).getByRole('button', { name: 'Abandonner' }).click();
   await expect(page).toHaveURL(new RegExp(`app=${id}`));
@@ -71,7 +70,6 @@ test('les sauvegardes automatiques se font dans le dossier choisi et se restaure
     await card.getByLabel('Chemin du dossier').fill(folder);
     await card.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(card.locator('code')).toHaveText(folder);
-    // Première copie dès le choix du dossier.
     const list = card.getByRole('list', { name: 'Sauvegardes disponibles' });
     await expect(list.getByRole('listitem')).toHaveCount(1);
     await expect(list).toContainText('1 candidature');
@@ -87,7 +85,6 @@ test('les sauvegardes automatiques se font dans le dossier choisi et se restaure
     await expect(dialog).toContainText('2 candidatures');
     await dialog.getByRole('button', { name: 'Restaurer' }).click();
     await expect(page.getByText('Restauration terminée : 1 candidature')).toBeVisible();
-    // La copie de sécurité de l'état d'avant (2 candidatures) a rejoint la liste.
     await expect(list.getByRole('listitem')).toHaveCount(2);
     await expect(list).toContainText('2 candidatures');
   } finally {
@@ -98,7 +95,6 @@ test('les sauvegardes automatiques se font dans le dossier choisi et se restaure
 
 test('les notifications et le dossier des données apparaissent dans les paramètres', async ({ page }) => {
   await page.goto('/parametres');
-  // Les tests désactivent les vraies notifications (STAGE_NOTIFICATIONS=off).
   await expect(page.getByText('Les notifications ne sont pas disponibles sur ce système.')).toBeVisible();
   await expect(page.getByText('Les notifications arrivent tant que R-Tracker est lancé.', { exact: false })).toBeVisible();
   await expect(page.getByText('Fichier des données :')).toContainText('e2e.db');
@@ -109,7 +105,6 @@ test('l’extension de navigateur se télécharge, ajoute des offres à trier et
   expect(archive.ok()).toBeTruthy();
   expect((await archive.body()).subarray(0, 2).toString()).toBe('PK');
 
-  // Ce que fait la fenêtre de l'extension, vue du serveur.
   const extension = { Origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' };
   const res = await request.post('/api/extension/offers', { headers: extension, data: { offer: { company: 'Ondine Eau', position: 'Stage Data', source: 'LinkedIn' } } });
   expect(res.status()).toBe(201);
@@ -125,7 +120,6 @@ test('la page À propos donne la version, les mises à jour, la licence et le co
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'À propos' }).click();
   await expect(page.getByText(/^Version \d+\.\d+\.\d+$/)).toBeVisible();
-  // Depuis le code source, pas de vérification automatique des mises à jour.
   await expect(page.getByRole('switch', { name: 'Vérifier les mises à jour automatiquement' })).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByRole('link', { name: 'Lire la licence' })).toHaveAttribute('href', /\/blob\/main\/LICENSE$/);
   await expect(page.getByRole('link', { name: 'contactrowuni@gmail.com' })).toHaveAttribute('href', 'mailto:contactrowuni@gmail.com');
@@ -145,7 +139,6 @@ test.describe('en anglais', () => {
     await page.goto('/pipeline');
     await expect(column(page, 'To sort')).toBeVisible();
     await expect(column(page, 'Applied').getByText('Acme')).toBeVisible();
-    // Le serveur apprend la langue, pour écrire les prompts de recherche en anglais.
     await expect.poll(async () => (await (await request.get('/api/settings')).json()).data.language).toBe('en');
 
     await page.goto('/parametres');
@@ -160,7 +153,6 @@ test('les données plus récentes d’un autre ordinateur se reprennent depuis l
   try {
     await createApplication(request, { company: 'Acme', status: 'applied' });
     await request.put('/api/backup/auto', { data: { dir: folder } });
-    // Copie laissée par un portable dans le même dossier synchronisé, avec une candidature de plus.
     const { data: backup } = await (await request.get('/api/backup')).json();
     const exportedAt = new Date(Date.now() + 60_000).toISOString();
     const applications = [...backup.applications, { ...backup.applications[0], id: crypto.randomUUID(), company: 'Globex' }];

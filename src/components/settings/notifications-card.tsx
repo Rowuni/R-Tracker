@@ -10,7 +10,6 @@ import { HOURS, formatHour } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { useSetAutostart, useSystem, useUpdateNotifications } from '@/lib/queries';
 
-
 export function NotificationsCard() {
   const { data: system } = useSystem();
   const update = useUpdateNotifications();

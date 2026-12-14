@@ -4,10 +4,7 @@ import { downloadBlob } from './download';
 import { eventTitle } from './labels';
 import { t } from '@/lib/i18n';
 
-/**
- * Export iCalendar (.ics) des entretiens et appels, lisible par Google Agenda, Outlook, Apple Calendrier…
- * Les heures sont « flottantes » (sans fuseau) : l'agenda les place à l'heure locale, comme dans l'application.
- */
+/** Heures sans fuseau : l'agenda les place à l'heure locale. */
 
 export interface CalendarEntry {
   event: ApplicationEvent;
@@ -17,17 +14,15 @@ export interface CalendarEntry {
   contact?: string;
 }
 
-/** Types d'événements qui ont leur place dans un agenda. */
 export const CALENDAR_TYPES = new Set<ApplicationEvent['type']>(['interview', 'call']);
 
-/** Durée par défaut d'un entretien dont on ne connaît que l'heure de début. */
 const DURATION_MINUTES = 60;
 
 function escapeText(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n?|\n/g, '\\n');
 }
 
-/** Coupe les lignes de plus de 75 octets, comme l'exige la norme (RFC 5545, 3.1). */
+/** RFC 5545 : 75 octets par ligne au plus. */
 function fold(line: string): string {
   const encoder = new TextEncoder();
   if (encoder.encode(line).length <= 75) return line;
@@ -95,7 +90,6 @@ export function buildCalendar(entries: readonly CalendarEntry[], now = new Date(
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }
 
-/** Télécharge un fichier .ics : un double-clic l'ajoute à l'agenda par défaut (Outlook, Calendrier…), Google Agenda l'importe. */
 export function downloadCalendar(entries: readonly CalendarEntry[], filename: string): void {
   const safe = filename.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '');
   downloadBlob(new Blob([buildCalendar(entries)], { type: 'text/calendar;charset=utf-8' }), `${safe || 'agenda'}.ics`);

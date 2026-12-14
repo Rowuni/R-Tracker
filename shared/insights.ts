@@ -2,16 +2,12 @@ import type { Application, ApplicationEvent } from './schema';
 import { applicationOutcomes, average, ratio, responseDelays, type Outcome } from './stats';
 import type { Pipeline } from './pipeline';
 
-/** Statistiques détaillées : ce qui marche, et en combien de temps les entreprises répondent. */
-
 export type FunnelKey = 'sent' | 'responded' | 'interviews' | 'offers' | 'accepted';
 
 export interface FunnelStep {
   key: FunnelKey;
   count: number;
-  /** Part des candidatures envoyées. */
   fromSent: number | null;
-  /** Part de l'étape précédente. */
   fromPrevious: number | null;
 }
 
@@ -32,7 +28,6 @@ export interface ResponseTimes {
 }
 
 export interface BreakdownRow {
-  /** Source, étiquette ou mode de travail ; '' quand la fiche ne le précise pas. */
   key: string;
   sent: number;
   responded: number;
@@ -53,7 +48,6 @@ const BUCKETS: readonly [string, number, number | null][] = [
   ['week', 0, 7], ['two-weeks', 7, 14], ['month', 14, 28], ['two-months', 28, 61], ['later', 61, null],
 ];
 const MAX_ROWS = 12;
-/** Libellé des candidatures dont la source n'est pas indiquée. */
 export const UNKNOWN_SOURCE = 'Non renseignée';
 
 function funnel(outcomes: readonly Outcome[]): FunnelStep[] {

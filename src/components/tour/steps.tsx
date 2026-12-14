@@ -5,23 +5,17 @@ import { NEW_APPLICATION } from '@/hooks/use-sheet';
 import { Kbd } from '../ui/misc';
 import { t, tx } from '@/lib/i18n';
 
-/** Ce que la visite sait de l'application, pour décider si une étape est faite. */
 export interface TourContext {
   pathname: string;
   /** Fiche ouverte (?app=…), « new » pour une création. */
   sheet: string | null;
-  /** Candidature créée pendant la visite. */
   created: Application | undefined;
-  /** Le champ Entreprise de la fiche contient du texte. */
   companyTyped: boolean;
-  /** La candidature créée a quitté « À trier » pendant l'étape du tri. */
   triaged: boolean;
   inbox: PipelineColumn;
-  /** L'élément visé est à l'écran. */
   targetFound: boolean;
 }
 
-/** Ce qu'un bouton de secours de la bulle peut faire. */
 export interface TourTools {
   openNew: () => void;
   navigate: (to: string) => void;
@@ -32,25 +26,17 @@ export interface TourStep {
   id: string;
   title: string;
   body: ReactNode | ((ctx: TourContext) => ReactNode);
-  /** Page affichée d'office pendant l'étape. */
   route?: string;
-  /** Élément mis en lumière (sélecteur CSS) ; sans lui, la bulle s'affiche au centre. */
   target?: string | ((ctx: TourContext) => string);
-  /** Grand élément : sans place autour, la bulle se pose dans son coin plutôt que sur ses boutons. */
   placeInside?: boolean;
-  /** Élément où cliquer : il bat pour attirer l'œil. */
   emphasis?: boolean;
-  /** Étape dans la fiche : revenir dessus rouvre la candidature créée. */
   inSheet?: boolean;
-  /** Étape à faire soi-même : la visite continue seule une fois l'action faite. */
   action?: { hint: string | ((ctx: TourContext) => string); done: (ctx: TourContext) => boolean };
-  /** Bouton de secours, quand l'action ne peut pas se faire telle quelle. */
   fix?: { label: (ctx: TourContext) => string; when: (ctx: TourContext) => boolean; run: (ctx: TourContext, tools: TourTools) => void };
 }
 
 const strong = (text: ReactNode) => <strong className="text-fg">{text}</strong>;
 
-/** Faire cliquer un lien du menu ; sans menu visible (petit écran), un bouton ouvre la page. */
 function linkStep(id: string, to: string, label: string, title: string, body: ReactNode): TourStep {
   return {
     id,

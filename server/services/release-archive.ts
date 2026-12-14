@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { gunzipSync, inflateRawSync } from 'node:zlib';
 
-/** Bien au-delà de la taille d'un exécutable (environ 120 Mo) : une archive piégée ne remplit pas la mémoire. */
+/** Une archive piégée ne doit pas remplir la mémoire. */
 export const MAX_EXTRACTED_BYTES = 512 * 1024 * 1024;
 
 const ZIP_END = 0x06054b50;
@@ -9,14 +9,12 @@ const ZIP_CENTRAL = 0x02014b50;
 const ZIP_LOCAL = 0x04034b50;
 const ZIP64 = 0xffffffff;
 
-/** Nom d'une entrée sans « ./ » ni séparateur Windows. */
 const entryName = (name: string): string => name.replaceAll('\\', '/').replace(/^\.\//, '');
 
 export function sha256(data: Uint8Array): string {
   return createHash('sha256').update(data).digest('hex');
 }
 
-/** Empreinte attendue d'un fichier d'après un SHA256SUMS (sortie de sha256sum) ; null s'il n'y figure pas. */
 export function expectedHash(sums: string, file: string): string | null {
   for (const line of sums.split(/\r?\n/)) {
     const match = /^([0-9a-f]{64}) [ *](.+)$/i.exec(line.trim());
@@ -25,7 +23,6 @@ export function expectedHash(sums: string, file: string): string | null {
   return null;
 }
 
-/** Un fichier d'une archive zip, stocké ou compressé (deflate), lu depuis le répertoire central. */
 export function unzipFile(zip: Buffer, name: string): Buffer {
   let end = -1;
   for (let at = zip.length - 22; at >= Math.max(0, zip.length - 22 - 0xffff); at--) {
@@ -64,19 +61,17 @@ export function unzipFile(zip: Buffer, name: string): Buffer {
   throw new Error(`${name} absent de l’archive`);
 }
 
-/** Valeur d'un champ texte d'un en-tête tar, jusqu'au premier octet nul. */
 function field(header: Buffer, from: number, length: number): string {
   const raw = header.subarray(from, from + length);
   const zero = raw.indexOf(0);
   return raw.toString('utf8', 0, zero < 0 ? raw.length : zero);
 }
 
-/** Chemin donné par un en-tête étendu (pax) : des lignes « longueur clé=valeur ». */
+/** En-tête pax : des lignes « longueur clé=valeur ». */
 function paxPath(records: string): string | null {
   return /(?:^|\n)\d+ path=([^\n]*)\n/.exec(records)?.[1] ?? null;
 }
 
-/** Un fichier d'une archive .tar.gz (formats ustar, pax et GNU). */
 export function untarFile(tgz: Buffer, name: string): Buffer {
   const tar = gunzipSync(tgz, { maxOutputLength: MAX_EXTRACTED_BYTES + 1024 * 1024 });
   let at = 0;

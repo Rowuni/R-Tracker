@@ -30,7 +30,6 @@ test('ajoute, renomme, déplace et supprime une colonne sans perdre de candidatu
   await menu(page, 'Cas pratique', 'Déplacer à gauche');
   await expect.poll(async () => (await labels(page)).indexOf('Cas pratique')).toBe(order.indexOf('Postulée'));
 
-  // La nouvelle colonne est utilisable partout, par exemple depuis la fiche.
   await column(page, 'Postulée').getByText('Umbrella').click();
   await page.locator('#f-status').selectOption({ label: 'Cas pratique' });
   await page.keyboard.press('Control+s');
@@ -38,7 +37,6 @@ test('ajoute, renomme, déplace et supprime une colonne sans perdre de candidatu
   await page.keyboard.press('Escape');
   await expect(column(page, 'Cas pratique').getByText('Umbrella')).toBeVisible();
 
-  // Suppression : les candidatures vont par défaut dans une colonne de même signification.
   await menu(page, 'Cas pratique', 'Supprimer la colonne');
   await expect(page.getByLabel('Déplacer 1 candidature vers')).toHaveValue('applied');
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer la colonne' }).click();

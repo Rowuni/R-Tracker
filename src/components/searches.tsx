@@ -13,7 +13,6 @@ import { Field, Input } from './ui/field';
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from './ui/menu';
 import { Switch } from './ui/misc';
 
-/** La recherche ouverte, et les autres. */
 export function useActiveSearch(): { active: SearchSummary | null; searches: SearchSummary[] } {
   const { data } = useSearches();
   const searches = data?.searches ?? [];
@@ -21,8 +20,6 @@ export function useActiveSearch(): { active: SearchSummary | null; searches: Sea
 }
 
 export const searchLabel = (search: Pick<SearchSummary, 'name'>): string => tl(search.name);
-
-/* ------------------------------ Nouvelle recherche ------------------------------ */
 
 function NewSearchForm({ onDone }: { onDone: () => void }) {
   const { active } = useActiveSearch();
@@ -42,7 +39,7 @@ function NewSearchForm({ onDone }: { onDone: () => void }) {
       });
       onDone();
     } catch {
-      // le message d'erreur est déjà affiché pour toute mutation (voir main.tsx)
+      // erreur déjà affichée (voir main.tsx)
     }
   };
 
@@ -86,8 +83,6 @@ export function NewSearchDialog() {
     </Modal>
   );
 }
-
-/* ------------------------------ Menu des recherches ------------------------------ */
 
 export function SearchSwitcher({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
   const { active, searches } = useActiveSearch();
@@ -149,9 +144,6 @@ export function SearchSwitcher({ compact = false, onNavigate }: { compact?: bool
   );
 }
 
-/* ------------------------------ Recherche archivée ------------------------------ */
-
-/** Rappelle qu'on consulte une recherche terminée, avec de quoi la rouvrir. */
 export function ArchivedSearchBanner() {
   const { active } = useActiveSearch();
   const update = useUpdateSearch();

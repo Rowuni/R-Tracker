@@ -12,7 +12,6 @@ function read<T>(key: string, fallback: T, isValid: (value: unknown) => value is
   }
 }
 
-/** useState conservé dans le navigateur (préférences d'affichage uniquement, jamais de données). */
 export function useStoredState<T>(key: string, fallback: T, isValid: (value: unknown) => value is T): [T, (value: T) => void] {
   const [value, setValue] = useState<T>(() => read(key, fallback, isValid));
   const store = useCallback(
@@ -21,7 +20,7 @@ export function useStoredState<T>(key: string, fallback: T, isValid: (value: unk
       try {
         localStorage.setItem(PREFIX + key, JSON.stringify(next));
       } catch {
-        // stockage indisponible : le choix reste valable pour la session
+        // stockage indisponible
       }
     },
     [key],

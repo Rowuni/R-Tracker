@@ -8,7 +8,6 @@ import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { t } from '@/lib/i18n';
 import { COMPANY_TYPE_LABELS, CONTRACT_LABELS, CRITERION_LABELS, IMPORTANCE_LABELS, WORK_MODE_LABELS } from '@/lib/labels';
-/** Réponse donnée pour chaque critère, ou null s'il est laissé vide. */
 function criterionValues(profile: SearchProfile): Record<Criterion, string[]> {
   const dates = [profile.startDate && t('début {0}', profile.startDate), profile.duration].filter(Boolean);
   return {
@@ -25,7 +24,6 @@ function criterionValues(profile: SearchProfile): Record<Criterion, string[]> {
 
 const MAX_CHIPS = 4;
 
-/** Résumé du profil de recherche, tel que l'IA le recevra. */
 export function ProfileSummary({ profile, onEdit }: { profile: SearchProfile; onEdit: () => void }) {
   const values = criterionValues(profile);
   const filled = CRITERIA.filter((c) => values[c].length > 0);

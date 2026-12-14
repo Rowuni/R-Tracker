@@ -120,7 +120,7 @@ export function IdeasPage() {
   const update = useUpdateApplication();
   const sheet = useSheetActions();
   const pipeline = usePipeline();
-  // La boîte de réception a sa propre page (Trier), sauf si c'est la seule colonne de prospection.
+  // La boîte de réception a sa propre page, sauf si c'est la seule colonne de prospection.
   const sections = useMemo(() => {
     const prospects = pipeline.inPhase('prospect');
     const columns = prospects.length > 1 ? prospects.filter((c) => c.id !== pipeline.inbox.id) : prospects;

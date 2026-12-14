@@ -1,9 +1,6 @@
 import { translate, type Text } from '../shared/i18n';
 
-/**
- * Erreur renvoyée au client. Le message est écrit en français ; s'il contient des valeurs ({0}, {1}…),
- * le modèle et les valeurs sont gardés à part pour que l'interface le traduise à l'affichage.
- */
+/** Message en français ; modèle et valeurs sont gardés à part pour la traduction. */
 export class HttpError extends Error {
   readonly status: number;
   readonly text: Text;
@@ -16,7 +13,6 @@ export class HttpError extends Error {
   }
 }
 
-/** Demande bien formée mais incompatible avec l'état actuel des données. */
 export class RuleError extends HttpError {
   constructor(key: string, ...args: (string | number)[]) {
     super(400, key, ...args);

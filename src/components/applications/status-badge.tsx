@@ -26,7 +26,6 @@ export function StatusBadge({ status, className }: { status: string; className?:
   );
 }
 
-/** Options de colonnes regroupées par phase, pour une liste <select>. */
 export function StatusOptions() {
   const pipeline = usePipeline();
   return GROUPS.map((group) => (
@@ -57,7 +56,6 @@ interface StatusMenuProps {
   disabled?: boolean;
 }
 
-/** Badge cliquable : change de colonne immédiatement. */
 export function StatusMenu({ value, onChange, disabled }: StatusMenuProps) {
   const pipeline = usePipeline();
   const { label, tone } = pipeline.get(value);

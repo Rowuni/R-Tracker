@@ -16,7 +16,6 @@ function fromRow(row: ColumnRow): PipelineColumn {
 }
 
 export interface ColumnsRepo {
-  /** Toutes les colonnes, archivées comprises. */
   findAll(): PipelineColumn[];
   save(column: PipelineColumn): void;
   replaceAll(columns: readonly PipelineColumn[]): void;

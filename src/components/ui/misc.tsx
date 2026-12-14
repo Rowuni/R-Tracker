@@ -3,7 +3,6 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, LoaderCircle, type LucideIco
 import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
 
-/** Les flèches Unicode sont mal rendues en petite taille par certaines polices : on dessine des icônes. */
 const ARROWS: Readonly<Record<string, { icon: LucideIcon; label: string }>> = {
   '←': { icon: ArrowLeft, label: t('Flèche gauche') },
   '→': { icon: ArrowRight, label: t('Flèche droite') },
@@ -31,7 +30,6 @@ export function Spinner({ className }: { className?: string }) {
   return <LoaderCircle className={cn('size-4 animate-spin text-muted', className)} aria-label={t('Chargement')} />;
 }
 
-/** Chargement d'une page ou d'un panneau entier. */
 export function PageLoader({ className }: { className?: string }) {
   return <div className={cn('flex justify-center py-24', className)}><Spinner className="size-6" /></div>;
 }
@@ -114,7 +112,6 @@ interface SwitchProps {
   className?: string;
 }
 
-/** Interrupteur avec son libellé : toute la ligne est cliquable. */
 export function Switch({ checked, onChange, label, description, disabled, className }: SwitchProps) {
   return (
     <label className={cn('flex cursor-pointer items-start justify-between gap-4', disabled && 'cursor-not-allowed opacity-60', className)}>

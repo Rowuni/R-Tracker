@@ -42,14 +42,12 @@ export function profileRouter(profile: ProfileRepo): Router {
 const resetSchema = z.object({ confirm: z.literal('SUPPRIMER') });
 
 const restoreFileSchema = z.object({ name: z.string().min(1).max(100) });
-/** La version de la copie qui était affichée : une version réécrite depuis reste proposée. */
 const dismissSchema = restoreFileSchema.extend({ savedAt: z.string().max(40).optional() });
 
 export function backupRouter(backup: BackupService, settings: SettingsRepo, desktop: Desktop): Router {
   const { autoBackup } = desktop;
   const router = Router();
   router.get('/', respond(() => backup.export()));
-  // Avant de remplacer ou d'effacer : une copie de sécurité, si les sauvegardes automatiques sont actives.
   router.post('/restore', respond((req) => {
     const content = backupSchema.parse(req.body);
     autoBackup.snapshot();
@@ -86,7 +84,6 @@ export function backupRouter(backup: BackupService, settings: SettingsRepo, desk
 
 const autostartSchema = z.object({ enabled: z.boolean() });
 
-/** Archive de l'extension, construite avec l'interface (npm run build). */
 const EXTENSION_ARCHIVE = 'r-tracker-extension.zip';
 
 export function systemRouter(desktop: Desktop, services: Services): Router {
@@ -94,7 +91,7 @@ export function systemRouter(desktop: Desktop, services: Services): Router {
   router.get('/updates', respond(() => desktop.updates.status()));
   router.put('/updates', respond((req) => desktop.updates.configure(updateConfigSchema.partial().parse(req.body))));
   router.post('/updates/check', respond(() => desktop.updates.check(true)));
-  // La réponse part d'abord : l'interface sait que la version est installée et attend le redémarrage.
+  // Répondre avant de redémarrer : l'interface attend la nouvelle version.
   router.post('/updates/install', async (_req, res) => {
     sendData(res, await desktop.installUpdate());
     res.on('finish', () => setTimeout(() => desktop.restart?.(), 100));

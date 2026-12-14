@@ -38,7 +38,7 @@ export class ApiError extends Error {
   }
 }
 
-/** Un petit envoi se termine même si la page se ferme ; le navigateur plafonne ces envois à 64 Ko. */
+/** keepalive : le navigateur le limite à 64 Ko. */
 const KEEPALIVE_MAX_CHARS = 15_000;
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';

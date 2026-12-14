@@ -10,7 +10,6 @@ test('le questionnaire est conservé et donne un prompt personnalisé', async ({
   await createApplication(request, { company: 'Déjà Vue', position: 'Stage Data' });
   await page.goto('/assistant');
 
-  // Profil vide : on arrive sur le questionnaire.
   const next = page.getByRole('button', { name: 'Passer à la recherche' });
   await expect(next).toBeDisabled();
   await page.getByLabel('Métier ou domaine', { exact: true }).fill('Cartographe');
@@ -21,7 +20,6 @@ test('le questionnaire est conservé et donne un prompt personnalisé', async ({
   await page.keyboard.press('Enter');
   await next.click();
 
-  // Le prompt reprend les réponses, leur importance et les offres déjà suivies.
   await page.getByRole('button', { name: 'Lire le prompt' }).click();
   const prompt = page.getByTestId('prompt-text');
   await expect(prompt).toContainText('Métier ou domaine : Cartographe');
@@ -98,7 +96,6 @@ test('trie les offres au clavier et annule une décision', async ({ page, reques
 });
 
 test('annuler un tri remet aussi la date de candidature', async ({ page, request }) => {
-  // Une seule colonne de prospection : « garder » envoie directement dans « Postulée ».
   for (const id of ['idea', 'to_apply']) {
     expect((await request.post(`/api/pipeline/columns/${id}/delete`, { data: { moveTo: 'to_sort' } })).ok()).toBeTruthy();
   }

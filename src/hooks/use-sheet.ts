@@ -11,15 +11,11 @@ export interface SheetActions {
 }
 
 interface SheetState extends SheetActions {
-  /** Identifiant de la candidature ouverte, 'new' pour une création, null si fermé. */
   appId: string | null;
   defaultStatus: string | null;
 }
 
-/**
- * Ouvre ou ferme le panneau de détail sans s'abonner à l'URL : la page qui appelle ce hook
- * (pipeline, tableau de bord…) n'est pas redessinée à chaque ouverture de fiche.
- */
+/** Sans abonnement à l'URL, pour ne pas redessiner la page appelante. */
 export function useSheetActions(): SheetActions {
   const navigate = useNavigate();
   return useMemo(() => {
@@ -30,7 +26,7 @@ export function useSheetActions(): SheetActions {
         else next.set(key, value);
       }
       const search = next.toString();
-      // Chemin absolu : un chemin relatif serait résolu depuis la route qui appelle le hook (la mise en page).
+      // Chemin absolu, sinon résolu depuis la route appelante.
       void navigate({ pathname: window.location.pathname, search: search ? `?${search}` : '' }, { preventScrollReset: true });
     };
     return {
@@ -41,7 +37,6 @@ export function useSheetActions(): SheetActions {
   }, [navigate]);
 }
 
-/** Le panneau de détail est piloté par l'URL (?app=<id>) : lien direct et bouton retour fonctionnent. */
 export function useSheet(): SheetState {
   const [params] = useSearchParams();
   const pipeline = usePipeline();

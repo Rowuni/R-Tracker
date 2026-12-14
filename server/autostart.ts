@@ -5,7 +5,6 @@ import { dirname, join } from 'node:path';
 import { escapeMarkup as xml } from './notify';
 import { windowsProgram } from './windows';
 
-/** Argument du lancement à l'ouverture de session : pas de navigateur ni de fenêtre. */
 export const BACKGROUND_FLAG = '--background';
 
 const WINDOWS_RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
@@ -17,7 +16,6 @@ export interface AutostartEnv {
   execPath: string;
   home: string;
   env: NodeJS.ProcessEnv;
-  /** Commande synchrone (reg.exe sous Windows) : code de sortie et sortie standard. */
   run: (command: string, args: string[]) => { status: number | null; stdout: string };
 }
 
@@ -63,10 +61,7 @@ X-GNOME-Autostart-enabled=true
 `;
 }
 
-/**
- * Lancement à l'ouverture de session, pour recevoir les notifications sans y penser : clé Run de Windows,
- * agent de lancement macOS, entrée autostart freedesktop. Réservé à l'exécutable, dont le chemin est stable.
- */
+/** Réservé à l'exécutable, dont le chemin est stable. */
 export function createAutostart(available: boolean, over: Partial<AutostartEnv> = {}) {
   const { platform, execPath, home, env, run } = { ...DEFAULT_ENV, ...over };
   const windowsCommand = `"${execPath}" ${BACKGROUND_FLAG}`;
@@ -77,10 +72,7 @@ export function createAutostart(available: boolean, over: Partial<AutostartEnv> 
   const content = platform === 'darwin' ? macLaunchAgent(execPath) : linuxDesktopEntry(execPath);
   const supported = available && (platform === 'win32' || file !== null);
 
-  /**
-   * Entrée du registre (Windows), lue une seule fois : reg.exe bloque le serveur le temps de répondre. Une entrée
-   * retirée à la main pendant que l'application tourne n'est vue qu'au prochain démarrage.
-   */
+  /** Lu une seule fois : reg.exe bloque le serveur. */
   let registry: { status: number | null; stdout: string } | null = null;
   const readRegistry = () => (registry ??= run('reg', ['query', WINDOWS_RUN_KEY, '/v', ENTRY_NAME]));
 
@@ -113,7 +105,7 @@ export function createAutostart(available: boolean, over: Partial<AutostartEnv> 
     available: supported,
     enabled,
     set,
-    /** L'exécutable a pu être déplacé : l'entrée pointe toujours vers le programme lancé. */
+    /** L'exécutable a pu être déplacé. */
     refresh(): void {
       if (!enabled()) return;
       const current = platform === 'win32' ? readRegistry().stdout : readFileSync(file!, 'utf8');

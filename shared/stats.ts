@@ -27,30 +27,23 @@ export interface DashboardStats {
   interviewRate: number | null;
   avgResponseDays: number | null;
   byPhase: Record<Phase, number>;
-  /** Nombre de candidatures par colonne visible, dans l'ordre du pipeline. */
   byColumn: { id: string; count: number }[];
   weekly: WeeklyPoint[];
   thisWeek: number;
-  /** Offres sorties de « À trier », par semaine (voir triagedDates). */
   triageWeekly: WeeklyPoint[];
   triagedThisWeek: number;
 }
 
 const WEEKS = 12;
 
-/** Partie vers l'entreprise. Une offre « Refusée » sans date de candidature a été écartée avant l'envoi. */
+/** « Refusée » sans date de candidature : écartée avant l'envoi. */
 export function isSent(app: Application, pipeline: Pipeline): boolean {
   if (app.appliedAt !== null) return true;
   const phase = pipeline.phaseOf(app.status);
   return phase !== 'rejected' && SENT_PHASES.includes(phase);
 }
 
-/**
- * Date (AAAA-MM-JJ) à laquelle chaque offre a été triée : sa première sortie de « À trier ».
- * Pour que l'objectif de tri ne se gonfle pas artificiellement :
- * - une offre revenue dans « À trier » (tri annulé) ne compte plus, et la retrier ne la compte qu'une fois ;
- * - deux fiches pour la même offre (même entreprise, même poste) ne comptent qu'une fois.
- */
+/** Première sortie de « À trier » : un tri annulé ou un doublon ne gonfle pas l'objectif. */
 export function triagedDates(
   applications: readonly Application[],
   events: readonly ApplicationEvent[],
@@ -93,13 +86,11 @@ function firstResponseDates(events: readonly ApplicationEvent[], pipeline: Pipel
   return result;
 }
 
-/** Moyenne arrondie au dixième ; null sans valeur. */
 export function average(values: readonly number[]): number | null {
   if (values.length === 0) return null;
   return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
 }
 
-/** Nombre de dates par semaine, sur les WEEKS dernières semaines (la dernière est la semaine en cours). */
 function weeklyCounts(dates: Iterable<string>, today: string): WeeklyPoint[] {
   const currentWeek = startOfWeek(today);
   const weeks = Array.from({ length: WEEKS }, (_, i) => addDays(currentWeek, (i - WEEKS + 1) * 7));
@@ -112,21 +103,15 @@ function weeklyCounts(dates: Iterable<string>, today: string): WeeklyPoint[] {
   return weeks.map((weekStart) => ({ weekStart, count: counts.get(weekStart) ?? 0 }));
 }
 
-/** Délais de réponse connus, en jours. */
 export function responseDelays(outcomes: readonly Outcome[]): number[] {
   return outcomes.flatMap((o) => (o.responseDays === null ? [] : [o.responseDays]));
 }
 
-/** Part d'un total ; null si le total est nul. */
 export function ratio(part: number, whole: number): number | null {
   return whole === 0 ? null : part / whole;
 }
 
-/**
- * Ne garde que les événements du parcours en cours : si une candidature est
- * revenue en prospection (« À trier », « Idée »…), ce qui précède était une correction
- * (ou un test) et ne doit pas compter comme réponse ou entretien obtenu.
- */
+/** Un retour en prospection annule les réponses et entretiens précédents. */
 function currentJourneyEvents(events: readonly ApplicationEvent[], pipeline: Pipeline): ApplicationEvent[] {
   const restartedAt = new Map<string, string>();
   for (const e of events) {
@@ -140,18 +125,15 @@ function currentJourneyEvents(events: readonly ApplicationEvent[], pipeline: Pip
   });
 }
 
-/** Parcours d'une candidature envoyée : étapes atteintes et délai de première réponse. */
 export interface Outcome {
   application: Application;
   responded: boolean;
   interviewed: boolean;
   offered: boolean;
   accepted: boolean;
-  /** Jours entre l'envoi et la première réponse, si elle est connue. */
   responseDays: number | null;
 }
 
-/** Une ligne par candidature envoyée, avec les mêmes règles que les chiffres du tableau de bord. */
 export function applicationOutcomes(
   applications: readonly Application[],
   allEvents: readonly ApplicationEvent[],
@@ -196,7 +178,6 @@ export function computeStats(
   }
   const byColumn = pipeline.columns.map(({ id }) => ({ id, count: perColumn.get(id) ?? 0 }));
 
-  // Mêmes règles que la page Statistiques : une seule définition de « a répondu », « entretien », « offre ».
   const outcomes = applicationOutcomes(applications, allEvents, pipeline);
   const responded = outcomes.filter((o) => o.responded).length;
   const interviews = outcomes.filter((o) => o.interviewed).length;

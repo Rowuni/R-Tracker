@@ -1,4 +1,3 @@
-// Fabriques d'archives pour les tests : les mêmes formats que ceux publiés par le workflow de release.
 import { deflateRawSync, gzipSync } from 'node:zlib';
 
 export interface ZipEntry {
@@ -8,7 +7,6 @@ export interface ZipEntry {
   method?: 0 | 8;
 }
 
-/** Archive zip minimale, comme celle de Compress-Archive : entrées locales, répertoire central, fin. */
 export function zip(entries: ZipEntry[]): Buffer {
   const locals: Buffer[] = [];
   const centrals: Buffer[] = [];
@@ -55,7 +53,6 @@ function tarHeader(name: string, size: number, type: string): Buffer {
 
 const padded = (data: Buffer) => Buffer.concat([data, Buffer.alloc((512 - (data.length % 512)) % 512)]);
 
-/** Archive .tar.gz ; `type` x : en-tête étendu (pax) qui donne le nom de l'entrée suivante. */
 export function tarGz(entries: { name: string; data: Buffer; type?: string }[]): Buffer {
   const blocks = entries.flatMap(({ name, data, type = '0' }) => [tarHeader(name, data.length, type), padded(data)]);
   return gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]));

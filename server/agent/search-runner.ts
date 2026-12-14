@@ -19,12 +19,10 @@ const MAX_SUMMARY = 4000;
 const KILL_DELAY_MS = 5000;
 
 export interface SearchRunnerOptions {
-  /** Serveur MCP restreint que l'agent doit lancer ; null si la base n'est pas un fichier partageable. */
   mcp: McpLaunch | null;
   locate?: () => string | null;
 }
 
-/** Tue aussi les processus enfants (le serveur MCP, ou Claude derrière un raccourci .cmd). */
 function killTree(child: ChildProcess): void {
   if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === 'win32') {
@@ -32,33 +30,29 @@ function killTree(child: ChildProcess): void {
     return;
   }
   signalGroup(child.pid, 'SIGTERM');
-  // Un processus qui ignore SIGTERM empêcherait toute nouvelle recherche.
+  // Un processus qui ignore SIGTERM bloquerait toute nouvelle recherche.
   const force = setTimeout(signalGroup, KILL_DELAY_MS, child.pid, 'SIGKILL');
   force.unref();
   child.once('close', () => clearTimeout(force));
 }
 
-/** Signal à tout le groupe ; un groupe déjà terminé n'est pas une erreur. */
 export function signalGroup(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(-pid, signal);
   } catch (error) {
-    // ESRCH : déjà terminé. EPERM : macOS le renvoie quand le groupe ne compte plus que des processus terminés.
+    // macOS renvoie EPERM quand le groupe est déjà terminé.
     const code = (error as NodeJS.ErrnoException).code;
     if (code !== 'ESRCH' && code !== 'EPERM') throw error;
   }
 }
 
 function childEnv(): NodeJS.ProcessEnv {
-  // Permet de lancer une recherche quand l'application a elle-même été démarrée depuis Claude Code.
+  // Permet de chercher quand l'application a été démarrée depuis Claude Code.
   const { CLAUDECODE: _nested, ...env } = process.env;
   return env;
 }
 
-/**
- * Dernier chemin trouvé, revérifié d'un seul accès disque : l'état de l'assistant est relu toutes les 1,5 s
- * pendant une recherche, inutile de reparcourir tout le PATH à chaque fois.
- */
+/** Mis en cache : l'état est relu toutes les 1,5 s pendant une recherche. */
 function rememberClaude(): () => string | null {
   let last: string | null = null;
   return () => (last !== null && existsSync(last) ? last : (last = findClaude()));
@@ -139,7 +133,6 @@ export function createSearchRunner({ mcp, locate = rememberClaude() }: SearchRun
     isAvailable: (): boolean => mcp !== null && locate() !== null,
     current: (): SearchRun | null => run,
 
-    /** searchId : recherche où ranger les offres, quelle que soit celle ouverte ensuite. */
     start(prompt: string, searchId?: string): SearchRun {
       if (run?.status === 'running' || child !== null) throw new HttpError(409, 'Une recherche est déjà en cours');
       if (mcp === null) throw new RuleError('La recherche intégrée nécessite une base enregistrée dans un fichier');
@@ -164,7 +157,6 @@ export function createSearchRunner({ mcp, locate = rememberClaude() }: SearchRun
       return run;
     },
 
-    /** Arrête tout avant de quitter, et laisse le temps de nettoyer le dossier temporaire. */
     async dispose(): Promise<void> {
       const proc = child;
       if (proc === null) return;

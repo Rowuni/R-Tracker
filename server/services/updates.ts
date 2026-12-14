@@ -14,21 +14,18 @@ const stateSchema = z.object({
 type State = z.infer<typeof stateSchema>;
 const EMPTY_STATE: State = { checkedAt: null, latest: null };
 
-/** Réponse de GitHub pour la dernière version publiée (brouillons et préversions exclus). */
 const releaseSchema = z.object({
   tag_name: z.string(),
-  // Affiché comme lien dans les paramètres : seulement une page de GitHub.
+  // Affiché en lien : seulement une page de GitHub.
   html_url: z.string().refine((url) => url.startsWith('https://github.com/'), 'Lien de version inattendu'),
   published_at: z.string().nullable().optional(),
 });
 
-/** 1.2.3 (ou v1.2.3) en nombres ; null si ce n'est pas une version. Les préversions (1.2.3-beta) sont ignorées. */
 export function parseVersion(value: string): [number, number, number] | null {
   const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(value.trim());
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
 }
 
-/** Vrai si `candidate` est strictement plus récente que `current`. */
 export function isNewer(candidate: string, current: string): boolean {
   const a = parseVersion(candidate);
   const b = parseVersion(current);
@@ -40,20 +37,14 @@ export function isNewer(candidate: string, current: string): boolean {
 export interface UpdateCheckerDeps {
   settings: SettingsRepo;
   current: string;
-  /** Dépôt GitHub « propriétaire/nom » ; null : pas de vérification possible. */
   repo: string | null;
-  /** Vérification automatique par défaut : oui pour l'exécutable, non depuis le code source (git pull suffit). */
   enabledByDefault: boolean;
-  /** La version trouvée peut être installée depuis l'application (voir createInstaller). */
   installable?: boolean;
   fetch: typeof globalThis.fetch;
   now: () => Date;
 }
 
-/**
- * Cherche une version plus récente sur GitHub, au plus une fois par semaine. Seul le numéro de la dernière
- * version est demandé : aucune donnée de l'utilisateur n'est envoyée.
- */
+/** Au plus une fois par semaine, sans envoyer de donnée de l'utilisateur. */
 export function createUpdateChecker({ settings, current, repo, enabledByDefault, installable = false, fetch, now }: UpdateCheckerDeps) {
   let failed = false;
   const config = (): UpdateConfig => settings.local(CONFIG_KEY, updateConfigSchema, { enabled: enabledByDefault });
@@ -72,10 +63,7 @@ export function createUpdateChecker({ settings, current, repo, enabledByDefault,
     };
   }
 
-  /**
-   * Sans l'API (limitée à 60 demandes par heure et par adresse IP, souvent partagée) : la page publique
-   * « dernière version » redirige vers celle de la version, dont l'adresse donne le numéro.
-   */
+  /** Repli sans l'API (60 requêtes par heure et par IP) : la redirection donne la version. */
   async function fromReleasePage(): Promise<ReleaseInfo | null> {
     const res = await fetch(`https://github.com/${repo}/releases/latest`, {
       method: 'HEAD',
@@ -108,10 +96,6 @@ export function createUpdateChecker({ settings, current, repo, enabledByDefault,
       return status();
     },
 
-    /**
-     * Vérifie si c'est le moment (activé, et plus d'une semaine depuis la dernière fois) ; `force` : à la demande,
-     * depuis les paramètres, même désactivé.
-     */
     async check(force = false): Promise<UpdateStatus> {
       if (repo === null) return status();
       const { checkedAt } = state();

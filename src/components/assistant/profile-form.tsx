@@ -44,7 +44,6 @@ interface CriterionRowProps extends SectionProps {
   children: ReactNode;
 }
 
-/** Un critère, sa réponse, et l'importance qu'on lui donne. */
 function CriterionRow({ criterion, profile, patch, htmlFor, children }: CriterionRowProps) {
   const label = CRITERION_LABELS[criterion];
   return (

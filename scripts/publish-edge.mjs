@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Publie l'archive de l'extension sur Edge Add-ons (API REST v1.1, clé d'API du Partner Center).
+// Publie l'extension sur Edge Add-ons (la toute première version s'envoie à la main).
 // Usage : EDGE_PRODUCT_ID=… EDGE_CLIENT_ID=… EDGE_API_KEY=… node scripts/publish-edge.mjs <archive.zip> [notes]
-// L'extension doit déjà exister sur Edge Add-ons : la première version s'envoie à la main.
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
@@ -17,17 +16,15 @@ export async function publishToEdge({ productId, clientId, apiKey, zip, notes, f
   const base = `${API}/${encodeURIComponent(productId)}`;
   const auth = { Authorization: `ApiKey ${apiKey}`, 'X-ClientID': clientId };
 
-  /** Lance une opération ; Edge renvoie son identifiant dans l'en-tête Location. */
+  /** Edge renvoie l'identifiant de l'opération dans l'en-tête Location. */
   async function start(path, body, contentType) {
     const res = await fetch(`${base}${path}`, { method: 'POST', headers: { ...auth, 'Content-Type': contentType }, body });
     if (res.status !== 202) throw new Error(`Edge Add-ons a répondu ${res.status} à POST ${path} : ${await res.text()}`);
-    // Un identifiant seul, ou une adresse qui se termine par lui.
     const operation = res.headers.get('Location')?.split('/').pop();
     if (!operation) throw new Error(`Edge Add-ons n'a pas renvoyé d'opération pour POST ${path}`);
     return operation;
   }
 
-  /** Attend la fin d'une opération : réussie, ou une erreur avec les explications d'Edge. */
   async function finish(path) {
     for (let i = 0; i < attempts; i++) {
       const res = await fetch(`${base}${path}`, { headers: auth });

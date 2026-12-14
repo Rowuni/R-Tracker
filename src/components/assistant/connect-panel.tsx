@@ -11,7 +11,6 @@ import { t, tx } from '@/lib/i18n';
 
 type App = 'desktop' | 'code' | 'codex';
 
-/** Bloc de configuration à copier tel quel. */
 function Snippet({ code, label }: { code: string; label: string }) {
   return (
     <div className="overflow-hidden rounded-xl bg-subtle ring-1 ring-line">
@@ -92,10 +91,9 @@ const EXAMPLES = [
   t('J’ai un entretien chez Acme mardi à 14 h, note-le et prépare-moi.'),
 ];
 
-/** Guide pas à pas pour brancher une application d'IA sur le suivi (serveur MCP). */
 export function ConnectPanel({ mcp }: { mcp: McpLaunch }) {
   const [app, setApp] = useState<App>('desktop');
-  // Le chemin de la commande dit sur quel système tourne R-Tracker.
+  // Le chemin de la commande révèle le système.
   const windows = mcp.command.includes('\\');
   return (
     <div className="space-y-6">

@@ -10,7 +10,7 @@ test('le tri note une offre avec les chiffres du haut du clavier, même en AZERT
   const id = await createApplication(request, { company: 'Acme', status: 'to_sort', interest: 1 });
   await page.goto('/tri');
   await expect(page.getByRole('heading', { name: 'Acme' })).toBeVisible();
-  // Sur un clavier AZERTY, la touche « 4 » sans Maj donne « ' » : seule sa position (Digit4) dit le chiffre.
+  // AZERTY : sans Maj, la touche 4 donne « ' » ; seul son code (Digit4) dit le chiffre.
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: "'", code: 'Digit4', bubbles: true })));
   await expect.poll(async () => ((await (await request.get(`/api/applications/${id}`)).json()) as { data: { interest: number } }).data.interest).toBe(4);
 });

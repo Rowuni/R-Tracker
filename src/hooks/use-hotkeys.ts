@@ -5,12 +5,11 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
-/** Une fenêtre ou un menu est ouvert : les raccourcis de la page lui laissent les touches. La bulle de la visite guidée n'en est pas une. */
+/** La bulle de la visite ne compte pas comme fenêtre ouverte. */
 export function isLayerOpen(): boolean {
   return document.querySelector('[role="dialog"]:not([data-tour-card]), [role="menu"]') !== null;
 }
 
-/** Écoute le clavier sur toute la page : l'écouteur est posé une fois, le gestionnaire voit toujours les valeurs à jour. */
 export function useWindowKeydown(handler: (e: KeyboardEvent) => void): void {
   const onKeyDown = useEffectEvent(handler);
   useEffect(() => {
@@ -25,7 +24,6 @@ interface Hotkeys {
   onNew: () => void;
 }
 
-/** Ctrl/Cmd+K ou / : palette de commandes ; N : nouvelle candidature. */
 export function useGlobalHotkeys({ onPalette, onNew }: Hotkeys): void {
   useWindowKeydown((e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {

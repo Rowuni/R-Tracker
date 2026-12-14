@@ -6,7 +6,6 @@ import { ConfirmProvider } from './components/ui/confirm';
 import { DashboardPage } from './pages/dashboard-page';
 import { NotFoundPage } from './pages/not-found-page';
 
-// Pages chargées à la demande : seul le tableau de bord est dans le paquet initial.
 const PipelinePage = lazy(() => import('./pages/pipeline-page').then((m) => ({ default: m.PipelinePage })));
 const TriagePage = lazy(() => import('./pages/triage-page').then((m) => ({ default: m.TriagePage })));
 const IdeasPage = lazy(() => import('./pages/ideas-page').then((m) => ({ default: m.IdeasPage })));
@@ -25,7 +24,7 @@ function Root() {
   );
 }
 
-/** Routeur « data » : nécessaire à useBlocker (protection des modifications non enregistrées). */
+/** Routeur « data », requis par useBlocker. */
 export const router = createBrowserRouter([
   {
     element: <Root />,

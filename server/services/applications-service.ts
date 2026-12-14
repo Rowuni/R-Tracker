@@ -32,7 +32,6 @@ export interface ServiceDeps {
   now?: () => Date;
 }
 
-/** Phase atteinte automatiquement lorsqu'on consigne un entretien. */
 const AUTO_ADVANCE: Partial<Record<EventType, { to: Phase; from: readonly Phase[] }>> = {
   interview: { to: 'interview', from: ['prospect', 'sent', 'responded'] },
 };
@@ -46,7 +45,7 @@ export function createApplicationsService(deps: ServiceDeps) {
   const { db, applications, events, columns } = deps;
   const now = deps.now ?? (() => new Date());
 
-  // Relu à chaque opération : les colonnes peuvent changer depuis l'application ou un autre processus.
+  // Relu à chaque fois : un autre processus peut changer les colonnes.
   const loadPipeline = (): Pipeline => createPipeline(columns.findAll());
 
   function requireColumn(pipeline: Pipeline, status: string): void {
@@ -122,7 +121,6 @@ export function createApplicationsService(deps: ServiceDeps) {
       return transaction(db, () => applyPatch(requireApp(id), patch, loadPipeline()));
     },
 
-    /** Offre repérée passée dans la première colonne « envoyée » (depuis l'extension, après avoir postulé sur le site). */
     markApplied(id: string): Application {
       return transaction(db, () => {
         const pipeline = loadPipeline();
@@ -157,10 +155,6 @@ export function createApplicationsService(deps: ServiceDeps) {
       });
     },
 
-    /**
-     * Offres trouvées par une IA : toujours dans la boîte de réception, jamais en double
-     * (même entreprise et même poste, ou même annonce).
-     */
     addOffers(inputs: readonly Omit<ApplicationCreateInput, 'status'>[], origin: string): AddOffersResult {
       return transaction(db, () => {
         const pipeline = loadPipeline();

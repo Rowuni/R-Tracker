@@ -8,7 +8,7 @@ interface MenuProps {
   align?: 'start' | 'end';
 }
 
-/** Menu déroulant ; `trigger` doit être un élément acceptant une ref (bouton). */
+/** `trigger` doit accepter une ref. */
 export function Menu({ trigger, children, align = 'end' }: MenuProps) {
   return (
     <Radix.Root modal={false}>

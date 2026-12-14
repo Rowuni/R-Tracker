@@ -98,12 +98,12 @@ describe('plusieurs recherches', () => {
 
   it('archive une recherche terminée, la laisse consultable et la rouvre', async () => {
     await addApp({ company: 'Acme', status: 'applied' });
-    await api.patch(`/api/searches/${DEFAULT_SEARCH_ID}`).send({ archived: true }).expect(400); // seule recherche en cours
+    await api.patch(`/api/searches/${DEFAULT_SEARCH_ID}`).send({ archived: true }).expect(400);
 
     const cdi = idOf(await create('CDI 2027'), 'CDI 2027');
     await activate(DEFAULT_SEARCH_ID);
     const archived = (await api.patch(`/api/searches/${DEFAULT_SEARCH_ID}`).send({ archived: true }).expect(200)).body.data as SearchesState;
-    expect(archived.active).toBe(cdi); // la recherche archivée était ouverte : on passe à une recherche en cours
+    expect(archived.active).toBe(cdi);
     expect(archived.searches.map((x) => x.id)).toEqual([cdi, DEFAULT_SEARCH_ID]);
     expect(archived.searches[1].archivedAt).toBe(NOW.toISOString());
 
@@ -164,7 +164,7 @@ describe('plusieurs recherches', () => {
 
   it('ne mélange jamais données d’exemple et recherches', async () => {
     await create('CDI 2027');
-    await api.post('/api/backup/sample').expect(400); // remplacerait les recherches créées
+    await api.post('/api/backup/sample').expect(400);
     await api.delete(`/api/searches/${idOf(await state(), 'CDI 2027')}`).send({ confirm: 'SUPPRIMER' }).expect(200);
     await api.post('/api/backup/sample').expect(200);
     await api.post('/api/searches').send({ name: 'CDI 2027' }).expect(400);

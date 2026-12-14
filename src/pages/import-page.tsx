@@ -28,7 +28,6 @@ function Stat({ value, label, tone }: { value: number; label: string; tone: stri
   );
 }
 
-/** Résultat d'un import, avec le nombre d'offres arrivées dans « Offres à trier ». */
 interface ImportResult extends BulkCreateResult {
   toSort: number;
 }
@@ -48,7 +47,6 @@ function DoneView({ result, onRestart }: { result: ImportResult; onRestart: () =
           <p className="flex items-center justify-center gap-2 text-sm font-medium text-fg">
             <Inbox className="size-4 text-accent" /> {result.toSort === 1 ? t('Une offre vous attend dans « Offres à trier ».') : t('{0} offres vous attendent dans « Offres à trier ».', result.toSort)}
           </p>
-          {/* Le bouton prend le focus : Entrée ouvre le tri. */}
           <Link to="/tri" autoFocus className={buttonClasses('primary', 'md', 'mt-3')}>{t('Trier les offres maintenant')} <ArrowRight /></Link>
         </div>
       )}
@@ -71,7 +69,6 @@ export function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
 
-  // Sans choix explicite, les offres importées passent par « Offres à trier ».
   const defaultStatus = chosenStatus ?? pipeline.inbox.id;
 
   const accept = (loaded: LoadedSource) => {
@@ -143,7 +140,7 @@ export function ImportPage() {
       { applications, skipDuplicates },
       {
         onSuccess: (res) => {
-          // Compté sur les lignes envoyées : la liste des candidatures n'est pas encore rechargée.
+          // La liste des candidatures n'est pas encore rechargée.
           const inbox = applications.filter((a) => a.status === pipeline.inbox.id).length;
           setResult({ ...res, toSort: Math.min(inbox, res.created) });
           toast.success(`${pluralize(res.created, 'candidature importée', 'candidatures importées')}`);

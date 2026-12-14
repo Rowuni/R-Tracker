@@ -11,12 +11,10 @@ const CASE_STUDY: PipelineColumn = {
 
 const OFFER_COLUMN = SUGGESTED_COLUMNS.find((c) => c.id === 'offer') as PipelineColumn;
 
-/** Colonnes par défaut, plus deux colonnes ajoutées pour montrer la personnalisation. */
 const COLUMNS: readonly PipelineColumn[] = [
   ...DEFAULT_COLUMNS.slice(0, 4), CASE_STUDY, DEFAULT_COLUMNS[4], OFFER_COLUMN, ...DEFAULT_COLUMNS.slice(5),
 ].map((column, position) => ({ ...column, position }));
 
-/** Offres triées ces derniers jours (sorties de « À trier »), pour l'objectif de tri. */
 const TRIAGED: Readonly<Record<string, number>> = { Verdanta: 3, 'Boréal Labs': 2, 'Quartz Finance': 1, 'Mirabelle Santé': 0, 'Sextant Logistique': 1 };
 
 const PROFILE: SearchProfile = {
@@ -72,7 +70,6 @@ function slug(company: string): string {
   return company.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z]+/g, '-');
 }
 
-/** Traduit les textes de la démonstration (les noms d'entreprises et de villes restent tels quels). */
 function demoTranslator(lang: Language): (text: string) => string {
   return lang === 'fr' ? (text) => text : (text) => DEMO_EN[text] ?? translate(lang, text);
 }
@@ -87,7 +84,6 @@ function localizeOffer(offer: Offer, tr: (text: string) => string): Offer {
   return localized;
 }
 
-/** Candidatures entièrement inventées, datées par rapport à aujourd'hui, dans la langue voulue. */
 export function demoBackup(now: Date, lang: Language = 'fr'): Backup {
   const tr = demoTranslator(lang);
   const columns = COLUMNS.map((c) => ({ ...c, label: tr(c.label), description: tr(c.description) }));

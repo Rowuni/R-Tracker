@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// Serveur MCP de R-Tracker (stdio). Les clients le lancent depuis n'importe quel dossier :
-// tsx est donc chargé relativement à ce fichier, pas au dossier courant.
+// tsx est chargé depuis ce dossier : les clients MCP lancent le serveur de n'importe où.
 import { register } from 'tsx/esm/api';
 
 register();

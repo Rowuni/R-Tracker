@@ -10,14 +10,11 @@ interface ProfileDraft {
   status: 'saved' | 'saving' | 'error';
 }
 
-/** Brouillon du profil, enregistré tout seul après une pause de saisie et en quittant la page. */
 export function useProfileDraft(saved: SearchProfile): ProfileDraft {
   const { mutate, isPending, isError } = useUpdateProfile();
   const [draft, setDraft] = useState(saved);
   const [waiting, setWaiting] = useState(false);
-  /** Saisie pas encore acceptée par le serveur. */
   const unsaved = useRef<SearchProfile | null>(null);
-  /** Dernière version serveur prise en compte, pour distinguer nos enregistrements d'un changement fait ailleurs. */
   const known = useRef(JSON.stringify(saved));
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -29,7 +26,7 @@ export function useProfileDraft(saved: SearchProfile): ProfileDraft {
     mutate(sent, {
       onSuccess: (stored) => {
         known.current = JSON.stringify(stored);
-        // En cas d'échec, la saisie reste à envoyer : elle repart à la prochaine frappe ou en quittant la page.
+        // Échec : la saisie repartira à la prochaine frappe.
         if (unsaved.current === sent) unsaved.current = null;
       },
     });
@@ -43,7 +40,7 @@ export function useProfileDraft(saved: SearchProfile): ProfileDraft {
     };
   }, [flush]);
 
-  // Profil changé ailleurs (sauvegarde restaurée, autre onglet) : on le reprend, sauf saisie en cours.
+  // Profil changé ailleurs : repris, sauf saisie en cours.
   useEffect(() => {
     const version = JSON.stringify(saved);
     if (unsaved.current !== null || version === known.current) return;

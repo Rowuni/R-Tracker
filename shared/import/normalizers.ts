@@ -4,8 +4,6 @@ import { LEGACY_COLUMNS, type Pipeline } from '../pipeline';
 import { monthIndex } from '../months';
 import type { WorkMode } from '../work';
 
-/* ----------------------------- Texte ----------------------------- */
-
 export function toText(value: unknown, max: number): string {
   if (value === null || value === undefined) return '';
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : toLocalISODate(value);
@@ -14,9 +12,6 @@ export function toText(value: unknown, max: number): string {
   return String(value).trim().slice(0, max);
 }
 
-/* ----------------------------- Statut ---------------------------- */
-
-/** Colonnes d'origine, reconnues par leurs synonymes usuels. */
 type BuiltinId =
   | 'to_sort' | 'idea' | 'to_apply' | 'applied' | 'screening'
   | 'interview' | 'offer' | 'accepted' | 'rejected' | 'withdrawn';
@@ -44,10 +39,7 @@ const STATUS_EXACT: Readonly<Record<string, BuiltinId>> = {
   annule: 'withdrawn', desiste: 'withdrawn', 'sans suite': 'withdrawn', 'sans reponse': 'withdrawn',
 };
 
-/**
- * Recherche par mots-clés, dans l'ordre : négations d'abord ("non retenu" ≠ "retenu"),
- * et « À postuler » avant « Postulée » ("à postuler" contient "postul").
- */
+/** L'ordre compte : négations d'abord, « à postuler » avant « postulée ». */
 const STATUS_KEYWORDS: readonly [BuiltinId, readonly string[]][] = [
   ['rejected', ['refus', 'non retenu', 'rejet', 'reject', 'negati', 'declin']],
   ['withdrawn', ['abandon', 'annul', 'desist', 'sans suite', 'withdraw']],
@@ -66,11 +58,7 @@ function parseBuiltinStatus(norm: string): BuiltinId | null {
   return STATUS_KEYWORDS.find(([, keywords]) => keywords.some((k) => norm.includes(k)))?.[0] ?? null;
 }
 
-/**
- * Identifiant de la colonne correspondant à un statut écrit librement, ou null.
- * Les noms des colonnes de l'utilisateur priment sur les synonymes ; si la colonne d'origine
- * a été supprimée ou a changé de sens, on prend la première colonne de la même phase.
- */
+/** Les noms de colonnes de l'utilisateur priment sur les synonymes. */
 export function parseStatus(value: unknown, pipeline: Pipeline): string | null {
   const raw = toText(value, 100);
   if (pipeline.isVisible(raw)) return raw;
@@ -85,14 +73,12 @@ export function parseStatus(value: unknown, pipeline: Pipeline): string | null {
   return pipeline.inPhase(phase)[0]?.id ?? null;
 }
 
-/* ----------------------------- Dates ----------------------------- */
-
 export interface ParsedValue<T> {
   value: T;
   invalid: boolean;
 }
 
-/** Numéro de jour d'Excel (1 = 1er janvier 1900, décalé d'un jour par son 29 février 1900) ; plage 1954-2118. */
+/** Jour d'Excel (1 = 1er janvier 1900, avec son faux 29 février) ; plage 1954-2118. */
 function fromExcelSerial(serial: number): string | null {
   return serial < 20_000 || serial > 80_000 ? null : addDays('1899-12-30', Math.floor(serial));
 }
@@ -124,8 +110,6 @@ export function parseDate(value: unknown): ParsedValue<string | null> {
   return { value: iso, invalid: iso === null };
 }
 
-/* ----------------------------- Intérêt --------------------------- */
-
 const INTEREST_WORDS: readonly [string, number][] = [
   ['tres haute', 5], ['tres forte', 5], ['top', 5], ['excellent', 5],
   ['tres basse', 1], ['tres faible', 1],
@@ -134,7 +118,7 @@ const INTEREST_WORDS: readonly [string, number][] = [
   ['basse', 2], ['low', 2], ['faible', 2],
 ];
 
-/** Ramène une note sur 5, arrondie à la demi-étoile (accepte 1-5, 1-10 ou une fraction explicite "8/10"). */
+/** Accepte 1-5, 1-10 ou « 8/10 » ; arrondi à la demi-étoile. */
 function scaleInterest(n: number, outOf?: number): number | null {
   if (!Number.isFinite(n) || n <= 0) return null;
   let scaled: number;
@@ -164,12 +148,8 @@ export function parseInterest(value: unknown): number | null {
   return INTEREST_WORDS.find(([word]) => norm.includes(word))?.[1] ?? null;
 }
 
-/* ----------------------------- Divers ---------------------------- */
-
 export interface ListLimits {
-  /** Nombre maximal d'éléments. */
   items: number;
-  /** Longueur maximale d'un élément. */
   length: number;
 }
 

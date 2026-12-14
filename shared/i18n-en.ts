@@ -1,11 +1,6 @@
-/**
- * Dictionnaire anglais : texte français (la clé, tel qu'écrit dans le code) → traduction.
- * Un test vérifie que chaque texte de l'interface, des prompts et des libellés partagés y figure.
- */
+/** Texte français (la clé) → anglais. */
 export const EN: Readonly<Record<string, string>> = {
-  /* ------------------------------------------------------------------ */
-  /* Libellés partagés : colonnes, phases, profil, champs               */
-  /* ------------------------------------------------------------------ */
+  // Libellés partagés : colonnes, phases, profil, champs
   'À trier': 'To sort',
   'Idée': 'Idea',
   'À postuler': 'To apply',
@@ -110,9 +105,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Ajoutée par une IA': 'Added by an AI',
   'Statut : {0}': 'Status: {0}',
 
-  /* ------------------------------------------------------------------ */
-  /* Validation et messages du serveur                                  */
-  /* ------------------------------------------------------------------ */
+  // Validation et messages du serveur
   '200 caractères maximum': '200 characters maximum',
   'Le nom de la colonne est requis': 'The column name is required',
   'Le nom de l’entreprise est requis': 'The company name is required',
@@ -145,9 +138,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Une erreur inattendue est survenue': 'An unexpected error occurred',
   'Le lien doit être une adresse web (https://…)': 'The link must be a web address (https://…)',
 
-  /* ------------------------------------------------------------------ */
-  /* Accord en nombre (pluralize)                                       */
-  /* ------------------------------------------------------------------ */
+  // Accord en nombre (pluralize)
   'candidature': 'application',
   'candidatures': 'applications',
   'offre': 'offer',
@@ -179,9 +170,7 @@ export const EN: Readonly<Record<string, string>> = {
   'doublon ignoré': 'duplicate skipped',
   'doublons ignorés': 'duplicates skipped',
 
-  /* ------------------------------------------------------------------ */
-  /* Dates et nombres                                                   */
-  /* ------------------------------------------------------------------ */
+  // Dates et nombres
   'aujourd’hui': 'today',
   'il y a {0} j': '{0} d ago',
   'il y a {0} mois': '{0} mo ago',
@@ -197,9 +186,7 @@ export const EN: Readonly<Record<string, string>> = {
   '{0} sem.': 'wk {0}',
   'Semaine du {0} au {1}': 'Week of {0} to {1}',
 
-  /* ------------------------------------------------------------------ */
-  /* Navigation, mise en page, palette de commandes                     */
-  /* ------------------------------------------------------------------ */
+  // Navigation, mise en page, palette de commandes
   'R-Tracker': 'R-Tracker',
   'Tableau de bord': 'Dashboard',
   'Pipeline': 'Pipeline',
@@ -269,9 +256,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Coup de cœur': 'Favourite',
   'Intérêt : {0} sur 5': 'Interest: {0} out of 5',
 
-  /* ------------------------------------------------------------------ */
-  /* Tableau de bord                                                    */
-  /* ------------------------------------------------------------------ */
+  // Tableau de bord
   'Bienvenue': 'Welcome',
   'Tutoriel': 'Tutorial',
   'Par où commencer ?': 'Where to start?',
@@ -354,9 +339,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Non précisé': 'Not specified',
   'Voir le pipeline': 'View the pipeline',
 
-  /* ------------------------------------------------------------------ */
-  /* Tutoriel                                                           */
-  /* ------------------------------------------------------------------ */
+  // Tutoriel
   'Étape {0} sur {1}': 'Step {0} of {1}',
   'Étapes': 'Steps',
   'Précédent': 'Previous',
@@ -368,9 +351,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Trier les offres': 'Sort offers',
   'Raccourcis clavier': 'Keyboard shortcuts',
 
-  /* ------------------------------------------------------------------ */
-  /* Pipeline et colonnes                                               */
-  /* ------------------------------------------------------------------ */
+  // Pipeline et colonnes
   'Glissez les cartes ou les en-têtes de colonne pour tout réorganiser.': 'Drag cards or column headers to reorganise everything.',
   'Exporter': 'Export',
   'Exporter…': 'Export…',
@@ -436,9 +417,7 @@ export const EN: Readonly<Record<string, string>> = {
   '{0} exportée(s) en {1}': '{0} exported as {1}',
   'L’export a échoué. Rechargez la page et réessayez.': 'Export failed. Reload the page and try again.',
 
-  /* ------------------------------------------------------------------ */
-  /* Fiche candidature                                                  */
-  /* ------------------------------------------------------------------ */
+  // Fiche candidature
   'Détail de la candidature': 'Application details',
   'Candidature': 'Application',
   'Candidature : {0}': 'Application: {0}',
@@ -501,9 +480,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Supprimer l’événement': 'Delete event',
   'Enregistrer la fiche ouverte': 'Save the open application',
 
-  /* ------------------------------------------------------------------ */
-  /* Liste des candidatures                                             */
-  /* ------------------------------------------------------------------ */
+  // Liste des candidatures
   'Aucune candidature': 'No applications',
   'Ajoutez une première candidature ou importez votre fichier de suivi existant.': 'Add a first application or import your existing tracking file.',
   'Essayez d’élargir vos filtres.': 'Try widening your filters.',
@@ -521,9 +498,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Afficher {0} de plus sur {1}': 'Show {0} more of {1}',
   'Tout supprimer': 'Delete all',
 
-  /* ------------------------------------------------------------------ */
-  /* Idées                                                              */
-  /* ------------------------------------------------------------------ */
+  // Idées
   'Notez les entreprises et offres repérées, puis transformez-les en candidatures.': 'Note companies and offers you spot, then turn them into applications.',
   'Poste ou piste': 'Position or lead',
   'Pourquoi cette idée ?': 'Why this idea?',
@@ -534,9 +509,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Écarter': 'Dismiss',
   'Ouvrir le pipeline': 'Open the pipeline',
 
-  /* ------------------------------------------------------------------ */
-  /* Offres à trier                                                     */
-  /* ------------------------------------------------------------------ */
+  // Offres à trier
   'Décidez en quelques secondes de chaque offre reçue.': 'Decide on each incoming offer in seconds.',
   '{0} en attente. Gardez celles qui valent une candidature, écartez les autres.': '{0} waiting. Keep the ones worth applying to, dismiss the rest.',
   'Les offres importées ou trouvées par votre IA arrivent ici, pour décider de chacune en quelques secondes.': 'Offers imported or found by your AI land here, so you can decide on each in seconds.',
@@ -572,9 +545,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Annuler la dernière décision (page Offres à trier)': 'Undo the last decision (Offers to sort page)',
   'Rechercher / palette de commandes': 'Search / command palette',
 
-  /* ------------------------------------------------------------------ */
-  /* Recherche IA                                                       */
-  /* ------------------------------------------------------------------ */
+  // Recherche IA
   'Vue': 'View',
   'Votre recherche': 'Your search',
   'Mon profil': 'My profile',
@@ -661,9 +632,7 @@ export const EN: Readonly<Record<string, string>> = {
   'ChatGPT': 'ChatGPT',
   'Claude': 'Claude',
 
-  /* ------------------------------------------------------------------ */
-  /* Import                                                             */
-  /* ------------------------------------------------------------------ */
+  // Import
   'Un tableau de suivi existant, ou la réponse de votre IA.': 'An existing tracking spreadsheet, or your AI’s answer.',
   'Déposez votre fichier ici': 'Drop your file here',
   'Excel (.xlsx, .xls), OpenDocument (.ods), CSV ou JSON': 'Excel (.xlsx, .xls), OpenDocument (.ods), CSV or JSON',
@@ -740,9 +709,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Trouver un contact dans l’équipe tech': 'Find a contact in the tech team',
   'Web': 'Web',
 
-  /* ------------------------------------------------------------------ */
-  /* Paramètres                                                         */
-  /* ------------------------------------------------------------------ */
+  // Paramètres
   'Apparence': 'Appearance',
   'Langue': 'Language',
   'Couleur de l’application': 'App colour',
@@ -779,9 +746,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Confirmation': 'Confirmation',
   'Toutes les données ont été supprimées': 'All data has been deleted',
 
-  /* ------------------------------------------------------------------ */
-  /* Prompts IA                                                         */
-  /* ------------------------------------------------------------------ */
+  // Prompts IA
   'Trouver des offres': 'Find offers',
   'Recherche sur le web selon votre profil, résultat à importer.': 'Web search based on your profile, result to import.',
   'Cibler des entreprises': 'Target companies',
@@ -912,9 +877,7 @@ export const EN: Readonly<Record<string, string>> = {
   '2 à 5 mots-clés séparés par des virgules': '2 to 5 keywords separated by commas',
   'missions en une ou deux phrases, puis ce qui justifie la note et ce qu’il faut vérifier': 'tasks in one or two sentences, then what justifies the rating and what to check',
 
-  /* ------------------------------------------------------------------ */
-  /* Divers                                                             */
-  /* ------------------------------------------------------------------ */
+  // Divers
   'Candidature à préparer': 'Application to prepare',
   'Cette semaine': 'This week',
   'Depuis le début': 'Since the start',
@@ -974,7 +937,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Voir moins': 'Show less',
   'Restaurer la sauvegarde du {0} ?': 'Restore the backup from {0}?',
   'copie de {0}': 'from {0}',
-  /* Synchronisation entre ordinateurs */
+  // Synchronisation entre ordinateurs
   'Données plus récentes sur {0}.': 'Newer data on {0}.',
   'Les données proposées viennent de changer : vérifiez le bandeau.': 'The offered data just changed: check the banner.',
   'Enregistrées le {0} ({1}).': 'Saved {0} ({1}).',
@@ -1080,7 +1043,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Vous avez la dernière version.': 'You have the latest version.',
   'Impossible de vérifier pour le moment : êtes-vous connecté à Internet ?': 'Cannot check right now: are you connected to the Internet?',
   'Mise à jour disponible': 'Update available',
-  /* Date limite de candidature */
+  // Date limite de candidature
   'Classer la candidature comme envoyée': 'Mark the application as sent',
   'Date limite': 'Deadline',
   'Date limite de candidature': 'Application deadline',
@@ -1091,7 +1054,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Rappelée la semaine qui précède': 'Reminded during the week before',
   'date limite pour postuler, AAAA-MM-JJ, seulement si l’annonce l’indique': 'deadline to apply, YYYY-MM-DD, only if the posting states one',
   '{0} : candidature envoyée': '{0}: application sent',
-  /* Sans réponse */
+  // Sans réponse
   'Aucune nouvelle de l’entreprise malgré l’attente et les relances': 'No news from the company despite waiting and following up',
   'Aucune nouvelle depuis plus de {0}. Relancez une dernière fois, ou classez-les pour y voir plus clair.': 'No news for more than {0}. Follow up one last time, or file them away to clear your board.',
   'Classer « Sans réponse » après (semaines)': 'File as “No answer” after (weeks)',
@@ -1109,8 +1072,8 @@ export const EN: Readonly<Record<string, string>> = {
   'semaine': 'week',
   '{0} dans « {1} »': '{0} in “{1}”',
   '{0} j sans nouvelles': '{0} d without news',
-  /* Compatibilité */
-  /* Statistiques */
+  // Compatibilité
+  // Statistiques
   '1 à 2 mois': '1 to 2 months',
   '1 à 2 semaines': '1 to 2 weeks',
   '2 à 4 semaines': '2 to 4 weeks',
@@ -1147,9 +1110,9 @@ export const EN: Readonly<Record<string, string>> = {
   'Étiquette': 'Tag',
   'Étiquettes': 'Tags',
   'Non renseignée': 'Not specified',
-  /* E-mails reçus */
+  // E-mails reçus
   'Heure': 'Time',
-  /* Recherches */
+  // Recherches
   'Actions pour « {0} »': 'Actions for “{0}”',
   'Archiver': 'Archive',
   'Archiver « {0} »': 'Archive “{0}”',
@@ -1188,7 +1151,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Ma recherche': 'My search',
   'Donnez un nom à la recherche': 'Give the search a name',
   'Rien à modifier': 'Nothing to change',
-  /* Recherche programmée */
+  // Recherche programmée
   '1 nouvelle offre à trier': '1 new offer to sort',
   'Aucune nouvelle offre cette fois.': 'No new offer this time.',
   'Choisissez au moins un jour.': 'Choose at least one day.',
@@ -1205,7 +1168,7 @@ export const EN: Readonly<Record<string, string>> = {
   'R-Tracker doit être lancé à ce moment-là ; un créneau manqué est rattrapé au démarrage suivant.': 'R-Tracker must be running at that time; a missed slot is caught up at the next start.',
   '{0} nouvelles offres à trier': '{0} new offers to sort',
   'à': 'at',
-  /* Extension */
+  // Extension
   'Cette candidature a déjà été envoyée.': 'This application has already been sent.',
   'C’est la seule colonne « {0} ». Créez-en une autre avant de retirer celle-ci.': 'This is the only “{0}” column. Create another one before removing it.',
   'Sauvegarde invalide : aucune colonne « {0} »': 'Invalid backup: no “{0}” column',
@@ -1214,7 +1177,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Une colonne « {0} » existe déjà': 'A “{0}” column already exists',
   'Une recherche s’appelle déjà « {0} »': 'A search is already called “{0}”',
   '{0} recherches au plus': '{0} searches at most',
-  /* E-mails */
+  // E-mails
   'Effacez d’abord les données d’exemple.': 'Clear the sample data first.',
   'Ex. Licence de biologie, un an d’alternance en laboratoire': 'E.g. Bachelor’s in biology, one year of work-study in a lab',
   'Ex. Chargé de communication, Assistant RH, Data analyst': 'E.g. Communications officer, HR assistant, Data analyst',

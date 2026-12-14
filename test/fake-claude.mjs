@@ -1,4 +1,4 @@
-// Remplace Claude Code dans les tests : mêmes arguments, même flux JSON, et de vrais appels au serveur MCP.
+// Faux Claude Code : mêmes arguments, même flux JSON, vrais appels MCP.
 import { readFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';

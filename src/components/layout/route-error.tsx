@@ -5,10 +5,7 @@ import { t } from '@/lib/i18n';
 import { Button } from '../ui/button';
 import { EmptyState } from '../ui/misc';
 
-/**
- * Erreur d'affichage d'une page ou d'une fenêtre. Le cas courant : l'application a été mise à jour pendant que
- * l'onglet restait ouvert, et une page chargée à la demande n'existe plus sous son ancien nom. Recharger suffit.
- */
+/** Cas courant : application mise à jour, onglet resté ouvert. Recharger suffit. */
 export function RouteError() {
   const error = useRouteError();
   useEffect(() => console.error('[affichage]', error), [error]);

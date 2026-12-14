@@ -1,8 +1,4 @@
-/**
- * Pipeline personnalisable : les colonnes sont des données (table pipeline_columns).
- * Les règles métier (relances, statistiques, date d'envoi…) ne connaissent jamais une colonne
- * par son identifiant, seulement par sa phase.
- */
+/** Les règles métier ne connaissent une colonne que par sa phase, jamais par son identifiant. */
 
 import type { Text } from './i18n';
 
@@ -23,7 +19,6 @@ export type PhaseGroup = 'prospect' | 'active' | 'closed';
 
 export interface PhaseMeta {
   label: string;
-  /** Conséquence concrète pour l'utilisateur, affichée à la création d'une colonne. */
   hint: string;
   group: PhaseGroup;
 }
@@ -54,14 +49,10 @@ export const GROUP_LABELS: Readonly<Record<PhaseGroup, string>> = {
   closed: 'Clôturées',
 };
 
-/** Phases dont une colonne au moins doit rester visible (cible d'une action de l'application). */
 const REQUIRED_PHASES: readonly Phase[] = ['prospect', 'sent', 'interview', 'accepted', 'rejected'];
 
-/** La candidature est partie. */
 export const SENT_PHASES: readonly Phase[] = ['sent', 'responded', 'interview', 'offer', 'accepted', 'rejected', 'ghosted'];
-/** L'entreprise a répondu. */
 export const RESPONSE_PHASES: readonly Phase[] = ['responded', 'interview', 'offer', 'accepted', 'rejected'];
-/** Au moins un entretien a eu lieu. */
 export const INTERVIEW_PHASES: readonly Phase[] = ['interview', 'offer', 'accepted'];
 export const OFFER_PHASES: readonly Phase[] = ['offer', 'accepted'];
 
@@ -82,7 +73,7 @@ export interface PipelineColumn {
   tone: Tone;
   phase: Phase;
   position: number;
-  /** Colonne supprimée : masquée partout, mais conservée pour que l'historique et les statistiques restent justes. */
+  /** Colonne supprimée, conservée pour l'historique. */
   archived: boolean;
 }
 
@@ -90,7 +81,6 @@ function builtin(position: number, id: string, label: string, tone: Tone, phase:
   return { id, label, description, tone, phase, position, archived: false };
 }
 
-/** Colonnes créées à la première ouverture. Toutes sont ensuite modifiables et déplaçables. */
 export const DEFAULT_COLUMNS: readonly PipelineColumn[] = [
   builtin(0, 'to_sort', 'À trier', 'amber', 'prospect', 'Offre récupérée, pas encore triée'),
   builtin(1, 'idea', 'Idée', 'fuchsia', 'prospect', 'Entreprise ou offre repérée, à creuser'),
@@ -102,20 +92,15 @@ export const DEFAULT_COLUMNS: readonly PipelineColumn[] = [
   builtin(7, 'withdrawn', 'Abandonnée', 'zinc', 'withdrawn', 'Offre écartée (plus intéressante) ou candidature sans suite'),
 ];
 
-/** Colonne créée au premier classement d'une candidature restée sans réponse. */
 export const NO_ANSWER_ID = 'no_answer';
 
-/**
- * Colonnes proposées en un clic dans la fenêtre « Nouvelle colonne » (et présentes dans les bases
- * créées avant la version 2.1). Leurs identifiants sont ceux des anciennes colonnes par défaut.
- */
 export const SUGGESTED_COLUMNS: readonly PipelineColumn[] = [
   builtin(4, 'screening', 'Premiers tests', 'indigo', 'responded', 'Tests de présélection proposés par l’entreprise'),
   builtin(6, 'offer', 'Offre reçue', 'teal', 'offer', 'Proposition reçue, décision à prendre'),
   builtin(10, NO_ANSWER_ID, 'Sans réponse', 'orange', 'ghosted', 'Aucune nouvelle de l’entreprise malgré l’attente et les relances'),
 ];
 
-/** Colonnes par défaut de la version 1 (sauvegardes v1, bases créées avant la version 2.1). */
+/** Colonnes par défaut de la version 1 (anciennes sauvegardes). */
 export const LEGACY_COLUMNS: readonly PipelineColumn[] = (() => {
   const order = ['to_sort', 'idea', 'to_apply', 'applied', 'screening', 'interview', 'offer', 'accepted', 'rejected', 'withdrawn'];
   return [...DEFAULT_COLUMNS, ...SUGGESTED_COLUMNS]
@@ -126,29 +111,19 @@ export const LEGACY_COLUMNS: readonly PipelineColumn[] = (() => {
 })();
 
 export interface Pipeline {
-  /** Colonnes visibles, dans l'ordre d'affichage. */
   columns: readonly PipelineColumn[];
-  /** Colonne connue (même archivée). */
   has(id: string): boolean;
   isVisible(id: string): boolean;
-  /** Toujours une colonne affichable : un identifiant inconnu donne une colonne grise de prospection. */
   get(id: string): PipelineColumn;
   phaseOf(id: string): Phase;
   groupOf(id: string): PhaseGroup;
   inPhase(phase: Phase): readonly PipelineColumn[];
-  /** Première colonne visible d'une phase. */
   first(phase: Phase): PipelineColumn;
-  /** Rang d'affichage, pour les tris (les colonnes masquées passent en dernier). */
   rank(id: string): number;
-  /** Où arrivent les offres importées ou trouvées par une IA. */
   inbox: PipelineColumn;
-  /** Où arrive une candidature créée sans statut : juste après la boîte de réception. */
   defaultColumn: PipelineColumn;
-  /** Dernière étape avant l'envoi (« À postuler »). */
   ready: PipelineColumn;
-  /** Où vont les offres écartées : « Abandonnée » si la colonne existe, sinon « Refusée ». */
   discard: PipelineColumn;
-  /** Où classer une candidature restée sans réponse ; null tant qu'aucune colonne n'a cette signification. */
   noAnswer: PipelineColumn | null;
 }
 
@@ -186,12 +161,10 @@ export function createPipeline(source: readonly PipelineColumn[]): Pipeline {
   };
 }
 
-/** Première phase indispensable sans colonne visible, ou null si le pipeline est utilisable. */
 export function missingPhase(pipeline: Pipeline): Phase | null {
   return REQUIRED_PHASES.find((phase) => pipeline.inPhase(phase).length === 0) ?? null;
 }
 
-/** Raison pour laquelle retirer une colonne de sa phase est impossible, ou null si c'est permis. */
 export function deletionProblem(pipeline: Pipeline, id: string): Text | null {
   const { phase } = pipeline.get(id);
   if (!REQUIRED_PHASES.includes(phase) || pipeline.inPhase(phase).some((c) => c.id !== id)) return null;

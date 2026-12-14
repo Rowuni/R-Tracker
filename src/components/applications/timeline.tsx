@@ -14,7 +14,6 @@ const SYSTEM_TYPES = new Set(['created', 'status_change']);
 
 interface TimelineProps {
   events: readonly ApplicationEvent[];
-  /** Candidature concernée : permet d'exporter ses entretiens vers un agenda. */
   application: Pick<Application, 'company' | 'position' | 'url' | 'contactName'>;
 }
 

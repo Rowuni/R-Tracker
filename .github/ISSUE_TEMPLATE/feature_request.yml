@@ -17,3 +17,13 @@ body:
     id: alternatives
     attributes:
       label: Autres pistes / Alternatives considered
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Avant d'envoyer / Before submitting
+      options:
+        - label: J'ai cherché dans les issues existantes. / I searched the existing issues.
+          required: true
+        - label: Je n'ai mis aucune donnée réelle (entreprises, contacts, e-mails). / I included no real data (companies, contacts, e-mails).
+          required: true
+        - label: Je voudrais m'en charger. / I would like to work on it.

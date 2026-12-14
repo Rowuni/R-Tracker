@@ -21,7 +21,6 @@ interface NewColumn extends Pick<PipelineColumn, 'label' | 'description' | 'tone
   afterId?: string;
 }
 
-/** Position d'insertion : après la colonne demandée, sinon à la suite de sa phase (ou de la phase précédente). */
 function insertionIndex(pipeline: Pipeline, column: NewColumn): number {
   if (column.afterId !== undefined) {
     if (!pipeline.isVisible(column.afterId)) throw new NotFoundError('Colonne introuvable');
@@ -40,7 +39,6 @@ export function createPipelineService({ db, columns, applications, service }: Pi
     return pipeline.get(id);
   }
 
-  /** Deux colonnes du même nom seraient indiscernables dans les listes et à l'import. */
   function requireFreeLabel(pipeline: Pipeline, label: string, exceptId?: string): void {
     const key = normalizeText(label);
     if (pipeline.columns.some((c) => c.id !== exceptId && normalizeText(c.label) === key)) {
@@ -52,7 +50,6 @@ export function createPipelineService({ db, columns, applications, service }: Pi
     ordered.forEach((column, position) => columns.save({ ...column, position }));
   }
 
-  /** Colonne « Sans réponse » : celle de l'utilisateur s'il en a une, sinon la colonne proposée, créée ou rétablie. */
   function ensureNoAnswerColumn(pipeline: Pipeline): PipelineColumn {
     if (pipeline.noAnswer) return pipeline.noAnswer;
     const suggested = SUGGESTED_COLUMNS.find((c) => c.id === NO_ANSWER_ID) as PipelineColumn;
@@ -71,10 +68,8 @@ export function createPipelineService({ db, columns, applications, service }: Pi
 
   return {
     list: (): PipelineColumn[] => columns.findAll(),
-    /** Pipeline à jour, relu à chaque appel : l'application et le serveur MCP peuvent le modifier. */
     current: load,
 
-    /** Classe des candidatures restées sans réponse (chaque déplacement est tracé dans l'historique). */
     classifyUnanswered(ids: readonly string[]): { moved: number; column: PipelineColumn } {
       return transaction(db, () => {
         const column = ensureNoAnswerColumn(load());
@@ -119,7 +114,6 @@ export function createPipelineService({ db, columns, applications, service }: Pi
       });
     },
 
-    /** Archive la colonne après avoir déplacé ses candidatures (chaque déplacement est tracé dans l'historique). */
     remove(id: string, moveTo?: string): { moved: number } {
       return transaction(db, () => {
         const pipeline = load();

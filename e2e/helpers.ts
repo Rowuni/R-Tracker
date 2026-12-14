@@ -4,7 +4,6 @@ import { DEFAULT_COLUMNS } from '../shared/pipeline';
 import { DEFAULT_PROFILE, type SearchProfile } from '../shared/profile';
 import { DEFAULT_SETTINGS } from '../shared/schema';
 
-/** `request` s'annonce comme l'interface ; la page, elle, n'a aucun en-tête ajouté par le test. */
 export const test = base.extend({
   request: async ({ playwright, baseURL }, use) => {
     const context = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { [CLIENT_HEADER]: '1' } });
@@ -13,7 +12,6 @@ export const test = base.extend({
   },
 });
 
-/** Repart d'une application neuve : aucune candidature, colonnes et profil d'origine. */
 export async function resetData(request: APIRequestContext): Promise<void> {
   const empty = {
     version: 2, exportedAt: new Date().toISOString(), applications: [], events: [],
@@ -38,7 +36,6 @@ export async function statusOf(request: APIRequestContext, id: string): Promise<
   return (await (await request.get(`/api/applications/${id}`)).json()).data.status as string;
 }
 
-/** Colonne du pipeline. */
 export function column(page: Page, label: string): Locator {
   return page.getByRole('region', { name: label, exact: true });
 }

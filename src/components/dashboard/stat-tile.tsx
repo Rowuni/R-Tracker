@@ -6,7 +6,6 @@ interface StatTileProps {
   detail?: ReactNode;
 }
 
-/** Chiffre clé, à placer dans une <dl>. */
 export function StatTile({ label, value, detail }: StatTileProps) {
   return (
     <div className="bg-surface p-5">

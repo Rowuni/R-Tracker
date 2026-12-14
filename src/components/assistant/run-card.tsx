@@ -37,7 +37,6 @@ function Steps({ steps, live }: { steps: readonly RunStep[]; live: boolean }) {
   );
 }
 
-/** Minutes et secondes écoulées depuis le début de la recherche, mises à jour chaque seconde. */
 function useElapsed(since: string): string {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -101,7 +100,6 @@ function ResultView({ run }: { run: SearchRun }) {
   );
 }
 
-/** Recherche exécutée par Claude Code sur la machine ; les offres arrivent directement dans « Offres à trier ». */
 export function RunPanel({ state, offerCount }: { state: AssistantState; offerCount: number }) {
   const start = useStartSearch();
   const { run, cliAvailable } = state;

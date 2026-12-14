@@ -3,13 +3,11 @@ import { cn } from '@/lib/cn';
 import { t } from '@/lib/i18n';
 import { IMPORTANCE_LABELS } from '@/lib/labels';
 interface ImportancePickerProps {
-  /** Critère concerné, pour les lecteurs d'écran. */
   criterion: string;
   value: Importance;
   onChange: (value: Importance) => void;
 }
 
-/** Importance d'un critère : 0 à 3 crans remplis, avec le mot correspondant. */
 export function ImportancePicker({ criterion, value, onChange }: ImportancePickerProps) {
   return (
     <div className="flex items-center gap-2.5">
@@ -48,7 +46,6 @@ interface ChipsProps<T extends string> {
   onChange: (value: T[]) => void;
 }
 
-/** Choix multiple par étiquettes. */
 export function Chips<T extends string>({ label, options, labels, value, onChange }: ChipsProps<T>) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">

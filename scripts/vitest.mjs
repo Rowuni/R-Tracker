@@ -1,5 +1,4 @@
-// Lance Vitest depuis le chemin réel du projet. Sous Windows, un terminal VS Code démarre souvent
-// en « c:\ » minuscule : Vitest se charge alors deux fois et tous les tests échouent.
+// Chemin réel du projet : sous Windows, un « c:\ » minuscule charge Vitest deux fois.
 import { spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

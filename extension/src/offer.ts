@@ -4,7 +4,6 @@ import type { PageSnapshot } from './collect';
 
 export type Lang = 'fr' | 'en';
 
-/** Offre préremplie dans la fenêtre de l'extension, modifiable avant l'envoi. */
 export interface OfferDraft {
   company: string;
   position: string;
@@ -13,14 +12,12 @@ export interface OfferDraft {
   source: string;
   workMode: string;
   salary: string;
-  /** Date limite de candidature (AAAA-MM-JJ), d'après le champ validThrough de l'annonce. */
   deadline: string;
   notes: string;
 }
 
 const NOTES_MAX = 1_500;
 
-/** Sites d'emploi connus, pour la colonne « Source ». */
 const SOURCES: [RegExp, string][] = [
   [/(^|\.)linkedin\./, 'LinkedIn'],
   [/(^|\.)indeed\./, 'Indeed'],
@@ -44,7 +41,6 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const str = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '');
 
-/** Texte d'une description HTML : balises retirées, entités décodées, puces et espaces normalisés. */
 export function htmlToText(html: string): string {
   return sharedHtmlToText(html, { bullets: true })
     .replace(/ *\n */g, '\n')
@@ -59,7 +55,6 @@ function truncate(text: string, max: number): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 40)).trimEnd()}…`;
 }
 
-/** Première annonce schema.org JobPosting des blocs JSON-LD, y compris dans un @graph ou une liste. */
 export function findJobPosting(blocks: readonly string[]): Json | null {
   const visit = (node: unknown): Json | null => {
     if (Array.isArray(node)) {
@@ -121,7 +116,6 @@ function postingSalary(posting: Json, lang: Lang): string {
   return [amount, currency].filter(Boolean).join(' ') + (unit ? ` / ${unit}` : '');
 }
 
-/** Adresse stable de l'annonce : l'identifiant de l'offre, sans les paramètres de suivi ni de liste de résultats. */
 export function cleanOfferUrl(raw: string, canonical = ''): string {
   let url: URL;
   try {
@@ -166,12 +160,11 @@ function postingDeadline(posting: Json | null): string {
   return /^(\d{4}-\d{2}-\d{2})/.exec(posting ? str(posting.validThrough) : '')?.[1] ?? '';
 }
 
-/** « Stage Data | Acme | LinkedIn » : le premier morceau d'un titre de page, sans le nom du site. */
+/** « Stage Data | Acme | LinkedIn » → « Stage Data ». */
 function titleHead(title: string): string {
   return title.split(/\s+[|\u2013\u2014-]\s+/)[0]?.trim() ?? '';
 }
 
-/** Interprète la page : JSON-LD d'abord (le plus fiable), puis les champs propres au site, puis les métadonnées. */
 export function snapshotToDraft(snapshot: PageSnapshot, lang: Lang = 'fr'): OfferDraft {
   const posting = findJobPosting(snapshot.jsonLd);
   const organization = posting?.hiringOrganization;

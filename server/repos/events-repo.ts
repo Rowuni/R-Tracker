@@ -30,12 +30,9 @@ function fromRow(row: EventRow): ApplicationEvent {
 }
 
 export interface EventsRepo {
-  /** Historique de la recherche ouverte. */
   findAll(): EventWithApplication[];
-  /** Historique de toutes les recherches, pour la sauvegarde. */
   findEverything(): ApplicationEvent[];
   findByApplication(applicationId: string): ApplicationEvent[];
-  /** Entretiens et appels d'un jour (AAAA-MM-JJ) de la recherche ouverte, dans l'ordre de la journée. */
   scheduledOn(day: string): EventWithApplication[];
   insert(event: ApplicationEvent): void;
   delete(id: string): boolean;
@@ -62,7 +59,7 @@ export function createEventsRepo(db: Db, activeSearch: () => string): EventsRepo
 
   return {
     findAll: () => (findAllStmt.all(activeSearch()) as unknown as EventRow[]).map(withApplication),
-    // « AAAA-MM-JJ » et « AAAA-MM-JJTHH:MM » du jour sont tous entre le jour et le jour suivi de « T99 ».
+    // « T99 » dépasse toutes les heures du jour.
     scheduledOn: (day) => (scheduledStmt.all(activeSearch(), day, `${day}T99`) as unknown as EventRow[]).map(withApplication),
     findEverything: () => (everythingStmt.all() as unknown as EventRow[]).map(fromRow),
     findByApplication: (applicationId) =>

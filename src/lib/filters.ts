@@ -25,10 +25,6 @@ function matchesStatus(app: Application, filter: StatusFilter, pipeline: Pipelin
   return isGroup(filter) ? pipeline.groupOf(app.status) === filter : app.status === filter;
 }
 
-/**
- * Texte cherché de chaque fiche, normalisé une seule fois (notes comprises) : une fiche inchangée garde le même
- * objet d'un rechargement à l'autre, la recherche n'a plus qu'à comparer à chaque frappe.
- */
 const searchTexts = new WeakMap<Application, string>();
 
 function searchText(app: Application): string {
@@ -41,7 +37,6 @@ function searchText(app: Application): string {
 }
 
 export function filterApplications(apps: readonly Application[], filters: Filters, pipeline: Pipeline): Application[] {
-  // Même règle que matchesSearch : chaque mot de la recherche doit apparaître.
   const words = normalizeText(filters.query).split(' ').filter(Boolean);
   return apps.filter(
     (app) =>
@@ -61,12 +56,12 @@ export interface SortState {
 
 function compareNullable(a: string | null, b: string | null, dir: number): number {
   if (a === b) return 0;
-  if (a === null) return 1; // les valeurs vides restent en fin de liste
+  if (a === null) return 1;
   if (b === null) return -1;
   return a.localeCompare(b) * dir;
 }
 
-/** Créés une fois : localeCompare avec une langue en recrée un à chaque comparaison. */
+/** Réutilisés : localeCompare en recrée un à chaque appel. */
 const companyOrder = new Intl.Collator(LOCALE, { sensitivity: 'base' });
 const valueOrder = new Intl.Collator(LOCALE);
 
@@ -90,7 +85,6 @@ export function sortApplications(apps: readonly Application[], sort: SortState, 
   return [...apps].sort((a, b) => compare(a, b) || b.updatedAt.localeCompare(a.updatedAt));
 }
 
-/** Tri d'une colonne du pipeline : plus récent (défaut), meilleure note ou moins bonne note en premier. */
 export type ColumnSort = 'updated' | 'interestDesc' | 'interestAsc';
 
 const COLUMN_SORT_STATES: Record<ColumnSort, SortState> = {

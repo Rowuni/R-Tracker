@@ -1,7 +1,6 @@
 import { LEGACY_COLUMNS, createPipeline, type PipelineColumn } from '../shared/pipeline';
 import { APPLICATION_DEFAULTS, type Application, type ApplicationEvent } from '../shared/schema';
 
-/** Pipeline complet (une colonne par phase), utile pour tester toutes les règles. */
 export const PIPELINE = createPipeline(LEGACY_COLUMNS);
 
 export function makeColumn(overrides: Partial<PipelineColumn> = {}): PipelineColumn {

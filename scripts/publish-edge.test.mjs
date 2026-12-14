@@ -4,7 +4,6 @@ import { publishToEdge } from './publish-edge.mjs';
 const BASE = 'https://api.addons.microsoftedge.microsoft.com/v1/products/prod-1';
 const options = { productId: 'prod-1', clientId: 'client', apiKey: 'secret', zip: new Uint8Array([1, 2, 3]), notes: 'Version 2.1.0', wait: async () => undefined };
 
-/** Faux service Edge Add-ons : rejoue les réponses prévues pour chaque adresse, dans l'ordre. */
 function fakeApi(routes) {
   const calls = [];
   const fetch = async (url, init = {}) => {

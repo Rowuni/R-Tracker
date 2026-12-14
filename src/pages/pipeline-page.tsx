@@ -79,7 +79,7 @@ function EmptyBoard({ onNew }: { onNew: () => void }) {
 function useBoardSensors() {
   return useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    // Appui long au doigt : un simple balayage fait défiler la page.
+    // Appui long au doigt : un balayage fait défiler.
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
     useSensor(KeyboardSensor, { keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] } }),
   );
@@ -88,10 +88,6 @@ function useBoardSensors() {
 const kindOf = (data: { current?: Record<string, unknown> | undefined } | null | undefined): DragKind | undefined =>
   data?.current?.kind as DragKind | undefined;
 
-/**
- * Une carte se dépose dans la colonne sous le pointeur ; une colonne se range à la place
- * de la colonne la plus proche. Chaque glisser ne voit que ses propres cibles.
- */
 const collisionDetection: CollisionDetection = (args) => {
   const draggingColumn = kindOf(args.active.data) === 'column';
   const droppableContainers = args.droppableContainers.filter(
@@ -105,7 +101,6 @@ interface BoardState {
   collapsed: string[];
 }
 
-/** Actions de colonne stables : les colonnes mémoïsées ne sont redessinées que si leurs données changent. */
 function useColumnActions(
   state: BoardState,
   setters: {
@@ -118,7 +113,7 @@ function useColumnActions(
   },
 ): ColumnActions {
   const latest = useRef({ state, setters });
-  // Mis à jour après le rendu : les actions ne servent que dans des gestionnaires d’événements.
+  // Les actions ne servent que dans des gestionnaires d'événements.
   useLayoutEffect(() => {
     latest.current = { state, setters };
   });
@@ -155,7 +150,6 @@ export function PipelinePage() {
   const sheet = useSheetActions();
   const sensors = useBoardSensors();
   const { byId: reminders } = useReminders();
-  // Le score n'aide qu'à choisir où postuler : seules les offres pas encore envoyées l'affichent.
   const [query, setQuery] = useState('');
   const [minInterest, setMinInterest] = useState(0);
   const [active, setActive] = useState<{ kind: DragKind; id: string } | null>(null);
@@ -164,7 +158,6 @@ export function PipelinePage() {
   const [dialog, setDialog] = useState<ColumnDialogTarget | null>(null);
   const [deleting, setDeleting] = useState<PipelineColumn | null>(null);
   const [exporting, setExporting] = useState(false);
-  // La saisie reste fluide : le filtrage des cartes suit dès que le navigateur a la main.
   const deferredQuery = useDeferredValue(query);
 
   const matching = useMemo(

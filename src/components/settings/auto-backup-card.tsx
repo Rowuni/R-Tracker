@@ -121,7 +121,6 @@ export function AutoBackupCard() {
         unchanged ? toast.info(t('Rien n’a changé depuis la dernière sauvegarde.')) : toast.success(t('Sauvegarde enregistrée')),
     });
 
-  // Un dossier synchronisé protège aussi d'une panne de l'ordinateur : on le propose tant qu'il n'est pas utilisé.
   const cloud = status && status.dir === null ? status.suggestions[0] : undefined;
 
   return (

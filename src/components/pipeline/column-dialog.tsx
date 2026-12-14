@@ -19,7 +19,6 @@ import { Modal } from '../ui/dialog';
 import { Field, Input, Select } from '../ui/field';
 import { t, tt } from '@/lib/i18n';
 import { PHASE_META, SUGGESTED_COLUMNS, TONE_LABELS } from '@/lib/labels';
-/** Création (éventuellement après une colonne donnée) ou modification d'une colonne. */
 export type ColumnDialogTarget = { mode: 'create'; after?: PipelineColumn } | { mode: 'edit'; column: PipelineColumn };
 
 interface ColumnDialogProps {
@@ -60,7 +59,6 @@ function TonePicker({ value, onChange }: { value: Tone; onChange: (tone: Tone) =
   );
 }
 
-/** Colonnes courantes absentes du pipeline (ni par leur identifiant, ni par leur nom). */
 function missingSuggestions(pipeline: Pipeline): readonly PipelineColumn[] {
   const labels = new Set(pipeline.columns.map((c) => normalizeText(c.label)));
   return SUGGESTED_COLUMNS.filter((c) => !pipeline.isVisible(c.id) && !labels.has(normalizeText(c.label)));
@@ -89,7 +87,6 @@ function ColumnForm({ target, onClose }: { target: ColumnDialogTarget; onClose: 
       },
     };
     if (edited) update.mutate({ id: edited.id, patch: fields }, options);
-    // « Nouvelle colonne » ajoute à droite ; le menu d'une colonne insère juste après elle.
     else create.mutate({ ...fields, afterId: (neighbour ?? pipeline.columns.at(-1))?.id }, options);
   };
 

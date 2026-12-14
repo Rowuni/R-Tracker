@@ -4,23 +4,18 @@ import { windowsProgram } from './windows';
 export interface Notification {
   title: string;
   body: string;
-  /** Adresse ouverte d'un clic sur la notification (Windows). */
   url: string;
 }
 
 export type SendNotification = (notification: Notification) => Promise<boolean>;
 
-/** Identifiant d'application de Windows PowerShell : Windows n'affiche que les notifications d'une application connue. */
+/** Windows n'affiche que les notifications d'une application connue. */
 const POWERSHELL_APP_ID = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';
 
-/** Échappe le texte d'un document XML ; `escapeMarkup` seul suffit au balisage de notify-send. */
 export const escapeMarkup = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const xml = (text: string) => escapeMarkup(text).replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
-/**
- * Script PowerShell d'une notification Windows. Le XML y figure en base64 : aucun texte ne peut refermer sa chaîne,
- * pas même une apostrophe typographique (‘ ’ ‚ ‛), que PowerShell prend aussi pour un délimiteur.
- */
+/** XML en base64 : aucun texte ne peut refermer la chaîne PowerShell. */
 export function windowsToastScript({ title, body, url }: Notification): string {
   const toast =
     `<toast activationType="protocol" launch="${xml(url)}"><visual><binding template="ToastGeneric">` +
@@ -36,7 +31,6 @@ export function windowsToastScript({ title, body, url }: Notification): string {
   ].join('\n');
 }
 
-/** Commande qui affiche la notification sur ce système. */
 export function notificationCommand(notification: Notification, platform: NodeJS.Platform): [string, string[]] | null {
   const { title, body } = notification;
   if (platform === 'win32') {
@@ -44,11 +38,11 @@ export function notificationCommand(notification: Notification, platform: NodeJS
     return [windowsProgram('System32\\WindowsPowerShell\\v1.0\\powershell.exe'), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded]];
   }
   if (platform === 'darwin') {
-    // Textes passés en arguments du script, jamais insérés dans son code.
+    // Textes passés en arguments, jamais insérés dans le script.
     const script = ['on run argv', 'display notification (item 2 of argv) with title (item 1 of argv)', 'end run'];
     return ['osascript', [...script.flatMap((line) => ['-e', line]), title, body]];
   }
-  // « -- » : un texte commençant par « - » n'est pas une option ; le corps est échappé, notify-send y lit un balisage (liens…).
+  // « -- » : un texte commençant par « - » n'est pas une option.
   if (platform === 'linux') return ['notify-send', ['--app-name=R-Tracker', '--', title, escapeMarkup(body)]];
   return null;
 }
@@ -57,7 +51,6 @@ export function notificationsSupported(platform: NodeJS.Platform = process.platf
   return ['win32', 'darwin', 'linux'].includes(platform);
 }
 
-/** Affiche une notification du système ; faux si elle n'a pas pu l'être (commande absente, refus…). */
 export function createSystemNotifier(platform: NodeJS.Platform = process.platform): SendNotification {
   return (notification) =>
     new Promise((resolve) => {

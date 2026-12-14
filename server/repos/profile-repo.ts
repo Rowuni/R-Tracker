@@ -1,7 +1,6 @@
 import type { SearchProfile } from '../../shared/profile';
 import type { SearchesRepo } from './searches-repo';
 
-/** Le profil de la recherche ouverte. */
 export interface ProfileRepo {
   get(): SearchProfile;
   set(profile: SearchProfile): SearchProfile;

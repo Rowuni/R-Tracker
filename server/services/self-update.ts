@@ -4,7 +4,7 @@ import { dirname, join, parse } from 'node:path';
 import { RuleError } from '../errors';
 import { expectedHash, sha256, untarFile, unzipFile } from './release-archive';
 
-/** Archive publiée pour chaque système (voir .github/workflows/release.yml). */
+/** À garder en accord avec .github/workflows/release.yml. */
 const RELEASE_ASSETS: Readonly<Record<string, string>> = {
   'win32-x64': 'r-tracker-windows-x64.zip',
   'darwin-arm64': 'r-tracker-macos-arm64.tar.gz',
@@ -13,19 +13,16 @@ const RELEASE_ASSETS: Readonly<Record<string, string>> = {
 const SUMS_FILE = 'SHA256SUMS.txt';
 const MAX_ARCHIVE_BYTES = 400 * 1024 * 1024;
 const MAX_SUMS_BYTES = 64 * 1024;
-/** Une connexion lente peut mettre plusieurs minutes pour une cinquantaine de mégaoctets. */
 const DOWNLOAD_TIMEOUT_MS = 15 * 60_000;
-/** Le premier lancement d'un nouveau programme peut attendre l'antivirus. */
+/** L'antivirus peut retarder le premier lancement. */
 const PROBE_TIMEOUT_MS = 60_000;
 
 export function releaseAsset(platform: NodeJS.Platform, arch: string): string | null {
   return RELEASE_ASSETS[`${platform}-${arch}`] ?? null;
 }
 
-/** Nom de l'exécutable dans l'archive, quel que soit le nom que l'utilisateur lui a donné ensuite. */
 const programName = (platform: NodeJS.Platform): string => (platform === 'win32' ? 'r-tracker.exe' : 'r-tracker');
 
-/** Fichiers posés à côté de l'exécutable : la nouvelle version avant l'échange, l'ancienne après. */
 export function neighbours(execPath: string): { next: string; previous: string } {
   const { dir, name, ext } = parse(execPath);
   return { next: join(dir, `${name}.new${ext}`), previous: join(dir, `${name}.old${ext}`) };
@@ -33,7 +30,6 @@ export function neighbours(execPath: string): { next: string; previous: string }
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Version annoncée par un exécutable (--version) ; échoue s'il ne se lance pas. */
 function probeVersion(file: string): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(file, ['--version'], { timeout: PROBE_TIMEOUT_MS, windowsHide: true, encoding: 'utf8' }, (error, stdout) => {
@@ -44,9 +40,7 @@ function probeVersion(file: string): Promise<string> {
 }
 
 export interface InstallerDeps {
-  /** Dépôt GitHub « propriétaire/nom » ; null : pas de version publiée à installer. */
   repo: string | null;
-  /** Exécutable en cours ; null : lancé depuis le code source, que git pull met à jour. */
   execPath: string | null;
   platform: NodeJS.Platform;
   arch: string;
@@ -54,11 +48,7 @@ export interface InstallerDeps {
   probe?: (file: string) => Promise<string>;
 }
 
-/**
- * Installe une version publiée à la place de l'exécutable en cours. Le programme ne peut pas s'écraser pendant
- * qu'il tourne (Windows), mais il peut se renommer : il devient « .old », la nouvelle version prend son nom,
- * et le prochain démarrage efface l'ancienne. Les données, dans le profil de l'utilisateur, ne sont pas touchées.
- */
+/** Windows interdit d'écraser un programme en cours, pas de le renommer. */
 export function createInstaller({ repo, execPath, platform, arch, fetch, probe = probeVersion }: InstallerDeps) {
   const asset = releaseAsset(platform, arch);
   const supported = repo !== null && execPath !== null && asset !== null;
@@ -73,7 +63,6 @@ export function createInstaller({ repo, execPath, platform, arch, fetch, probe =
     return body;
   }
 
-  /** L'exécutable de la version, vérifié avec l'empreinte publiée à côté. */
   async function fetchProgram(version: string, file: string): Promise<Buffer> {
     const base = `https://github.com/${repo}/releases/download/v${encodeURIComponent(version)}/`;
     let sums: Buffer;
@@ -94,13 +83,12 @@ export function createInstaller({ repo, execPath, platform, arch, fetch, probe =
     }
   }
 
-  /** Échange les deux programmes ; en cas d'échec, l'ancien reprend sa place. */
   function swap(current: string, next: string, previous: string): void {
     let backup = previous;
     try {
       rmSync(previous, { force: true });
     } catch {
-      // encore ouvert (serveur MCP lancé par l'ancienne version) : un autre nom, effacé plus tard
+      // encore ouvert : autre nom, effacé plus tard
       const { dir, name, ext } = parse(current);
       backup = join(dir, `${name}.old-${Date.now()}${ext}`);
     }
@@ -154,12 +142,10 @@ export function createInstaller({ repo, execPath, platform, arch, fetch, probe =
         installed = true;
         return { version };
       } finally {
-        // Installée : l'application redémarre, une seconde installation n'a plus lieu d'être.
         if (!installed) busy = false;
       }
     },
 
-    /** Efface ce qu'une installation a laissé : l'ancienne version, une nouvelle interrompue. */
     cleanup(): void {
       if (execPath === null) return;
       const { dir, name, ext } = parse(execPath);
@@ -174,7 +160,7 @@ export function createInstaller({ repo, execPath, platform, arch, fetch, probe =
         try {
           rmSync(join(dir, file), { force: true });
         } catch {
-          // encore ouvert : ce sera pour le prochain démarrage
+          // effacé au prochain démarrage
         }
       }
     },

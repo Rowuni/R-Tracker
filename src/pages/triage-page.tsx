@@ -23,8 +23,6 @@ import { t, tx } from '@/lib/i18n';
 import { WORK_MODE_LABELS } from '@/lib/labels';
 const UPCOMING = 6;
 
-/* --------------------------------- Offre --------------------------------- */
-
 interface Fact {
   icon: ReactNode;
   label: string;
@@ -59,7 +57,6 @@ interface OfferCardProps {
   className?: string;
   style?: CSSProperties;
   onAnimationEnd?: () => void;
-  /** Copie décorative d'une offre qui vient d'être classée. */
   ghost?: boolean;
 }
 
@@ -116,8 +113,6 @@ function OfferCard({ app, onEdit, onRate, className, style, onAnimationEnd, ghos
   );
 }
 
-/* -------------------------------- Décisions -------------------------------- */
-
 type Direction = 'left' | 'right' | 'up' | 'down';
 
 const OUT: Record<Direction, CSSProperties> = {
@@ -166,7 +161,7 @@ interface Keys {
 
 function useTriageKeys({ choices, onChoice, undo, rate, current }: Keys): void {
   useWindowKeydown((e) => {
-    // defaultPrevented : les flèches servent déjà à un élément ciblé (les étoiles, par exemple).
+    // defaultPrevented : les flèches servent déjà à l'élément ciblé.
     if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
     if (isLayerOpen()) return;
     const key = e.key.toLowerCase();
@@ -190,7 +185,7 @@ function DecisionBar({ choices, onChoice }: { choices: readonly Choice[]; onChoi
           key={c.key} variant={c.variant} title={c.hint}
           className="h-14 min-w-0 flex-col gap-0.5 sm:flex-row sm:gap-2"
           onClick={(e) => {
-            // Après un clic à la souris, Espace ou Entrée ne doivent pas décider de l'offre suivante.
+            // Après un clic, Espace ou Entrée ne doivent pas décider de l'offre suivante.
             if (e.detail > 0) e.currentTarget.blur();
             onChoice(c);
           }}
@@ -203,9 +198,6 @@ function DecisionBar({ choices, onChoice }: { choices: readonly Choice[]; onChoi
   );
 }
 
-/* ------------------------------ Progression ------------------------------ */
-
-/** Offres triées cette semaine, comptées comme pour l'objectif du tableau de bord. */
 function useTriagedThisWeek(): number {
   const { data: apps = [] } = useApplications();
   const { data: events = [] } = useEvents();
@@ -296,12 +288,10 @@ function AllSorted({ decided }: { decided: number }) {
   );
 }
 
-/* ---------------------------------- Page ---------------------------------- */
-
 interface Leaving {
   app: Application;
   direction: Direction;
-  /** Clé d'animation : deux départs successifs de la même offre rejouent l'animation. */
+  /** Deux départs successifs de la même offre rejouent l'animation. */
   key: number;
 }
 
@@ -320,7 +310,6 @@ export function TriagePage() {
     if (app) setLeaving({ app, direction: choice.direction, key: Date.now() });
   };
   useTriageKeys({ choices, onChoice, undo, rate, current });
-  // File vide : l'animation de départ n'a plus de carte sur laquelle se jouer.
   if (!current && leaving) setLeaving(null);
 
   if (triage.isLoading) return <PageLoader />;

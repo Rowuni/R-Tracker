@@ -3,7 +3,6 @@ import { IMPORT_FIELDS } from '@shared/import/mapping';
 import { applicationFieldsSchema, type Application, type ApplicationData, type ApplicationPatch } from '@shared/schema';
 import type { FormErrors } from '@/components/applications/application-form';
 
-/** Extrait uniquement les champs éditables (sans id, dates techniques, événements). */
 export function toApplicationData(app: ApplicationData): ApplicationData {
   return Object.fromEntries(IMPORT_FIELDS.map((field) => [field, app[field]])) as unknown as ApplicationData;
 }
@@ -12,7 +11,6 @@ export function sameData(a: ApplicationData, b: ApplicationData): boolean {
   return JSON.stringify(toApplicationData(a)) === JSON.stringify(toApplicationData(b));
 }
 
-/** Champs de `next` qui diffèrent de `base` : seul ce patch est envoyé au serveur. */
 export function diffData(next: ApplicationData, base: ApplicationData): ApplicationPatch {
   const patch: Record<string, unknown> = {};
   for (const field of IMPORT_FIELDS) {
@@ -35,7 +33,6 @@ export function validateApplication(data: ApplicationData): FormErrors {
 const tagsByList = new WeakMap<readonly Application[], string[]>();
 const NO_TAGS: string[] = [];
 
-/** Étiquettes déjà utilisées, triées ; calculées une fois par version de la liste (appelé à chaque frappe dans la fiche). */
 export function collectTags(apps: readonly Application[] | undefined): string[] {
   if (!apps) return NO_TAGS;
   let tags = tagsByList.get(apps);

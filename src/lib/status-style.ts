@@ -6,7 +6,7 @@ interface ToneStyle {
   column: string;
 }
 
-/** Classes Tailwind écrites en toutes lettres pour être détectées par le compilateur. */
+/** Classes en toutes lettres, pour que Tailwind les détecte. */
 const TONES: Readonly<Record<Tone, ToneStyle>> = {
   fuchsia: {
     badge: 'bg-fuchsia-500/10 text-fuchsia-700 ring-fuchsia-500/25 dark:text-fuchsia-300',

@@ -13,12 +13,12 @@ interface BaseProps {
   className?: string;
 }
 
-/** Un clic dans la bulle de la visite guidée ne doit pas fermer la fenêtre ou le panneau qu'elle commente. */
+/** Un clic dans la bulle de la visite ne ferme pas la fenêtre. */
 function keepOpenForTour(event: { target: EventTarget | null; preventDefault: () => void }): void {
   if (event.target instanceof Element && event.target.closest('[data-tour-card]')) event.preventDefault();
 }
 
-// Pas de flou d'arrière-plan : il force le navigateur à recalculer toute la page à chaque image.
+// Pas de flou d'arrière-plan : trop coûteux.
 const OVERLAY = 'fixed inset-0 z-40 bg-zinc-950/45 animate-fade-in dark:bg-black/65';
 
 function CloseButton() {
@@ -32,7 +32,6 @@ function CloseButton() {
   );
 }
 
-/** Fenêtre modale centrée. */
 export function Modal({ open, onOpenChange, title, description, children, className }: BaseProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -59,7 +58,6 @@ export function Modal({ open, onOpenChange, title, description, children, classN
   );
 }
 
-/** Panneau latéral droit (détail d'une candidature). */
 export function Sheet({ open, onOpenChange, title, children, className }: Omit<BaseProps, 'description'>) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -69,7 +67,6 @@ export function Sheet({ open, onOpenChange, title, children, className }: Omit<B
           data-tour="sheet"
           onInteractOutside={keepOpenForTour}
           onOpenAutoFocus={(e) => {
-            // Focus sur le champ marqué data-autofocus, sinon sur le panneau (pas sur le bouton Fermer).
             e.preventDefault();
             const content = e.currentTarget as HTMLElement;
             (content.querySelector<HTMLElement>('[data-autofocus]') ?? content).focus();
@@ -90,7 +87,6 @@ export function Sheet({ open, onOpenChange, title, children, className }: Omit<B
   );
 }
 
-/** Fenêtre de type palette de commandes (positionnée en haut). */
 export function Palette({ open, onOpenChange, title, children }: Omit<BaseProps, 'description' | 'className'>) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>

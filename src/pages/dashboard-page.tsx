@@ -43,11 +43,6 @@ function ActivityChart({ stats, sentGoal, triageGoal }: { stats: DashboardStats;
   );
 }
 
-/**
- * De l'immédiat au général : les chiffres de la semaine, ce qu'il y a à faire (avec les entretiens
- * à venir), la tendance, puis la répartition des candidatures et les derniers changements.
- * Sur grand écran, chaque rangée associe une carte large et une étroite, de même hauteur.
- */
 export function DashboardPage() {
   const { data: apps = [], isLoading } = useApplications();
   const { data: events = [] } = useEvents();
@@ -61,7 +56,6 @@ export function DashboardPage() {
     () => findUnanswered(apps, events, today, noAnswerWeeks * 7, pipeline),
     [apps, events, today, noAnswerWeeks, pipeline],
   );
-  // Une candidature à classer « Sans réponse » n'est plus proposée à la relance : sa propre section s'en charge.
   const todo = useMemo(() => {
     const silent = new Set(unanswered.map((u) => u.application.id));
     return reminders.filter((r) => r.kind !== 'follow_up' || !silent.has(r.application.id));

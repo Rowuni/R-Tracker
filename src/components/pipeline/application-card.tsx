@@ -21,7 +21,6 @@ function reminderLabel(reminder: Reminder): string {
   return reminder.reason;
 }
 
-/** Mémoïsée : un pipeline compte souvent des centaines de cartes. */
 export const ApplicationCard = memo(function ApplicationCard({ app, reminder, dragging, overlay }: ApplicationCardProps) {
   const due = reminder && reminder.overdueDays >= 0;
   return (

@@ -1,43 +1,57 @@
+<div align="center">
+
+<img src="public/favicon.svg" width="80" alt="">
+
 # R-Tracker
 
-[![CI](https://github.com/Rowuni/R-Tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/Rowuni/R-Tracker/actions/workflows/ci.yml)
+**Le suivi de candidatures qui reste sur votre ordinateur, avec la recherche d'offres par IA.**
+
+[![CI](https://github.com/Rowuni/R-Tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Rowuni/R-Tracker/actions/workflows/ci.yml)
 [![Dernière version](https://img.shields.io/github/v/release/Rowuni/R-Tracker?label=version)](https://github.com/Rowuni/R-Tracker/releases/latest)
+![Systèmes](https://img.shields.io/badge/syst%C3%A8mes-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 [![Licence CC BY-NC-SA 4.0](https://img.shields.io/badge/licence-CC%20BY--NC--SA%204.0-green.svg)](LICENSE)
 
-**Français** · [English](README.en.md)
+[Installer](#installation) · [Fonctionnalités](#fonctionnalités) · [Confidentialité](#données-et-confidentialité) · [Contribuer](#contribuer) · [English](README.en.md)
 
-Suivez vos candidatures (stage, alternance, CDI) sur votre ordinateur, et laissez votre IA chercher les offres à votre place.
+<img src="docs/tableau-de-bord.png" alt="Tableau de bord : objectifs de la semaine, actions à faire et entretiens à venir">
 
-Tout tourne en local : pas de compte, pas de serveur distant, vos données restent dans un fichier SQLite chez vous.
+</div>
 
-## Installer
+R-Tracker suit vos candidatures (stage, alternance, CDI) de l'offre repérée à la réponse, et peut confier la recherche d'offres à l'IA de votre choix.
 
-### Sans rien installer d'autre
+- **Local** : ni compte, ni serveur distant, ni publicité. Vos données tiennent dans un fichier SQLite chez vous.
+- **Prêt à l'emploi** : un exécutable pour Windows, macOS et Linux, sans rien d'autre à installer.
+- **Assisté par IA, si vous le souhaitez** : prompts prêts à copier, recherche intégrée avec Claude Code, ou serveur MCP.
+- **Bilingue** : interface en français et en anglais.
 
-Téléchargez l'archive de votre système dans la page **Releases** du dépôt :
-
-| Système | Fichier |
+| Pipeline | Tri des offres |
 |---|---|
-| Windows | `r-tracker-windows-x64.zip` |
-| macOS (Apple Silicon) | `r-tracker-macos-arm64.tar.gz` |
-| Linux | `r-tracker-linux-x64.tar.gz` |
+| <img src="docs/pipeline.png" alt="Pipeline en colonnes, une carte par candidature"> | <img src="docs/tri.png" alt="Tri d'une offre au clavier : écarter, plus tard, idée ou à postuler"> |
 
-Décompressez-la et lancez `r-tracker` : l'application s'ouvre dans votre navigateur. Fermez la fenêtre du programme pour l'arrêter ; le relancer alors qu'il tourne déjà rouvre simplement l'onglet.
+*Les captures montrent des données fictives.*
 
-Les exécutables ne sont pas signés. Au premier lancement, Windows affiche « Windows a protégé votre ordinateur » : cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. Sur macOS, lancez-le une première fois, puis cliquez sur **Ouvrir quand même** dans **Réglages Système › Confidentialité et sécurité**.
+## Installation
 
-Vos données sont rangées dans votre dossier utilisateur, pas à côté du programme : vous pouvez le déplacer ou le mettre à jour sans rien perdre (voir [Données et réglages](#données-et-réglages)).
+### Exécutable (recommandé)
 
-**Mettre à jour** : quand une nouvelle version est publiée, un point apparaît sur **À propos**, dans le menu. À partir de la version 2.2.0, le bouton **Installer la version…** de cette page fait tout :
-- il télécharge le programme de votre système et vérifie son empreinte (`SHA256SUMS.txt`) ;
-- il remplace le programme et redémarre R-Tracker, puis la page se recharge d'elle-même ;
-- il garde l'ancienne version à côté (`r-tracker.old.exe`) jusqu'au démarrage suivant.
+| Système | Téléchargement |
+|---|---|
+| Windows | [r-tracker-windows-x64.zip](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-windows-x64.zip) |
+| macOS (Apple Silicon) | [r-tracker-macos-arm64.tar.gz](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-macos-arm64.tar.gz) |
+| Linux (x64) | [r-tracker-linux-x64.tar.gz](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-linux-x64.tar.gz) |
 
-Vos données restent où elles sont. Depuis une version plus ancienne, ou si le dossier du programme n'est pas modifiable, la page mène au téléchargement : remplacez le programme par le nouveau. L'application vérifie une fois par semaine ; vous pouvez le désactiver.
+Décompressez l'archive et lancez `r-tracker` : l'application s'ouvre dans votre navigateur, à l'adresse `http://localhost:18742`. Fermez la fenêtre du programme pour l'arrêter. Le relancer alors qu'il tourne déjà rouvre simplement l'onglet.
+
+Chaque [version publiée](https://github.com/Rowuni/R-Tracker/releases) fournit un fichier `SHA256SUMS.txt` pour vérifier votre téléchargement.
+
+> [!NOTE]
+> Les exécutables ne sont pas signés.
+> - **Windows** affiche « Windows a protégé votre ordinateur » : cliquez sur **Informations complémentaires**, puis **Exécuter quand même**.
+> - **macOS** : lancez le programme une première fois, puis cliquez sur **Ouvrir quand même** dans **Réglages Système › Confidentialité et sécurité**.
 
 ### Depuis le code source
 
-Il faut [Node.js](https://nodejs.org) 22.13 ou plus récent.
+Il faut [Node.js](https://nodejs.org) 22.22 ou plus récent.
 
 ```bash
 git clone https://github.com/Rowuni/R-Tracker.git
@@ -46,55 +60,68 @@ npm install
 npm run app
 ```
 
-`npm run app` construit l'interface et ouvre l'application dans le navigateur. `npm run demo` démarre avec des candidatures fictives dans une base jetable, et `npm run package` fabrique l'exécutable de votre système dans `release/`.
+| Commande | Effet |
+|---|---|
+| `npm run app` | Construit l'interface et ouvre l'application |
+| `npm run demo` | Démarre avec des candidatures fictives, dans une base jetable |
+| `npm run package` | Fabrique l'exécutable de votre système dans `release/` |
 
-**Mettre à jour** : arrêtez l'application (`Ctrl+C` dans son terminal), puis, dans le même dossier :
+### Mettre à jour
 
-```bash
-git pull
-npm ci
-npm run app
-```
+L'application vérifie une fois par semaine qu'une nouvelle version existe (désactivable). Un point apparaît alors sur **À propos**, dans le menu.
 
-Vos données restent dans `data/`, que git ignore. Une base créée avant le renommage du projet, du temps de Stage Tracker (`data/stage.db`), est reprise d'elle-même au premier lancement, et une copie `.bak` est faite avant chaque changement de format. Si vous utilisez l'extension, remplacez aussi son dossier par la nouvelle version (étape 1 ci-dessous), puis cliquez sur **Actualiser** sous l'extension, dans `chrome://extensions`.
+- **Exécutable** : le bouton **Installer la version…** télécharge la nouvelle version, vérifie son empreinte, remplace le programme et redémarre R-Tracker. L'ancienne version est gardée à côté jusqu'au démarrage suivant. Sous macOS et Linux, la nouvelle version tourne sans fenêtre : **Paramètres**, **Arrêter R-Tracker** l'arrête. Depuis une version 2.1.0 ou antérieure, ou si le dossier du programme n'est pas modifiable, remplacez le programme à la main.
+- **Code source** : arrêtez l'application (`Ctrl+C`), puis lancez `git pull`, `npm ci` et `npm run app`.
+
+Vos données restent où elles sont dans les deux cas.
 
 ### Essayer avant de se lancer
 
-Sur un suivi vide, le tableau de bord propose **Essayer avec des données d'exemple** : une vingtaine de candidatures fictives, dans votre langue. Un bandeau rappelle qu'elles sont là, et un clic les efface pour repartir de zéro, réglages compris.
+Sur un suivi vide, le tableau de bord propose **Essayer avec des données d'exemple** : une vingtaine de candidatures fictives. Un bandeau les signale, et un clic les efface.
 
-### Ajouter des offres depuis le navigateur
+## Fonctionnalités
 
-L'extension **Ajouter à R-Tracker** place l'offre que vous lisez dans **À trier**, en un clic ou avec `Alt+Maj+S`. Entreprise, poste, lieu, lien et description sont préremplis, depuis LinkedIn, Indeed, Welcome to the Jungle, HelloWork, APEC et la plupart des sites d'emploi. Vous les vérifiez avant d'ajouter, et l'extension prévient si l'offre ou l'entreprise est déjà suivie. Après avoir postulé sur le site, le bouton **J'ai postulé** fait passer l'offre suivie dans **Postulée**, sans ouvrir l'application.
+| | |
+|---|---|
+| **Pipeline** | Colonnes à glisser, renommer, colorer, ajouter ou supprimer. Par défaut : À trier, Idée, À postuler, Postulée, Entretien, Acceptée, Refusée, Abandonnée. Chaque colonne a une signification (envoyée, entretien, refus…), qui garde relances et statistiques justes. |
+| **Tableau de bord** | Objectifs de la semaine, relances à faire, dates limites, entretiens à venir, taux de réponse et rythme semaine par semaine. |
+| **Relances** | Après quelques semaines sans nouvelles (4 par défaut), proposition d'une dernière relance ou du classement en **Sans réponse**. |
+| **Statistiques** | Entonnoir jusqu'à l'offre, délai de réponse, taux de réponse et d'entretien par source, étiquette et mode de travail. |
+| **Plusieurs recherches** | « Stage M2 », puis « CDI » : candidatures, statistiques et profil séparés. Une recherche terminée s'archive. |
+| **Fiche** | Lien, contact, notes, intérêt, date limite et historique des échanges. Les doublons entreprise et poste sont signalés. |
+| **Idées** | Les entreprises et pistes à creuser, avant d'en faire des candidatures. |
+| **Agenda** | Entretiens et appels vers Google Agenda, Outlook ou Apple Calendrier, ou en fichier `.ics`. |
+| **Import et export** | Import Excel, OpenDocument, CSV, JSON ou texte collé, validé par vous avant ajout. Export Excel, CSV ou JSON, et sauvegarde complète. |
+| **Notifications** | Résumé du matin, rappel une heure avant un entretien, dates limites, offres trouvées. |
+| **Apparence** | Thème clair ou sombre, dix palettes, format des dates au choix. |
+| **Clavier** | `Ctrl+K` chercher, `N` nouvelle candidature, `Ctrl+S` enregistrer. |
 
-Sur demande, l'extension signale aussi les offres déjà suivies dans les listes de LinkedIn, Indeed et Welcome to the Jungle : un badge **Suivie · Postulée** s'affiche à côté de l'annonce. Cela demande l'accès à ces trois sites, que l'extension ne réclame qu'au moment où vous activez l'option (**Activer**, en bas de sa fenêtre) et que vous pouvez retirer à tout moment.
-
-Elle fonctionne avec Chrome, Edge, Brave et Opera. En attendant sa publication dans les boutiques d'extensions :
-
-1. **Paramètres, Extension de navigateur, Télécharger l'extension** (ou `r-tracker-extension.zip` dans la page Releases), puis décompressez l'archive dans un dossier que vous garderez ;
-2. ouvrez `chrome://extensions` (ou `edge://extensions`) et activez le **mode développeur** ;
-3. cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier.
-
-L'extension ne parle qu'à R-Tracker, sur votre ordinateur. Elle ne lit la page qu'au moment où vous cliquez, ou, si vous avez activé les badges, les liens d'annonces des trois sites cités, qu'elle ne transmet qu'à R-Tracker. Elle peut seulement ajouter des offres et faire passer une offre pas encore envoyée dans **Postulée** : ni lire vos notes, ni rien modifier d'autre, ni supprimer.
+Les notifications arrivent tant que l'application tourne. Avec l'exécutable, cochez **Lancer R-Tracker à l'ouverture de session** dans les paramètres : elle tourne alors sans fenêtre. Une visite guidée présente l'application au premier usage.
 
 ## Trouver des offres avec une IA
 
-Décrivez votre recherche une fois dans **Recherche IA** : métier, sujets, lieu, télétravail, dates, rémunération, et l'importance de chaque critère. Ce profil est conservé et sert aux trois façons de chercher.
+Décrivez votre recherche une fois dans **Recherche IA** (métier, sujets, lieu, télétravail, dates, rémunération, importance de chaque critère). Ce profil sert aux trois façons de chercher.
 
-| | Ce qu'il faut | Comment les offres arrivent |
+<div align="center">
+<img src="docs/profil.png" width="720" alt="Profil de recherche, avec l'importance de chaque critère">
+</div>
+
+| Méthode | Ce qu'il faut | Comment les offres arrivent |
 |---|---|---|
-| **Copier un prompt** | N'importe quelle IA qui cherche sur le web (ChatGPT, Claude, Gemini…) | L'IA rend un fichier Excel ou du texte, que vous importez |
+| **Copier un prompt** | Une IA qui cherche sur le web (ChatGPT, Claude, Gemini…) | L'IA rend un fichier Excel ou du texte, que vous importez |
 | **Chercher depuis l'application** | [Claude Code](https://code.claude.com/docs/en/setup) installé et connecté | Directement dans **Offres à trier** |
 | **Connecter son IA (MCP)** | Claude Code, Claude Desktop ou Codex | L'IA lit et met à jour votre suivi pendant la conversation |
 
-Les offres arrivent dans **Offres à trier**, où vous décidez de chacune avec les flèches du clavier (et la notez de 1 à 5). Un objectif d'offres triées par semaine aide à garder le rythme : chaque offre ne compte qu'une fois, même si vous annulez puis refaites un tri.
+Dans **Offres à trier**, vous décidez de chaque offre avec les flèches du clavier, la notez de 1 à 5 (`1` à `5`), l'ouvrez avec `O` et annulez avec `Z`. Un objectif hebdomadaire aide à garder le rythme.
 
-Avec Claude Code, la **recherche automatique** cherche seule les jours et à l'heure choisis (par exemple chaque lundi à 9 h), puis une notification annonce « 12 nouvelles offres à trier ». L'application doit tourner à ce moment-là ; un créneau manqué est rattrapé au démarrage suivant.
+Avec Claude Code, la **recherche automatique** cherche seule les jours et à l'heure choisis, puis vous prévient. L'application doit tourner à ce moment-là ; un créneau manqué est rattrapé au démarrage suivant.
 
 D'autres prompts sont prêts : cibler des entreprises, trier des offres, convertir un ancien tableau, écrire une candidature, relancer, préparer un entretien.
 
-### Connecter une IA en MCP
+<details>
+<summary><strong>Connecter une IA en MCP : les outils exposés</strong></summary>
 
-La page **Recherche IA, Connecter une IA** affiche la configuration à copier, avec les bons chemins pour votre machine. L'IA dispose alors de ces outils :
+La page **Recherche IA**, **Connecter une IA**, affiche la configuration à copier, avec les chemins de votre machine.
 
 | Outil | Rôle |
 |---|---|
@@ -107,50 +134,62 @@ La page **Recherche IA, Connecter une IA** affiche la configuration à copier, a
 
 Aucun outil ne supprime de données. ChatGPT et Claude dans le navigateur ne peuvent pas joindre un serveur local : utilisez le prompt à copier.
 
+</details>
+
+## Extension de navigateur
+
+**Ajouter à R-Tracker** place l'offre que vous lisez dans **À trier**, en un clic ou avec `Alt+Maj+S`.
+
+- Champs préremplis depuis LinkedIn, Indeed, Welcome to the Jungle, HelloWork, APEC et la plupart des sites d'emploi, à vérifier avant l'ajout.
+- Alerte si l'offre ou l'entreprise est déjà suivie.
+- Bouton **J'ai postulé** pour faire passer l'offre dans **Postulée** sans ouvrir l'application.
+- En option, un badge **Suivie** à côté des annonces déjà suivies sur LinkedIn, Indeed et Welcome to the Jungle. L'accès à ces sites n'est demandé qu'à l'activation, et reste révocable.
+
+Elle fonctionne avec Chrome, Edge, Brave et Opera. En attendant sa publication dans les boutiques d'extensions :
+
+1. Téléchargez [r-tracker-extension.zip](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-extension.zip) (ou **Paramètres**, **Extension de navigateur**), et décompressez-le dans un dossier que vous garderez.
+2. Ouvrez `chrome://extensions` (ou `edge://extensions`) et activez le **mode développeur**.
+3. Cliquez sur **Charger l'extension non empaquetée** et choisissez ce dossier.
+
+Après une mise à jour, remplacez le contenu du dossier puis cliquez sur **Actualiser** sous l'extension.
+
+L'extension ne parle qu'à R-Tracker, sur votre ordinateur. Elle peut ajouter une offre et faire passer une offre pas encore envoyée dans **Postulée** : elle ne lit pas vos notes, ne modifie rien d'autre et ne supprime rien.
+
+## Données et confidentialité
+
 ### Ce qui quitte votre ordinateur
 
-Aucune de vos données, tant que vous n'utilisez pas d'IA. Seule exception, sans rien de votre suivi : l'exécutable demande une fois par semaine à GitHub le numéro de la dernière version (désactivable dans **À propos**).
+Aucune de vos données tant que vous n'utilisez pas d'IA ni de dossier synchronisé. La vérification hebdomadaire des mises à jour interroge GitHub sans rien envoyer de votre suivi.
 
-Avec une IA :
-
-- un **prompt copié** contient votre profil et, si vous laissez la case cochée, les noms des entreprises et postes déjà suivis ;
-- une **recherche depuis l'application** envoie la même chose à Anthropic, avec votre compte Claude Code et son quota. L'agent lit des pages web non fiables : il n'a accès ni à vos fichiers, ni à un terminal, ni à vos notes et contacts ;
-- une **IA connectée en MCP** peut lire tout votre suivi, notes et contacts compris.
+| Si vous… | Sont transmis |
+|---|---|
+| copiez un prompt | votre profil et, si la case reste cochée, les noms des entreprises et postes suivis |
+| cherchez depuis l'application | les mêmes éléments, à Anthropic, avec votre compte Claude Code |
+| connectez une IA en MCP | tout ce qu'elle lit dans votre suivi, notes et contacts compris |
+| choisissez un dossier synchronisé | une copie de toutes vos données, au service de synchronisation |
 
 Le détail est dans la [politique de confidentialité](PRIVACY.md).
 
-## Suivre ses candidatures
+> [!IMPORTANT]
+> L'application n'a pas d'authentification : elle n'écoute que sur `127.0.0.1`. Ne l'exposez pas sur un réseau.
 
-- **Pipeline** : glissez les cartes d'une colonne à l'autre, et les en-têtes pour réorganiser les colonnes. Par défaut : À trier, Idée, À postuler, Postulée, Entretien, Acceptée, Refusée. Ajoutez-en d'autres (Offre reçue, Abandonnée, Étude de cas…), renommez, colorez ou supprimez-les. Chaque colonne a une signification (envoyée, entretien, refus…), ce qui garde les relances et les statistiques justes.
-- **Tableau de bord** : objectifs de la semaine (candidatures envoyées et offres triées), relances à faire, dates limites proches, entretiens à venir, taux de réponse, rythme semaine par semaine et parcours de l'envoi à l'offre. Une **visite guidée** fait le tour de l'application en montrant où cliquer, et fait créer une première candidature.
-- **Restées sans réponse** : après quelques semaines sans nouvelles (4 par défaut, réglable), le tableau de bord propose une dernière relance ou de classer la candidature dans **Sans réponse**.
-- **Date limite** : la date limite de candidature d'une offre (lue sur la page par l'extension quand le site l'indique) déclenche un rappel une semaine avant, puis une notification deux jours avant.
-- **Statistiques** : entonnoir des candidatures jusqu'à l'offre, délai de réponse, et taux de réponse et d'entretien par source, par étiquette et par mode de travail.
-- **Plusieurs recherches** : « Stage M2 2026 », puis « CDI 2027 ». Chaque recherche a ses candidatures, ses statistiques et son profil ; changez-en depuis le menu, en haut à gauche. Une recherche terminée s'archive : rien n'est perdu, elle reste consultable.
-- **Fiche** : lien, contact, notes, intérêt, et un historique des entretiens, appels et relances. En créant une candidature, l'application signale si l'entreprise et le poste sont déjà suivis.
-- **Agenda** : ajoutez un entretien ou un appel à votre calendrier (Google Agenda, Outlook, Apple Calendrier) depuis sa fiche, ou tous les rendez-vous à venir d'un coup depuis le tableau de bord, en fichier `.ics`.
-- **Extension de navigateur** : une offre lue sur un site d'emploi arrive dans **À trier** en un clic, **J'ai postulé** la fait avancer, et un badge signale les offres déjà suivies (voir plus haut).
-- **Import** : Excel, OpenDocument, CSV, JSON ou texte collé. Les colonnes sont reconnues en français et en anglais, les doublons signalés, et rien n'est ajouté avant votre accord. Des modèles sont proposés sur la page Importer.
-- **Export** : depuis le pipeline (en tenant compte des filtres) ou la liste des candidatures, en Excel, CSV ou JSON ; sauvegarde complète (toutes les recherches) à restaurer plus tard.
-- **Notifications** : chaque matin, une notification du système résume les entretiens du jour et les actions à faire, une autre prévient une heure avant un entretien, et une dernière annonce les offres trouvées par la recherche automatique, même navigateur fermé. Elles arrivent tant que l'application tourne : avec l'exécutable, cochez **Lancer R-Tracker à l'ouverture de session** dans les paramètres, elle tourne alors sans fenêtre.
-- **Apparence** : thème clair ou sombre, cinq palettes de couleurs (Forêt, Océan, Améthyste, Framboise, Ardoise), interface en français ou en anglais. La langue choisie vaut aussi pour les prompts et pour les réponses de l'IA connectée.
-- **Clavier** : `Ctrl+K` pour chercher, `N` pour une nouvelle candidature, `Ctrl+S` pour enregistrer ; dans Offres à trier, `←` `↓` `↑` `→` pour décider, `1` à `5` pour noter, `O` pour ouvrir l'annonce, `Z` pour annuler.
+### Où sont les données
 
-## Données et réglages
-
-Depuis le code source, la base est dans `data/r-tracker.db`, exclue de git. L'exécutable la range dans le dossier de l'utilisateur :
-
-| Système | Dossier |
+| Installation | Dossier |
 |---|---|
-| Windows | `%APPDATA%\R-Tracker` |
-| macOS | `~/Library/Application Support/R-Tracker` |
-| Linux | `$XDG_DATA_HOME/r-tracker`, sinon `~/.local/share/r-tracker` |
+| Code source | `data/`, dans le dépôt (ignoré par git) |
+| Exécutable, Windows | `%APPDATA%\R-Tracker` |
+| Exécutable, macOS | `~/Library/Application Support/R-Tracker` |
+| Exécutable, Linux | `$XDG_DATA_HOME/r-tracker`, sinon `~/.local/share/r-tracker` |
 
-Une copie `.bak` est faite avant chaque changement de format. Les erreurs sont notées dans `r-tracker.log`, dans le même dossier (deux fichiers d'1 Mo au plus) : **À propos, Ouvrir le journal des erreurs**.
+- Une copie `.bak` est faite avant chaque changement de format.
+- Les erreurs sont notées dans `r-tracker.log` : **À propos**, **Ouvrir le journal des erreurs**.
+- **Sauvegardes automatiques** : une copie chaque jour où les données changent, et avant chaque restauration ou suppression. Les 7 plus récentes sont gardées et se restaurent depuis les **Paramètres**.
+- **Plusieurs ordinateurs** : choisissez le même dossier synchronisé (OneDrive, Dropbox, iCloud Drive, Google Drive) sur chacun. L'application propose de reprendre des données plus récentes. Il n'y a pas de fusion : travaillez sur un ordinateur à la fois.
+- Une base de l'ancien Stage Tracker (`data/stage.db`) est reprise au premier lancement.
 
-**Sauvegardes automatiques** : une copie de toutes les données chaque jour où elles changent, et avant chaque restauration ou suppression, dans le sous-dossier `backups` à côté de la base. Choisissez plutôt un dossier synchronisé (OneDrive, Dropbox, iCloud Drive, Google Drive : l'application propose ceux qu'elle détecte) pour les mettre à l'abri d'une panne. Les 7 plus récentes sont gardées, et chacune se restaure en un clic depuis **Paramètres**.
-
-**Plusieurs ordinateurs** : choisissez le même dossier synchronisé sur chacun. Quand un autre ordinateur y a laissé des données plus récentes, un bandeau propose de les reprendre ; si vous avez aussi modifié vos candidatures de votre côté, l'application le signale et demande confirmation. Une copie de l'état actuel est toujours faite avant. Chaque ordinateur ne supprime que ses propres copies. Il n'y a pas de fusion : travaillez sur un ordinateur à la fois.
+<details>
+<summary><strong>Variables d'environnement</strong></summary>
 
 | Variable | Rôle | Par défaut |
 |---|---|---|
@@ -161,18 +200,29 @@ Une copie `.bak` est faite avant chaque changement de format. Les erreurs sont n
 | `STAGE_NOTIFICATIONS` | `off` pour couper les notifications du système | activées |
 | `STAGE_CLAUDE_BIN` | Chemin de Claude Code s'il n'est pas détecté | cherché dans le `PATH` |
 
-L'application n'a pas d'authentification : elle n'écoute que sur `127.0.0.1`. Ne l'exposez pas sur un réseau.
+</details>
 
 ## Contribuer
 
-Les contributions sont bienvenues : voir [CONTRIBUTING.md](CONTRIBUTING.md) et le [code de conduite](CODE_OF_CONDUCT.md). Pour une faille de sécurité, voir [SECURITY.md](SECURITY.md). Les changements de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
+Les contributions sont bienvenues : corrections, fonctionnalités, traductions, documentation.
+
+- [Guide de contribution](CONTRIBUTING.md) : mise en route, vérifications, architecture.
+- [Code de conduite](CODE_OF_CONDUCT.md).
+- [Signaler un bug ou proposer une idée](https://github.com/Rowuni/R-Tracker/issues/new/choose).
+- [Journal des versions](CHANGELOG.md).
+
+**Technique** : TypeScript, React, Tailwind CSS, Express, SQLite (`node:sqlite`), Vite, Vitest et Playwright.
+
+## Sécurité
+
+Ne signalez jamais une faille dans une issue publique : suivez la [politique de sécurité](SECURITY.md).
 
 ## Licence
 
-R-Tracker est gratuit, sans publicité ni achat, et son code est ouvert. Il est publié sous licence [CC BY-NC-SA 4.0](LICENSE) :
+R-Tracker est gratuit, sans publicité ni achat, et son code est ouvert, sous licence [CC BY-NC-SA 4.0](LICENSE) :
 
-- vous pouvez l'utiliser, copier, modifier et redistribuer son code, en citant le projet d'origine ;
+- vous pouvez l'utiliser, le copier, le modifier et le redistribuer, en citant le projet d'origine ;
 - aucun usage commercial n'est permis, ni de l'application, ni d'une version modifiée ;
-- une version modifiée doit être partagée sous la même licence, pour rester gratuite et non commerciale.
+- une version modifiée doit être partagée sous la même licence.
 
 Contact : [contactrowuni@gmail.com](mailto:contactrowuni@gmail.com).

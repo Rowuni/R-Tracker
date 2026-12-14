@@ -1,4 +1,3 @@
-/** Textes de la démonstration en anglais (les libellés communs viennent du dictionnaire partagé). */
 export const DEMO_EN: Readonly<Record<string, string>> = {
   'Étude de cas': 'Case study',
   'Exercice à rendre à l’entreprise': 'Assignment to hand in to the company',

@@ -1,5 +1,4 @@
-// Génère des captures de l’application (docs/*.png en français, docs/en/*.png en anglais) à partir des données fictives.
-// Prérequis : npm run build. Usage : npm run screenshots
+// Captures du README (docs/) sur données fictives. Prérequis : npm run build.
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';

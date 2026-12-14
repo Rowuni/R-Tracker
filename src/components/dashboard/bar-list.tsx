@@ -13,7 +13,6 @@ interface BarListProps {
   caption: string;
 }
 
-/** Barres horizontales classées, une seule couleur ; la valeur est affichée en bout de barre, sa part au survol. */
 export function BarList({ items, caption }: BarListProps) {
   const [hover, setHover] = useState<string | null>(null);
   const max = Math.max(...items.map((i) => i.value), 1);

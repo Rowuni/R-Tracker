@@ -7,13 +7,12 @@ import { useSchedule, useUpdateSchedule } from '@/lib/queries';
 import { Select } from '../ui/field';
 import { Switch } from '../ui/misc';
 
-/** Noms courts des jours, dans la langue de l'interface (le 4 janvier 2026 est un dimanche). */
+/** Le 4 janvier 2026 est un dimanche. */
 const dayName = (day: number, style: 'short' | 'long'): string =>
   new Intl.DateTimeFormat(LOCALE, { weekday: style }).format(new Date(2026, 0, 4 + day));
 
 const hourLabel = (hour: number): string => formatHour(hour);
 
-/** Recherche automatique : Claude Code cherche seul, certains jours, et une notification annonce les offres. */
 export function SchedulePanel() {
   const { data: schedule } = useSchedule();
   const update = useUpdateSchedule();

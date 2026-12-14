@@ -16,11 +16,7 @@ import type { Services } from '../services';
 import { VERSION } from '../version';
 import { MAX_OFFERS_PER_CALL, normalizeOffers, offerInputSchema } from './offers';
 
-/**
- * full : assistant personnel (Claude Desktop, Claude Code, Codex…).
- * search : recherche lancée depuis l'application. L'IA lit alors des pages web non fiables : elle n'a accès
- * ni aux notes, ni aux contacts, ni à la modification des candidatures.
- */
+/** search : l'IA lit des pages non fiables, donc ni notes, ni contacts, ni modification. */
 export type McpMode = 'full' | 'search';
 
 const ORIGIN = 'Ajoutée par une IA';
@@ -37,7 +33,6 @@ function reply(data: unknown): ToolResult {
   return { content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 1) }] };
 }
 
-/** Les erreurs métier sont renvoyées à l'IA, qui peut corriger son appel. Le reste remonte. */
 function attempt(fn: () => unknown): ToolResult {
   try {
     return reply(fn());
@@ -125,7 +120,6 @@ function registerReadTools(server: McpServer, services: Services, read: Readers)
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     () => {
-      // Pas de read.context() : le profil et la langue, qu'il lit aussi, ne servent pas ici.
       const [applications, pipeline, today] = [services.applications.list(), read.pipeline(), read.today()];
       const events = services.events.findAll();
       const stats = computeStats(applications, events, today, pipeline);
@@ -216,7 +210,7 @@ function registerWriteTools(server: McpServer, services: Services, read: Readers
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
     ({ id, status, appendNote, ...patch }) =>
-      // Lecture des notes et écriture dans la même transaction : l'application tourne dans un autre processus.
+      // Même transaction : l'application écrit depuis un autre processus.
       attempt(() => transaction(services.db, () => {
         const pipeline = read.pipeline();
         const { notes } = services.applications.get(id);
@@ -276,7 +270,7 @@ export function createMcpServer(services: Services, mode: McpMode = 'full'): Mcp
     },
   );
   const read = createReaders(services);
-  // Recherche autonome : une page piégée ne doit pas pouvoir faire remplir le pipeline sans fin.
+  // Une page piégée ne doit pas pouvoir remplir le pipeline sans fin.
   registerSearchTools(server, services, read, mode === 'search' ? MAX_OFFERS : Number.POSITIVE_INFINITY);
   if (mode === 'full') {
     registerReadTools(server, services, read);

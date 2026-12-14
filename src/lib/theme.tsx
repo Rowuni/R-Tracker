@@ -8,11 +8,10 @@ export type Palette = (typeof PALETTES)[number];
 
 export interface PaletteMeta {
   label: string;
-  /** Couleur d'accent claire et sombre, pour l'aperçu dans les paramètres. */
   swatch: { light: string; dark: string };
 }
 
-/** Les valeurs complètes sont dans index.css ([data-palette=…]) ; celles-ci servent à l'aperçu. */
+/** Aperçu seulement ; les valeurs complètes sont dans index.css. */
 export const PALETTE_META: Readonly<Record<Palette, PaletteMeta>> = {
   ardoise: { label: t('Ardoise'), swatch: { light: '#3b4a5e', dark: '#a3b3c7' } },
   foret: { label: t('Forêt'), swatch: { light: '#1f7a57', dark: '#3fa77c' } },
@@ -52,7 +51,7 @@ function store(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
   } catch {
-    // stockage indisponible : le choix reste valable pour la session
+    // stockage indisponible
   }
 }
 
@@ -60,7 +59,7 @@ function systemPrefersDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
-/** Évite que chaque élément anime sa couleur pendant le changement de thème (coûteux et peu lisible). */
+/** Évite d'animer chaque élément au changement de thème. */
 function withoutTransitions(apply: () => void): void {
   const root = document.documentElement;
   root.classList.add('theme-switching');
@@ -91,7 +90,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }, [resolved, palette]);
 
-  // Rendu une seule fois à la racine, et seulement quand son état change : rien à mémoriser.
   const setPreference = (value: ThemePreference) => {
     setPreferenceState(value);
     store(THEME_KEY, value);

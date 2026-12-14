@@ -6,7 +6,7 @@ export const MAX_OFFERS_PER_CALL = 25;
 
 const optionalText = (description: string) => z.string().optional().describe(description);
 
-/** Volontairement souple : les valeurs passent ensuite par les mêmes normalisations que l'import de fichier. */
+/** Volontairement souple : normalisé ensuite comme un import. */
 export const offerInputSchema = z.object({
   company: z.string().min(1).describe('Nom usuel de l’entreprise'),
   position: optionalText('Intitulé exact de l’annonce'),

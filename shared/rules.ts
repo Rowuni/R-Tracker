@@ -3,11 +3,7 @@ import type { Application, ApplicationData, ApplicationEvent } from './schema';
 import { addDays, daysBetween, timestampToLocalDate } from './dates';
 import { SENT_PHASES, type Pipeline } from './pipeline';
 
-/**
- * Règles métier appliquées à chaque création / modification :
- * passer une candidature dans une phase « envoyée » renseigne la date de candidature si elle manque.
- * Exception : une offre de prospection classée en « Refusée » a été écartée avant l'envoi.
- */
+/** Une offre « Refusée » avant l'envoi ne reçoit pas de date de candidature. */
 export function applyStatusRules(
   previous: ApplicationData | null,
   next: ApplicationData,
@@ -35,7 +31,7 @@ export interface Reminder {
 type Tr = ReturnType<typeof translator>;
 
 const UPCOMING_WINDOW_DAYS = 7;
-/** Une date limite dépassée depuis plus longtemps n'est plus rappelée : l'offre est sans doute close. */
+/** Au-delà, l'offre est sans doute close : plus de rappel. */
 const DEADLINE_GRACE_DAYS = 7;
 
 function scheduledReminder(app: Application, today: string, tr: Tr): Reminder | null {
@@ -51,7 +47,6 @@ function scheduledReminder(app: Application, today: string, tr: Tr): Reminder | 
   };
 }
 
-/** Date limite d'une offre pas encore envoyée : rappelée dans la semaine qui précède, et peu après. */
 function deadlineReminder(app: Application, today: string, tr: Tr): Reminder | null {
   if (app.deadline === null) return null;
   const overdueDays = daysBetween(app.deadline, today);
@@ -63,7 +58,6 @@ function deadlineReminder(app: Application, today: string, tr: Tr): Reminder | n
   return { application: app, kind: 'deadline', dueDate: app.deadline, overdueDays, reason };
 }
 
-/** Le rappel le plus pressant (date la plus proche) parmi ceux d'une candidature. */
 function mostUrgent(reminders: readonly (Reminder | null)[]): Reminder | null {
   return reminders.reduce<Reminder | null>(
     (best, r) => (r !== null && (best === null || r.dueDate < best.dueDate) ? r : best),
@@ -71,7 +65,6 @@ function mostUrgent(reminders: readonly (Reminder | null)[]): Reminder | null {
   );
 }
 
-/** Date (AAAA-MM-JJ) de la dernière relance connue par candidature : événement « Relance » */
 function lastFollowUps(events: readonly ApplicationEvent[]): Map<string, string> {
   const result = new Map<string, string>();
   for (const e of events) {
@@ -87,7 +80,6 @@ function latest(dates: readonly (string | null | undefined)[]): string | null {
   return dates.reduce<string | null>((max, d) => (d && (max === null || d > max) ? d : max), null);
 }
 
-/** Début du silence : dernière relance, sinon date de candidature, sinon date d'ajout (ex. ligne importée sans date). */
 function silenceStart(app: Application, lastFollowUp: string | undefined): string {
   return latest([app.appliedAt, lastFollowUp]) ?? timestampToLocalDate(app.createdAt);
 }
@@ -118,14 +110,10 @@ function followUpReminder(
 
 export interface Unanswered {
   application: Application;
-  /** Jours sans nouvelles depuis l'envoi ou la dernière relance. */
   silentDays: number;
 }
 
-/**
- * Candidatures envoyées (phase « envoyée » seulement : aucune réponse) restées sans nouvelles depuis au moins
- * `days` jours, à classer « Sans réponse ». Le silence court depuis l'envoi ou la dernière relance. 0 : désactivé.
- */
+/** Phase « envoyée » seulement ; `days` à 0 désactive. */
 export function findUnanswered(
   applications: readonly Application[],
   events: readonly ApplicationEvent[],
@@ -142,7 +130,6 @@ export function findUnanswered(
     .sort((a, b) => b.silentDays - a.silentDays);
 }
 
-/** Liste des actions à mener : actions planifiées + relances suggérées. */
 export function computeReminders(
   applications: readonly Application[],
   today: string,

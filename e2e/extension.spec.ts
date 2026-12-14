@@ -4,12 +4,7 @@ import { resolve } from 'node:path';
 import { chromium, expect, type BrowserContext, type Page, type Worker } from '@playwright/test';
 import { resetData, statusOf, test } from './helpers';
 
-/**
- * L'extension réelle (build/extension, construite par le webServer de playwright.config.ts) dans Chromium :
- * elle lit une page d'offre servie ici, l'envoie à l'application de test et fait avancer la candidature.
- * Comme les autres tests : Edge sous Windows, Chromium de Playwright ailleurs (Chrome ne charge plus d'extension
- * en ligne de commande).
- */
+/** L'extension construite, dans Chromium (Edge sous Windows). */
 const EXTENSION = resolve('build', 'extension');
 
 const OFFER_PAGE = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Stage Data – Nébuleuse</title>
@@ -37,7 +32,7 @@ test.beforeAll(async ({ baseURL }) => {
     args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`],
   });
   worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
-  // L'application de test n'écoute pas sur le port par défaut : comme le ferait l'utilisateur dans la fenêtre.
+  // Le serveur de test n'est pas sur le port par défaut.
   await worker.evaluate(`chrome.storage.local.set({ base: ${JSON.stringify(baseURL)} })`);
 });
 
@@ -50,13 +45,12 @@ test.beforeEach(async ({ request }) => {
   await resetData(request);
 });
 
-/** La fenêtre de l'extension, comme après un clic sur son icône pendant la lecture de l'offre. */
 async function openPopup(): Promise<Page> {
   const offer = await context.newPage();
   await offer.goto(offerUrl);
   const tabId = await worker.evaluate(`chrome.tabs.query({ url: ${JSON.stringify(offerUrl)} }).then(([tab]) => tab.id)`);
   const popup = await context.newPage();
-  // Ouverte dans un onglet, la fenêtre se croirait active : on lui désigne l'onglet de l'offre.
+  // Ouverte dans un onglet, la fenêtre doit viser celui de l'offre.
   await popup.addInitScript({ content: `chrome.tabs.query = async () => [{ id: ${Number(tabId)}, url: ${JSON.stringify(offerUrl)} }];` });
   await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
   return popup;
@@ -75,7 +69,6 @@ test('l’extension lit l’offre, l’ajoute à trier, puis la fait passer à �
   expect(apps[0]).toMatchObject({ company: 'Nébuleuse', url: offerUrl });
   expect(await statusOf(request, apps[0].id)).toBe('to_sort');
 
-  // Plus tard, sur la même page : l'offre est reconnue, et « J'ai postulé » la fait avancer.
   const again = await openPopup();
   await expect(again.getByText('Cette offre est déjà suivie')).toBeVisible();
   await again.getByRole('button', { name: 'J’ai postulé' }).click();

@@ -1,9 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/**
- * Fenêtres qu'on ouvre depuis n'importe où (palette de commandes, tableau de bord, fiche…). Leur état vit ici,
- * séparé des fenêtres elles-mêmes : celles-ci ne sont chargées qu'à leur première ouverture.
- */
+/** État séparé des fenêtres, chargées seulement à leur première ouverture. */
 function createStore<T>(initial: T) {
   let value = initial;
   const listeners = new Set<() => void>();

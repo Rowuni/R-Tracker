@@ -12,7 +12,6 @@ export const IMPORT_FIELDS: readonly ImportField[] = [
   'nextAction', 'interest', 'tags', 'notes',
 ];
 
-/** Libellés utilisés pour l'export, le modèle d'import et l'écran de correspondance. */
 export const IMPORT_FIELD_LABELS: Readonly<Record<ImportField, string>> = {
   company: 'Entreprise',
   position: 'Poste',
@@ -83,7 +82,6 @@ function scoreHeader(header: string, synonym: string): number {
   return ` ${header} `.includes(` ${synonym} `) ? 2 : 0;
 }
 
-/** Associe automatiquement chaque colonne au champ le plus probable (au plus une colonne par champ). */
 export function detectMapping(columns: readonly string[]): ColumnMapping {
   const candidates: Candidate[] = [];
   for (const column of columns) {
@@ -125,10 +123,8 @@ export interface MapRowsOptions {
 
 type RawRow = Readonly<Record<string, unknown>>;
 
-/** Champs que plusieurs colonnes peuvent remplir, et ce qui sépare leurs valeurs. */
 const SEPARATORS: Partial<Record<ImportField, string>> = { notes: '\n', tags: ', ' };
 
-/** Regroupe les valeurs brutes par champ (plusieurs colonnes peuvent alimenter Notes / Tags). */
 function collectValues(row: RawRow, mapping: ColumnMapping): Map<ImportField, unknown> {
   const values = new Map<ImportField, unknown>();
   for (const [column, field] of Object.entries(mapping)) {
@@ -180,7 +176,6 @@ function buildRow(values: Map<ImportField, unknown>, options: MapRowsOptions, wa
   return input as ApplicationCreateInput;
 }
 
-/** Transforme les lignes brutes d'un fichier en candidatures validées, avec erreurs / avertissements / doublons. */
 export function mapRows(rows: readonly RawRow[], mapping: ColumnMapping, options: MapRowsOptions): RowResult[] {
   const seen = new Set<string>(options.existingKeys ?? []);
   return rows.map((row, index) => {
@@ -202,7 +197,6 @@ export function mapRows(rows: readonly RawRow[], mapping: ColumnMapping, options
   });
 }
 
-/** Une ligne est considérée vide si aucune colonne associée ne contient de valeur. */
 export function isEmptyRow(row: RawRow, mapping: ColumnMapping): boolean {
   return collectValues(row, mapping).size === 0;
 }

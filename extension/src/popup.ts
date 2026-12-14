@@ -16,7 +16,6 @@ interface Match {
   position: string;
   status: string;
   reason: DuplicateReason;
-  /** Pas encore envoyée : « J'ai postulé » peut la faire avancer. */
   canApply: boolean;
 }
 
@@ -24,8 +23,6 @@ let lang: Lang = browserLang();
 let base = DEFAULT_BASE;
 const root = document.getElementById('app')!;
 const m = (key: MessageKey, ...args: string[]) => message(lang, key, ...args);
-
-/* ------------------------------ Appels ------------------------------ */
 
 const call = <T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> => callApp<T>(base, method, path, body);
 
@@ -47,11 +44,9 @@ function openInApp(path: string): void {
   void chrome.tabs.create({ url: appUrl(path) }).then(() => window.close());
 }
 
-/* ------------------------------ Affichage ------------------------------ */
-
 type Child = Node | string | null | false;
 
-/** Élément du DOM : les textes de la page passent par textContent, jamais par innerHTML. */
+/** Textes de la page : textContent uniquement, jamais innerHTML. */
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   Object.assign(el, props);
@@ -66,7 +61,6 @@ function show(...children: Child[]): void {
   );
 }
 
-/** « J'ai postulé » : l'offre repérée passe à « Postulée » ; le bouton cède la place au résultat. */
 function appliedButton(id: string, label: string, className = 'secondary'): HTMLButtonElement {
   const button = h('button', { type: 'button', className, textContent: label });
   button.addEventListener('click', () => {
@@ -80,14 +74,13 @@ function appliedButton(id: string, label: string, className = 'secondary'): HTML
   return button;
 }
 
-/** Réglage des badges « Suivie » sur les sites d'emploi : une autorisation que l'utilisateur accorde ou retire. */
 function badgesSection(): HTMLElement {
   const section = h('section', { className: 'badges' });
   const origins = [...JOB_BOARDS];
   const render = (enabled: boolean) => {
     const toggle = h('button', { type: 'button', className: 'link', textContent: m(enabled ? 'badgesDisable' : 'badgesEnable') });
     toggle.addEventListener('click', () => {
-      // Demandée directement dans le clic : les navigateurs exigent un geste de l'utilisateur.
+      // Doit rester dans le clic : le navigateur exige un geste de l'utilisateur.
       const change = enabled ? chrome.permissions.remove({ origins }) : chrome.permissions.request({ origins });
       void change.then(() => chrome.permissions.contains({ origins })).then(render, () => render(enabled));
     });
@@ -190,7 +183,6 @@ function renderForm(draft: OfferDraft, status: Status, readable: boolean): void 
     }
     submit.disabled = true;
     submit.textContent = m('adding');
-    // Les champs non affichés (source, mode de travail, salaire, date limite) viennent de la lecture de la page.
     const offer = Object.fromEntries(
       Object.entries({ ...draft, company: value('company'), position: value('position'), location: value('location'), url: value('url'), notes: value('notes') })
         .filter(([, v]) => v !== ''),

@@ -8,7 +8,6 @@ import type { SearchesRepo } from '../repos/searches-repo';
 export interface SearchesDeps {
   db: Db;
   searches: SearchesRepo;
-  /** Vrai tant que les données d'exemple sont chargées : elles seront effacées d'un bloc. */
   sampleData: () => boolean;
   now?: () => Date;
 }
@@ -31,7 +30,6 @@ export function createSearchesService({ db, searches, sampleData, now = () => ne
     }
   }
 
-  /** Une autre recherche à ouvrir : en cours de préférence. */
   function otherThan(id: string): string | null {
     const others = searches.list().filter((s) => s.id !== id);
     return (others.find((s) => s.archivedAt === null) ?? others[0])?.id ?? null;
@@ -40,7 +38,6 @@ export function createSearchesService({ db, searches, sampleData, now = () => ne
   return {
     state,
 
-    /** Crée une recherche et l'ouvre. */
     create({ name, copyProfile }: SearchCreate): SearchesState {
       if (sampleData()) throw new RuleError('Effacez d’abord les données d’exemple.');
       if (searches.list().length >= MAX_SEARCHES) throw new RuleError('{0} recherches au plus', MAX_SEARCHES);
@@ -75,7 +72,6 @@ export function createSearchesService({ db, searches, sampleData, now = () => ne
       return state();
     },
 
-    /** Supprime la recherche et toutes ses candidatures. */
     remove(id: string): SearchesState {
       find(id);
       const next = otherThan(id);

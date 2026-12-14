@@ -12,10 +12,6 @@ function appParam(search: string): string | null {
   return new URLSearchParams(search).get('app');
 }
 
-/**
- * Protège les modifications non enregistrées : toute navigation qui ferme ou change la fiche
- * (Échap, bouton Retour, palette de commandes, lien) demande confirmation, ainsi que la fermeture de l'onglet.
- */
 function useUnsavedGuard(dirty: { current: boolean }): void {
   const confirm = useConfirm();
   const prompting = useRef(false);
@@ -52,11 +48,10 @@ function useUnsavedGuard(dirty: { current: boolean }): void {
   }, [dirty]);
 }
 
-/** Panneau latéral global : création ou détail d'une candidature, piloté par ?app=… */
 export function ApplicationSheet() {
   const { appId, defaultStatus, open, close } = useSheet();
   const pipeline = usePipeline();
-  // Pendant la visite guidée, la candidature créée part dans « À trier », pour l'étape du tri.
+  // Visite guidée : la candidature part dans « À trier », pour l'étape du tri.
   const touring = useTutorialOpen();
   const dirty = useRef(false);
   useUnsavedGuard(dirty);
@@ -65,7 +60,7 @@ export function ApplicationSheet() {
     dirty.current = value;
   }, []);
 
-  // La fiche appartient à la recherche ouverte : en changer la ferme, sans rien enregistrer.
+  // Changer de recherche ferme la fiche sans enregistrer.
   const active = useSearches().data?.active;
   const shownFor = useRef(active);
   useEffect(() => {

@@ -2,13 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
 
 permissions:
   contents: read
 
-# Un nouveau push sur la même branche annule la vérification en cours.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -25,7 +24,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      # Règles de Firefox (manifeste, API) sur la variante Firefox de l'extension : ni erreur ni avertissement attendu.
       - run: npm run lint:extension
 
   test:
@@ -54,7 +52,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Construit aussi l'interface et l'extension : un échec de build se voit ici.
       - run: npm run build
       - run: npm run e2e
       - uses: actions/upload-artifact@v7

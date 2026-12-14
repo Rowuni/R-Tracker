@@ -1,22 +1,14 @@
-/** Ce que l'extension lit de la page de l'annonce : du texte brut, interprété ensuite par snapshotToDraft. */
 export interface PageSnapshot {
   url: string;
   title: string;
-  /** Contenu des balises <script type="application/ld+json"> (schema.org JobPosting sur la plupart des sites d'emploi). */
   jsonLd: string[];
-  /** Balises meta utiles : og:title, og:site_name, description, lien canonique… */
   meta: Record<string, string>;
   h1: string;
-  /** Champs lus avec les sélecteurs propres à LinkedIn, Indeed… ; vides ailleurs. */
   site: { title: string; company: string; location: string; workplace: string; description: string };
-  /** Texte sélectionné par l'utilisateur, ajouté aux notes. */
   selection: string;
 }
 
-/**
- * Exécutée dans la page de l'annonce : la fonction est envoyée seule, sans le reste du module.
- * Elle ne doit donc rien utiliser de l'extérieur (ni import, ni constante du module).
- */
+/** Envoyée seule dans la page : ne doit rien utiliser du reste du module. */
 export function collectPage(): PageSnapshot {
   const SELECTORS = {
     title: [

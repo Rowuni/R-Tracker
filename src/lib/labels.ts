@@ -1,7 +1,3 @@
-/**
- * Libellés du code partagé (rédigés en français, aussi utilisés par le serveur),
- * traduits une fois pour toutes dans la langue de l'interface.
- */
 import * as mapping from '@shared/import/mapping';
 import * as pipeline from '@shared/pipeline';
 import * as profile from '@shared/profile';
@@ -31,7 +27,6 @@ export const PHASE_META: typeof pipeline.PHASE_META = Object.fromEntries(
 
 export const SUGGESTED_COLUMNS = pipeline.SUGGESTED_COLUMNS.map((c) => ({ ...c, label: tl(c.label), description: tl(c.description) }));
 
-/** Prompts : titres et descriptions traduits, texte généré dans la langue de l'interface. */
 export const PROMPTS: readonly prompts.PromptDefinition[] = prompts.PROMPTS.map((p) => ({
   ...p,
   title: tl(p.title),
@@ -43,10 +38,8 @@ export function getPrompt(id: prompts.PromptId): prompts.PromptDefinition {
   return PROMPTS.find((p) => p.id === id) ?? prompts.getPrompt(id);
 }
 
-/** Colonne de l'utilisateur dans la langue de l'interface (voir localizeColumn). */
 export const localColumn = <C extends { label: string; description: string }>(column: C): C => localizeColumn(column, LANG);
 
-/** Titres d'événements écrits par le serveur (« Postulée → Entretien », « Candidature ajoutée »…). */
 export function eventTitle(title: string): string {
   if (LANG === 'fr') return title;
   const steps = title.split(' → ');

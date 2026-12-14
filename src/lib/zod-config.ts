@@ -1,4 +1,4 @@
 import { z } from 'zod';
 
-// À importer avant tout schéma : sans cela, zod essaie `new Function`, que la politique de sécurité de la page bloque et signale.
+// Avant tout schéma : sinon zod tente `new Function`, bloqué par la CSP.
 z.config({ jitless: true });

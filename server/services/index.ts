@@ -13,14 +13,10 @@ import { createSearchesService } from './searches-service';
 export interface ServicesOptions {
   db: Db;
   now?: () => Date;
-  /**
-   * Recherche fixée pour ce processus (serveur MCP d'une recherche lancée par l'application) : ses offres
-   * restent dans cette recherche même si l'utilisateur en ouvre une autre pendant qu'elle tourne.
-   */
+  /** Recherche lancée par l'application : ses offres y restent même si l'utilisateur en change. */
   searchId?: string;
 }
 
-/** Assemble dépôts et services : même point d'entrée pour l'API HTTP et le serveur MCP. */
 export function createServices({ db, now = () => new Date(), searchId }: ServicesOptions) {
   const settings = createSettingsRepo(db);
   const searchesRepo = createSearchesRepo(db, settings);

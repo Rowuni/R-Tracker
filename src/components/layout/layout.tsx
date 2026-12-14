@@ -18,14 +18,12 @@ import { CommandPalette } from './command-palette';
 import { Sidebar } from './sidebar';
 import { t } from '@/lib/i18n';
 
-// Fenêtres rarement ouvertes : chargées à leur première ouverture.
 const TutorialDialog = lazy(() => import('../tutorial').then((m) => ({ default: m.TutorialDialog })));
 
-/** Les colonnes du pipeline conditionnent tout l'affichage : on attend de les connaître. */
 export function Layout() {
   const { data, isPending, error, refetch, isFetching } = useColumns();
   if (isPending) return <PageLoader className="h-full items-center" />;
-  // Un rechargement raté (serveur redémarré, veille) garde l'affichage : seule une absence totale de colonnes bloque.
+  // Un rechargement raté garde l'affichage.
   if (error && data === undefined) {
     return (
       <EmptyState
@@ -48,7 +46,7 @@ function Shell() {
   const tutorialOpen = useTutorialOpen();
   useLanguageSync();
 
-  const onNew = () => openNew(); // sans l'événement du clic, qui serait pris pour une colonne
+  const onNew = () => openNew(); // Sans l'événement du clic, qui serait pris pour une colonne.
   const onPalette = () => setPaletteOpen(true);
   useGlobalHotkeys({ onPalette, onNew });
 

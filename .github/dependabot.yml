@@ -6,17 +6,15 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
-      # Vitest refuse de tourner avec un @vitest/* d'une autre version : ils montent ensemble, même en majeure.
+      # Les paquets Vitest doivent avoir la même version.
       vitest:
         patterns: ['vitest', '@vitest/*']
-      # Une seule pull request par semaine pour les mises à jour mineures.
       minor-and-patch:
         update-types: [minor, patch]
-    # xlsx vient du site de SheetJS, pas de npm : à vérifier à la main (voir CONTRIBUTING.md).
+    # xlsx vient du site de SheetJS : à vérifier à la main.
     ignore:
       - dependency-name: xlsx
-      # Les types suivent la plus ancienne version de Node prise en charge (22, voir engines) : des types plus
-      # récents laisseraient passer des API absentes de Node 22.
+      # Les types suivent la plus ancienne version de Node prise en charge (22).
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions

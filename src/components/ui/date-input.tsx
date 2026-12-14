@@ -8,9 +8,7 @@ import { Input } from './field';
 
 export interface DateInputProps {
   id?: string;
-  /** AAAA-MM-JJ, ou AAAA-MM-JJTHH:mm avec withTime ; '' si vide. */
   value: string;
-  /** La valeur stockée quand la saisie est une date réelle, sinon le texte tel quel, que la validation refusera. */
   onChange: (value: string) => void;
   withTime?: boolean;
   invalid?: boolean;
@@ -19,11 +17,7 @@ export interface DateInputProps {
   'aria-label'?: string;
 }
 
-/**
- * Champ de date au format choisi dans les paramètres (AAAA/MM/JJ par défaut), quelle que soit la langue
- * du navigateur : le champ natif afficherait JJ/MM/AAAA ou MM/JJ/AAAA selon le système.
- * Le bouton ouvre tout de même le calendrier natif.
- */
+/** Le champ natif impose le format du système : on saisit en texte. */
 export function DateInput({ id, value, onChange, withTime = false, invalid, required, className, 'aria-label': ariaLabel }: DateInputProps) {
   const [format] = useDateFormat();
   const [draft, setDraft] = useState(() => formatDateInput(value, format));
@@ -32,7 +26,7 @@ export function DateInput({ id, value, onChange, withTime = false, invalid, requ
   const picker = useRef<HTMLInputElement>(null);
   const parsed = parseDateInput(draft, withTime, format);
 
-  // Valeur changée de l'extérieur (formulaire réinitialisé, date du calendrier) ou autre format : le texte suit.
+  // Valeur ou format changé de l'extérieur : le texte suit.
   if (value !== seen.value || format !== seen.format) {
     setSeen({ value, format });
     if (format !== seen.format || value !== (parsed ?? draft)) setDraft(formatDateInput(value, format));
@@ -78,7 +72,6 @@ export function DateInput({ id, value, onChange, withTime = false, invalid, requ
       >
         <CalendarDays className="size-4" aria-hidden />
       </button>
-      {/* Calendrier natif seulement : invisible, mais rendu pour pouvoir s'ouvrir sous le champ. */}
       <input
         ref={picker}
         type={withTime ? 'datetime-local' : 'date'}

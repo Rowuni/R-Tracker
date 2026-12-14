@@ -27,9 +27,7 @@ const isView = (value: string | null): value is View => VIEWS.some((v) => v === 
 interface TabMeta {
   label: string;
   icon: LucideIcon;
-  /** Étape du parcours principal (profil puis recherche). */
   step?: number;
-  /** Réservé aux utilisateurs à l'aise avec l'informatique. */
   advanced?: boolean;
 }
 
@@ -84,7 +82,6 @@ interface MethodProps {
   children: ReactNode;
 }
 
-/** Une façon de chercher : numérotée, avec son pré-requis en sous-titre. */
 function Method({ index, icon: Icon, title, subtitle, badge, children }: MethodProps) {
   return (
     <Card className="p-5 sm:p-6">
@@ -175,14 +172,12 @@ function SearchView({ profile, onProfile, onConnect }: { profile: SearchProfile;
   );
 }
 
-/** Prompts rangés par usage ; « Trouver des offres » a sa place dans la vue Recherche. */
 const PROMPT_GROUPS: readonly { title: string; prompts: readonly PromptDefinition[] }[] = [
   { title: t('Pour trouver des offres'), prompts: PROMPTS.filter((p) => p.scope === 'search' && p.id !== 'search') },
   { title: t('Pour une candidature'), prompts: PROMPTS.filter((p) => p.scope === 'application') },
   { title: t('Pour reprendre un ancien suivi'), prompts: PROMPTS.filter((p) => p.scope === 'data') },
 ];
 
-/** Candidature concernée par un prompt : les plus récemment modifiées d'abord. */
 function ApplicationPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const { data: apps = [] } = useApplications();
   const sorted = useMemo(() => [...apps].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [apps]);
@@ -248,7 +243,7 @@ function ConnectView() {
 export function AssistantPage() {
   const { data: profile, error } = useProfile();
   const [params, setParams] = useSearchParams();
-  // Vue d'arrivée figée : compléter le profil ne doit pas faire changer de page en cours de saisie.
+  // Figée : compléter le profil ne doit pas changer de vue en cours de saisie.
   const [initial, setInitial] = useState<View | null>(null);
   if (profile && initial === null) setInitial(isProfileReady(profile) ? 'recherche' : 'profil');
 

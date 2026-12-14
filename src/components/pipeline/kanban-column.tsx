@@ -18,7 +18,6 @@ import { Menu, MenuItem, MenuSeparator } from '../ui/menu';
 import { ApplicationCard } from './application-card';
 import { t } from '@/lib/i18n';
 
-/** Identifiants dnd-kit : une colonne est à la fois triable (en-tête) et cible de dépôt pour les cartes. */
 export const COLUMN_DRAG_PREFIX = 'column:';
 export const columnDragId = (id: string) => `${COLUMN_DRAG_PREFIX}${id}`;
 export type DragKind = 'card' | 'column' | 'card-target';
@@ -55,7 +54,7 @@ const SORT_BUTTONS: Record<ColumnSort, { icon: LucideIcon; label: string }> = {
   interestAsc: { icon: ArrowUpNarrowWide, label: t('Moins bonnes notes en premier (cliquer pour revenir au tri par date)') },
 };
 
-/** Cartes affichées d'emblée : au-delà, le glisser-déposer ralentit et personne ne les lit toutes. */
+/** Au-delà, le glisser-déposer ralentit. */
 const PAGE_SIZE = 30;
 
 export interface ColumnActions {
@@ -104,15 +103,13 @@ function ColumnMenu({ column, isFirst, isLast, actions }: ColumnMenuProps) {
 }
 
 interface DragHandle {
-  /** Écouteurs du glisser : sur tout l'en-tête, pour attraper la colonne n'importe où. */
   listeners: HTMLAttributes<HTMLElement>;
-  /** Rôle et focus clavier : sur la seule poignée, pour ne pas englober les boutons de l'en-tête. */
+  /** Sur la seule poignée, pour ne pas englober les boutons. */
   attributes: HTMLAttributes<HTMLElement>;
 }
 
 interface ColumnHeaderProps extends KanbanColumnProps {
   handle: DragHandle;
-  /** Élément qui reçoit le focus clavier du glisser. */
   activatorRef: (node: HTMLElement | null) => void;
 }
 
@@ -162,7 +159,6 @@ interface CardListProps {
   onOpen: (id: string) => void;
 }
 
-/** Liste mémoïsée : survoler une autre colonne pendant un glisser ne redessine pas les cartes. */
 const CardList = memo(function CardList({ column, apps, reminders, onOpen }: CardListProps) {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const hidden = apps.length - limit;

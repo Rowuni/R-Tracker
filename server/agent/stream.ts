@@ -2,7 +2,6 @@ import { hostname } from '../../shared/text';
 import { z } from 'zod';
 import type { StepKind } from '../../shared/assistant';
 
-/** Ce que l'application retient du flux « stream-json » de Claude Code. */
 export type StreamEvent =
   | { type: 'step'; kind: StepKind; text: string }
   | { type: 'added'; count: number }
@@ -40,11 +39,10 @@ function parseJson(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    return null; // ligne de journal ou résultat non JSON : sans intérêt pour le suivi
+    return null; // ligne non JSON : ignorée
   }
 }
 
-/** Interprète une ligne du flux ; une ligne inconnue ne produit rien (le format évolue avec les versions). */
 export function parseStreamLine(line: string): StreamEvent[] {
   const message = parseJson(line);
   if (typeof message !== 'object' || message === null) return [];

@@ -22,31 +22,21 @@ import type { BackupService } from './backup-service';
 
 const CONFIG_KEY = 'autoBackup';
 const SYNC_KEY = 'sync';
-/** Au-delà, une copie n'est pas lue : un fichier énorme déposé dans le dossier partagé bloquerait l'application. */
+/** Au-delà, un fichier déposé dans le dossier partagé bloquerait l'application. */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
-/** Une copie datée de plus loin dans le futur vient d'une horloge déréglée : elle n'est pas proposée. */
+/** Datée plus loin dans le futur : horloge déréglée, copie ignorée. */
 const MAX_CLOCK_AHEAD_MS = 24 * 60 * 60_000;
 
-/**
- * Copie du jour (r-tracker-2026-12-09.a1b2c3.json) ou copie de sécurité datée à la minute (…_14-30.a1b2c3.json),
- * suivie de l'ordinateur qui l'a écrite : deux ordinateurs qui partagent le dossier n'écrasent pas leurs copies.
- * Les copies antérieures n'ont pas d'ordinateur.
- */
+/** Suffixée par l'ordinateur : deux ordinateurs n'écrasent pas leurs copies. */
 const FILE_RE = /^r-tracker-\d{4}-\d{2}-\d{2}(_\d{2}-\d{2})?(?:\.([0-9a-f]{6}))?\.json$/;
 
 const deviceOf = (name: string): string | null => FILE_RE.exec(name)?.[2] ?? null;
 const isSnapshot = (name: string): boolean => FILE_RE.exec(name)?.[1] !== undefined;
 
-/** Ce que cet ordinateur sait de la synchronisation ; propre à lui, jamais sauvegardé. */
 const syncStateSchema = z.object({
   device: z.string().regex(/^[0-9a-f]{6}$/),
-  /** Empreinte des données juste après avoir repris une copie d'un autre ordinateur. */
   base: z.string().nullable(),
-  /**
-   * Par ordinateur, date de sa dernière copie reprise ou écartée : seules ses suivantes sont proposées. Chaque date
-   * n'est comparée qu'à celles du même ordinateur, une horloge déréglée ailleurs ne cache donc rien.
-   * (Une première version gardait une seule date pour tous : oubliée.)
-   */
+  /** Une date par ordinateur : une horloge déréglée ailleurs ne cache rien. */
   seen: z.preprocess((value) => (typeof value === 'object' && value !== null ? value : {}), z.record(z.string(), z.string())),
 });
 type SyncState = z.infer<typeof syncStateSchema>;
@@ -54,19 +44,14 @@ type SyncState = z.infer<typeof syncStateSchema>;
 export interface AutoBackupDeps {
   backup: BackupService;
   settings: SettingsRepo;
-  /** Dossier utilisé tant qu'aucun n'est choisi ; null : pas de sauvegarde automatique sans choix explicite. */
   defaultDir: string | null;
   now: () => Date;
   suggestions?: () => FolderSuggestion[];
-  /** Nom de l'ordinateur, montré sur l'autre quand il reprend ses données. */
   deviceName?: () => string;
   maxFileBytes?: number;
 }
 
-/**
- * Empreinte du contenu d'une sauvegarde. Ne comptent pas : la date d'export, l'ordinateur qui l'a écrite, ni la
- * recherche ouverte (et son profil, déjà parmi les recherches), qui est propre à chaque ordinateur.
- */
+/** Ignore la date d'export, l'ordinateur et la recherche ouverte. */
 function fingerprint(backup: object): string {
   const { exportedAt: _e, device: _d, activeSearch: _a, profile: _p, ...content } = backup as Record<string, unknown>;
   return createHash('sha256').update(JSON.stringify(content)).digest('hex');
@@ -74,17 +59,15 @@ function fingerprint(backup: object): string {
 
 type Listed = Omit<BackupFile, 'applications' | 'device'>;
 
-/** Ce qu'on retient d'une copie : une fois écrite, elle ne change plus (sauf remplacement, vu à sa date et sa taille). */
 interface FileInfo {
   stamp: string;
   applications: number | null;
   fingerprint: string | null;
-  /** Date d'export inscrite dans la copie : plus sûre que celle du fichier, qu'un service de synchronisation peut changer. */
+  /** Plus sûre que la date du fichier, qu'un service de synchronisation peut changer. */
   exportedAt: string | null;
   origin: CopyOrigin | null;
 }
 
-/** Fichier tel qu'écrit, sans validation : comparé octet pour octet à l'export actuel. */
 function readRaw(path: string): Record<string, unknown> | null {
   try {
     const value: unknown = JSON.parse(readFileSync(path, 'utf8'));
@@ -94,7 +77,6 @@ function readRaw(path: string): Record<string, unknown> | null {
   }
 }
 
-/** Le dossier existe, ou peut être créé. */
 export function ensureFolder(dir: string): void {
   try {
     mkdirSync(dir, { recursive: true });
@@ -103,7 +85,6 @@ export function ensureFolder(dir: string): void {
   }
 }
 
-/** Le dossier existe (ou peut être créé) et accepte l'écriture. */
 function ensureWritable(dir: string): void {
   ensureFolder(dir);
   try {
@@ -115,22 +96,16 @@ function ensureWritable(dir: string): void {
   }
 }
 
-/**
- * Sauvegardes automatiques : une copie par jour quand les données ont changé, une copie de sécurité avant
- * chaque remplacement ou suppression, et seulement les plus récentes. Seuls les fichiers de l'application
- * sont touchés dans le dossier : il peut être partagé (OneDrive, Dropbox…).
- */
+/** Seuls les fichiers de l'application sont touchés : le dossier peut être partagé. */
 export function createAutoBackup({
   backup, settings, defaultDir, now, suggestions = () => [], deviceName = hostname, maxFileBytes = MAX_FILE_BYTES,
 }: AutoBackupDeps) {
   let lastError: string | null = null;
-  /** Copies déjà lues, par chemin : l'affichage et la comparaison ne relisent pas des fichiers de plusieurs Mo. */
   const known = new Map<string, FileInfo>();
 
   const config = (): AutoBackupConfig => settings.local(CONFIG_KEY, autoBackupConfigSchema, DEFAULT_AUTO_BACKUP);
   const folder = (): string | null => config().dir ?? defaultDir;
 
-  /** État de synchronisation ; l'identifiant de l'ordinateur est tiré au hasard la première fois. */
   function sync(): SyncState {
     const state = settings.local<SyncState | null>(SYNC_KEY, syncStateSchema, null);
     if (state) return state;
@@ -139,27 +114,22 @@ export function createAutoBackup({
     return created;
   }
   const updateSync = (patch: Partial<SyncState>) => settings.setLocal(SYNC_KEY, { ...sync(), ...patch });
-  /** Copie de cet ordinateur, ou d'une version qui ne notait pas l'ordinateur. */
+  /** Copie de cet ordinateur, ou d'une version qui ne le notait pas. */
   const isOwn = (name: string, device = sync().device) => [null, device].includes(deviceOf(name));
 
-  /** Note la copie d'un autre ordinateur comme vue : ni elle ni ses plus anciennes ne seront proposées. */
   function markSeen(origin: CopyOrigin, exportedAt: string): void {
     const { seen } = sync();
     const previous = seen[origin.id];
     if (previous === undefined || exportedAt > previous) updateSync({ seen: { ...seen, [origin.id]: exportedAt } });
   }
 
-  /** Date d'export lisible et plausible, ramenée au format ISO pour être comparée ; null sinon. */
   function exportDate(value: unknown): string | null {
     const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
     if (!Number.isFinite(time) || time > now().getTime() + MAX_CLOCK_AHEAD_MS) return null;
     return new Date(time).toISOString();
   }
 
-  /**
-   * Copies du dossier, la plus récente d'abord ; sans les lire, ce qui serait coûteux à chaque sauvegarde.
-   * Un fichier disparu entre la liste et sa lecture (élagué par l'autre ordinateur) est simplement ignoré.
-   */
+  /** Un fichier élagué entre-temps par l'autre ordinateur est ignoré. */
   function files(dir: string): Listed[] {
     let names: string[];
     try {
@@ -180,7 +150,6 @@ export function createAutoBackup({
     return listed.sort((a, b) => b.savedAt.localeCompare(a.savedAt) || b.name.localeCompare(a.name));
   }
 
-  /** Ce que dit une copie lue (null si elle est illisible). */
   function describe(raw: Record<string, unknown> | null, stamp: string): FileInfo {
     const origin = copyOriginSchema.safeParse(raw?.device);
     return {
@@ -192,10 +161,8 @@ export function createAutoBackup({
     };
   }
 
-  /** Copie lue d'un seul coup, si sa taille le permet. */
   const read = (dir: string, file: Listed) => (file.size > maxFileBytes ? null : readRaw(join(dir, file.name)));
 
-  /** Nombre de candidatures et empreinte d'une copie, lus une seule fois. */
   function inspect(dir: string, file: Listed): FileInfo {
     const path = join(dir, file.name);
     const stamp = `${file.savedAt}:${file.size}`;
@@ -206,10 +173,7 @@ export function createAutoBackup({
     return info;
   }
 
-  /**
-   * Les données ont-elles changé depuis la dernière copie de cet ordinateur ? Pas depuis celle d'un autre : un
-   * ordinateur resté inchangé réécrirait sinon ses anciennes données par-dessus les nouvelles de l'autre.
-   */
+  /** Comparé à ses propres copies, sinon il écraserait les données de l'autre. */
   function changedSince(dir: string, current: Backup): boolean {
     const device = sync().device;
     const latest = files(dir).find((file) => isOwn(file.name, device));
@@ -218,10 +182,7 @@ export function createAutoBackup({
     return saved === null || saved !== fingerprint(current);
   }
 
-  /**
-   * Seules les copies de cet ordinateur sont élaguées : celles des autres sont à leur charge. La dernière copie du
-   * jour reste toujours : c'est elle que les autres ordinateurs proposent de reprendre.
-   */
+  /** N'élague que ses copies, et garde la dernière du jour, proposée aux autres. */
   function prune(dir: string): void {
     const device = sync().device;
     const own = files(dir).filter((file) => isOwn(file.name, device));
@@ -234,7 +195,7 @@ export function createAutoBackup({
     }
   }
 
-  /** Écrit d'abord un fichier temporaire : une copie interrompue n'écrase jamais la précédente. */
+  /** Fichier temporaire d'abord : une copie interrompue n'écrase pas la précédente. */
   function write(dir: string, name: string, content: Backup): BackupFile {
     mkdirSync(dir, { recursive: true });
     const path = join(dir, name);
@@ -262,7 +223,6 @@ export function createAutoBackup({
     return `r-tracker-${day}.${sync().device}.json`;
   }
 
-  /** Copie si utile ; les erreurs sont gardées pour l'interface au lieu d'interrompre l'application. */
   function save(snapshot: boolean): BackupFile | null {
     const dir = folder();
     if (dir === null || settings.sampleData()) return null;
@@ -296,10 +256,7 @@ export function createAutoBackup({
     };
   }
 
-  /**
-   * Copie du jour la plus récente faite sur un autre ordinateur et pas encore vue (les copies de sécurité gardent un
-   * état dépassé). Une copie qui ne fait que reprendre des données sans y rien changer n'apporte rien : écartée.
-   */
+  /** Ignore les copies de sécurité (état dépassé) et les reprises sans changement. */
   function latestElsewhere(dir: string): { name: string; info: FileInfo & { origin: CopyOrigin; exportedAt: string } } | null {
     const { device, base, seen } = sync();
     let latest: ReturnType<typeof latestElsewhere> = null;
@@ -316,10 +273,7 @@ export function createAutoBackup({
     return latest;
   }
 
-  /**
-   * Données plus récentes enregistrées sur un autre ordinateur, à proposer de reprendre. Il y a conflit quand les
-   * données d'ici ont changé depuis la dernière reprise et que l'autre ordinateur ne partait pas de ces données-là.
-   */
+  /** Conflit : les données d'ici ont changé et l'autre ordinateur n'en partait pas. */
   function offer(): SyncOffer | null {
     const dir = folder();
     if (dir === null || !config().enabled) return null;
@@ -342,10 +296,7 @@ export function createAutoBackup({
     status,
     offer,
 
-    /**
-     * La copie proposée est écartée : seule une plus récente sera proposée. `savedAt` est la version vue : si l'autre
-     * ordinateur a réécrit le fichier entre-temps, la nouvelle version reste proposée.
-     */
+    /** `savedAt` est la version vue : réécrite depuis, elle reste proposée. */
     dismiss(name: string, savedAt?: string): void {
       const dir = folder();
       const file = dir === null ? undefined : files(dir).find((f) => f.name === name);
@@ -368,20 +319,18 @@ export function createAutoBackup({
       if (next.enabled && dir !== null) {
         save(false);
         try {
-          prune(dir); // le nombre de copies a pu baisser
+          prune(dir);
         } catch {
-          // dossier momentanément indisponible : la prochaine copie fera le ménage
+          // la prochaine copie fera le ménage
         }
       }
       return status();
     },
 
-    /** Copie du jour, appelée régulièrement : rien si désactivé ou si rien n'a changé. */
     run(): BackupFile | null {
       return config().enabled ? save(false) : null;
     },
 
-    /** Bouton « Sauvegarder maintenant » : fonctionne même désactivé, signale les erreurs. */
     saveNow(): { file: BackupFile | null; unchanged: boolean } {
       const dir = folder();
       if (dir === null) throw new RuleError('Choisissez d’abord un dossier de sauvegarde.');
@@ -392,23 +341,20 @@ export function createAutoBackup({
       return { file, unchanged: file === null };
     },
 
-    /** Copie de sécurité avant de remplacer ou d'effacer les données : elle ne sera pas écrasée dans la journée. */
     snapshot(): BackupFile | null {
       return config().enabled ? save(true) : null;
     },
 
-    /** Restaure une copie du dossier, après une copie de sécurité de l'état actuel. */
     restoreFile(name: string): RestoreResult {
       const dir = folder();
       const file = dir === null || !FILE_RE.test(name) ? undefined : files(dir).find((f) => f.name === name);
-      // Lue une seule fois : ce qui est restauré est exactement ce dont l'origine et la date sont lues.
+      // Lue une seule fois : origine et date correspondent à ce qui est restauré.
       const raw = dir !== null && file ? read(dir, file) : null;
       const content = backupSchema.safeParse(raw);
       if (!file || !content.success) throw new NotFoundError('Sauvegarde introuvable');
       const { origin, exportedAt } = describe(raw, '');
       save(true);
       const result = backup.restore(content.data);
-      // Reprise d'un autre ordinateur : les copies d'ici partent désormais de ces données, et lui le saura.
       if (origin && origin.id !== sync().device && exportedAt) {
         updateSync({ base: fingerprint(backup.export()) });
         markSeen(origin, exportedAt);

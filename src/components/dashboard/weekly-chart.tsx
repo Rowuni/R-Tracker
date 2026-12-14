@@ -9,14 +9,12 @@ import { t } from '@/lib/i18n';
 interface WeeklyChartProps {
   data: readonly WeeklyPoint[];
   goal: number;
-  /** Ce qui est compté : [singulier, pluriel]. */
   noun?: [string, string];
   caption?: string;
 }
 
 const HEIGHT = 168;
 
-/** Libellé court d'axe : 07/09. */
 function axisDate(date: string): string {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
@@ -25,7 +23,6 @@ function weekLabel(weekStart: string): string {
   return t('Semaine du {0} au {1}', formatDate(weekStart), formatDate(addDays(weekStart, 6)));
 }
 
-/** Histogramme hebdomadaire (une seule série) avec ligne d'objectif et infobulle au survol. */
 export function WeeklyChart({ data, goal, noun = ['candidature', 'candidatures'], caption = t('Candidatures envoyées par semaine') }: WeeklyChartProps) {
   const count = (n: number) => pluralize(n, noun[0], noun[1]);
   const [hover, setHover] = useState<number | null>(null);

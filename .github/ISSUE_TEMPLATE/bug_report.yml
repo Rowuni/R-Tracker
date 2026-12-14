@@ -39,7 +39,7 @@ body:
     attributes:
       label: Version
       description: Page À propos. / About page.
-      placeholder: 2.0.0
+      placeholder: 2.2.0
     validations:
       required: true
   - type: input
@@ -53,3 +53,12 @@ body:
       label: Messages d'erreur / Error output
       description: Journal des erreurs (page À propos), console du programme ou du navigateur (F12). Relisez-le avant de le coller. / Error log (About page), program or browser console (F12). Read it before pasting.
       render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Avant d'envoyer / Before submitting
+      options:
+        - label: J'ai cherché dans les issues existantes. / I searched the existing issues.
+          required: true
+        - label: Ni ce texte ni les captures ne contiennent de données réelles. / Neither this text nor the screenshots contain real data.
+          required: true

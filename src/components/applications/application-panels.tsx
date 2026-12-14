@@ -45,7 +45,6 @@ function SaveFooter({ dirty, saving, onCancel, onSave, saveLabel }: FooterProps)
   );
 }
 
-/** Raccourci Ctrl/Cmd + S pour enregistrer. */
 function useSaveShortcut(onSave: () => void): void {
   useWindowKeydown((e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
@@ -59,15 +58,12 @@ function Scroll({ children }: { children: ReactNode }) {
   return <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>;
 }
 
-/* ------------------------------ Création ------------------------------ */
-
 const DUPLICATE_REASONS: Readonly<Record<DuplicateReason, string>> = {
   url: t('Même annonce'),
   offer: t('Même entreprise et même poste'),
   company: t('Même entreprise'),
 };
 
-/** Avertit, sans bloquer, qu'une candidature semblable est déjà suivie. */
 function DuplicateWarning({ draft, apps, onOpen }: { draft: ApplicationData; apps: readonly Application[]; onOpen: (id: string) => void }) {
   const company = useDeferredValue(draft.company);
   const position = useDeferredValue(draft.position);
@@ -102,7 +98,6 @@ interface NewPanelProps {
   defaultStatus: string;
   onDirtyChange: (dirty: boolean) => void;
   onCreated: (id: string) => void;
-  /** Ouvre une candidature existante (doublon signalé). */
   onOpen: (id: string) => void;
 }
 
@@ -146,8 +141,6 @@ export function NewApplicationPanel({ defaultStatus, onDirtyChange, onCreated, o
   );
 }
 
-/* ------------------------------ Édition ------------------------------- */
-
 interface EditPanelProps {
   id: string;
   onDirtyChange: (dirty: boolean) => void;
@@ -164,8 +157,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
   const confirm = useConfirm();
   const pipeline = usePipeline();
   const [tab, setTab] = useState<Tab>('details');
-  // Seuls les champs modifiés sont conservés : un changement fait ailleurs (ex. statut avancé
-  // automatiquement par un entretien) reste visible et n'est pas écrasé à l'enregistrement.
+  // Seuls les champs modifiés, pour ne pas écraser un changement fait ailleurs.
   const [edits, setEdits] = useState<ApplicationPatch>({});
   const [errors, setErrors] = useState<FormErrors>({});
 
@@ -236,7 +228,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
 
   const phase = pipeline.phaseOf(app.status);
   const rejected = pipeline.first('rejected');
-  // Sans colonne « Abandonnée », c'est « Refusée » qui reçoit les offres écartées : un seul bouton suffit.
+  // Sans « Abandonnée », « Refusée » reçoit déjà les offres écartées.
   const withdrawn = pipeline.discard.id === rejected.id ? null : pipeline.discard;
 
   return (

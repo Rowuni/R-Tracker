@@ -1,13 +1,4 @@
-/**
- * Construit l'extension de navigateur « Ajouter à R-Tracker », en deux variantes : Chrome et Edge
- * veulent un service worker, Firefox un script d'arrière-plan, et chacun signale le champ de l'autre.
- *   build/extension/                            Chrome, Edge : dossier à charger en mode développeur
- *   build/extension-firefox/                    Firefox : module temporaire, vérifications de Mozilla
- *   dist/r-tracker-extension.zip            archive téléchargeable depuis l'application (Paramètres)
- *   release/r-tracker-extension.zip         archive jointe aux versions publiées, envoyée à Chrome et Edge
- *   release/r-tracker-extension-firefox.zip archive envoyée à addons.mozilla.org
- * Les icônes sont dessinées ici, d'après le logo : aucun fichier image dans le dépôt.
- */
+/** Construit l'extension (Chrome, Edge, Firefox) et ses archives. */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { crc32, deflateRawSync, deflateSync } from 'node:zlib';
@@ -17,7 +8,6 @@ const ROOT = resolve(import.meta.dirname, '..');
 const SOURCE = join(ROOT, 'extension');
 const ARCHIVE = 'r-tracker-extension.zip';
 
-/** Ce que chaque navigateur ajoute au manifeste commun (extension/static/manifest.json). */
 const TARGETS = [
   { dir: 'extension', archive: ARCHIVE, manifest: { background: { service_worker: 'background.js' } } },
   {
@@ -35,16 +25,12 @@ const TARGETS = [
 ];
 const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
-/* ------------------------------ Icônes ------------------------------ */
-
-/** Couleur du logo, lue dans public/favicon.svg : l'icône de l'extension reste identique à celle de l'application. */
 const BRAND = (() => {
   const hex = /<rect width="32" height="32" rx="8" fill="#([0-9a-f]{6})"/i.exec(readFileSync(join(ROOT, 'public', 'favicon.svg'), 'utf8'))?.[1];
   if (!hex) throw new Error('Couleur du logo introuvable dans public/favicon.svg');
   return [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 })();
 
-/** Logo (public/favicon.svg) : carré arrondi de la couleur du logo et trois colonnes blanches, dans un repère 32 × 32. */
 const SHAPES = [
   { x: 0, y: 0, w: 32, h: 32, r: 8, color: BRAND, alpha: 1 },
   { x: 7, y: 8, w: 4.5, h: 16, r: 1.6, color: [255, 255, 255], alpha: 0.45 },
@@ -69,7 +55,6 @@ function chunk(type, data) {
   return Buffer.concat([head, data, crc]);
 }
 
-/** PNG carré de `size` pixels, lissé par suréchantillonnage 4 × 4. */
 function icon(size) {
   const SAMPLES = 4;
   const raw = Buffer.alloc(size * (size * 4 + 1));
@@ -114,9 +99,6 @@ function icon(size) {
   ]);
 }
 
-/* ------------------------------ Archive ZIP ------------------------------ */
-
-/** Tous les fichiers du dossier et de ses sous-dossiers. */
 function files(dir) {
   return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
 }
@@ -169,8 +151,6 @@ function zip(dir) {
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...locals, directory, end]);
 }
-
-/* ------------------------------ Construction ------------------------------ */
 
 const OUT = join(ROOT, 'build', 'extension');
 rmSync(OUT, { recursive: true, force: true });

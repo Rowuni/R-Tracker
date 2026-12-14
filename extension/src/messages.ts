@@ -1,6 +1,5 @@
 import type { Lang } from './offer';
 
-/** Textes de la fenêtre de l'extension ; la langue suit celle de l'application (sinon celle du navigateur). */
 const FR = {
   title: 'Ajouter à R-Tracker',
   loading: 'Lecture de l’annonce…',
@@ -82,7 +81,6 @@ const EN: Messages = {
 export const MESSAGES: Record<Lang, Messages> = { fr: FR, en: EN };
 export type MessageKey = keyof Messages;
 
-/** Langue du navigateur, en attendant celle de l'application. */
 export const browserLang = (): Lang => (navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en');
 
 export function message(lang: Lang, key: MessageKey, ...args: string[]): string {

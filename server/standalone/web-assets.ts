@@ -2,13 +2,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { getAsset } from 'node:sea';
 
-/** Ressource embarquée : chemins relatifs de dist/ vers leur contenu en base64. */
 const WEB_ASSET = 'web.json';
 
-/**
- * Extrait l'interface embarquée dans le dossier de données, une seule fois par version,
- * pour la servir comme un dossier dist/ ordinaire.
- */
 export function extractWeb(dataDir: string, version: string): string {
   const dir = join(dataDir, 'web');
   const stamp = join(dir, '.version');

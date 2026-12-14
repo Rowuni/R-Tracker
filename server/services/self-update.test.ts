@@ -19,7 +19,6 @@ describe('installation d’une nouvelle version', () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  /** GitHub simulé : l'archive du système et le fichier des empreintes, éventuellement faussé. */
   function github(archive: Buffer, asset: string, { hash = sha256(archive), offline = false } = {}): InstallerDeps['fetch'] {
     return async (input) => {
       const url = String(input);
@@ -56,7 +55,6 @@ describe('installation d’une nouvelle version', () => {
     expect(readFileSync(execPath).equals(NEW_PROGRAM)).toBe(true);
     expect(readFileSync(join(dir, 'r-tracker.old.exe'), 'utf8')).toBe('ancienne version');
     expect(fetched.sort()).toEqual([`${BASE}SHA256SUMS.txt`, `${BASE}r-tracker-windows-x64.zip`]);
-    // l'application redémarre : une seconde installation n'a pas lieu
     await expect(installer.install('2.2.0')).rejects.toThrow(/déjà en cours/);
   });
 
@@ -83,7 +81,6 @@ describe('installation d’une nouvelle version', () => {
     await expect(installer.install('2.2.0')).rejects.toThrow(/ne correspond pas/);
     expect(readFileSync(execPath, 'utf8')).toBe('ancienne version');
     expect(files()).toEqual(['r-tracker.exe']);
-    // l'échec n'empêche pas de réessayer
     await expect(installer.install('2.2.0')).rejects.toThrow(/ne correspond pas/);
   });
 
@@ -118,7 +115,7 @@ describe('installation d’une nouvelle version', () => {
 
   it('écarte l’ancienne version encore ouverte sous un autre nom', async () => {
     const { installer, execPath } = windows();
-    // une ancienne version qu'on ne peut pas effacer (ici un dossier, pour la simuler)
+    // Un dossier simule un fichier impossible à effacer.
     mkdirSync(join(dir, 'r-tracker.old.exe'));
     writeFileSync(join(dir, 'r-tracker.old.exe', 'verrou'), '');
     await installer.install('2.2.0');

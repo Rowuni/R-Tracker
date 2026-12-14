@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-/** Liste d'étapes numérotées, à suivre dans l'ordre. */
 export function Steps({ children, className }: { children: ReactNode; className?: string }) {
   return <ol className={cn('space-y-5', className)}>{children}</ol>;
 }

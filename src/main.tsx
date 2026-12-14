@@ -12,10 +12,10 @@ import './index.css';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Court : une IA connectée en MCP peut écrire pendant que l'application est ouverte.
+      // Court : une IA peut écrire pendant que l'application est ouverte.
       staleTime: 5_000,
       refetchOnWindowFocus: true,
-      // Inutile de réessayer une ressource supprimée (404).
+      // Inutile de réessayer un 404.
       retry: (failures, error) => failures < 1 && !(error instanceof ApiError && error.status === 404),
     },
   },

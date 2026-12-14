@@ -40,7 +40,7 @@ describe('colonnes du pipeline', () => {
 
   it('insère une colonne à la suite de sa phase, ou après celle demandée', async () => {
     const column = await addColumn();
-    expect((await visibleIds()).indexOf(column.id)).toBe(4); // après « Postulée »
+    expect((await visibleIds()).indexOf(column.id)).toBe(4);
     const first = await addColumn({ ...NEW_COLUMN, label: 'Coup de cœur', phase: 'prospect', afterId: 'to_sort' });
     expect((await visibleIds()).slice(0, 3)).toEqual(['to_sort', first.id, 'idea']);
   });

@@ -11,17 +11,12 @@ import { normalizeOffers, offerInputSchema } from '../mcp/offers';
 import type { Services } from '../services';
 import { VERSION } from '../version';
 
-/** Titre de l'événement de création : traduit à l'affichage comme les autres. */
 const EXTENSION_ORIGIN = 'Ajoutée depuis le navigateur';
 const LAST_SEEN_KEY = 'extensionLastSeen';
 
 const EXTENSION_ORIGIN_RE = /^(?:chrome|moz|safari-web)-extension:\/\/[\w.@{}-]+$/i;
 
-/**
- * Seule l'extension (ou un outil local sans en-tête Origin) passe : une page web ne peut ni usurper l'origine
- * d'une extension, ni ajouter l'en-tête de l'application sans y être autorisée par CORS, que l'on n'accorde
- * qu'aux extensions.
- */
+/** Seules les extensions passent : une page web ne peut pas usurper leur origine. */
 const extensionOnly: RequestHandler = (req, res, next) => {
   const { origin } = req.headers;
   if (origin !== undefined && !EXTENSION_ORIGIN_RE.test(origin)) {
@@ -51,14 +46,9 @@ const offerSchema = z.object({ offer: offerInputSchema });
 
 const appliedSchema = z.object({ id: z.string().min(1).max(100) });
 
-/** Liens d'une page de résultats (LinkedIn, Indeed…) ; plafonnés pour une page très longue. */
 const trackedSchema = z.object({ urls: z.array(z.string().max(2000)).max(500) });
 
-/**
- * API de l'extension « Ajouter à R-Tracker » : savoir si l'application tourne, repérer les offres déjà
- * suivies, ajouter une offre à trier, et passer une offre repérée à « Postulée ». Rien d'autre : ni lecture
- * des notes, ni autre modification, ni suppression.
- */
+/** API volontairement limitée : ni lecture des notes, ni suppression. */
 export function extensionRouter(services: Services): Router {
   const router = Router();
   router.use(extensionOnly);
@@ -66,7 +56,6 @@ export function extensionRouter(services: Services): Router {
 
   const seen = () => services.settings.setLocal(LAST_SEEN_KEY, services.now().toISOString());
   const language = () => services.settings.get().language;
-  /** Colonnes dans la langue de l'utilisateur : leurs libellés s'affichent dans l'extension. */
   const pipeline = (lang = language()) => createPipeline(services.pipeline.list().map((c) => localizeColumn(c, lang)));
 
   router.get('/status', respond(() => {
@@ -102,7 +91,6 @@ export function extensionRouter(services: Services): Router {
     return { tracked };
   }));
 
-  // Après avoir postulé sur le site : l'offre repérée avance d'elle-même, sans ouvrir l'application.
   router.post('/applied', respond((req) => {
     seen();
     const { id } = appliedSchema.parse(req.body);
@@ -122,7 +110,6 @@ export function extensionRouter(services: Services): Router {
   return router;
 }
 
-/** Dernière utilisation de l'extension, pour les paramètres. */
 export function extensionLastSeen(services: Services): string | null {
   return services.settings.local(LAST_SEEN_KEY, z.string(), null as string | null);
 }

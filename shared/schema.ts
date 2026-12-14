@@ -16,10 +16,8 @@ const httpUrl = text(2000).refine((v) => v === '' || /^https?:\/\/\S+$/i.test(v)
   message: 'Le lien doit commencer par http:// ou https://',
 });
 
-/** Identifiant d'une colonne du pipeline ; son existence est vérifiée par le serveur. */
 const columnId = z.string().regex(/^[a-z0-9_-]{1,60}$/, 'Statut invalide');
 
-/** Champs éditables d'une candidature (sans valeurs par défaut, pour PATCH). */
 export const applicationFieldsSchema = z.object({
   company: z
     .string({ error: 'Le nom de l’entreprise est requis' })
@@ -38,11 +36,9 @@ export const applicationFieldsSchema = z.object({
   duration: text(100),
   startDate: isoDate.nullable(),
   appliedAt: isoDate.nullable(),
-  /** Date limite pour postuler, si l'annonce en indique une. */
   deadline: isoDate.nullable(),
   nextActionAt: isoDate.nullable(),
   nextAction: text(300),
-  /** Note d'intérêt de 1 à 5, par pas de 0,5 (demi-étoile). */
   interest: z.number().min(1).max(5).multipleOf(0.5),
   tags: z.array(text(40).min(1)).max(20),
   notes: text(10_000),
@@ -53,7 +49,6 @@ export type ApplicationData = z.infer<typeof applicationFieldsSchema>;
 export const applicationPatchSchema = applicationFieldsSchema.partial();
 export type ApplicationPatch = z.infer<typeof applicationPatchSchema>;
 
-/** Création : seule l'entreprise est obligatoire, le reste prend les valeurs par défaut. */
 export const applicationCreateSchema = applicationFieldsSchema
   .partial()
   .extend({ company: applicationFieldsSchema.shape.company });
@@ -79,7 +74,7 @@ export const APPLICATION_DEFAULTS: Readonly<Omit<ApplicationData, 'company' | 's
   notes: '',
 };
 
-/** Retire les clés indéfinies, pour qu'elles n'écrasent pas une valeur lors d'une fusion. */
+/** Une clé `undefined` écraserait la valeur lors d'une fusion. */
 export function withoutUndefined<T extends object>(obj: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(obj).filter(([, value]) => value !== undefined),
@@ -95,10 +90,6 @@ export interface Application extends ApplicationData {
   createdAt: string;
   updatedAt: string;
 }
-
-/* ------------------------------------------------------------------ */
-/* Événements (historique / suivi)                                     */
-/* ------------------------------------------------------------------ */
 
 export const EVENT_TYPES = [
   'created',
@@ -158,15 +149,10 @@ export interface ApplicationEvent {
   createdAt: string;
 }
 
-/** Événement enrichi avec l'entreprise / le poste (listes globales). */
 export interface EventWithApplication extends ApplicationEvent {
   company: string;
   position: string;
 }
-
-/* ------------------------------------------------------------------ */
-/* Paramètres                                                          */
-/* ------------------------------------------------------------------ */
 
 export const settingsSchema = z.object({
   followUpDays: z.number().int().min(1).max(90),
@@ -175,7 +161,6 @@ export const settingsSchema = z.object({
   weeklyGoal: z.number().int().min(0).max(100),
   /** Offres à trier par semaine (sorties de « À trier »), 0 pour désactiver. */
   weeklyTriageGoal: z.number().int().min(0).max(500),
-  /** Langue de l'interface, reprise par le serveur pour les prompts de recherche. */
   language: z.enum(LANGUAGES),
 });
 export type Settings = z.infer<typeof settingsSchema>;
@@ -188,10 +173,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   language: 'fr',
 };
 
-/* ------------------------------------------------------------------ */
-/* Colonnes du pipeline                                                */
-/* ------------------------------------------------------------------ */
-
 const columnFieldsSchema = z.object({
   label: text(40).min(1, 'Le nom de la colonne est requis'),
   description: text(200),
@@ -201,7 +182,6 @@ const columnFieldsSchema = z.object({
 
 export const columnCreateSchema = columnFieldsSchema.extend({
   description: columnFieldsSchema.shape.description.default(''),
-  /** Colonne après laquelle insérer la nouvelle (par défaut : à la suite de sa phase). */
   afterId: columnId.optional(),
 });
 export type ColumnCreateInput = z.input<typeof columnCreateSchema>;
@@ -222,10 +202,6 @@ const storedColumnSchema = columnFieldsSchema.extend({
   archived: z.boolean(),
 });
 
-/* ------------------------------------------------------------------ */
-/* Actions groupées & sauvegarde                                       */
-/* ------------------------------------------------------------------ */
-
 export const bulkCreateSchema = z.object({
   applications: z.array(applicationCreateSchema).min(1).max(5000),
   skipDuplicates: z.boolean().default(true),
@@ -235,7 +211,6 @@ const idsSchema = z.array(z.string().min(1).max(100)).min(1).max(5000);
 
 export const bulkDeleteSchema = z.object({ ids: idsSchema });
 
-/** Candidatures à classer « Sans réponse ». */
 export const noAnswerSchema = z.object({ ids: idsSchema });
 
 export const bulkUpdateSchema = z.object({
@@ -268,28 +243,20 @@ const storedEventSchema = z.object({
 export const BACKUP_VERSION = 2;
 
 export const backupSchema = z.object({
-  /** Version 1 : avant les colonnes personnalisées et le profil de recherche. */
   version: z.union([z.literal(1), z.literal(BACKUP_VERSION)]),
   exportedAt: z.string(),
   applications: z.array(storedApplicationSchema),
   events: z.array(storedEventSchema),
   settings: settingsSchema.partial().optional(),
   columns: z.array(storedColumnSchema).max(200).optional(),
-  /** Profil de la recherche ouverte (seul profil des sauvegardes antérieures aux recherches multiples). */
   profile: searchProfileSchema.optional(),
   searches: z.array(storedSearchSchema).min(1).max(MAX_SEARCHES).optional(),
   activeSearch: z.string().min(1).max(100).optional(),
 });
 export type Backup = z.infer<typeof backupSchema>;
 
-/* ------------------------------------------------------------------ */
-/* Enveloppe de réponse API                                            */
-/* ------------------------------------------------------------------ */
-
 export interface ApiErrorBody {
-  /** Message en français. */
   message: string;
-  /** Modèle et valeurs du message, quand il en contient : l'interface le traduit (voir HttpError). */
   text?: Text;
   details?: { path: string; message: string }[];
 }

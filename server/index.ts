@@ -18,10 +18,9 @@ import { createInstaller } from './services/self-update';
 import { createUpdateChecker } from './services/updates';
 import { REPOSITORY, VERSION } from './version';
 
-/** Lancé à l'ouverture de session : ni navigateur, ni messages, ni fenêtre. */
 const BACKGROUND = process.argv.includes(BACKGROUND_FLAG);
 
-// Windows ouvre une console pour l'exécutable : il se relance aussitôt sans fenêtre et rend la main.
+// Windows ouvre une console : l'exécutable se relance sans fenêtre.
 if (BACKGROUND && PACKAGED && process.platform === 'win32' && !process.env.STAGE_DETACHED) {
   spawn(process.execPath, [BACKGROUND_FLAG], {
     detached: true,
@@ -38,12 +37,10 @@ if (!Number.isInteger(PORT) || PORT <= 0 || PORT > 65_535) {
   throw new Error(`PORT invalide : ${process.env.PORT}`);
 }
 
-/** Démonstration : données fictives dans une base jetable, les vraies données ne sont pas ouvertes. */
 const DEMO_DIR = process.argv.includes('--demo') ? mkdtempSync(join(tmpdir(), 'r-tracker-demo-')) : null;
 const DB_FILE = DEMO_DIR ? join(DEMO_DIR, 'demo.db') : databaseFile();
 if (!DEMO_DIR) adoptLegacyDatabase(DB_FILE);
 const DIST = process.env.STAGE_WEB_DIR ?? resolve(ROOT, 'dist');
-/** L'exécutable autonome ouvre toujours le navigateur : on le lance d'un double-clic. */
 const OPEN = (PACKAGED || process.argv.includes('--open')) && !process.argv.includes('--no-open') && !BACKGROUND;
 const URL_ = `http://localhost:${PORT}`;
 
@@ -62,7 +59,6 @@ const installer = createInstaller({
   arch: process.arch,
   fetch: globalThis.fetch,
 });
-// La démonstration ne sauvegarde rien et ne notifie personne : ses données sont fictives et jetables.
 const desktop = !REAL_DATA
   ? inertDesktop(services, DB_FILE)
   : createDesktop({
@@ -95,12 +91,12 @@ const app = createApp({ db, services, desktop: () => desktop, staticDir: DIST, d
 let stopTasks: () => void = () => undefined;
 
 const server = app.listen(PORT, HOST, (error?: Error) => {
-  if (error) return; // traité par l'écouteur « error » ci-dessous
+  if (error) return; // traité par l'écouteur « error »
   const built = existsSync(resolve(DIST, 'index.html'));
-  // Le navigateur d'abord : le démarrage des tâches lit le registre (Windows), inutile de le faire attendre.
+  // Le navigateur d'abord : les tâches lisent le registre, ce qui est lent.
   if (OPEN && built) openBrowser(URL_);
   if (BACKGROUND) {
-    // rien à afficher : personne ne regarde
+    // personne ne regarde
   } else if (PACKAGED) {
     console.info(`\n  R-Tracker est lancé : ${URL_}\n  Vos données : ${DB_FILE}\n\n  Gardez cette fenêtre ouverte pendant que vous utilisez l’application ; fermez-la pour l’arrêter.\n`);
   } else {
@@ -115,7 +111,6 @@ function release(): void {
   if (DEMO_DIR) rmSync(DEMO_DIR, { recursive: true, force: true, maxRetries: 5 });
 }
 
-/** Le port est-il tenu par une autre instance de R-Tracker ? */
 async function alreadyRunning(): Promise<boolean> {
   try {
     const res = await fetch(`${URL_}/api/health`, { signal: AbortSignal.timeout(1500) });
@@ -125,7 +120,7 @@ async function alreadyRunning(): Promise<boolean> {
   }
 }
 
-/** Double-clic : la fenêtre se fermerait avant qu'on ait pu lire l'erreur. */
+/** Double-clic : sans pause, la fenêtre se ferme avant qu'on lise l'erreur. */
 function exitAfterReading(code: number): void {
   if (!PACKAGED || !process.stdin.isTTY) process.exit(code);
   console.error('\n  Appuyez sur Entrée pour fermer cette fenêtre.');
@@ -134,7 +129,7 @@ function exitAfterReading(code: number): void {
 
 server.on('error', async (error: NodeJS.ErrnoException) => {
   release();
-  // Au démarrage de la session, une instance tourne peut-être déjà : rien à signaler.
+  // Une instance tourne peut-être déjà : rien à signaler.
   if (BACKGROUND) process.exit(error.code === 'EADDRINUSE' ? 0 : 1);
   if (error.code === 'EADDRINUSE' && OPEN && (await alreadyRunning())) {
     console.info(`  R-Tracker est déjà lancé : ouverture de ${URL_}`);
@@ -148,10 +143,7 @@ server.on('error', async (error: NodeJS.ErrnoException) => {
 
 let closing = false;
 
-/**
- * Un second signal (Ctrl+C répété, bouton « Arrêter ») ne refait rien : la base serait fermée deux fois.
- * `then` : après une mise à jour, la nouvelle version est lancée une fois le port libéré et la base fermée.
- */
+/** Un second signal est ignoré : la base serait fermée deux fois. */
 async function shutdown(then?: () => void): Promise<void> {
   if (closing) return;
   closing = true;
@@ -167,5 +159,4 @@ async function shutdown(then?: () => void): Promise<void> {
 
 process.on('SIGINT', () => void shutdown());
 process.on('SIGTERM', () => void shutdown());
-// Fenêtre de la console fermée (Windows) ou terminal quitté : même arrêt propre, avec la dernière copie.
 process.on('SIGHUP', () => void shutdown());

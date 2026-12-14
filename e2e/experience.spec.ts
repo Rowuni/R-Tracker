@@ -9,7 +9,7 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
   await page.goto('/');
   await page.getByRole('button', { name: 'Tutoriel' }).click();
   const card = page.locator('[data-tour-card]');
-  // Pendant que la fiche est ouverte, la bulle est masquée aux lecteurs d'écran : ses boutons se cherchent par leur texte.
+  // La fiche ouverte masque la bulle aux lecteurs d'écran : ses boutons se cherchent par leur texte.
   const button = (name: string) => card.locator('button', { hasText: name });
   const next = () => button('Suivant').click();
   const menu = (name: string | RegExp) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name });
@@ -19,20 +19,16 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
   await expect(card).toContainText('Le menu');
   await next();
 
-  // Étapes à faire soi-même : la visite attend chaque action.
   await expect(card).toContainText('Créez votre première candidature');
   await page.getByRole('button', { name: 'Nouvelle candidature' }).first().click();
-  // Le panneau ouvert masque le reste aux lecteurs d'écran : la bulle se cherche par son contenu.
   await expect(card).toContainText('L’entreprise');
   const company = page.locator('#f-company');
-  // Une lettre suffit à passer à la suite, sans interrompre la saisie.
   await company.pressSequentially('Visite SA', { delay: 60 });
   await expect(card).toContainText('Le reste de la fiche');
   await expect(company).toHaveValue('Visite SA');
   await page.getByLabel('Statut').selectOption({ label: 'À trier' });
   await page.getByRole('button', { name: 'Créer', exact: true }).click();
 
-  // Revenir sur la fiche la rouvre ; continuer la referme pour laisser cliquer dans le menu.
   await expect(card).toContainText('Ouvrez le pipeline');
   await button('Précédent').click();
   await expect(card).toContainText('Le reste de la fiche');
@@ -50,7 +46,6 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
   await next();
   await menu(/Offres à trier/).click();
 
-  // Le tri se fait sur la candidature créée.
   await expect(card).toContainText('Triez votre offre');
   await expect(page.getByRole('heading', { name: 'Visite SA' })).toBeVisible();
   await page.keyboard.press('ArrowRight');
@@ -70,7 +65,7 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
 });
 
 test('une page devenue introuvable après une mise à jour propose de recharger', async ({ page }) => {
-  // L'onglet tourne encore sur l'ancienne version : la page Pipeline, chargée à la demande, a changé de nom.
+  // Simule une page renommée par une mise à jour pendant que l'onglet est ouvert.
   await page.route('**/assets/pipeline-page-*.js', (route) => route.fulfill({ status: 404, body: '' }));
   await page.goto('/');
   await page.getByRole('link', { name: 'Pipeline' }).first().click();
@@ -81,7 +76,7 @@ test('une page devenue introuvable après une mise à jour propose de recharger'
 });
 
 test('une nouvelle version s’installe d’un clic, puis la page se recharge sur l’application relancée', async ({ page }) => {
-  // L'exécutable et GitHub sont simulés : l'installation répond, puis l'application « redémarre » en 2.2.0.
+  // L'exécutable et GitHub sont simulés.
   let version = '2.1.0';
   let installed = false;
   const ok = (data: unknown) => ({ json: { success: true, data } });
@@ -134,13 +129,11 @@ test('le tri compte pour l’objectif de la semaine, une seule fois par offre', 
   await page.goto('/tri');
   await expect(page.getByText('0 / 3 cette semaine')).toBeVisible();
 
-  // Noter au clavier, puis garder l'offre.
   await page.keyboard.press('5');
   await expect.poll(async () => (await (await request.get(`/api/applications/${id}`)).json()).data.interest).toBe(5);
   await page.keyboard.press('ArrowRight');
   await expect(page.getByText('1 / 3 cette semaine')).toBeVisible();
 
-  // Annuler puis retrier la même offre ne la compte qu'une fois.
   await page.keyboard.press('z');
   await expect(page.getByText('0 / 3 cette semaine')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Acme', level: 2 })).toBeVisible();

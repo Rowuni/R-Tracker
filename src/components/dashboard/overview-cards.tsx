@@ -17,7 +17,6 @@ function MoreLink({ to, label }: { to: string; label: string }) {
   );
 }
 
-/** De l'envoi à l'offre : chaque étape et la part des candidatures envoyées qui l'atteint. */
 export function JourneyCard({ stats }: { stats: DashboardStats }) {
   const steps = [
     { key: 'sent', label: t('Envoyées'), value: stats.sent },
@@ -53,7 +52,6 @@ export function JourneyCard({ stats }: { stats: DashboardStats }) {
   );
 }
 
-/** Toutes les candidatures sur une barre, une couleur par colonne, comme dans le pipeline. */
 export function ColumnsCard({ stats, pipeline, className }: { stats: DashboardStats; pipeline: Pipeline; className?: string }) {
   const columns = stats.byColumn.filter((c) => c.count > 0).map((c) => ({ ...c, column: pipeline.get(c.id) }));
   return (

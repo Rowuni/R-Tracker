@@ -4,12 +4,9 @@ import { transaction, type Db } from '../db';
 
 export interface SettingsRepo {
   get(): Settings;
-  /** Ne modifie que les réglages fournis. */
   set(settings: Partial<Settings>): Settings;
-  /** Vrai tant que la base contient les données d'exemple (hors réglages exportés). */
   sampleData(): boolean;
   setSampleData(active: boolean): void;
-  /** Réglage propre à cet ordinateur, hors sauvegarde ; la valeur par défaut si absent ou invalide. */
   local<T>(key: string, schema: ZodType<T>, fallback: T): T;
   setLocal(key: string, value: unknown): void;
 }
@@ -25,7 +22,7 @@ export function createSettingsRepo(db: Db): SettingsRepo {
 
   return {
     get() {
-      // Réglage par réglage : une valeur invalide (édition manuelle, ancien format) ne remet qu'elle-même à zéro.
+      // Une valeur invalide ne réinitialise qu'elle-même.
       const stored: Partial<Record<keyof Settings, unknown>> = {};
       for (const { key, value } of allStmt.all() as unknown as { key: string; value: string }[]) {
         if (!Object.hasOwn(settingsSchema.shape, key)) continue;
@@ -34,7 +31,7 @@ export function createSettingsRepo(db: Db): SettingsRepo {
           const parsed = settingsSchema.shape[field].safeParse(JSON.parse(value));
           if (parsed.success) stored[field] = parsed.data;
         } catch {
-          // valeur corrompue : on retombe sur la valeur par défaut
+          // valeur corrompue
         }
       }
       return { ...DEFAULT_SETTINGS, ...stored } as Settings;

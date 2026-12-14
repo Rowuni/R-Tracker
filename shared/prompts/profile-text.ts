@@ -34,7 +34,6 @@ function criterionValue(profile: SearchProfile, criterion: Criterion, lang: Lang
   }
 }
 
-/** Critères renseignés et non « peu importe », du plus au moins important. */
 export function weightedCriteria(profile: SearchProfile, lang: Language = 'fr'): WeightedCriterion[] {
   return CRITERIA.map((c) => ({
     label: translator(lang)(CRITERION_LABELS[c]),
@@ -59,7 +58,6 @@ export function describeSituation(profile: SearchProfile, lang: Language = 'fr')
   return lines.join('\n');
 }
 
-/** `fallback` : phrase utilisée quand le profil n'a aucun critère, adaptée à ce que le prompt demande. */
 export function describeCriteria(profile: SearchProfile, lang: Language = 'fr', fallback = 'Aucun critère précis : propose des offres variées.'): string {
   const tr = translator(lang);
   const criteria = weightedCriteria(profile, lang);

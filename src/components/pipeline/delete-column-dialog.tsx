@@ -10,7 +10,6 @@ import { t } from '@/lib/i18n';
 
 interface DeleteColumnDialogProps {
   column: PipelineColumn | null;
-  /** Nombre de candidatures dans la colonne. */
   count: number;
   onClose: () => void;
 }
@@ -32,7 +31,7 @@ function DeleteForm({ column, count, onClose }: { column: PipelineColumn; count:
   const pipeline = usePipeline();
   const remove = useDeleteColumn();
   const others = pipeline.columns.filter((c) => c.id !== column.id);
-  // Par défaut, une colonne de même signification : les statistiques ne bougent pas.
+  // Même signification : les statistiques ne bougent pas.
   const [moveTo, setMoveTo] = useState((others.find((c) => c.phase === column.phase) ?? others[0])?.id ?? '');
 
   const submit = (e: FormEvent) => {

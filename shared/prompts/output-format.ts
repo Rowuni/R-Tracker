@@ -1,7 +1,7 @@
 import { translator, type Language } from '../i18n';
 import { IMPORT_FIELD_LABELS, type ImportField } from '../import/mapping';
 
-/** Colonnes demandées à l'IA. Les en-têtes sont ceux que la page Importer reconnaît d'office. */
+/** En-têtes reconnus d'office par la page Importer. */
 interface OutputColumn {
   field: ImportField;
   rule: string;

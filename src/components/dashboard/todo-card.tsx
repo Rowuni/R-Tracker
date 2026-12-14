@@ -23,7 +23,6 @@ interface RowProps {
   children: ReactNode;
 }
 
-/** Ligne d'action : un clic sur le texte ouvre la fiche, les boutons agissent sans l'ouvrir. */
 function Row({ id, title, detail, marker, children }: RowProps) {
   const sheet = useSheetActions();
   return (
@@ -99,7 +98,6 @@ function Reminders({ reminders }: { reminders: readonly Reminder[] }) {
   );
 }
 
-/** Candidatures restées sans nouvelles : les classer « Sans réponse » allège la colonne des envoyées. */
 function NoAnswer({ unanswered }: { unanswered: readonly Unanswered[] }) {
   const { noAnswerWeeks } = useSettings();
   const pipeline = usePipeline();
@@ -154,7 +152,6 @@ interface TodoCardProps {
   className?: string;
 }
 
-/** Tout ce qui attend une action : relances, actions prévues, dates limites, puis candidatures sans réponse. */
 export function TodoCard({ reminders, unanswered, className }: TodoCardProps) {
   const due = reminders.filter((r) => r.overdueDays >= 0).length;
   const empty = reminders.length === 0;

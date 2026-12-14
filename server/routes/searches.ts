@@ -10,7 +10,6 @@ export function searchesRouter(service: SearchesService, desktop: Desktop): Rout
   router.post('/', respond((req) => service.create(searchCreateSchema.parse(req.body)), 201));
   router.patch('/:id', respond((req) => service.update(idOf(req), searchPatchSchema.parse(req.body))));
   router.post('/:id/activate', respond((req) => service.activate(idOf(req))));
-  // Supprimer efface des candidatures : une copie de sécurité d'abord, si les sauvegardes automatiques sont actives.
   router.delete('/:id', respond((req) => {
     searchDeleteSchema.parse(req.body);
     desktop.autoBackup.snapshot();

@@ -14,7 +14,7 @@ const NOTE = { title: 'Entretien à 14:00', body: `L'Oréal <R&D> "test"`, url: 
 
 describe('notifications du système', () => {
   it('Windows : les textes sont passés en base64, jamais dans le code du script', () => {
-    // PowerShell referme aussi une chaîne sur les apostrophes typographiques ‘ ’ ‚ ‛.
+    // PowerShell traite aussi ‘ ’ ‚ ‛ comme des délimiteurs.
     const hostile = { ...NOTE, body: `Acme’;Write-Output PIRATE;‘ ‚ ‛ ' <b>` };
     const script = windowsToastScript(hostile);
     expect(script).not.toMatch(/Acme|PIRATE|Oréal/);
@@ -32,7 +32,6 @@ describe('notifications du système', () => {
     expect(mac).toBe('osascript');
     expect(macArgs.slice(-2)).toEqual([NOTE.title, NOTE.body]);
     expect(macArgs.filter((a) => a.includes('Oréal'))).toHaveLength(1);
-    // notify-send interprète un balisage (gras, liens) : il est neutralisé.
     expect(notificationCommand(NOTE, 'linux')).toEqual([
       'notify-send',
       ['--app-name=R-Tracker', '--', 'Entretien à 14:00', `L'Oréal &lt;R&amp;D&gt; "test"`],
@@ -111,7 +110,6 @@ describe('lancement à l’ouverture de session', () => {
     expect(calls.find((c) => c[0] === 'add')).toContain('"C:\\Apps\\r-tracker.exe" --background');
     autostart.set(false);
     expect(autostart.enabled()).toBe(false);
-    // Le registre n'est lu qu'une fois : l'écran des paramètres ne relance pas reg.exe à chaque affichage.
     expect(calls.filter((c) => c[0] === 'query')).toHaveLength(1);
   });
 
@@ -142,7 +140,7 @@ describe('dossiers synchronisés', () => {
     });
     expect(found.map((f) => f.label)).toEqual(['OneDrive', 'Dropbox', 'Google Drive']);
     expect(found[0]!.path).toMatch(/OneDrive[\\/]R-Tracker$/);
-    // Chemins Windows quel que soit le système qui exécute le code (la CI tourne aussi sur Linux et macOS).
+    // Chemins Windows quel que soit le système de la CI.
     expect(found[2]!.path).toBe('G:\\Mon Drive\\R-Tracker');
   });
 

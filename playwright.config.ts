@@ -4,10 +4,7 @@ import { defineConfig } from '@playwright/test';
 
 const PORT = 3199;
 
-/**
- * Tests E2E sur la version compilée, avec une base jetable (aucune donnée réelle touchée) et un faux Claude Code.
- * Sous Windows, Microsoft Edge est utilisé : pas de navigateur à télécharger. Ailleurs : npx playwright install chromium.
- */
+/** Version compilée, base jetable et faux Claude Code. Sous Windows, Edge évite de télécharger un navigateur. */
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
@@ -28,7 +25,6 @@ export default defineConfig({
       PORT: String(PORT),
       STAGE_DB: join(tmpdir(), 'r-tracker-e2e', 'e2e.db'),
       STAGE_CLAUDE_BIN: resolve('test', 'fake-claude.mjs'),
-      // Pas de vraies notifications pendant les tests.
       STAGE_NOTIFICATIONS: 'off',
     },
     reuseExistingServer: false,

@@ -91,13 +91,11 @@ test('saisit les dates au format AAAA/MM/JJ, sans ambiguïté entre jour et mois
   const deadline = page.getByLabel('Date limite de candidature');
   await expect(deadline).toHaveValue('2026/03/07');
 
-  // Saisie sans les zéros : complétée en quittant le champ.
   const start = page.getByLabel('Date de début');
   await start.fill('2026/9/1');
   await start.blur();
   await expect(start).toHaveValue('2026/09/01');
 
-  // Jour et mois d'abord : refusé, rien n'est enregistré.
   await deadline.fill('07/03/2026');
   await page.keyboard.press('Control+s');
   await expect(page.getByText('Date invalide (format AAAA/MM/JJ)')).toBeVisible();
@@ -108,7 +106,6 @@ test('saisit les dates au format AAAA/MM/JJ, sans ambiguïté entre jour et mois
   const saved = (await (await request.get(`/api/applications/${id}`)).json()).data;
   expect(saved).toMatchObject({ startDate: '2026-09-01', deadline: '2026-04-15' });
 
-  // L'événement à consigner propose la date et l'heure du moment, au même format.
   await page.getByRole('tab', { name: /Suivi/ }).click();
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/);
 });
@@ -142,12 +139,10 @@ test("n'écrase pas un statut changé ailleurs et protège les modifications non
   await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(page.getByText('Statut : Entretien')).toBeVisible();
 
-  // Le brouillon (notes) survit, le statut affiché suit le serveur, et l'enregistrement ne le rétablit pas.
   await page.getByRole('tab', { name: /Détails/ }).click();
   await expect(page.locator('#f-status')).toHaveValue('interview');
   await expect(notes).toHaveValue('Équipe sympa');
 
-  // Retour navigateur avec des modifications non enregistrées : confirmation demandée, on reste.
   await page.goBack();
   const dialog = page.getByRole('dialog', { name: 'Abandonner les modifications ?' });
   await expect(dialog).toBeVisible();
@@ -166,7 +161,6 @@ test("ouvre le lien de l'offre en un clic et marque une candidature comme refus�
   await page.route('https://jobs.example.com/**', (route) => route.fulfill({ body: 'offre' }));
   await context.route('https://jobs.example.com/**', (route) => route.fulfill({ body: 'offre' }));
 
-  // Pipeline : le lien ouvre l'offre dans un nouvel onglet, sans ouvrir la fiche.
   await page.goto('/pipeline');
   await expect(column(page, 'Refusée')).toBeVisible();
   const card = column(page, 'Postulée');
@@ -178,11 +172,9 @@ test("ouvre le lien de l'offre en un clic et marque une candidature comme refus�
   await popup.close();
   await expect(page).not.toHaveURL(/app=/);
 
-  // Liste : même lien dans la colonne Offre.
   await page.goto('/candidatures');
   await expect(page.getByRole('row', { name: /Vandelay/ }).getByRole('link', { name: /Ouvrir l’offre/ })).toHaveAttribute('href', 'https://jobs.example.com/offre-42');
 
-  // Fiche : bouton rapide « Refusée ».
   await page.getByRole('row', { name: /Vandelay/ }).getByText('Vandelay').click();
   await page.getByRole('button', { name: 'Refusée' }).click();
   await expect.poll(() => statusOf(request, id)).toBe('rejected');
@@ -195,13 +187,11 @@ test('affiche le mode de travail et abandonne une idée', async ({ page, request
   await createApplication(request, { company: 'Initrode', status: 'applied', location: 'Paris', workMode: 'hybrid', appliedAt: '2026-11-01' });
   await createApplication(request, { company: 'Gekko', status: 'idea' });
 
-  // Pipeline : lieu + mode de télétravail sur la carte.
   await page.goto('/pipeline');
   const applied = column(page, 'Postulée');
   await expect(applied.getByText('Paris')).toBeVisible();
   await expect(applied.getByText('Hybride')).toBeVisible();
 
-  // Idées : « Abandonner » range l'offre dans « Abandonnée », sans la compter comme envoyée.
   await page.goto('/idees');
   await page.getByRole('button', { name: 'Abandonner' }).click();
   await expect(page.getByText('Aucune idée pour l’instant')).toBeVisible();
@@ -217,7 +207,6 @@ test('déplace une carte dans le pipeline par glisser-déposer', async ({ page, 
   const card = column(page, 'Postulée').getByText('Umbrella');
   await expect(card).toBeVisible();
 
-  // Vers une colonne visible.
   const ready = column(page, 'À postuler');
   await grab(page, card);
   await moveOver(page, ready);
@@ -225,7 +214,6 @@ test('déplace une carte dans le pipeline par glisser-déposer', async ({ page, 
   await expect(ready.getByText('Umbrella')).toBeVisible();
   await expect.poll(() => statusOf(request, id)).toBe('to_apply');
 
-  // Vers une colonne hors écran : approcher du bord fait défiler le pipeline.
   const target = column(page, 'Entretien');
   await expect(target).not.toBeInViewport();
   await grab(page, ready.getByText('Umbrella'));

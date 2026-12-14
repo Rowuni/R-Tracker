@@ -9,10 +9,6 @@ import { useConfirm } from './ui/confirm';
 
 const sameCopy = (a: SyncOffer, b: SyncOffer) => a.name === b.name && a.savedAt === b.savedAt;
 
-/**
- * Bandeau visible sur toutes les pages quand un autre ordinateur a laissé des données plus récentes dans le
- * dossier de sauvegarde partagé. Les reprendre fait d'abord une copie de sécurité des données d'ici.
- */
 export function SyncBanner() {
   const { data: offer, refetch } = useSyncOffer();
   const restore = useRestoreAutoBackup();
@@ -22,7 +18,6 @@ export function SyncBanner() {
 
   const savedAt = formatDateTime(offer.savedAt);
   const take = async () => {
-    // L'offre affichée peut dater de quelques minutes : les données d'ici ou la copie ont pu changer depuis.
     const { data: fresh } = await refetch();
     if (!fresh || !sameCopy(fresh, offer)) {
       toast.info(t('Les données proposées viennent de changer : vérifiez le bandeau.'));

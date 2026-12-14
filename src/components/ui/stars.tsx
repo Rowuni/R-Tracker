@@ -17,12 +17,10 @@ const MIN = 1;
 const MAX = 5;
 const STEP = 0.5;
 
-/** 3.5 → « 3,5 » en français, « 3.5 » en anglais ; 4 → « 4 ». */
 function formatValue(n: number): string {
   return n.toLocaleString(LOCALE);
 }
 
-/** Part de l'étoile n (1-5) remplie pour une note donnée : 0, 0.5 ou 1. */
 function fillOf(n: number, rating: number): number {
   return Math.min(1, Math.max(0, rating - (n - 1)));
 }
@@ -33,7 +31,6 @@ interface StarIconProps {
   emptyClass: string;
 }
 
-/** Étoile vide, recouverte d'une étoile pleine tronquée selon `fill` (0 à 1). */
 function StarIcon({ fill, iconClass, emptyClass }: StarIconProps) {
   return (
     <span className="relative inline-block">
@@ -47,7 +44,6 @@ function StarIcon({ fill, iconClass, emptyClass }: StarIconProps) {
   );
 }
 
-/** Note d'intérêt de 1 à 5 étoiles, par demi-étoile (lecture seule si onChange est absent). */
 export function Stars({ value, onChange, size, className }: StarsProps) {
   const [hover, setHover] = useState<number | null>(null);
   const shown = hover ?? value;

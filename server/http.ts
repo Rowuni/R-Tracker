@@ -15,18 +15,12 @@ export function sendError(res: Response, status: number, message: string, detail
   res.status(status).json(body);
 }
 
-/** Paramètre de route sous forme de chaîne (Express 5 peut typer en string | string[]). */
 function param(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
 }
 
-/** Identifiant de la ressource visée par l'adresse (/:id). */
 export const idOf = (req: Request): string => param(req.params.id);
 
-/**
- * Route qui renvoie le résultat de `handle` dans l'enveloppe { success, data }. Une erreur, levée ou rejetée,
- * part vers errorHandler (Express 5 suit les promesses).
- */
 export function respond<T>(handle: (req: Request) => T | Promise<T>, status = 200): RequestHandler {
   return async (req, res) => {
     sendData(res, await handle(req), status);
@@ -35,7 +29,7 @@ export function respond<T>(handle: (req: Request) => T | Promise<T>, status = 20
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-/** Protège contre le DNS rebinding : l'API n'accepte que des requêtes adressées à localhost. */
+/** Protège contre le DNS rebinding. */
 export const localhostOnly: RequestHandler = (req, res, next) => {
   const host = (req.headers.host ?? '').replace(/:\d+$/, '').toLowerCase();
   if (!LOCAL_HOSTNAMES.has(host)) {
@@ -45,10 +39,7 @@ export const localhostOnly: RequestHandler = (req, res, next) => {
   next();
 };
 
-/**
- * Refuse les requêtes émises par un autre site ouvert dans le navigateur : sans cela, n'importe quelle page
- * pourrait modifier les données ou lancer une recherche via un simple formulaire vers localhost.
- */
+/** Sans cela, n'importe quelle page pourrait écrire via un formulaire vers localhost. */
 export const sameOriginOnly: RequestHandler = (req, res, next) => {
   const { origin } = req.headers;
   if (origin !== undefined && !(URL.canParse(origin) && LOCAL_HOSTNAMES.has(new URL(origin).hostname))) {
@@ -58,7 +49,6 @@ export const sameOriginOnly: RequestHandler = (req, res, next) => {
   next();
 };
 
-/** N'accepte que l'interface de l'application : voir CLIENT_HEADER. */
 export const appClientOnly: RequestHandler = (req, res, next) => {
   if (req.headers[CLIENT_HEADER] === undefined) {
     sendError(res, 403, `API réservée à l’application (en-tête ${CLIENT_HEADER} manquant)`);

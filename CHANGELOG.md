@@ -6,6 +6,9 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Corrigé
+- Au chargement, les palettes Lagon, Indigo, Corail, Ambre et Graphite s'appliquent tout de suite, sans passer un instant par Ardoise.
+
 ## [2.2.0] - 2026-12-13
 
 ### Ajouté

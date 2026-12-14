@@ -20,7 +20,6 @@ export interface BackupDeps {
   now?: () => Date;
 }
 
-/** Colonnes de la sauvegarde (celles d'origine pour une version 1), après contrôle de cohérence. */
 function columnsOf(backup: Backup): readonly PipelineColumn[] {
   const columns = backup.version === 1 ? LEGACY_COLUMNS : (backup.columns ?? []);
   const pipeline = createPipeline(columns);
@@ -32,7 +31,6 @@ function columnsOf(backup: Backup): readonly PipelineColumn[] {
   return columns;
 }
 
-/** Une seule recherche, comme avant les recherches multiples. */
 function firstSearch(createdAt: string, profile: StoredSearch['profile']): StoredSearch {
   return { id: DEFAULT_SEARCH_ID, name: DEFAULT_SEARCH_NAME, createdAt, archivedAt: null, profile };
 }
@@ -46,7 +44,6 @@ export function createBackupService(deps: BackupDeps) {
     applications.deleteAll();
   }
 
-  /** Recherches de la sauvegarde ; une ancienne sauvegarde forme une seule recherche, avec son profil ou l'actuel. */
   function searchesOf(backup: Backup): { list: StoredSearch[]; active: string } {
     const list = backup.searches
       ? [...new Map(backup.searches.map((s) => [s.id, s])).values()]
@@ -70,7 +67,6 @@ export function createBackupService(deps: BackupDeps) {
       };
     },
 
-    /** Remplace toutes les données par celles de la sauvegarde. */
     restore(backup: Backup): RestoreResult {
       const restoredColumns = columnsOf(backup);
       return transaction(db, () => {
@@ -100,7 +96,6 @@ export function createBackupService(deps: BackupDeps) {
       });
     },
 
-    /** Efface candidatures et historique ; les colonnes, le profil et les réglages sont conservés. */
     reset(): void {
       transaction(db, () => {
         clear();
@@ -112,9 +107,8 @@ export function createBackupService(deps: BackupDeps) {
       return settings.sampleData();
     },
 
-    /** Charge des données d'exemple pour découvrir l'application : refusé si de vraies candidatures existent. */
     loadSample(sample: Backup): RestoreResult {
-      // Les données d'exemple remplacent tout : jamais sur des recherches déjà créées, même vides.
+      // Jamais sur des recherches déjà créées, même vides : tout serait remplacé.
       if (applications.count() > 0 || searches.list().length > 1) {
         throw new RuleError('Les données d’exemple ne se chargent que dans une application vide.');
       }
@@ -125,7 +119,6 @@ export function createBackupService(deps: BackupDeps) {
       });
     },
 
-    /** Efface les données d'exemple et repart d'une application neuve (colonnes, profil et réglages par défaut). */
     clearSample(): void {
       if (!settings.sampleData()) throw new RuleError('Aucune donnée d’exemple à effacer.');
       transaction(db, () => {

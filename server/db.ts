@@ -8,7 +8,7 @@ export type Db = DatabaseSync;
 
 type Migration = string | ((db: Db) => void);
 
-/** Migrations successives ; l'index + 1 correspond à PRAGMA user_version. */
+/** Index + 1 = PRAGMA user_version. Ne jamais modifier une migration publiée. */
 const MIGRATIONS: readonly Migration[] = [
   `
   CREATE TABLE applications (
@@ -55,8 +55,7 @@ const MIGRATIONS: readonly Migration[] = [
     value TEXT NOT NULL
   );
   `,
-  // Suppression du statut « Relancée » : les candidatures concernées repassent en « Postulée »,
-  // et les passages en « Relancée » deviennent de simples événements « Relance ».
+  // « Relancée » devient un événement, la candidature repasse en « Postulée ».
   `
   UPDATE events SET type = 'follow_up', title = 'Relance', from_status = NULL, to_status = NULL
     WHERE type = 'status_change' AND to_status = 'follow_up';
@@ -64,22 +63,18 @@ const MIGRATIONS: readonly Migration[] = [
   UPDATE applications SET status = 'applied' WHERE status = 'follow_up';
   `,
   createPipelineColumns,
-  // « Rejetée » devient « Refusée », si l'utilisateur ne l'a pas déjà renommée.
+  // « Rejetée » devient « Refusée », sauf si elle a été renommée.
   `
   UPDATE pipeline_columns SET label = 'Refusée' WHERE id = 'rejected' AND label = 'Rejetée';
   UPDATE pipeline_columns SET description = 'Refus de l’entreprise, ou offre écartée'
     WHERE id = 'rejected' AND description = 'Réponse négative';
   `,
-  // Date limite de candidature.
   (db) => addColumn(db, 'applications', 'deadline', 'TEXT'),
   createSearches,
   addWithdrawnColumn,
 ];
 
-/**
- * « Abandonnée » fait partie des colonnes par défaut : une base qui ne l'a jamais eue la reçoit
- * en dernière position. Une colonne supprimée par l'utilisateur reste archivée.
- */
+/** Une colonne supprimée par l'utilisateur reste archivée. */
 function addWithdrawnColumn(db: Db): void {
   const column = DEFAULT_COLUMNS.find((c) => c.id === 'withdrawn') as PipelineColumn;
   const { last } = db.prepare('SELECT MAX(position) AS last FROM pipeline_columns').get() as { last: number | null };
@@ -90,16 +85,12 @@ function addWithdrawnColumn(db: Db): void {
     .run('Refus de l’entreprise', 'Refus de l’entreprise, ou offre écartée');
 }
 
-/** Ajoute une colonne si elle manque (une migration peut être rejouée sur une base déjà à jour). */
+/** Une migration peut être rejouée. */
 function addColumn(db: Db, table: string, column: string, definition: string): void {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   if (!columns.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
 }
 
-/**
- * Plusieurs recherches (« Stage M2 2026 », « CDI 2027 ») : les candidatures et le profil existants
- * forment la première. Le profil quitte les réglages pour être rangé avec sa recherche.
- */
 function createSearches(db: Db): void {
   db.exec(`CREATE TABLE IF NOT EXISTS searches (
     id TEXT PRIMARY KEY,
@@ -116,11 +107,7 @@ function createSearches(db: Db): void {
   db.exec('CREATE INDEX IF NOT EXISTS idx_applications_search ON applications(search_id)');
 }
 
-/**
- * Les statuts codés en dur deviennent des colonnes modifiables, avec les mêmes identifiants.
- * Une base qui avait déjà des candidatures garde toutes ses anciennes colonnes ; une base neuve
- * reçoit les colonnes par défaut actuelles.
- */
+/** Statuts en dur → colonnes ; une base existante garde toutes les anciennes. */
 function createPipelineColumns(db: Db): void {
   db.exec(`
     CREATE TABLE pipeline_columns (
@@ -145,7 +132,6 @@ function schemaVersion(db: Db): number {
   return (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
 }
 
-/** Copie de sécurité d'une base existante avant de changer sa structure. */
 function backupBeforeMigration(db: Db, file: string): void {
   const version = schemaVersion(db);
   if (file === ':memory:' || version === 0 || version >= MIGRATIONS.length) return;
@@ -154,12 +140,12 @@ function backupBeforeMigration(db: Db, file: string): void {
   try {
     db.prepare('VACUUM INTO ?').run(copy);
   } catch (error) {
-    // L'application et le serveur MCP ont démarré ensemble : l'autre processus vient de créer la copie.
+    // L'autre processus vient de créer la copie.
     if (!existsSync(copy)) throw error;
   }
 }
 
-/** La version est relue sous verrou : l'application et le serveur MCP peuvent démarrer en même temps. */
+/** Version relue sous verrou : l'application et le serveur MCP peuvent démarrer ensemble. */
 function migrate(db: Db): void {
   if (schemaVersion(db) >= MIGRATIONS.length) return;
   transaction(db, () => {
@@ -172,12 +158,11 @@ function migrate(db: Db): void {
   });
 }
 
-/** Ouvre (et crée si besoin) la base. Utiliser ':memory:' pour les tests. */
 export function openDatabase(file: string): Db {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
-  // En WAL, synchronous = NORMAL reste sûr (aucune corruption) et évite une écriture disque forcée par commit.
+  // En WAL, NORMAL reste sûr et évite une écriture disque par commit.
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
   backupBeforeMigration(db, file);
   migrate(db);
@@ -186,10 +171,10 @@ export function openDatabase(file: string): Db {
 
 const openTransactions = new WeakSet<Db>();
 
-/** Exécute fn dans une transaction (les appels imbriqués réutilisent la transaction englobante). */
+/** Les appels imbriqués réutilisent la transaction englobante. */
 export function transaction<T>(db: Db, fn: () => T): T {
   if (openTransactions.has(db)) return fn();
-  // IMMEDIATE : prend le verrou d'écriture d'emblée, en attendant l'autre processus si besoin (busy_timeout).
+  // IMMEDIATE : verrou d'écriture d'emblée, en attendant l'autre processus.
   db.exec('BEGIN IMMEDIATE');
   openTransactions.add(db);
   try {

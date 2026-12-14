@@ -14,18 +14,13 @@ import { backupRouter, eventsRouter, profileRouter, settingsRouter, systemRouter
 import { createServices, type Services, type ServicesOptions } from './services';
 
 export interface AppOptions extends ServicesOptions {
-  /** Dossier du frontend compilé (dist/) servi en production. */
   staticDir?: string;
-  /** Fichier de la base, transmis au serveur MCP. */
   dbFile?: string;
   runner?: SearchRunner;
-  /** Services déjà créés (le serveur les partage avec ses tâches régulières). */
   services?: Services;
-  /** Sauvegardes automatiques, notifications… ; par défaut inertes. */
   desktop?: (services: Services) => Desktop;
 }
 
-/** Lance les recherches avec un serveur MCP limité à la lecture du profil et à l'ajout d'offres. */
 export function createAppRunner(dbFile: string): SearchRunner {
   const launch = mcpLaunch(dbFile);
   return createSearchRunner({
@@ -43,14 +38,14 @@ export function createApp(options: AppOptions): Express {
   app.use(localhostOnly);
   app.use(securityHeaders);
 
-  // L'extension de navigateur a sa propre porte d'entrée, limitée à l'ajout d'offres : voir extensionRouter.
+  // L'extension a sa propre entrée, limitée à l'ajout d'offres.
   app.use('/api/extension', extensionRouter(services));
   app.use('/api', sameOriginOnly);
   app.get('/api/health', (_req, res) => {
     res.json({ success: true, data: { status: 'ok' } });
   });
   app.use('/api', appClientOnly);
-  // Seuls l'import en masse et la restauration d'une sauvegarde reçoivent de gros volumes.
+  // Seuls l'import et la restauration reçoivent de gros volumes.
   app.use(['/api/applications/bulk', '/api/backup/restore'], express.json({ limit: '20mb' }));
   app.use('/api', express.json({ limit: '1mb' }));
   app.use('/api/applications', applicationsRouter(services.applications));
@@ -65,8 +60,7 @@ export function createApp(options: AppOptions): Express {
   app.use('/api', notFoundApi);
 
   if (staticDir && existsSync(join(staticDir, 'index.html'))) {
-    // Les fichiers de assets/ portent un hachage de leur contenu : ils ne changent jamais. Le reste, dont
-    // index.html qui pointe vers eux, est revalidé à chaque fois pour qu'une mise à jour soit vue tout de suite.
+    // assets/ est haché, donc immuable ; le reste est revalidé à chaque fois.
     const assets = resolve(staticDir, 'assets') + sep;
     app.use(
       express.static(staticDir, {
@@ -78,7 +72,7 @@ export function createApp(options: AppOptions): Express {
       }),
     );
     app.use((req, res, next) => {
-      // Un fichier de assets/ absent (onglet resté sur une version précédente) : 404, et non la page à sa place.
+      // Fichier d'une ancienne version : 404, pas index.html.
       if (req.method !== 'GET' || req.path.startsWith('/assets/')) return next();
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(join(staticDir, 'index.html'));

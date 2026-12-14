@@ -1,4 +1,3 @@
-/** Le strict nécessaire des API d'extension utilisées (Chrome, Edge, Brave, Opera, Firefox). */
 declare namespace chrome {
   interface Event<T extends (...args: never[]) => unknown> {
     addListener(callback: T): void;

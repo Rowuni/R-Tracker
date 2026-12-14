@@ -21,7 +21,6 @@ function setup({ supported = true } = {}) {
   return { services, notifier };
 }
 
-/** Candidature envoyée il y a longtemps (relance due) et entretien du jour à 14 h. */
 function seed(services: ReturnType<typeof setup>['services']) {
   const sentColumn = services.pipeline.list().find((c) => c.phase === 'sent')!;
   services.applications.create({ company: 'Relancia', status: sentColumn.id, appliedAt: '2026-11-01' });
@@ -39,7 +38,7 @@ describe('notifications', () => {
     const { services, notifier } = setup();
     seed(services);
     await notifier.tick();
-    expect(sent).toEqual([]); // 7 h : trop tôt
+    expect(sent).toEqual([]);
 
     now = new Date(2026, 11, 9, 9, 5);
     await notifier.tick();
@@ -51,7 +50,7 @@ describe('notifications', () => {
 
     now = new Date(2026, 11, 10, 9, 0);
     await notifier.tick();
-    expect(sent).toHaveLength(2); // le lendemain
+    expect(sent).toHaveLength(2);
   });
 
   it('ne dit rien les jours sans rien à signaler', async () => {
@@ -81,7 +80,7 @@ describe('notifications', () => {
     notifier.configure({ hour: 11, beforeInterview: false });
     now = new Date(2026, 11, 9, 13, 30);
     await notifier.tick();
-    expect(sent).toHaveLength(1); // récapitulatif seulement
+    expect(sent).toHaveLength(1);
 
     notifier.configure({ enabled: false });
     now = new Date(2026, 11, 10, 11, 0);

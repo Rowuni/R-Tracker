@@ -12,11 +12,10 @@ interface ExportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   applications: readonly Application[];
-  /** Précise ce qui est exporté (ex. candidatures filtrées). */
   scope?: string;
 }
 
-/** La bibliothèque Excel pèse 500 Ko : elle n'est chargée qu'au moment d'exporter. */
+/** 500 Ko : chargée seulement à l'export. */
 const loadSpreadsheet = () => import('@/lib/spreadsheet');
 
 interface OptionProps {

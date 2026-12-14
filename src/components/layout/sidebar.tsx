@@ -9,7 +9,7 @@ import { SearchSwitcher } from '../searches';
 import { ABOUT_ITEM, NAV_SECTIONS, SETTINGS_ITEM, type NavItem } from './nav';
 import { t, tx } from '@/lib/i18n';
 
-/** Le logo est le favicon (public/favicon.svg) : même dessin et même couleur partout, quelle que soit la palette. */
+/** Le logo garde la même couleur quelle que soit la palette. */
 export function Logo({ className }: { className?: string }) {
   return <img src="/favicon.svg" alt="" className={className} />;
 }
@@ -18,7 +18,6 @@ interface SidebarProps {
   onNew: () => void;
   onSearch: () => void;
   onNavigate?: () => void;
-  /** Version réduite aux icônes. */
   compact?: boolean;
   onToggleCompact?: () => void;
 }
@@ -27,7 +26,6 @@ interface Badge {
   count: number;
   title: string;
   urgent?: boolean;
-  /** Un simple point, sans nombre (mise à jour disponible). */
   dot?: boolean;
 }
 

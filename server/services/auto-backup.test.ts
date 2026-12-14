@@ -9,7 +9,6 @@ import { createAutoBackup } from './auto-backup';
 let dir: string;
 let now: Date;
 
-/** Un ordinateur : sa propre base, le dossier partagé, un identifiant fixe pour des noms de fichiers prévisibles. */
 function setup(defaultDir: string | null = dir, device = 'aaaaaa', name = 'PC-A') {
   const services = createServices({ db: openDatabase(':memory:'), now: () => now });
   services.settings.setLocal('sync', { device, base: null, seen: null });
@@ -46,7 +45,7 @@ describe('sauvegardes automatiques', () => {
     expect(backups()).toEqual(['r-tracker-2026-12-09.aaaaaa.json']);
 
     now = new Date(2026, 11, 10, 9, 0);
-    expect(auto.run()).toBeNull(); // rien n'a changé depuis la veille
+    expect(auto.run()).toBeNull();
     services.applications.create({ company: 'Gamma' });
     auto.run();
     expect(backups()).toEqual(['r-tracker-2026-12-09.aaaaaa.json', 'r-tracker-2026-12-10.aaaaaa.json']);
@@ -106,7 +105,7 @@ describe('sauvegardes automatiques', () => {
     const chosen = join(dir, 'OneDrive', 'R-Tracker');
     const status = auto.configure({ dir: chosen });
     expect(status.folder).toBe(chosen);
-    expect(status.files).toHaveLength(1); // première copie dès le choix du dossier
+    expect(status.files).toHaveLength(1);
   });
 
   it('ne sauvegarde pas les données d’exemple', () => {
@@ -176,7 +175,6 @@ describe('synchronisation entre deux ordinateurs', () => {
     a.auto.restoreFile(a.auto.offer()?.name ?? '');
     expect(companies(a.services)).toEqual(['Alpha', 'Bêta']);
 
-    // Les deux ordinateurs ont les mêmes données : plus rien à proposer, même après de nouvelles copies.
     now = new Date(2026, 11, 9, 19, 0);
     a.auto.run();
     b.auto.run();
@@ -190,13 +188,13 @@ describe('synchronisation entre deux ordinateurs', () => {
     b.services.applications.create({ company: 'Bêta' });
     a.services.applications.create({ company: 'Alpha' });
     a.auto.run();
-    expect(b.auto.offer()?.conflict).toBe(true); // B a ses propres candidatures, jamais reprises de A
+    expect(b.auto.offer()?.conflict).toBe(true);
 
     b.auto.restoreFile('r-tracker-2026-12-09.aaaaaa.json');
     now = new Date(2026, 11, 9, 11, 0);
     a.services.applications.create({ company: 'Gamma' });
     a.auto.run();
-    expect(b.auto.offer()?.conflict).toBe(false); // B n'a rien changé depuis la reprise
+    expect(b.auto.offer()?.conflict).toBe(false);
     b.services.applications.create({ company: 'Delta' });
     expect(b.auto.offer()?.conflict).toBe(true);
   });
@@ -225,7 +223,7 @@ describe('synchronisation entre deux ordinateurs', () => {
 
     now = new Date(2026, 11, 9, 15, 30);
     a.services.applications.create({ company: 'Gamma' });
-    a.auto.snapshot(); // copie de sécurité : état dépassé, jamais proposé
+    a.auto.snapshot();
     expect(b.auto.offer()?.applications).toBe(1);
     b.auto.configure({ enabled: false });
     expect(b.auto.offer()).toBeNull();
@@ -238,7 +236,7 @@ describe('synchronisation entre deux ordinateurs', () => {
     a.auto.run();
     now = new Date(2026, 11, 9, 10, 30);
     b.auto.restoreFile('r-tracker-2026-12-09.aaaaaa.json');
-    b.auto.run(); // B réécrit les données de A, sans rien y changer
+    b.auto.run();
     expect(backups()).toContain('r-tracker-2026-12-09.bbbbbb.json');
 
     now = new Date(2026, 11, 9, 11, 0);
@@ -250,7 +248,7 @@ describe('synchronisation entre deux ordinateurs', () => {
     const a = setup();
     const b = setup(dir, 'bbbbbb', 'PC-B');
     const c = setup(dir, 'cccccc', 'PC-C');
-    now = new Date(2026, 11, 9, 20, 0); // l'horloge de B avance de dix heures
+    now = new Date(2026, 11, 9, 20, 0);
     b.services.applications.create({ company: 'Bêta' });
     b.auto.run();
     now = new Date(2026, 11, 9, 10, 15);
@@ -272,7 +270,7 @@ describe('synchronisation entre deux ordinateurs', () => {
 
     now = new Date(2026, 11, 9, 10, 30);
     a.services.applications.create({ company: 'Gamma' });
-    a.auto.run(); // même fichier du jour, réécrit
+    a.auto.run();
     b.auto.dismiss(seen?.name ?? '', seen?.savedAt);
     expect(b.auto.offer()?.applications).toBe(2);
   });
@@ -302,7 +300,7 @@ describe('synchronisation entre deux ordinateurs', () => {
     auto.configure({ keep: 1 });
     services.applications.create({ company: 'Alpha' });
     auto.run();
-    // Les copies se classent par date de fichier : celle du matin la garde, même si l'horloge du système recule un peu.
+    // Classement par date de fichier, insensible à un léger recul de l'horloge.
     const morning = new Date(Date.now() - 60_000);
     utimesSync(join(dir, 'r-tracker-2026-12-09.aaaaaa.json'), morning, morning);
     now = new Date(2026, 11, 9, 15, 30);

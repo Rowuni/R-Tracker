@@ -17,7 +17,6 @@ function fromRow(row: SearchRow): Search {
   return { id: row.id, name: row.name, createdAt: row.created_at, archivedAt: row.archived_at };
 }
 
-/** Complète un profil enregistré par une version antérieure avec les champs apparus depuis. */
 function parseProfile(raw: string | null): SearchProfile {
   if (raw === null) return DEFAULT_PROFILE;
   try {
@@ -36,26 +35,22 @@ function parseProfile(raw: string | null): SearchProfile {
 }
 
 export interface SearchesRepo {
-  /** Les recherches, avec leur nombre de candidatures. */
   list(): SearchSummary[];
   findById(id: string): Search | null;
-  /** La recherche ouverte ; à défaut (aucune choisie, ou supprimée), la plus récente en cours. */
   activeId(): string;
   setActive(id: string): void;
   insert(search: Search, profile: SearchProfile | null): void;
   update(search: Search): void;
-  /** Supprime la recherche et ses candidatures (l'historique suit, par cascade). */
   delete(id: string): void;
   profile(id: string): SearchProfile;
   setProfile(id: string, profile: SearchProfile): void;
   exportAll(): StoredSearch[];
-  /** Remplace toutes les recherches (restauration) ; les candidatures doivent avoir été effacées. */
+  /** Les candidatures doivent déjà être effacées. */
   replaceAll(searches: readonly StoredSearch[]): void;
 }
 
 const ACTIVE_KEY = 'activeSearch';
 
-/** La recherche ouverte est un réglage de cet ordinateur (comme le reste de l'état local) : rangée avec les réglages. */
 export function createSearchesRepo(db: Db, settings: SettingsRepo): SearchesRepo {
   const listStmt = db.prepare(`SELECT s.*, (SELECT count(*) FROM applications a WHERE a.search_id = s.id) AS applications
     FROM searches s ORDER BY s.archived_at IS NOT NULL, s.created_at DESC`);

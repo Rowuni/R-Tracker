@@ -6,10 +6,6 @@ import { Button } from './ui/button';
 import { useConfirm } from './ui/confirm';
 import { t, tx } from '@/lib/i18n';
 
-/**
- * Bouton du premier lancement : remplit l'application de candidatures fictives pour l'explorer.
- * Absent dans une nouvelle recherche vide quand d'autres recherches ont déjà des candidatures.
- */
 export function TrySampleButton() {
   const load = useLoadSample();
   const { data: searches } = useSearches();
@@ -25,7 +21,6 @@ export function TrySampleButton() {
   );
 }
 
-/** Bandeau visible sur toutes les pages tant que les données d'exemple sont chargées. */
 export function SampleDataBanner() {
   const active = useSampleData();
   const clear = useClearSample();

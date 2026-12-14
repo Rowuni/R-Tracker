@@ -44,7 +44,7 @@ export function ApplicationForm({ value, onChange, errors, tagSuggestions, autoF
     onChange: (v: string) => set(key, v === '' ? null : v),
     invalid: Boolean(errors[key]),
   });
-  // Le message du schéma cite le format de l'API (AAAA-MM-JJ) ; le champ se saisit dans le format choisi.
+  // Le message du schéma cite AAAA-MM-JJ, pas le format choisi.
   const dateError = (key: DateKey) => (errors[key] ? t('Date invalide (format {0})', DATE_FORMAT_PATTERNS[dateFormat]) : undefined);
 
   return (
