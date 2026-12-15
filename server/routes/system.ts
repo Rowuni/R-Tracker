@@ -107,6 +107,10 @@ export function systemRouter(desktop: Desktop, services: Services): Router {
     desktop.setAutostart(autostartSchema.parse(req.body).enabled);
     return desktop.status();
   }));
+  router.put('/keep-running', respond((req) => {
+    desktop.setKeepRunning(autostartSchema.parse(req.body).enabled);
+    return desktop.status();
+  }));
   router.post('/log/open', respond(() => {
     desktop.openErrorLog();
     return { opened: true };

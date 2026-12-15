@@ -1,0 +1,156 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
+import { CLIENT_HEADER } from '../../shared/http';
+import type { AssistantState } from '../../shared/assistant';
+
+/** R_TRACKER_EXE : l'exécutable empaqueté (release/win-unpacked/R-Tracker.exe…), sinon build/desktop lancé par Electron. */
+const EXE = process.env.R_TRACKER_EXE ? resolve(process.env.R_TRACKER_EXE) : undefined;
+const APP_DIR = EXE ? join(dirname(EXE), process.platform === 'darwin' ? '../Resources/app' : 'resources/app') : resolve('build', 'desktop');
+const PORT = 3299;
+const URL_ = `http://localhost:${PORT}`;
+
+let dataDir = '';
+let app: ElectronApplication | null = null;
+
+const env = () => ({ ...process.env, STAGE_DATA_DIR: dataDir, PORT: String(PORT), STAGE_NOTIFICATIONS: 'off', LANG: 'fr_FR.UTF-8' });
+
+async function launch(...args: string[]): Promise<ElectronApplication> {
+  app = await electron.launch(EXE ? { executablePath: EXE, args, env: env() } : { args: [APP_DIR, ...args], env: env() });
+  return app;
+}
+
+async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${URL_}${path}`, { ...init, headers: { [CLIENT_HEADER]: '1', 'content-type': 'application/json' } });
+  expect(res.ok).toBe(true);
+  return ((await res.json()) as { data: T }).data;
+}
+
+async function healthy(): Promise<boolean> {
+  try {
+    return (await fetch(`${URL_}/api/health`)).ok;
+  } catch {
+    return false;
+  }
+}
+
+test.beforeAll(() => {
+  test.skip(!existsSync(join(APP_DIR, 'main.cjs')), 'Lancez d’abord : node scripts/build-desktop.mjs');
+});
+
+test.beforeEach(() => {
+  dataDir = mkdtempSync(join(tmpdir(), 'r-tracker-desktop-'));
+});
+
+test.afterEach(async () => {
+  await app?.close().catch(() => undefined);
+  app = null;
+  rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+});
+
+test('ouvre l’interface dans sa propre fenêtre, avec les données dans le dossier de l’utilisateur', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await expect(page).toHaveTitle('R-Tracker');
+  await expect(page.getByRole('heading', { name: 'Par où commencer ?' })).toBeVisible();
+  expect(page.url()).toBe(`${URL_}/`);
+
+  const status = await api<{ dataFile: string; packaged: boolean }>('/api/system');
+  expect(status).toMatchObject({ dataFile: join(dataDir, 'r-tracker.db'), packaged: true });
+  // Le profil de la fenêtre ne se mélange pas aux données.
+  expect(existsSync(join(dataDir, 'electron'))).toBe(true);
+
+  // Seul le presse-papiers (boutons Copier) est permis à la page.
+  expect(await page.evaluate(() => navigator.clipboard.writeText('R-Tracker').then(() => 'ok', (e: Error) => e.name))).toBe('ok');
+  expect(await page.evaluate(() => navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'ok', (e: Error) => e.name))).not.toBe('ok');
+});
+
+test('ouvre les liens externes dans le navigateur, jamais dans l’application', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await expect(page.getByRole('heading', { name: 'Par où commencer ?' })).toBeVisible();
+  await electronApp.evaluate(({ shell }) => {
+    const opened: string[] = [];
+    (globalThis as { opened?: string[] }).opened = opened;
+    shell.openExternal = async (url: string) => {
+      opened.push(url);
+    };
+  });
+
+  await page.evaluate(() => {
+    window.open('https://example.com/offre', '_blank');
+    window.open('file:///C:/Windows/System32/calc.exe', '_blank');
+  });
+  await expect.poll(() => electronApp.evaluate(() => (globalThis as { opened?: string[] }).opened)).toEqual(['https://example.com/offre']);
+  expect(electronApp.windows()).toHaveLength(1);
+
+  // Navigation vers un autre site : la fenêtre reste sur R-Tracker.
+  await page.evaluate(() => {
+    window.location.href = 'https://example.org/';
+  });
+  await expect.poll(() => electronApp.evaluate(() => (globalThis as { opened?: string[] }).opened?.length)).toBe(2);
+  expect(page.url()).toBe(`${URL_}/`);
+});
+
+test('fermer la fenêtre garde R-Tracker en marche ; Arrêter R-Tracker le quitte proprement', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await expect(page.getByRole('heading', { name: 'Par où commencer ?' })).toBeVisible();
+
+  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+  await expect.poll(() => electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isVisible())).toBe(false);
+  expect(await healthy()).toBe(true);
+
+  const exited = new Promise((done) => electronApp.process().once('exit', done));
+  await api('/api/system/quit', { method: 'POST' });
+  await exited;
+  app = null;
+  expect(await healthy()).toBe(false);
+});
+
+test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await page.goto(`${URL_}/parametres`);
+  const option = page.getByRole('switch', { name: 'Garder R-Tracker ouvert quand sa fenêtre est fermée' });
+  await expect(option).toBeChecked();
+  await option.click();
+  await expect(option).not.toBeChecked();
+
+  const exited = new Promise((done) => electronApp.process().once('exit', done));
+  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+  await exited;
+  app = null;
+  expect(await healthy()).toBe(false);
+});
+
+test('lancé à l’ouverture de session, tourne sans fenêtre', async () => {
+  const electronApp = await launch('--background');
+  await expect.poll(healthy, { timeout: 20_000 }).toBe(true);
+  expect(electronApp.windows()).toHaveLength(0);
+});
+
+test('le serveur MCP de l’application répond avec le moteur Node d’Electron', async () => {
+  const electronApp = await launch('--background');
+  await expect.poll(healthy, { timeout: 20_000 }).toBe(true);
+  const { mcp } = await api<AssistantState>('/api/assistant');
+  expect(mcp.command).toBe(EXE ?? mcp.command);
+  expect(mcp.args).toEqual([resolve(APP_DIR, 'mcp.cjs')]);
+  expect(mcp.env).toEqual({ ELECTRON_RUN_AS_NODE: '1' });
+  await electronApp.close();
+  app = null;
+
+  // Comme Claude Desktop : rien d'autre que la commande et son environnement.
+  const transport = new StdioClientTransport({ command: mcp.command, args: mcp.args, env: { ...mcp.env, STAGE_DATA_DIR: dataDir } });
+  const client = new Client({ name: 'e2e', version: '1.0.0' });
+  await client.connect(transport);
+  try {
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).toContain('find_applications');
+  } finally {
+    await client.close();
+  }
+});

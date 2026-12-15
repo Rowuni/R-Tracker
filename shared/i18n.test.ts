@@ -46,7 +46,7 @@ function requiredKeys(): Set<string> {
     // tr('…'), et les phrases traduites à l'affichage ({ key: '…', args }, voir Text).
     add(...matches(readFileSync(file, 'utf8'), String.raw`\b(?:tr\(|key:)\s*${STRING}`));
   }
-  for (const file of sourceFiles(join(ROOT, 'server'))) {
+  for (const file of ['server', 'desktop'].flatMap((dir) => sourceFiles(join(ROOT, dir)))) {
     const text = readFileSync(file, 'utf8');
     add(...matches(text, String.raw`new (?:RuleError|NotFoundError)\(\s*${STRING}`));
     if (!/demo/.test(file)) add(...matches(text, String.raw`\b(?:t|tr)\(\s*${STRING}`));

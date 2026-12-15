@@ -312,6 +312,7 @@ describe('API sauvegardes automatiques et système', () => {
             autostart: createAutostart(false),
             suggestions: () => [{ label: 'OneDrive', path: join(dir, 'OneDrive', 'R-Tracker') }],
             openFolder: (path) => opened.push(path),
+            windowed: true,
             quit: () => quits++,
             restart: () => restarts++,
             installer: {
@@ -320,7 +321,6 @@ describe('API sauvegardes automatiques et système', () => {
                 installs.push(version);
                 return { version };
               },
-              cleanup: () => undefined,
             },
             updates: createUpdateChecker({
               settings: services.settings,
@@ -357,6 +357,7 @@ describe('API sauvegardes automatiques et système', () => {
       packaged: false,
       notifications: { enabled: true, hour: 9, beforeInterview: true, supported: false },
       autostart: { available: false, enabled: false },
+      keepRunning: { available: false, enabled: false },
       canQuit: false,
       errorLog: false,
       version: VERSION,
@@ -365,6 +366,18 @@ describe('API sauvegardes automatiques et système', () => {
     await api.post('/api/system/log/open').expect(400);
     await api.post('/api/system/quit').expect(400);
     await api.put('/api/system/autostart').send({ enabled: true }).expect(400);
+    await api.put('/api/system/keep-running').send({ enabled: true }).expect(400);
+  });
+
+  it('application de bureau : fermer la fenêtre garde R-Tracker ouvert, sauf si on le désactive', async () => {
+    const api = setupDesktop();
+    expect((await api.get('/api/system')).body.data.keepRunning).toEqual({ available: true, enabled: true });
+    const off = (await api.put('/api/system/keep-running').send({ enabled: false }).expect(200)).body.data;
+    expect(off.keepRunning).toEqual({ available: true, enabled: false });
+    expect((await api.get('/api/system')).body.data.keepRunning.enabled).toBe(false);
+    await api.put('/api/system/keep-running').send({ enabled: 'non' }).expect(400);
+    await api.put('/api/system/keep-running').send({ enabled: true }).expect(200);
+    expect((await api.get('/api/system')).body.data.keepRunning.enabled).toBe(true);
   });
 
   it('sauvegardent, listent et restaurent une copie, avec une copie de sécurité avant', async () => {

@@ -123,6 +123,7 @@ export const api = {
   updateNotifications: (config: Partial<NotificationConfig>) => request<SystemStatus>('PUT', '/system/notifications', config),
   testNotification: () => request<{ sent: boolean }>('POST', '/system/notifications/test'),
   setAutostart: (enabled: boolean) => request<SystemStatus>('PUT', '/system/autostart', { enabled }),
+  setKeepRunning: (enabled: boolean) => request<SystemStatus>('PUT', '/system/keep-running', { enabled }),
   quit: () => request<{ quitting: boolean }>('POST', '/system/quit'),
   openErrorLog: () => request<{ opened: boolean }>('POST', '/system/log/open'),
   getUpdates: () => request<UpdateStatus>('GET', '/system/updates'),
