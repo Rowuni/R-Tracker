@@ -18,6 +18,27 @@ if (!existsSync(join(DIST, 'index.html'))) {
 
 rmSync(OUT, { recursive: true, force: true });
 
+/**
+ * zod réexporte une cinquantaine de traductions de ses messages (z.locales, 1,3 Mo de sources),
+ * qu'esbuild ne sait pas élaguer. Ni R-Tracker ni ses dépendances ne s'en servent.
+ */
+const zodWithoutLocales = {
+  name: 'zod-sans-traductions',
+  setup(builder) {
+    let replaced = 0;
+    builder.onResolve({ filter: /^\.\.\/locales\/index\.js$/ }, (args) => {
+      if (!/[\\/]zod[\\/]v4[\\/](classic|core|mini)[\\/]/.test(args.importer)) return undefined;
+      replaced++;
+      return { path: 'locales', namespace: 'zod-locales' };
+    });
+    builder.onLoad({ filter: /.*/, namespace: 'zod-locales' }, () => ({ contents: 'export {};', loader: 'js' }));
+    // Si zod change de structure, le dire plutôt que de laisser le paquet regrossir.
+    builder.onEnd((result) => {
+      if (result.errors.length === 0 && replaced === 0) throw new Error('zod-sans-traductions : zod/v4/locales introuvable, à revoir');
+    });
+  },
+};
+
 const common = {
   bundle: true,
   platform: 'node',
@@ -29,6 +50,10 @@ const common = {
     // En --dev, ROOT désigne le projet : data/, dist/ et bin/mcp.mjs y sont.
     'import.meta.dirname': dev ? JSON.stringify(join(ROOT, 'server')) : '__dirname',
   },
+  // Démarrage plus rapide. keepNames : les erreurs gardent des noms de fonctions lisibles.
+  minify: !dev,
+  keepNames: true,
+  plugins: [zodWithoutLocales],
   legalComments: 'none',
   logLevel: 'warning',
 };
