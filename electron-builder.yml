@@ -31,6 +31,8 @@ publish:
 
 win:
   target: [{ target: nsis, arch: [x64] }]
+  # Dessiné taille par taille par scripts/icons.mjs : celui que tirerait electron-builder du PNG est flou.
+  icon: desktop/icons/icon.ico
   artifactName: R-Tracker-Setup.${ext}
 nsis:
   # Installation pour l'utilisateur seul, sans droits d'administrateur.

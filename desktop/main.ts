@@ -27,6 +27,8 @@ const PORT = (() => {
 })();
 const URL_ = `http://localhost:${PORT}`;
 const ICONS = join(__dirname, 'icons');
+/** Windows : .ico à plusieurs tailles, net à toutes les échelles d'affichage. */
+const APP_ICON = join(ICONS, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 
 // Avant « ready » : le profil de la fenêtre va à côté des données, dans un sous-dossier.
 const dataFile = databaseFile();
@@ -76,7 +78,8 @@ function createWindow(target: string): BrowserWindow {
     minHeight: MIN_SIZE.height,
     show: false,
     title: 'R-Tracker',
-    icon: process.platform === 'linux' ? join(ICONS, 'icon.png') : undefined,
+    // macOS prend l'icône du paquet .app.
+    icon: process.platform === 'darwin' ? undefined : APP_ICON,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1114' : '#f3f4f6',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -160,7 +163,7 @@ function texts() {
 
 function createTray(): Tray {
   const t = texts();
-  const icon = process.platform === 'darwin' ? 'trayTemplate.png' : 'tray.png';
+  const icon = { darwin: 'trayTemplate.png', win32: 'icon.ico' }[process.platform as string] ?? 'tray.png';
   const created = new Tray(join(ICONS, icon));
   created.setToolTip('R-Tracker');
   created.setContextMenu(
