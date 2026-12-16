@@ -10,7 +10,7 @@ import { DEFAULT_PORT, portFrom, startServer, type RunningServer } from '../serv
 import { removeLegacyWeb } from './legacy';
 import { createElectronNotifier } from './notifications';
 import { createUpdater, updatesInstallable } from './updater';
-import { MIN_SIZE, externalUrl, isAppUrl, restoreBounds, type Bounds } from './window';
+import { MIN_SIZE, TITLE_BAR_HEIGHT, externalUrl, isAppUrl, restoreBounds, titleBarColors, type Bounds } from './window';
 
 /** Identique à appId dans electron-builder.yml : Windows y rattache les notifications. */
 const APP_ID = 'io.github.rowuni.r-tracker';
@@ -72,6 +72,7 @@ function openOutside(target: string): void {
 
 function createWindow(target: string): BrowserWindow {
   const bounds = restoreBounds(readJson(windowStateFile()), screen.getAllDisplays().map((d) => d.workArea));
+  const background = nativeTheme.shouldUseDarkColors ? '#0f1114' : '#f3f4f6';
   const win = new BrowserWindow({
     ...bounds,
     minWidth: MIN_SIZE.width,
@@ -80,9 +81,18 @@ function createWindow(target: string): BrowserWindow {
     title: 'R-Tracker',
     // macOS prend l'icône du paquet .app.
     icon: process.platform === 'darwin' ? undefined : APP_ICON,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1114' : '#f3f4f6',
+    backgroundColor: background,
+    // Barre de titre dessinée par l'interface ; les boutons de la fenêtre restent ceux du système.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { ...titleBarColors(background), height: TITLE_BAR_HEIGHT },
+    trafficLightPosition: { x: 14, y: (TITLE_BAR_HEIGHT - 14) / 2 },
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  // L'interface annonce sa couleur de fond (thème, palette) : les boutons de la fenêtre la suivent.
+  win.webContents.on('did-change-theme-color', (_event, color) => {
+    const colors = titleBarColors(color);
+    if (colors !== null && process.platform !== 'darwin' && !win.isDestroyed()) win.setTitleBarOverlay({ ...colors, height: TITLE_BAR_HEIGHT });
   });
   win.once('ready-to-show', () => {
     if (bounds.maximized) win.maximize();

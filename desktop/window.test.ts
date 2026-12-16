@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BOUNDS, externalUrl, isAppUrl, restoreBounds } from './window';
+import { DEFAULT_BOUNDS, externalUrl, isAppUrl, restoreBounds, titleBarColors } from './window';
 
 const APP = 'http://localhost:18742';
 
@@ -52,5 +52,23 @@ describe('taille et position de la fenêtre', () => {
 
   it('ne dépasse pas l’écran le plus grand', () => {
     expect(restoreBounds({ width: 5000, height: 3000 }, screen)).toEqual({ width: 1920, height: 1040, maximized: false });
+  });
+});
+
+describe('couleurs de la barre de titre', () => {
+  it('reprend le fond de l’interface, avec des symboles lisibles dessus', () => {
+    expect(titleBarColors('#f3f4f6')).toEqual({ color: '#f3f4f6', symbolColor: '#3f3f46' });
+    expect(titleBarColors('#0f1114')).toEqual({ color: '#0f1114', symbolColor: '#e4e4e7' });
+  });
+
+  it('accepte la notation courte et les majuscules', () => {
+    expect(titleBarColors('#FFF')).toEqual({ color: '#ffffff', symbolColor: '#3f3f46' });
+  });
+
+  it('ignore une couleur absente ou inattendue', () => {
+    expect(titleBarColors(null)).toBeNull();
+    expect(titleBarColors('rouge')).toBeNull();
+    expect(titleBarColors('#12345')).toBeNull();
+    expect(titleBarColors('url(javascript:alert(1))')).toBeNull();
   });
 });

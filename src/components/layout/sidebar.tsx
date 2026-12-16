@@ -16,7 +16,10 @@ export function Logo({ className }: { className?: string }) {
 
 interface SidebarProps {
   onNew: () => void;
-  onSearch: () => void;
+  /** Absent dans l'application de bureau : la recherche est dans la barre de titre. */
+  onSearch?: () => void;
+  /** Logo et nom, que la barre de titre de l'application de bureau affiche déjà. */
+  brand?: boolean;
   onNavigate?: () => void;
   compact?: boolean;
   onToggleCompact?: () => void;
@@ -88,16 +91,18 @@ function NavEntry({ item: { to, label, icon: Icon }, badge, busy, compact, onNav
   );
 }
 
-export function Sidebar({ onNew, onSearch, onNavigate, compact = false, onToggleCompact }: SidebarProps) {
+export function Sidebar({ onNew, onSearch, brand = true, onNavigate, compact = false, onToggleCompact }: SidebarProps) {
   const badges = useBadges();
   const searching = useAssistant().data?.run?.status === 'running';
 
   return (
     <div className={cn('flex h-full flex-col gap-5 overflow-y-auto py-4', compact ? 'px-2' : 'px-3')}>
-      <div className={cn('flex items-center gap-2.5', compact ? 'justify-center' : 'px-2')}>
-        <Logo className="size-7" />
-        {!compact && <p className="font-display text-base font-semibold tracking-tight text-fg">{t('R-Tracker')}</p>}
-      </div>
+      {brand && (
+        <div className={cn('flex items-center gap-2.5', compact ? 'justify-center' : 'px-2')}>
+          <Logo className="size-7" />
+          {!compact && <p className="font-display text-base font-semibold tracking-tight text-fg">{t('R-Tracker')}</p>}
+        </div>
+      )}
 
       <div className="-my-2" data-tour="searches">
         <SearchSwitcher compact={compact} onNavigate={onNavigate} />
@@ -108,10 +113,12 @@ export function Sidebar({ onNew, onSearch, onNavigate, compact = false, onToggle
           <Plus />
           {!compact && tx('Nouvelle candidature{0}', <Kbd className="ml-auto border-current/25 bg-transparent text-current">N</Kbd>)}
         </Button>
-        <Button data-tour="command" variant="outline" size={compact ? 'icon' : 'md'} className="w-full justify-start text-muted" onClick={onSearch} aria-label={t('Rechercher')} title={t('Rechercher (Ctrl K)')}>
-          <Search className={cn(compact && 'mx-auto')} />
-          {!compact && tx('Rechercher{0}', <span className="ml-auto flex gap-0.5"><Kbd>{t('Ctrl')}</Kbd><Kbd>K</Kbd></span>)}
-        </Button>
+        {onSearch && (
+          <Button data-tour="command" variant="outline" size={compact ? 'icon' : 'md'} className="w-full justify-start text-muted" onClick={onSearch} aria-label={t('Rechercher')} title={t('Rechercher (Ctrl K)')}>
+            <Search className={cn(compact && 'mx-auto')} />
+            {!compact && tx('Rechercher{0}', <span className="ml-auto flex gap-0.5"><Kbd>{t('Ctrl')}</Kbd><Kbd>K</Kbd></span>)}
+          </Button>
+        )}
       </div>
 
       <nav data-tour="nav" className="flex flex-1 flex-col gap-5" aria-label={t('Navigation principale')}>

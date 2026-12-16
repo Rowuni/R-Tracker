@@ -68,6 +68,52 @@ test('ouvre l’interface dans sa propre fenêtre, avec les données dans le dos
   expect(await page.evaluate(() => navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'ok', (e: Error) => e.name))).not.toBe('ok');
 });
 
+test('dessine sa barre de titre, assortie au thème de l’interface', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await expect(page.getByRole('heading', { name: 'Par où commencer ?' })).toBeVisible();
+  // Boutons de la fenêtre dessinés par le système par-dessus la page, barre dessinée par l'interface.
+  expect(await page.evaluate(() => (navigator as Navigator & { windowControlsOverlay?: { visible: boolean } }).windowControlsOverlay?.visible)).toBe(true);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('header')!).height)).toBe('37px');
+  await page.locator('header [data-tour="command"]').click();
+  await expect(page.getByPlaceholder('Rechercher une entreprise, un poste, une page…')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Plein écran : la barre suit les boutons de la fenêtre (gardés sous Windows, cachés sous macOS).
+  const offset = () => page.evaluate(() => {
+    const probe = Object.assign(document.createElement('div'), { style: 'position:fixed;top:var(--titlebar)' });
+    document.body.append(probe);
+    const { top } = probe.getBoundingClientRect();
+    probe.remove();
+    return top;
+  });
+  const controls = () => page.evaluate(() => (navigator as Navigator & { windowControlsOverlay?: { visible: boolean } }).windowControlsOverlay?.visible ?? false);
+  expect(await offset()).toBe(36);
+  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setFullScreen(true));
+  await expect.poll(() => electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen())).toBe(true);
+  const shown = await controls();
+  await expect(page.locator('header [data-tour="command"]')).toBeVisible({ visible: shown });
+  await expect.poll(offset).toBe(shown ? 36 : 0);
+  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setFullScreen(false));
+  await expect(page.locator('header [data-tour="command"]')).toBeVisible();
+  await expect.poll(offset).toBe(36);
+
+  test.skip(process.platform === 'darwin', 'macOS : boutons de la fenêtre sans couleur à assortir');
+  await electronApp.evaluate(({ BrowserWindow }) => {
+    const [win] = BrowserWindow.getAllWindows();
+    const calls: unknown[] = [];
+    (globalThis as { overlay?: unknown[] }).overlay = calls;
+    const original = win.setTitleBarOverlay.bind(win);
+    win.setTitleBarOverlay = (options) => {
+      calls.push(options);
+      original(options);
+    };
+  });
+  await page.evaluate(() => localStorage.setItem('r-tracker:theme', 'dark'));
+  await page.reload();
+  await expect.poll(() => electronApp.evaluate(() => (globalThis as { overlay?: unknown[] }).overlay?.at(-1))).toEqual({ color: '#0f1114', symbolColor: '#e4e4e7', height: 36 });
+});
+
 test('ouvre les liens externes dans le navigateur, jamais dans l’application', async () => {
   const electronApp = await launch();
   const page = await electronApp.firstWindow();

@@ -59,3 +59,27 @@ export function restoreBounds(saved: unknown, areas: readonly Area[]): Bounds {
   const placed = x !== undefined && y !== undefined && areas.some((area) => reachable(x, y, width, area));
   return placed ? { x, y, width, height, maximized } : { width, height, maximized };
 }
+
+/** Hauteur de la barre de titre dessinée par l'interface (src/components/layout/title-bar.tsx). */
+export const TITLE_BAR_HEIGHT = 36;
+
+export interface TitleBarColors {
+  color: string;
+  symbolColor: string;
+}
+
+const HEX_COLOR = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
+
+/**
+ * Boutons de la fenêtre (Windows, Linux) assortis au fond de l'interface, que la page annonce
+ * dans <meta name="theme-color">.
+ */
+export function titleBarColors(themeColor: string | null): TitleBarColors | null {
+  if (themeColor === null || !HEX_COLOR.test(themeColor)) return null;
+  const digits = themeColor.slice(1).toLowerCase();
+  const hex = digits.length === 3 ? [...digits].map((d) => d + d).join('') : digits;
+  const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  // Luminance perçue (Rec. 601) : assez précise pour choisir entre symboles clairs et foncés.
+  const light = 0.299 * r + 0.587 * g + 0.114 * b > 140;
+  return { color: `#${hex}`, symbolColor: light ? '#3f3f46' : '#e4e4e7' };
+}

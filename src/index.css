@@ -281,6 +281,11 @@
 }
 
 @layer base {
+  /* Barre de titre de l'application de bureau ; 0 dans un navigateur et en plein écran. */
+  :root {
+    --titlebar: env(titlebar-area-height, 0px);
+  }
+
   html,
   body,
   #root {
