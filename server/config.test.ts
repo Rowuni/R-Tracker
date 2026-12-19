@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join, resolve } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PACKAGED, ROOT, adoptLegacyDatabase, appImageMcpDir, currentRuntime, databaseFile, mcpLaunch, userDataDir } from './config';
+import { PACKAGED, ROOT, adoptLegacyDatabase, appImageMcpDir, currentRuntime, databaseFile, helperLaunch, mcpLaunch, userDataDir } from './config';
 
 describe('configuration', () => {
   it('place les données de l’exécutable à l’emplacement habituel de chaque système', () => {
@@ -41,6 +41,18 @@ describe('configuration', () => {
   it('hors AppImage, garde le programme et son dossier', () => {
     const runtime = currentRuntime({ env: {}, execPath: 'C:\\R\\R-Tracker.exe', dirname: 'C:\\R\\resources\\app', electron: true, packaged: true, platform: 'win32' });
     expect(runtime).toEqual({ execPath: 'C:\\R\\R-Tracker.exe', electron: true, packaged: true, appDir: 'C:\\R\\resources\\app' });
+  });
+
+  it('lance le nettoyage de la désinstallation comme le serveur MCP : le moteur Node de l’application, un script voisin', () => {
+    const runtime = { execPath: String.raw`C:\Apps\R-Tracker\R-Tracker.exe`, electron: true, packaged: true, appDir: String.raw`C:\Apps\R-Tracker\resources\app` };
+    expect(helperLaunch('cleanup.cjs', runtime)).toEqual({
+      command: runtime.execPath,
+      args: [join(runtime.appDir, 'cleanup.cjs')],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    });
+    // AppImage : le dossier monté disparaît avec l'application, d'où la copie stable.
+    const appImage = currentRuntime({ env: { APPIMAGE: '/home/a/R.AppImage', XDG_DATA_HOME: '/d' }, execPath: '/tmp/.mount_x/r-tracker', dirname: '/tmp/.mount_x/resources/app', electron: true, packaged: true, platform: 'linux' });
+    expect(helperLaunch('cleanup.cjs', appImage)).toMatchObject({ command: '/home/a/R.AppImage', args: [join('/d', 'r-tracker', 'mcp', 'cleanup.cjs')] });
   });
 
   it('lance le serveur MCP du code source avec Electron en mode Node', () => {

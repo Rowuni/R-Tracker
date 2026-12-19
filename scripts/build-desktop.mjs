@@ -60,11 +60,13 @@ const common = {
 await build({ ...common, entryPoints: [join(ROOT, 'desktop', 'main.ts')], outfile: join(OUT, 'main.cjs') });
 // Lancé par les clients MCP avec ELECTRON_RUN_AS_NODE=1.
 await build({ ...common, entryPoints: [join(ROOT, 'server', 'mcp', 'index.ts')], outfile: join(OUT, 'mcp.cjs') });
+// Lancé à la désinstallation, avant l'arrêt de R-Tracker, de la même façon.
+await build({ ...common, entryPoints: [join(ROOT, 'desktop', 'cleanup-main.ts')], outfile: join(OUT, 'cleanup.cjs') });
 
 cpSync(DIST, join(OUT, 'web'), { recursive: true });
 cpSync(join(ROOT, 'desktop', 'icons'), join(OUT, 'icons'), { recursive: true });
 
-// Sans dépendances : tout est dans main.cjs et mcp.cjs.
+// Sans dépendances : tout est dans main.cjs, mcp.cjs et cleanup.cjs.
 writeFileSync(join(OUT, 'package.json'), JSON.stringify({
   name: pkg.name,
   productName: 'R-Tracker',

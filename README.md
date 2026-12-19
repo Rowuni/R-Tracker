@@ -84,6 +84,27 @@ L'application vérifie une fois par semaine qu'une nouvelle version existe (dés
 
 Vos données restent où elles sont dans les deux cas.
 
+### Désinstaller
+
+Partir doit rester simple : aucun formulaire, aucune question sur vos raisons.
+
+**Depuis l'application** : **Paramètres › Zone de danger › Désinstaller R-Tracker**. R-Tracker se ferme et se retire, ainsi que son lancement à l'ouverture de session.
+
+- Par défaut, **vos données sont gardées** : elles sont reprises si vous réinstallez R-Tracker.
+- Pour les supprimer aussi, activez **Supprimer aussi mes données** et tapez `SUPPRIMER`. Sont effacés : la base, les sauvegardes automatiques du dossier des données, le journal des erreurs et les réglages de la fenêtre.
+- Si vous aviez choisi un autre dossier pour les sauvegardes (OneDrive, Dropbox…), ses copies ne sont supprimées que si vous le demandez, et seulement celles de cet ordinateur : les copies des autres ordinateurs et vos autres fichiers restent.
+
+**Sans passer par l'application** :
+
+| Système | Retirer l'application | À retirer à la main |
+|---|---|---|
+| Windows | **Paramètres › Applications › R-Tracker › Désinstaller**. Une question propose de supprimer aussi vos données (`Non` par défaut). | Rien : le lancement à l'ouverture de session est retiré. |
+| macOS | Glissez R-Tracker de **Applications** vers la corbeille. | `~/Library/LaunchAgents/io.github.r-tracker.plist`, si vous aviez activé le lancement à l'ouverture de session. |
+| Linux, `.deb` | `sudo apt remove r-tracker` | `~/.config/autostart/r-tracker.desktop`, si vous aviez activé le lancement à l'ouverture de session. |
+| Linux, AppImage | Supprimez le fichier `.AppImage`. | Le même fichier `r-tracker.desktop`. |
+
+Dans tous les cas, **les données ne sont jamais supprimées en silence** : pour les effacer sans passer par l'application, supprimez le dossier indiqué dans [Où sont les données](#où-sont-les-données).
+
 ### Essayer avant de se lancer
 
 Sur un suivi vide, le tableau de bord propose **Essayer avec des données d'exemple** : une vingtaine de candidatures fictives. Un bandeau les signale, et un clic les efface.

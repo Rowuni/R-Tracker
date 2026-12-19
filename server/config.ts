@@ -83,6 +83,15 @@ const CURRENT_RUNTIME: Runtime = currentRuntime({
   platform: process.platform,
 });
 
+/** Un script de l'application installée (mcp.cjs, cleanup.cjs), lancé avec son propre moteur Node. */
+export function helperLaunch(script: string, runtime: Runtime = CURRENT_RUNTIME): McpLaunch {
+  return {
+    command: runtime.execPath,
+    args: [join(runtime.appDir, script)],
+    env: runtime.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {},
+  };
+}
+
 export function mcpLaunch(file: string, runtime: Runtime = CURRENT_RUNTIME): McpLaunch {
   return {
     command: runtime.execPath,
