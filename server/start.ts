@@ -8,7 +8,7 @@ import { openFolder } from './browser';
 import { adoptLegacyDatabase, databaseFile } from './config';
 import { openDatabase } from './db';
 import { demoBackup } from './demo';
-import { createDesktop, inertDesktop, type Installer } from './desktop';
+import { createDesktop, inertDesktop, type Installer, type Uninstaller } from './desktop';
 import { captureErrors, ERROR_LOG_NAME } from './error-log';
 import { cloudFolders } from './folders';
 import { createSystemNotifier, notificationsSupported, type SendNotification } from './notify';
@@ -31,6 +31,7 @@ export interface StartOptions {
   /** Application de bureau : sa fenêtre peut se fermer sans arrêter le serveur. */
   windowed?: boolean;
   installer?: Installer | null;
+  uninstaller?: Uninstaller | null;
   quit?: () => void;
   restart?: () => void;
 }
@@ -95,6 +96,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
         windowed: options.windowed,
         quit,
         installer,
+        uninstaller: options.uninstaller,
         restart,
         updates: createUpdateChecker({
           settings: services.settings,

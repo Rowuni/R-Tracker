@@ -11,6 +11,7 @@ import { ExportDialog } from '@/components/export-dialog';
 import { AutoBackupCard } from '@/components/settings/auto-backup-card';
 import { ExtensionCard } from '@/components/settings/extension-card';
 import { NotificationsCard } from '@/components/settings/notifications-card';
+import { UninstallCard } from '@/components/settings/uninstall-card';
 import { SearchesCard } from '@/components/settings/searches-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -310,7 +311,7 @@ const SECTIONS: readonly { id: string; label: string; icon: LucideIcon; render: 
   { id: 'donnees', label: t('Données'), icon: Database, render: () => <DataCard /> },
   { id: 'sauvegardes', label: t('Sauvegardes'), icon: HardDrive, render: () => <AutoBackupCard /> },
   { id: 'raccourcis', label: t('Raccourcis'), icon: Keyboard, render: () => <ShortcutsCard /> },
-  { id: 'danger', label: t('Zone de danger'), icon: Trash2, render: () => <DangerCard /> },
+  { id: 'danger', label: t('Zone de danger'), icon: Trash2, render: () => <div className="space-y-4"><DangerCard /><UninstallCard /></div> },
 ];
 
 function useActiveSection(): string {

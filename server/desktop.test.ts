@@ -1,14 +1,15 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BACKGROUND_FLAG, createAutostart } from './autostart';
-import { createDesktop, every } from './desktop';
+import { createDesktop, every, type Uninstaller } from './desktop';
 import { openDatabase } from './db';
 import { createServices } from './services';
 import { createUpdateChecker } from './services/updates';
 import { cloudFolders } from './folders';
 import { notificationCommand, windowsToastScript } from './notify';
+import type { RemovalPlan } from './uninstall';
 
 const NOTE = { title: 'Entretien à 14:00', body: `L'Oréal <R&D> "test"`, url: 'http://localhost:18742' };
 
@@ -213,5 +214,111 @@ describe('journal des erreurs', () => {
     expect(() => desktopWith(join(tmpdir(), 'absent-stage.log'), open).openErrorLog()).toThrow('Aucune erreur enregistrée');
     expect(desktopWith(null, open).status().errorLog).toBe(false);
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe('désinstallation', () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'r-tracker-uninstall-'));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  function desktopWith(uninstaller: Uninstaller | null, backupFolder?: string) {
+    const services = createServices({ db: openDatabase(':memory:') });
+    if (backupFolder) services.settings.setLocal('autoBackup', { enabled: true, dir: backupFolder, keep: 7 });
+    return {
+      services,
+      desktop: createDesktop({
+        services, dataFile: join(dir, 'r-tracker.db'), backupDir: join(dir, 'backups'), url: '', packaged: true, send: async () => true,
+        notificationsSupported: false, autostart: createAutostart(false), suggestions: () => [], openFolder: () => undefined, uninstaller,
+        updates: createUpdateChecker({ settings: services.settings, current: '2.0.0', repo: 'exemple/stage', enabledByDefault: false, now: () => new Date(), fetch }),
+      }),
+    };
+  }
+
+  const uninstaller = (over: Partial<Uninstaller> = {}): Uninstaller => ({ method: 'uninstaller', command: null, run: vi.fn(async () => undefined), ...over });
+
+  it('n’est pas proposée hors de l’application installée', () => {
+    expect(desktopWith(null).desktop.status().uninstall).toEqual({ available: false, method: null, command: null, dataFolder: dir, backupFolder: null, backupCopies: 0 });
+    expect(() => desktopWith(null).desktop.uninstall({ deleteData: false, deleteBackups: false })).toThrow('La désinstallation n’est possible qu’avec l’application installée.');
+  });
+
+  it('annonce comment l’application se retire, et où sont les données', () => {
+    expect(desktopWith(uninstaller()).desktop.status().uninstall).toMatchObject({ available: true, method: 'uninstaller', command: null, dataFolder: dir });
+    expect(desktopWith(uninstaller({ method: 'package', command: 'sudo apt remove r-tracker' })).desktop.status().uninstall).toMatchObject({ method: 'package', command: 'sudo apt remove r-tracker' });
+  });
+
+  it('ne signale un dossier de sauvegarde que s’il est choisi hors du dossier des données, avec le nombre de copies de cet ordinateur', () => {
+    const folder = join(dir, 'Cloud');
+    mkdirSync(folder);
+    expect(desktopWith(uninstaller()).desktop.status().uninstall.backupFolder).toBeNull();
+
+    const { services, desktop } = desktopWith(uninstaller(), folder);
+    services.applications.create({ company: 'Alpha' });
+    desktop.autoBackup.run();
+    writeFileSync(join(folder, 'r-tracker-2026-12-01.bbbbbb.json'), '{}');
+    expect(desktop.status().uninstall).toMatchObject({ backupFolder: folder, backupCopies: 1 });
+  });
+
+  it('garde les données par défaut : rien n’est supprimé, seulement l’application', async () => {
+    const run = vi.fn(async () => undefined);
+    const started = desktopWith(uninstaller({ run })).desktop.uninstall({ deleteData: false, deleteBackups: true });
+    expect(started).toMatchObject({ method: 'uninstaller', command: null });
+    await started.run();
+    expect(run).toHaveBeenCalledWith({ remove: [], removeIfEmpty: [] }, false);
+  });
+
+  it('supprime les données seulement après la confirmation tapée, comme « Tout supprimer »', async () => {
+    const run = vi.fn(async () => undefined);
+    const { desktop } = desktopWith(uninstaller({ run }));
+    expect(() => desktop.uninstall({ deleteData: true, deleteBackups: false })).toThrow('Tapez SUPPRIMER pour supprimer aussi vos données.');
+    expect(() => desktop.uninstall({ deleteData: true, deleteBackups: false, confirm: 'supprimer' })).toThrow('Tapez SUPPRIMER');
+    expect(run).not.toHaveBeenCalled();
+
+    await desktop.uninstall({ deleteData: true, deleteBackups: false, confirm: 'SUPPRIMER' }).run();
+    const [plan, deleteData] = run.mock.calls[0] as unknown as [RemovalPlan, boolean];
+    expect(deleteData).toBe(true);
+    expect(plan.remove).toContain(join(dir, 'r-tracker.db'));
+    expect(plan.removeIfEmpty).toEqual([join(dir, 'backups'), join(dir, 'mcp'), dir]);
+  });
+
+  it('ne supprime les copies du dossier choisi que si on le demande, et seulement celles de cet ordinateur', async () => {
+    const folder = join(dir, 'Cloud');
+    mkdirSync(folder);
+    const run = vi.fn(async () => undefined);
+    const { services, desktop } = desktopWith(uninstaller({ run }), folder);
+    services.applications.create({ company: 'Alpha' });
+    const own = desktop.autoBackup.run()!;
+    const other = join(folder, 'r-tracker-2026-12-01.bbbbbb.json');
+    writeFileSync(other, '{}');
+
+    await desktop.uninstall({ deleteData: true, deleteBackups: false, confirm: 'SUPPRIMER' }).run();
+    expect((run.mock.calls[0] as unknown as [RemovalPlan])[0].remove).not.toContain(join(folder, own.name));
+
+    await desktop.uninstall({ deleteData: true, deleteBackups: true, confirm: 'SUPPRIMER' }).run();
+    const plan = (run.mock.calls[1] as unknown as [RemovalPlan])[0];
+    expect(plan.remove).toContain(join(folder, own.name));
+    expect(plan.remove).not.toContain(other);
+    expect(plan.removeIfEmpty).toEqual([folder, join(dir, 'backups'), join(dir, 'mcp'), dir]);
+  });
+
+  it('écrit une dernière copie à l’arrêt si on garde les données, pas si on les supprime : elle resterait après coup', () => {
+    const folder = join(dir, 'Cloud');
+    mkdirSync(folder);
+    const keep = desktopWith(uninstaller(), folder);
+    keep.services.applications.create({ company: 'Alpha' });
+    const stopKeeping = keep.desktop.start();
+    keep.desktop.uninstall({ deleteData: false, deleteBackups: false });
+    stopKeeping();
+    expect(readdirSync(folder)).toHaveLength(1);
+
+    const erase = desktopWith(uninstaller(), join(dir, 'Cloud2'));
+    mkdirSync(join(dir, 'Cloud2'));
+    erase.services.applications.create({ company: 'Alpha' });
+    const stopErasing = erase.desktop.start();
+    erase.desktop.uninstall({ deleteData: true, deleteBackups: true, confirm: 'SUPPRIMER' });
+    stopErasing();
+    expect(readdirSync(join(dir, 'Cloud2'))).toEqual([]);
   });
 });

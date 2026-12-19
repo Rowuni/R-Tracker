@@ -84,6 +84,27 @@ The app checks once a week for a new version (you can turn this off). A dot then
 
 Your data stays where it is in both cases.
 
+### Uninstall
+
+Leaving should stay simple: no form, no questions about your reasons.
+
+**From the app**: **Settings › Danger zone › Uninstall R-Tracker**. R-Tracker closes and removes itself, along with its start at login.
+
+- By default, **your data is kept**: it is picked up again if you reinstall R-Tracker.
+- To delete it too, turn on **Also delete my data** and type `SUPPRIMER`. This erases the database, the automatic backups in the data folder, the error log and the window settings.
+- If you chose another folder for backups (OneDrive, Dropbox…), its copies are deleted only if you ask, and only the ones from this computer: copies from other computers and your other files stay.
+
+**Without using the app**:
+
+| System | Remove the app | Remove by hand |
+|---|---|---|
+| Windows | **Settings › Apps › R-Tracker › Uninstall**. A question offers to delete your data too (`No` by default). | Nothing: the start at login is removed. |
+| macOS | Drag R-Tracker from **Applications** to the trash. | `~/Library/LaunchAgents/io.github.r-tracker.plist`, if you had turned on start at login. |
+| Linux, `.deb` | `sudo apt remove r-tracker` | `~/.config/autostart/r-tracker.desktop`, if you had turned on start at login. |
+| Linux, AppImage | Delete the `.AppImage` file. | The same `r-tracker.desktop` file. |
+
+In every case, **data is never deleted silently**: to erase it without using the app, delete the folder listed in [Where the data is](#where-the-data-is).
+
 ### Try it first
 
 On an empty tracker, the dashboard offers **Try it with sample data**: about twenty fictitious applications. A banner flags them, and one click removes them.

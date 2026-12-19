@@ -288,6 +288,8 @@ export const useUpdateNotifications = () =>
   useCachingMutation(queryKeys.system, api.updateNotifications);
 export const useSetAutostart = () => useCachingMutation(queryKeys.system, api.setAutostart);
 export const useSetKeepRunning = () => useCachingMutation(queryKeys.system, api.setKeepRunning);
+/** L'application se ferme ensuite : rien à recharger. */
+export const useUninstall = () => useMutation({ mutationFn: api.uninstall });
 
 export const useResetData = () => useResettingMutation(api.resetData);
 
