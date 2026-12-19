@@ -15,12 +15,10 @@
   Push $R1
   Push $0
 
-  ${GetParameters} $R0
-  ClearErrors
-  ${GetOptions} $R0 "/S" $R1
-  ${IfNot} ${Errors}
+  ${If} ${Silent}
     Goto skipDataQuestion
   ${EndIf}
+  ${GetParameters} $R0
   ClearErrors
   ${GetOptions} $R0 "--updated" $R1
   ${IfNot} ${Errors}

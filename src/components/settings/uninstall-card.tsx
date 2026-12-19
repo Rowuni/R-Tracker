@@ -33,19 +33,11 @@ function Command({ command }: { command: string }) {
   );
 }
 
-function UninstallDialog({ status, open, onOpenChange }: { status: UninstallStatus; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const uninstall = useUninstall();
+function UninstallForm({ status, uninstall, onCancel }: { status: UninstallStatus; uninstall: ReturnType<typeof useUninstall>; onCancel: () => void }) {
   const [deleteData, setDeleteData] = useState(false);
   const [deleteBackups, setDeleteBackups] = useState(false);
   const [typed, setTyped] = useState('');
-  const started = uninstall.data;
   const hasBackupCopies = status.backupFolder !== null && status.backupCopies > 0;
-
-  const reset = () => {
-    setDeleteData(false);
-    setDeleteBackups(false);
-    setTyped('');
-  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -54,6 +46,52 @@ function UninstallDialog({ status, open, onOpenChange }: { status: UninstallStat
       { onError: (error) => toast.error(errorMessage(error)) },
     );
   };
+
+  return (
+    <form className="space-y-4" onSubmit={submit}>
+      {status.command && <Command command={status.command} />}
+      <Switch
+        checked={deleteData}
+        onChange={(enabled) => {
+          setDeleteData(enabled);
+          if (!enabled) {
+            setDeleteBackups(false);
+            setTyped('');
+          }
+        }}
+        label={t('Supprimer aussi mes données')}
+        description={t('Candidatures, historique, réglages, sauvegardes automatiques et journal des erreurs, dans {0}. Impossible à annuler.', status.dataFolder)}
+      />
+      {!deleteData && (
+        <p className="text-xs text-muted">{t('Vos données restent dans {0} : elles sont reprises si vous réinstallez R-Tracker.', status.dataFolder)}</p>
+      )}
+      {deleteData && hasBackupCopies && (
+        <Switch
+          checked={deleteBackups}
+          onChange={setDeleteBackups}
+          label={t('Supprimer aussi mes copies de sauvegarde dans {0}', status.backupFolder ?? '')}
+          description={t('{0} de cet ordinateur. Les copies des autres ordinateurs et vos autres fichiers restent.', pluralize(status.backupCopies, 'copie'))}
+        />
+      )}
+      {deleteData && (
+        <div className="space-y-1.5">
+          <p className="text-xs text-muted">{t('Action irréversible. Tapez SUPPRIMER pour confirmer.')}</p>
+          <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={DELETE_DATA_CONFIRMATION} autoFocus aria-label={t('Confirmation')} />
+        </div>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button onClick={onCancel}>{t('Annuler')}</Button>
+        <Button type="submit" variant="danger" disabled={uninstall.isPending || (deleteData && typed !== DELETE_DATA_CONFIRMATION)}>
+          {t('Désinstaller')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function UninstallDialog({ status, open, onOpenChange }: { status: UninstallStatus; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const uninstall = useUninstall();
+  const started = uninstall.data;
 
   if (started) {
     // R-Tracker se ferme : la fenêtre disparaît d'elle-même, rien à confirmer de plus.
@@ -72,53 +110,8 @@ function UninstallDialog({ status, open, onOpenChange }: { status: UninstallStat
   }
 
   return (
-    <Modal
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) reset();
-      }}
-      title={t('Désinstaller R-Tracker ?')}
-      description={methodDescription(status)}
-    >
-      <form className="space-y-4" onSubmit={submit}>
-        {status.command && <Command command={status.command} />}
-        <Switch
-          checked={deleteData}
-          onChange={(enabled) => {
-            setDeleteData(enabled);
-            if (!enabled) {
-              setDeleteBackups(false);
-              setTyped('');
-            }
-          }}
-          label={t('Supprimer aussi mes données')}
-          description={t('Candidatures, historique, réglages, sauvegardes automatiques et journal des erreurs, dans {0}. Impossible à annuler.', status.dataFolder)}
-        />
-        {!deleteData && (
-          <p className="text-xs text-muted">{t('Vos données restent dans {0} : elles sont reprises si vous réinstallez R-Tracker.', status.dataFolder)}</p>
-        )}
-        {deleteData && hasBackupCopies && (
-          <Switch
-            checked={deleteBackups}
-            onChange={setDeleteBackups}
-            label={t('Supprimer aussi mes copies de sauvegarde dans {0}', status.backupFolder ?? '')}
-            description={t('{0} de cet ordinateur. Les copies des autres ordinateurs et vos autres fichiers restent.', pluralize(status.backupCopies, 'copie'))}
-          />
-        )}
-        {deleteData && (
-          <div className="space-y-1.5">
-            <p className="text-xs text-muted">{t('Action irréversible. Tapez SUPPRIMER pour confirmer.')}</p>
-            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={DELETE_DATA_CONFIRMATION} autoFocus aria-label={t('Confirmation')} />
-          </div>
-        )}
-        <div className="flex justify-end gap-2">
-          <Button onClick={() => onOpenChange(false)}>{t('Annuler')}</Button>
-          <Button type="submit" variant="danger" disabled={uninstall.isPending || (deleteData && typed !== DELETE_DATA_CONFIRMATION)}>
-            {t('Désinstaller')}
-          </Button>
-        </div>
-      </form>
+    <Modal open={open} onOpenChange={onOpenChange} title={t('Désinstaller R-Tracker ?')} description={methodDescription(status)}>
+      <UninstallForm status={status} uninstall={uninstall} onCancel={() => onOpenChange(false)} />
     </Modal>
   );
 }
