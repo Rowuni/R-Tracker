@@ -305,4 +305,13 @@ async function main(): Promise<void> {
   if (PACKAGED) removeLegacyWeb(dataDir);
 }
 
-void main();
+/** Une erreur après le démarrage du serveur ne doit pas laisser R-Tracker tourner sans fenêtre. **/
+async function abort(error: unknown): Promise<void> {
+  console.error('[démarrage]', error);
+  await server?.shutdown().catch(() => undefined);
+  const t = app.isReady() ? texts() : translator('fr');
+  dialog.showErrorBox('R-Tracker', t('R-Tracker n’a pas pu démarrer : {0}', error instanceof Error ? error.message : String(error)));
+  app.exit(1);
+}
+
+main().catch(abort);
