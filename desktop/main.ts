@@ -273,6 +273,7 @@ function createUninstaller(removal: Removal): Uninstaller {
     command: removal.method === 'package' ? removal.command : null,
     async run(plan, deleteData) {
       quitting = true;
+      const startedAtLogin = autostart.enabled();
       try {
         await server?.shutdown();
         try {
@@ -285,6 +286,12 @@ function createUninstaller(removal: Removal): Uninstaller {
         if (removal.method === 'trash') await moveToTrash(removal.path);
       } catch (error) {
         console.error('[désinstallation]', error);
+        // R-Tracker reste installé : il doit se relancer à l'ouverture de session comme avant.
+        try {
+          autostart.set(startedAtLogin);
+        } catch (restoreError) {
+          console.error('[désinstallation]', restoreError);
+        }
         dialog.showErrorBox('R-Tracker', texts()('La désinstallation n’a pas pu démarrer : {0}', error instanceof Error ? error.message : String(error)));
         app.relaunch();
         app.exit(1);

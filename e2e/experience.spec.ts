@@ -156,3 +156,42 @@ test('le pipeline exporte les candidatures affichées', async ({ page, request }
   const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: /CSV/ }).click()]);
   expect(download.suggestedFilename()).toMatch(/^candidatures_.*\.csv$/);
 });
+
+test('désinstaller : annuler efface la confirmation tapée, la boîte se rouvre désarmée', async ({ page }) => {
+  // La carte n'existe qu'avec l'application installée : l'état du système est simulé, et rien n'est envoyé.
+  await page.route('**/api/system', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { data: object };
+    const uninstall = { available: true, method: 'package', command: 'sudo apt remove r-tracker', dataFolder: '/home/a/.local/share/r-tracker', backupFolder: null, backupCopies: 0 };
+    await route.fulfill({ response, json: { ...body, data: { ...body.data, uninstall } } });
+  });
+  let sent = false;
+  await page.route('**/api/system/uninstall', (route) => {
+    sent = true;
+    return route.abort();
+  });
+
+  await page.goto('/parametres#danger');
+  const open = () => page.getByRole('button', { name: 'Désinstaller…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Désinstaller R-Tracker ?' });
+  const dataSwitch = dialog.getByRole('switch', { name: /Supprimer aussi mes données/ });
+  const confirmation = dialog.getByRole('textbox', { name: 'Confirmation' });
+
+  for (const close of [
+    () => dialog.getByRole('button', { name: 'Annuler' }).click(),
+    () => page.keyboard.press('Escape'),
+    () => dialog.getByRole('button', { name: 'Fermer' }).click(),
+  ]) {
+    await open();
+    await expect(dataSwitch).toHaveAttribute('aria-checked', 'false');
+    await dataSwitch.click();
+    await confirmation.fill('SUPPRIMER');
+    await expect(dialog.getByRole('button', { name: 'Désinstaller', exact: true })).toBeEnabled();
+    await close();
+    await expect(dialog).toBeHidden();
+  }
+  await open();
+  await expect(dataSwitch).toHaveAttribute('aria-checked', 'false');
+  await expect(confirmation).toHaveCount(0);
+  expect(sent).toBe(false);
+});

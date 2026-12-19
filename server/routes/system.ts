@@ -119,7 +119,7 @@ export function systemRouter(desktop: Desktop, services: Services): Router {
   router.post('/uninstall', (req, res) => {
     const { run, ...started } = desktop.uninstall(uninstallRequestSchema.parse(req.body));
     sendData(res, started);
-    res.on('finish', () => setTimeout(() => void run().catch((error: unknown) => console.error('[désinstallation]', error)), 100));
+    res.once('close', () => setTimeout(() => void run().catch((error: unknown) => console.error('[désinstallation]', error)), 100));
   });
   router.post('/quit', (_req, res) => {
     const { quit } = desktop;
