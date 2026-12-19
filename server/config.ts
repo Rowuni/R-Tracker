@@ -1,10 +1,12 @@
 import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { isSea } from 'node:sea';
 import type { McpLaunch } from '../shared/assistant';
 
-export const PACKAGED = isSea();
+/** Fixé par scripts/build-desktop.mjs : vrai seulement dans l'application installée. */
+declare const STAGE_PACKAGED: boolean | undefined;
+
+export const PACKAGED: boolean = typeof STAGE_PACKAGED !== 'undefined' && STAGE_PACKAGED;
 
 export const ROOT = resolve(import.meta.dirname, '..');
 
@@ -38,10 +40,56 @@ export function databaseFile(env: NodeJS.ProcessEnv = process.env): string {
   return env.STAGE_DB ? resolve(env.STAGE_DB) : DEFAULT_DATABASE;
 }
 
-export function mcpLaunch(file: string): McpLaunch {
+export interface Runtime {
+  execPath: string;
+  /** Lancé par Electron : ses sous-processus Node demandent ELECTRON_RUN_AS_NODE. */
+  electron: boolean;
+  packaged: boolean;
+  /** Dossier de main.cjs et mcp.cjs dans l'application installée. */
+  appDir: string;
+}
+
+/** L'AppImage est montée dans un dossier différent à chaque lancement : le serveur MCP est recopié ici. */
+export function appImageMcpDir(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string {
+  return join(userDataDir(env, platform), 'mcp');
+}
+
+export interface RuntimeSource {
+  env: NodeJS.ProcessEnv;
+  execPath: string;
+  dirname: string;
+  electron: boolean;
+  packaged: boolean;
+  platform: NodeJS.Platform;
+}
+
+/** Sous AppImage, les IA lancent le fichier .AppImage, seul chemin stable. */
+export function currentRuntime({ env, execPath, dirname, electron, packaged, platform }: RuntimeSource): Runtime {
+  const appImage = packaged ? env.APPIMAGE : undefined;
   return {
-    command: process.execPath,
-    args: PACKAGED ? ['--mcp'] : [resolve(ROOT, 'bin', 'mcp.mjs')],
-    env: file === DEFAULT_DATABASE ? {} : { STAGE_DB: file },
+    execPath: appImage ?? execPath,
+    electron,
+    packaged,
+    appDir: appImage ? appImageMcpDir(env, platform) : dirname,
+  };
+}
+
+const CURRENT_RUNTIME: Runtime = currentRuntime({
+  env: process.env,
+  execPath: process.execPath,
+  dirname: import.meta.dirname,
+  electron: process.versions.electron !== undefined,
+  packaged: PACKAGED,
+  platform: process.platform,
+});
+
+export function mcpLaunch(file: string, runtime: Runtime = CURRENT_RUNTIME): McpLaunch {
+  return {
+    command: runtime.execPath,
+    args: [runtime.packaged ? join(runtime.appDir, 'mcp.cjs') : resolve(ROOT, 'bin', 'mcp.mjs')],
+    env: {
+      ...(runtime.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
+      ...(file === DEFAULT_DATABASE ? {} : { STAGE_DB: file }),
+    },
   };
 }

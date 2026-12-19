@@ -28,6 +28,7 @@ npm run lint       # ESLint, règles React comprises
 npm run lint:extension   # règles de Firefox, sur l'extension
 npm run coverage   # tests unitaires et d'intégration, 80 % de couverture au minimum
 npm run e2e        # parcours complets dans un navigateur
+npm run e2e:desktop      # l'application de bureau (Electron), si vous touchez à desktop/ ou server/start.ts
 ```
 
 La CI refait ces vérifications, les tests unitaires sur Windows, macOS et Linux.
@@ -41,7 +42,7 @@ shared/   Logique pure, partagée : colonnes, profil, prompts, règles de relanc
 server/   API Express et SQLite (node:sqlite) : repos, services, routes
 server/mcp/     Serveur MCP, sur les mêmes services que l'API
 server/agent/   Lancement de Claude Code pour la recherche intégrée
-server/standalone/  Point d'entrée de l'exécutable (scripts/build-standalone.mjs)
+desktop/            Application de bureau (Electron) : fenêtre, icône près de l'horloge, notifications, mises à jour
 extension/          Extension de navigateur : src/ (TypeScript), static/ (manifeste, fenêtre)
 src/      Interface React, Tailwind CSS, TanStack Query
 e2e/      Parcours Playwright
@@ -56,7 +57,7 @@ e2e/      Parcours Playwright
 - **Le texte français sert de clé de traduction.** Dans l'interface, entourez chaque texte de `t('…')` (ou `tx` quand un argument est un élément React, `plural` pour les pluriels), avec `{0}`, `{1}` pour les valeurs. Ajoutez la version anglaise dans `shared/i18n-en.ts` : `shared/i18n.test.ts` échoue s'il en manque une. Côté serveur et dans les prompts, passez par `translate(lang, …)`. Les commentaires restent en français.
 - **Sauvegardes automatiques, notifications et lancement au démarrage** sont dans `server/desktop.ts` et ses modules. Ils ne tournent que dans le vrai serveur : les tests et le serveur MCP utilisent `inertDesktop`, qui n'écrit ni n'affiche rien hors de la base. `STAGE_NOTIFICATIONS=off` coupe les notifications (tests E2E). Les réglages propres à l'ordinateur (dossier, notifications) passent par `settings.local()` et ne vont jamais dans une sauvegarde.
 - **L'extension** se construit avec `npm run build:extension` (aussi lancé par `npm run build`) dans `build/extension/`, à charger telle quelle dans `chrome://extensions`. La lecture de la page est dans `extension/src/offer.ts`, testée sans navigateur : ajoutez-y un cas quand un site d'emploi change sa mise en page. Son API côté serveur (`server/routes/extension.ts`) n'accepte que l'origine d'une extension et ne fait qu'ajouter des offres : gardez-la aussi étroite.
-- **L'exécutable** (`npm run package`) embarque Node et l'interface construite. Ses données vont dans le dossier de l'utilisateur, jamais à côté du programme. Testez-le avant de toucher à `server/config.ts` ou à `server/standalone/`.
+- **L'application de bureau** est un processus Electron qui lance le même serveur (`server/start.ts`) et l'affiche dans sa fenêtre. `npm run desktop` l'ouvre avec les données du projet. `npm run package` fabrique l'installateur de votre système (electron-builder, réglé dans `electron-builder.yml`). `scripts/build-desktop.mjs` assemble d'abord `build/desktop/` : `main.cjs` (fenêtre et serveur), `mcp.cjs` (serveur MCP, lancé avec `ELECTRON_RUN_AS_NODE=1`) et l'interface. Les données vont dans le dossier de l'utilisateur, jamais à côté du programme. Gardez la logique dans des modules testables (`desktop/window.ts`, `desktop/updater.ts`…) : `desktop/main.ts` ne fait que les assembler. Lancez `npm run e2e:desktop` avant de toucher à `server/config.ts`, `server/start.ts` ou `desktop/`.
 - Pas de données réelles dans les tests, les captures ou les issues. `server/demo.ts` fournit des candidatures inventées, et `npm run screenshots` (après `npm run build`) en tire des captures de l'application, en français et en anglais.
 
 ## Traduire

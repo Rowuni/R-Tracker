@@ -55,7 +55,7 @@ export function UpdatesCard() {
     if (restart) return t('Installée : R-Tracker redémarre, la page se rechargera d’elle-même.');
     if (install.isPending) return t('Téléchargement et vérification de la nouvelle version…');
     if (updates?.installable) return t('Installez-la d’un clic : R-Tracker redémarre et vos données sont conservées.');
-    if (system?.packaged) return t('Téléchargez-la et remplacez le programme : vos données sont conservées.');
+    if (system?.packaged) return t('Téléchargez-la et installez-la par-dessus : vos données sont conservées.');
     return t('Depuis le code source : git pull, puis npm install.');
   }
 

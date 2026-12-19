@@ -287,6 +287,7 @@ export function useSystem() {
 export const useUpdateNotifications = () =>
   useCachingMutation(queryKeys.system, api.updateNotifications);
 export const useSetAutostart = () => useCachingMutation(queryKeys.system, api.setAutostart);
+export const useSetKeepRunning = () => useCachingMutation(queryKeys.system, api.setKeepRunning);
 
 export const useResetData = () => useResettingMutation(api.resetData);
 

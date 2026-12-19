@@ -15,17 +15,34 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            asset: r-tracker-windows-x64.zip
+            name: windows
+            exe: release/win-unpacked/R-Tracker.exe
+            # latest.yml : la mise à jour automatique y lit la version et son empreinte.
+            files: |
+              release/R-Tracker-Setup.exe
+              release/R-Tracker-Setup.exe.blockmap
+              release/latest.yml
           - os: macos-latest
-            asset: r-tracker-macos-arm64.tar.gz
+            name: macos
+            exe: release/mac-arm64/R-Tracker.app/Contents/MacOS/R-Tracker
+            files: |
+              release/R-Tracker-arm64.dmg
           - os: ubuntu-latest
-            asset: r-tracker-linux-x64.tar.gz
+            name: linux
+            exe: release/linux-unpacked/r-tracker
+            files: |
+              release/R-Tracker-x86_64.AppImage
+              release/R-Tracker-amd64.deb
+              release/latest-linux.yml
     runs-on: ${{ matrix.os }}
+    env:
+      # Pas de certificat : signature ad hoc sous macOS, aucune sous Windows.
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - name: Tag matches package.json
         if: startsWith(github.ref, 'refs/tags/')
@@ -34,27 +51,25 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run package
-      - name: Smoke test
+      # Ubuntu 24.04 interdit les espaces de noms dont le bac à sable de Chromium a besoin.
+      - name: Allow the Chromium sandbox (Linux)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Smoke test (packaged app)
         shell: bash
+        env:
+          R_TRACKER_EXE: ${{ matrix.exe }}
         run: |
-          exe=release/r-tracker; [ "$RUNNER_OS" = Windows ] && exe=release/r-tracker.exe
-          # La mise à jour automatique vérifie ce numéro.
-          test "$("$exe" --version | tr -d '\r')" = "$(node -p "require('./package.json').version")"
-          STAGE_DATA_DIR="$RUNNER_TEMP/data" PORT=3399 "$exe" --no-open &
-          for i in $(seq 1 30); do curl -sf http://localhost:3399/api/health && break; sleep 1; done
-          curl -sf http://localhost:3399/ | grep -q '<div id="root">'
-          curl -sf -o /dev/null http://localhost:3399/r-tracker-extension.zip
-      - name: Archive (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: Compress-Archive -Path release/r-tracker.exe -DestinationPath ${{ matrix.asset }}
-      - name: Archive (macOS, Linux)
-        if: runner.os != 'Windows'
-        run: tar -czf ${{ matrix.asset }} -C release r-tracker
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run --auto-servernum npx playwright test -c playwright.desktop.config.ts
+          else
+            npx playwright test -c playwright.desktop.config.ts
+          fi
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.asset }}
-          path: ${{ matrix.asset }}
+          name: release-${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
       - name: Upload the browser extension
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
@@ -68,6 +83,11 @@ jobs:
         with:
           name: firefox-extension
           path: release/r-tracker-extension-firefox.zip
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results-${{ matrix.name }}
+          path: test-results
 
   publish:
     needs: build
@@ -79,8 +99,12 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: assets
-          pattern: r-tracker-*
+          pattern: release-*
           merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          path: assets
+          name: r-tracker-extension.zip
       - name: Checksums
         working-directory: assets
         run: sha256sum * > SHA256SUMS.txt

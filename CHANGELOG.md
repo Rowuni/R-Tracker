@@ -6,6 +6,15 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Modifié
+- **R-Tracker devient une vraie application de bureau** ([#10](https://github.com/Rowuni/R-Tracker/issues/10)) : un installateur pour Windows (`R-Tracker-Setup.exe`), macOS (`R-Tracker-arm64.dmg`) et Linux (`.deb` ou AppImage) remplace l'exécutable à décompresser.
+  - L'interface s'ouvre dans sa propre fenêtre, et non plus dans un onglet du navigateur. Les liens vers les offres s'ouvrent dans le navigateur habituel. La taille et la position de la fenêtre sont retenues.
+  - La fenêtre a sa propre barre de titre, aux couleurs du thème et de la palette choisis. Elle porte la recherche (**Ctrl K**) et, en fenêtre étroite, le menu et **Nouvelle candidature**. Les boutons réduire, agrandir et fermer restent ceux du système, avec les dispositions d'ancrage de Windows 11. L'icône reste nette dans la barre des tâches, à toutes les échelles d'affichage.
+  - Plus de fenêtre de terminal ([#9](https://github.com/Rowuni/R-Tracker/issues/9)). Fermer la fenêtre garde R-Tracker près de l'horloge pour les rappels et les recherches programmées. Son icône rouvre la fenêtre, et son menu propose **Quitter**. Pour que fermer la fenêtre quitte R-Tracker, décochez **Paramètres › Garder R-Tracker ouvert quand sa fenêtre est fermée**. Relancer R-Tracker rouvre la fenêtre de celui qui tourne.
+  - Sous Windows, les notifications portent le nom et l'icône de R-Tracker, et non plus ceux de Windows PowerShell. R-Tracker apparaît dans le menu Démarrer, et se désinstalle depuis les paramètres de Windows, sans toucher aux données.
+  - Mise à jour en un clic sous Windows et avec l'AppImage. Sous macOS et avec le `.deb`, la nouvelle version s'installe par-dessus l'ancienne.
+  - **Depuis l'exécutable 2.2.0 ou antérieur** : fermez-le, installez la nouvelle application, puis supprimez l'ancien fichier. Les données sont reprises telles quelles, et le lancement à l'ouverture de session suit le nouveau programme. Le bouton **Installer la version…** de l'ancien exécutable ne sait pas installer cette version : téléchargez-la depuis la page Releases. Si une IA est connectée (MCP), recopiez son bloc de configuration depuis **Recherche IA** : la commande a changé. Les préférences d'affichage (langue, thème, palette, format des dates) sont à refaire une fois dans la nouvelle fenêtre.
+
 ### Corrigé
 - Au chargement, les palettes Lagon, Indigo, Corail, Ambre et Graphite s'appliquent tout de suite, sans passer un instant par Ardoise.
 

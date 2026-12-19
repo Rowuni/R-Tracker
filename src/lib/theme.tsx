@@ -67,6 +67,19 @@ function withoutTransitions(apply: () => void): void {
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
 }
 
+/** Couleur du fond annoncée à l'application de bureau, qui y assortit les boutons de la fenêtre. */
+function announceBackground(): void {
+  const color = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim();
+  if (color === '') return;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (meta === null) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.append(meta);
+  }
+  meta.content = color;
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(() => readStored(THEME_KEY, ['light', 'dark', 'system'], 'system'));
   const [palette, setPaletteState] = useState<Palette>(() => readStored(PALETTE_KEY, PALETTES, 'ardoise'));
@@ -83,11 +96,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (root.classList.contains('dark') === (resolved === 'dark') && root.dataset.palette === palette) return;
-    withoutTransitions(() => {
-      root.classList.toggle('dark', resolved === 'dark');
-      root.dataset.palette = palette;
-    });
+    if (root.classList.contains('dark') !== (resolved === 'dark') || root.dataset.palette !== palette) {
+      withoutTransitions(() => {
+        root.classList.toggle('dark', resolved === 'dark');
+        root.dataset.palette = palette;
+      });
+    }
+    announceBackground();
   }, [resolved, palette]);
 
   const setPreference = (value: ThemePreference) => {

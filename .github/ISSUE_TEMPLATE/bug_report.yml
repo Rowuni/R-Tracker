@@ -29,7 +29,8 @@ body:
     attributes:
       label: Installation
       options:
-        - Exécutable (Releases) / Executable
+        - Application installée (Releases) / Installed app
+        - Ancien exécutable r-tracker (2.2.0 ou avant) / Old r-tracker executable (2.2.0 or older)
         - Code source (npm run app) / From source
         - Extension de navigateur / Browser extension
     validations:
