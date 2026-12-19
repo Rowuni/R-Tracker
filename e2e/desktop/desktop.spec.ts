@@ -18,8 +18,11 @@ let app: ElectronApplication | null = null;
 
 const env = () => ({ ...process.env, STAGE_DATA_DIR: dataDir, PORT: String(PORT), STAGE_NOTIFICATIONS: 'off', LANG: 'fr_FR.UTF-8' });
 
+const UI_LANG = process.env.R_TRACKER_TEST_LANG ?? 'fr';
+
 async function launch(...args: string[]): Promise<ElectronApplication> {
-  app = await electron.launch(EXE ? { executablePath: EXE, args, env: env() } : { args: [APP_DIR, ...args], env: env() });
+  const flags = [`--lang=${UI_LANG}`, ...args];
+  app = await electron.launch(EXE ? { executablePath: EXE, args: flags, env: env() } : { args: [APP_DIR, ...flags], env: env() });
   return app;
 }
 
