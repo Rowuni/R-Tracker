@@ -126,6 +126,26 @@ describe('sauvegardes automatiques', () => {
   });
 });
 
+describe('copies de cet ordinateur', () => {
+  it('ne liste que ses propres copies : celles de l’autre ordinateur et les fichiers étrangers restent', () => {
+    const a = setup();
+    const b = setup(dir, 'bbbbbb', 'PC-B');
+    b.services.applications.create({ company: 'Bêta' });
+    b.auto.run();
+    a.services.applications.create({ company: 'Alpha' });
+    a.auto.run();
+    writeFileSync(join(dir, 'mes-notes.json'), '{}');
+    writeFileSync(join(dir, 'r-tracker-2026-12-01_10-00.json'), '{}');
+
+    expect(a.auto.ownFiles().sort()).toEqual([join(dir, 'r-tracker-2026-12-01_10-00.json'), join(dir, 'r-tracker-2026-12-09.aaaaaa.json')]);
+  });
+
+  it('ne liste rien quand le dossier est introuvable ou absent', () => {
+    expect(setup(null).auto.ownFiles()).toEqual([]);
+    expect(setup(join(dir, 'absent')).auto.ownFiles()).toEqual([]);
+  });
+});
+
 describe('synchronisation entre deux ordinateurs', () => {
   it('chaque ordinateur élague ses propres copies sans toucher à celles de l’autre', () => {
     const a = setup();

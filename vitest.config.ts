@@ -14,7 +14,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['shared/**/*.ts', 'server/**/*.ts', 'desktop/**/*.ts', 'src/lib/spreadsheet.ts', 'src/lib/filters.ts', 'src/lib/chart.ts', 'src/lib/triage.ts', 'src/lib/ai-links.ts', 'extension/src/offer.ts'],
-      exclude: ['**/*.test.ts', 'server/index.ts', 'server/mcp/index.ts', 'desktop/main.ts'],
+      exclude: ['**/*.test.ts', 'server/index.ts', 'server/mcp/index.ts', 'desktop/main.ts', 'desktop/cleanup-main.ts'],
       thresholds: { lines: 80, functions: 80, branches: 75, statements: 80 },
     },
   },

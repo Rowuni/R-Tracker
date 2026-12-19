@@ -59,6 +59,42 @@ export type NotificationConfig = z.infer<typeof notificationConfigSchema>;
 
 export const DEFAULT_NOTIFICATIONS: Readonly<NotificationConfig> = { enabled: true, hour: 9, beforeInterview: true };
 
+/**
+ * Comment l'application se retire : son programme de désinstallation (Windows), la corbeille
+ * (macOS, fichier AppImage), ou une commande à taper (paquet .deb, qui demande des droits).
+ */
+export type UninstallMethod = 'uninstaller' | 'trash' | 'package';
+
+export interface UninstallStatus {
+  available: boolean;
+  method: UninstallMethod | null;
+  /** Commande à taper pour retirer le paquet (méthode « package »). */
+  command: string | null;
+  /** Dossier des données de R-Tracker : base, sauvegardes par défaut, réglages de la fenêtre, journal. */
+  dataFolder: string;
+  /** Dossier de sauvegarde choisi par l'utilisateur, hors du dossier des données. */
+  backupFolder: string | null;
+  /** Copies de cet ordinateur dans ce dossier : seules celles-là peuvent être supprimées. */
+  backupCopies: number;
+}
+
+/** À taper pour supprimer aussi les données, comme pour « Tout supprimer ». */
+export const DELETE_DATA_CONFIRMATION = 'SUPPRIMER';
+
+export const uninstallRequestSchema = z.object({
+  deleteData: z.boolean(),
+  /** Copies de cet ordinateur dans le dossier de sauvegarde choisi ; sans effet si les données sont gardées. */
+  deleteBackups: z.boolean().default(false),
+  confirm: z.string().max(50).optional(),
+});
+export type UninstallRequest = z.infer<typeof uninstallRequestSchema>;
+
+export interface UninstallStarted {
+  uninstalling: true;
+  method: UninstallMethod;
+  command: string | null;
+}
+
 export interface SystemStatus {
   dataFile: string;
   packaged: boolean;
@@ -66,6 +102,7 @@ export interface SystemStatus {
   autostart: { available: boolean; enabled: boolean };
   /** Application de bureau : fermer la fenêtre laisse R-Tracker près de l'horloge. */
   keepRunning: { available: boolean; enabled: boolean };
+  uninstall: UninstallStatus;
   canQuit: boolean;
   errorLog: boolean;
   version: string;
