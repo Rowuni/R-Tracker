@@ -21,6 +21,7 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ### Corrigé
 - Au chargement, les palettes Lagon, Indigo, Corail, Ambre et Graphite s'appliquent tout de suite, sans passer un instant par Ardoise.
+- **Tout supprimer** (Paramètres › Zone de danger) : après « Annuler », la fenêtre se rouvrait avec `SUPPRIMER` déjà tapé et le bouton « Supprimer définitivement » actif. La confirmation est désormais effacée à chaque fermeture de la fenêtre.
 
 ## [2.2.0] - 2026-12-13
 
