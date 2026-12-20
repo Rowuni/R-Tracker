@@ -246,27 +246,33 @@ function DataCard() {
   );
 }
 
-function DangerCard() {
+function ResetForm({ onDone }: { onDone: () => void }) {
   const reset = useResetData();
-  const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
+  return (
+    <form className="space-y-4" onSubmit={(e) => {
+      e.preventDefault();
+      reset.mutate(undefined, { onSuccess: () => { toast.success(t('Toutes les données ont été supprimées')); onDone(); } });
+    }}>
+      <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="SUPPRIMER" autoFocus aria-label={t('Confirmation')} />
+      <div className="flex justify-end gap-2">
+        <Button onClick={onDone}>{t('Annuler')}</Button>
+        <Button type="submit" variant="danger" disabled={typed !== 'SUPPRIMER' || reset.isPending}>{t('Supprimer définitivement')}</Button>
+      </div>
+    </form>
+  );
+}
+
+function DangerCard() {
+  const [open, setOpen] = useState(false);
   return (
     <Card className="ring-rose-500/30">
       <CardHeader icon={<Trash2 />} title={t('Zone de danger')} description={t('Supprime les candidatures de toutes les recherches, et leur historique. Vos colonnes, vos recherches et leurs profils sont conservés.')} />
       <CardBody>
         <Button variant="danger" onClick={() => setOpen(true)}>{t('Tout supprimer')}</Button>
-        <Modal open={open} onOpenChange={(o) => { setOpen(o); setTyped(''); }} title={t('Supprimer toutes les données ?')}
+        <Modal open={open} onOpenChange={setOpen} title={t('Supprimer toutes les données ?')}
           description={t('Action irréversible. Tapez SUPPRIMER pour confirmer.')}>
-          <form className="space-y-4" onSubmit={(e) => {
-            e.preventDefault();
-            reset.mutate(undefined, { onSuccess: () => { toast.success(t('Toutes les données ont été supprimées')); setOpen(false); setTyped(''); } });
-          }}>
-            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="SUPPRIMER" autoFocus aria-label={t('Confirmation')} />
-            <div className="flex justify-end gap-2">
-              <Button onClick={() => setOpen(false)}>{t('Annuler')}</Button>
-              <Button type="submit" variant="danger" disabled={typed !== 'SUPPRIMER' || reset.isPending}>{t('Supprimer définitivement')}</Button>
-            </div>
-          </form>
+          <ResetForm onDone={() => setOpen(false)} />
         </Modal>
       </CardBody>
     </Card>
