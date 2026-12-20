@@ -96,12 +96,12 @@ test('dessine sa barre de titre, assortie au thème de l’interface', async () 
     return top;
   });
   const controls = () => page.evaluate(() => (navigator as Navigator & { windowControlsOverlay?: { visible: boolean } }).windowControlsOverlay?.visible ?? false);
-  expect(await offset()).toBe(36);
+  // Ce que le système annonce (boutons de la fenêtre), ce que l'interface en fait (barre, décalage).
+  const frame = async () => `${await controls()}:${await page.locator('header [data-tour="command"]').isVisible()}:${await offset()}`;
+  expect(await frame()).toBe('true:true:36');
   await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setFullScreen(true));
   await expect.poll(() => electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen())).toBe(true);
-  const shown = await controls();
-  await expect(page.locator('header [data-tour="command"]')).toBeVisible({ visible: shown });
-  await expect.poll(offset).toBe(shown ? 36 : 0);
+  await expect.poll(frame).toMatch(/^(true:true:36|false:false:0)$/);
   await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setFullScreen(false));
   await expect(page.locator('header [data-tour="command"]')).toBeVisible();
   await expect.poll(offset).toBe(36);
