@@ -6,6 +6,8 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+## [3.0.0] - 2026-12-20
+
 ### Ajouté
 - **Désinstaller R-Tracker simplement, en gardant ou en supprimant ses données** : **Paramètres › Zone de danger › Désinstaller R-Tracker** ferme l'application et la retire (programme de désinstallation sous Windows, corbeille sous macOS et pour l'AppImage, commande `sudo apt remove r-tracker` à copier pour le `.deb`), et retire son lancement à l'ouverture de session. Les données sont gardées par défaut ; pour les supprimer aussi (base, sauvegardes du dossier des données, journal, réglages de la fenêtre), il faut le demander et taper `SUPPRIMER`. Les copies d'un dossier de sauvegarde choisi (OneDrive…) ne partent que sur demande, et seulement celles de cet ordinateur.
 - Sous Windows, **Paramètres › Applications › R-Tracker › Désinstaller** demande aussi si les données doivent partir (non par défaut), et n'oublie plus le lancement à l'ouverture de session. Section **Désinstaller** du README pour chaque système.
