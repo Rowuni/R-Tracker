@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { searchProfileSchema } from '../../shared/profile';
 import { backupSchema, settingsSchema } from '../../shared/schema';
-import { autoBackupConfigSchema, notificationConfigSchema, updateConfigSchema, type ExtensionStatus } from '../../shared/system';
+import { autoBackupConfigSchema, notificationConfigSchema, uninstallRequestSchema, updateConfigSchema, type ExtensionStatus } from '../../shared/system';
 import { demoBackup } from '../demo';
 import type { Desktop } from '../desktop';
 import { RuleError } from '../errors';
@@ -82,7 +82,7 @@ export function backupRouter(backup: BackupService, settings: SettingsRepo, desk
   return router;
 }
 
-const autostartSchema = z.object({ enabled: z.boolean() });
+const enabledSchema = z.object({ enabled: z.boolean() });
 
 const EXTENSION_ARCHIVE = 'r-tracker-extension.zip';
 
@@ -104,13 +104,23 @@ export function systemRouter(desktop: Desktop, services: Services): Router {
   }));
   router.post('/notifications/test', respond(async () => ({ sent: await desktop.notifier.test() })));
   router.put('/autostart', respond((req) => {
-    desktop.setAutostart(autostartSchema.parse(req.body).enabled);
+    desktop.setAutostart(enabledSchema.parse(req.body).enabled);
+    return desktop.status();
+  }));
+  router.put('/keep-running', respond((req) => {
+    desktop.setKeepRunning(enabledSchema.parse(req.body).enabled);
     return desktop.status();
   }));
   router.post('/log/open', respond(() => {
     desktop.openErrorLog();
     return { opened: true };
   }));
+  // Répondre avant d'arrêter : l'interface annonce ce qui se passe. Les données ne partent qu'avec « SUPPRIMER ».
+  router.post('/uninstall', (req, res) => {
+    const { run, ...started } = desktop.uninstall(uninstallRequestSchema.parse(req.body));
+    sendData(res, started);
+    res.once('close', () => setTimeout(() => void run().catch((error: unknown) => console.error('[désinstallation]', error)), 100));
+  });
   router.post('/quit', (_req, res) => {
     const { quit } = desktop;
     if (!quit) throw new RuleError('L’application ne peut pas être arrêtée d’ici.');

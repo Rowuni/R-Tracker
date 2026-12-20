@@ -20,7 +20,7 @@
 R-Tracker suit vos candidatures (stage, alternance, CDI) de l'offre repérée à la réponse, et peut confier la recherche d'offres à l'IA de votre choix.
 
 - **Local** : ni compte, ni serveur distant, ni publicité. Vos données tiennent dans un fichier SQLite chez vous.
-- **Prêt à l'emploi** : un exécutable pour Windows, macOS et Linux, sans rien d'autre à installer.
+- **Une vraie application** : à installer sur Windows, macOS et Linux, avec sa fenêtre et son icône près de l'horloge.
 - **Assisté par IA, si vous le souhaitez** : prompts prêts à copier, recherche intégrée avec Claude Code, ou serveur MCP.
 - **Bilingue** : interface en français et en anglais.
 
@@ -32,22 +32,29 @@ R-Tracker suit vos candidatures (stage, alternance, CDI) de l'offre repérée à
 
 ## Installation
 
-### Exécutable (recommandé)
+### Application (recommandé)
 
-| Système | Téléchargement |
-|---|---|
-| Windows | [r-tracker-windows-x64.zip](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-windows-x64.zip) |
-| macOS (Apple Silicon) | [r-tracker-macos-arm64.tar.gz](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-macos-arm64.tar.gz) |
-| Linux (x64) | [r-tracker-linux-x64.tar.gz](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-linux-x64.tar.gz) |
+| Système | Téléchargement | Installation |
+|---|---|---|
+| Windows 10 et 11 | [R-Tracker-Setup.exe](https://github.com/Rowuni/R-Tracker/releases/latest/download/R-Tracker-Setup.exe) | Lancez-le : R-Tracker s'installe pour vous seul, sans droits d'administrateur, et s'ouvre. |
+| macOS (Apple Silicon) | [R-Tracker-arm64.dmg](https://github.com/Rowuni/R-Tracker/releases/latest/download/R-Tracker-arm64.dmg) | Ouvrez-le et glissez R-Tracker dans **Applications**. |
+| Linux (Debian, Ubuntu) | [R-Tracker-amd64.deb](https://github.com/Rowuni/R-Tracker/releases/latest/download/R-Tracker-amd64.deb) | `sudo apt install ./R-Tracker-amd64.deb` |
+| Linux (autres) | [R-Tracker-x86_64.AppImage](https://github.com/Rowuni/R-Tracker/releases/latest/download/R-Tracker-x86_64.AppImage) | Rendez-le exécutable (`chmod +x`), puis lancez-le. |
 
-Décompressez l'archive et lancez `r-tracker` : l'application s'ouvre dans votre navigateur, à l'adresse `http://localhost:18742`. Fermez la fenêtre du programme pour l'arrêter. Le relancer alors qu'il tourne déjà rouvre simplement l'onglet.
+R-Tracker s'ouvre dans sa propre fenêtre. Les liens vers les offres s'ouvrent dans votre navigateur habituel.
+
+**Fermer la fenêtre ne l'arrête pas** : R-Tracker reste près de l'horloge (dans la barre des menus sous macOS) pour vos rappels et vos recherches programmées. Cliquez sur son icône pour rouvrir la fenêtre. Pour l'arrêter, choisissez **Quitter** dans le menu de l'icône. Pour que fermer la fenêtre quitte R-Tracker, décochez **Garder R-Tracker ouvert quand sa fenêtre est fermée** dans les **Paramètres**.
 
 Chaque [version publiée](https://github.com/Rowuni/R-Tracker/releases) fournit un fichier `SHA256SUMS.txt` pour vérifier votre téléchargement.
 
 > [!NOTE]
-> Les exécutables ne sont pas signés.
+> L'application n'est pas signée.
 > - **Windows** affiche « Windows a protégé votre ordinateur » : cliquez sur **Informations complémentaires**, puis **Exécuter quand même**.
-> - **macOS** : lancez le programme une première fois, puis cliquez sur **Ouvrir quand même** dans **Réglages Système › Confidentialité et sécurité**.
+> - **macOS** : lancez R-Tracker une première fois, puis cliquez sur **Ouvrir quand même** dans **Réglages Système › Confidentialité et sécurité**.
+> - **Ubuntu 24.04 et suivants** : préférez le `.deb`. Le système empêche l'AppImage de démarrer le bac à sable de sa fenêtre.
+
+> [!IMPORTANT]
+> **Vous utilisiez l'exécutable `r-tracker` (version 2.2.0 ou antérieure) ?** Fermez-le, installez la nouvelle application, puis supprimez l'ancien fichier. Vos données sont reprises telles quelles. Si vous aviez connecté une IA (MCP), recopiez son bloc de configuration depuis **Recherche IA**.
 
 ### Depuis le code source
 
@@ -64,16 +71,39 @@ npm run app
 |---|---|
 | `npm run app` | Construit l'interface et ouvre l'application |
 | `npm run demo` | Démarre avec des candidatures fictives, dans une base jetable |
-| `npm run package` | Fabrique l'exécutable de votre système dans `release/` |
+| `npm run desktop` | Ouvre l'application de bureau, avec les données du projet (`data/`) |
+| `npm run package` | Fabrique l'installateur de votre système dans `release/` |
 
 ### Mettre à jour
 
 L'application vérifie une fois par semaine qu'une nouvelle version existe (désactivable). Un point apparaît alors sur **À propos**, dans le menu.
 
-- **Exécutable** : le bouton **Installer la version…** télécharge la nouvelle version, vérifie son empreinte, remplace le programme et redémarre R-Tracker. L'ancienne version est gardée à côté jusqu'au démarrage suivant. Sous macOS et Linux, la nouvelle version tourne sans fenêtre : **Paramètres**, **Arrêter R-Tracker** l'arrête. Depuis une version 2.1.0 ou antérieure, ou si le dossier du programme n'est pas modifiable, remplacez le programme à la main.
+- **Application, sous Windows et avec l'AppImage** : le bouton **Installer la version…** télécharge la nouvelle version, vérifie son empreinte, l'installe et redémarre R-Tracker.
+- **Application, sous macOS et avec le `.deb`** : téléchargez la nouvelle version et installez-la par-dessus.
 - **Code source** : arrêtez l'application (`Ctrl+C`), puis lancez `git pull`, `npm ci` et `npm run app`.
 
 Vos données restent où elles sont dans les deux cas.
+
+### Désinstaller
+
+Partir doit rester simple : aucun formulaire, aucune question sur vos raisons.
+
+**Depuis l'application** : **Paramètres › Zone de danger › Désinstaller R-Tracker**. R-Tracker se ferme et se retire, ainsi que son lancement à l'ouverture de session.
+
+- Par défaut, **vos données sont gardées** : elles sont reprises si vous réinstallez R-Tracker.
+- Pour les supprimer aussi, activez **Supprimer aussi mes données** et tapez `SUPPRIMER`. Sont effacés : la base, les sauvegardes automatiques du dossier des données, le journal des erreurs et les réglages de la fenêtre.
+- Si vous aviez choisi un autre dossier pour les sauvegardes (OneDrive, Dropbox…), ses copies ne sont supprimées que si vous le demandez, et seulement celles de cet ordinateur : les copies des autres ordinateurs et vos autres fichiers restent.
+
+**Sans passer par l'application** :
+
+| Système | Retirer l'application | À retirer à la main |
+|---|---|---|
+| Windows | **Paramètres › Applications › R-Tracker › Désinstaller**. Une question propose de supprimer aussi vos données (`Non` par défaut). | Rien : le lancement à l'ouverture de session est retiré. |
+| macOS | Glissez R-Tracker de **Applications** vers la corbeille. | `~/Library/LaunchAgents/io.github.r-tracker.plist`, si vous aviez activé le lancement à l'ouverture de session. |
+| Linux, `.deb` | `sudo apt remove r-tracker` | `~/.config/autostart/r-tracker.desktop`, si vous aviez activé le lancement à l'ouverture de session. |
+| Linux, AppImage | Supprimez le fichier `.AppImage`. | Le même fichier `r-tracker.desktop`. |
+
+Dans tous les cas, **les données ne sont jamais supprimées en silence** : pour les effacer sans passer par l'application, supprimez le dossier indiqué dans [Où sont les données](#où-sont-les-données).
 
 ### Essayer avant de se lancer
 
@@ -96,7 +126,7 @@ Sur un suivi vide, le tableau de bord propose **Essayer avec des données d'exem
 | **Apparence** | Thème clair ou sombre, dix palettes, format des dates au choix. |
 | **Clavier** | `Ctrl+K` chercher, `N` nouvelle candidature, `Ctrl+S` enregistrer. |
 
-Les notifications arrivent tant que l'application tourne. Avec l'exécutable, cochez **Lancer R-Tracker à l'ouverture de session** dans les paramètres : elle tourne alors sans fenêtre. Une visite guidée présente l'application au premier usage.
+Les notifications arrivent tant que l'application tourne, même fenêtre fermée. Cochez **Lancer R-Tracker à l'ouverture de session** dans les paramètres : il démarre alors sans fenêtre, avec son icône près de l'horloge. Une visite guidée présente l'application au premier usage.
 
 ## Trouver des offres avec une IA
 
@@ -178,11 +208,12 @@ Le détail est dans la [politique de confidentialité](PRIVACY.md).
 | Installation | Dossier |
 |---|---|
 | Code source | `data/`, dans le dépôt (ignoré par git) |
-| Exécutable, Windows | `%APPDATA%\R-Tracker` |
-| Exécutable, macOS | `~/Library/Application Support/R-Tracker` |
-| Exécutable, Linux | `$XDG_DATA_HOME/r-tracker`, sinon `~/.local/share/r-tracker` |
+| Application, Windows | `%APPDATA%\R-Tracker` |
+| Application, macOS | `~/Library/Application Support/R-Tracker` |
+| Application, Linux | `$XDG_DATA_HOME/r-tracker`, sinon `~/.local/share/r-tracker` |
 
 - Une copie `.bak` est faite avant chaque changement de format.
+- Avec l'application, le sous-dossier `electron/` garde les réglages de la fenêtre : taille, langue, thème.
 - Les erreurs sont notées dans `r-tracker.log` : **À propos**, **Ouvrir le journal des erreurs**.
 - **Sauvegardes automatiques** : une copie chaque jour où les données changent, et avant chaque restauration ou suppression. Les 7 plus récentes sont gardées et se restaurent depuis les **Paramètres**.
 - **Plusieurs ordinateurs** : choisissez le même dossier synchronisé (OneDrive, Dropbox, iCloud Drive, Google Drive) sur chacun. L'application propose de reprendre des données plus récentes. Il n'y a pas de fusion : travaillez sur un ordinateur à la fois.
@@ -194,8 +225,8 @@ Le détail est dans la [politique de confidentialité](PRIVACY.md).
 | Variable | Rôle | Par défaut |
 |---|---|---|
 | `PORT` | Port de l'application | `18742` |
-| `STAGE_DB` | Chemin de la base | `data/r-tracker.db`, ou le dossier ci-dessus pour l'exécutable |
-| `STAGE_DATA_DIR` | Dossier des données de l'exécutable | voir le tableau ci-dessus |
+| `STAGE_DB` | Chemin de la base | `data/r-tracker.db`, ou le dossier ci-dessus pour l'application |
+| `STAGE_DATA_DIR` | Dossier des données de l'application | voir le tableau ci-dessus |
 | `STAGE_WEB_DIR` | Dossier de l'interface construite | `dist/` |
 | `STAGE_NOTIFICATIONS` | `off` pour couper les notifications du système | activées |
 | `STAGE_CLAUDE_BIN` | Chemin de Claude Code s'il n'est pas détecté | cherché dans le `PATH` |

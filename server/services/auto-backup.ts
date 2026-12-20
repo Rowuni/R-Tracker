@@ -30,6 +30,9 @@ const MAX_CLOCK_AHEAD_MS = 24 * 60 * 60_000;
 /** Suffixée par l'ordinateur : deux ordinateurs n'écrasent pas leurs copies. */
 const FILE_RE = /^r-tracker-\d{4}-\d{2}-\d{2}(_\d{2}-\d{2})?(?:\.([0-9a-f]{6}))?\.json$/;
 
+/** Fichier de copie de R-Tracker, de n'importe quel ordinateur : reconnu à son nom, jamais à son dossier. */
+export const isBackupFileName = (name: string): boolean => FILE_RE.test(name);
+
 const deviceOf = (name: string): string | null => FILE_RE.exec(name)?.[2] ?? null;
 const isSnapshot = (name: string): boolean => FILE_RE.exec(name)?.[1] !== undefined;
 
@@ -295,6 +298,15 @@ export function createAutoBackup({
   return {
     status,
     offer,
+
+    /** Dossier des copies : celui que l'utilisateur a choisi, sinon celui des données. */
+    folder,
+
+    /** Chemins des copies de cet ordinateur dans le dossier : celles d'un autre ordinateur ne lui appartiennent pas. */
+    ownFiles(): string[] {
+      const dir = folder();
+      return dir === null ? [] : files(dir).filter((file) => isOwn(file.name)).map((file) => join(dir, file.name));
+    },
 
     /** `savedAt` est la version vue : réécrite depuis, elle reste proposée. */
     dismiss(name: string, savedAt?: string): void {

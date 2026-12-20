@@ -18,7 +18,7 @@ export function Menu({ trigger, children, align = 'end' }: MenuProps) {
           align={align}
           sideOffset={6}
           collisionPadding={8}
-          className="z-60 max-h-[70vh] min-w-52 overflow-y-auto rounded-xl bg-surface p-1 shadow-xl ring-1 ring-line animate-fade-in"
+          className="z-60 max-h-[70vh] min-w-52 [-webkit-app-region:no-drag] overflow-y-auto rounded-xl bg-surface p-1 shadow-xl ring-1 ring-line animate-fade-in"
         >
           {children}
         </Radix.Content>

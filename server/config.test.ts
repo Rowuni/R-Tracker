@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join, resolve } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PACKAGED, ROOT, adoptLegacyDatabase, databaseFile, mcpLaunch, userDataDir } from './config';
+import { PACKAGED, ROOT, adoptLegacyDatabase, appImageMcpDir, currentRuntime, databaseFile, helperLaunch, mcpLaunch, userDataDir } from './config';
 
 describe('configuration', () => {
   it('place les données de l’exécutable à l’emplacement habituel de chaque système', () => {
@@ -19,6 +19,49 @@ describe('configuration', () => {
     expect(databaseFile({ STAGE_DB: ':memory:' })).toBe(':memory:');
     expect(mcpLaunch(databaseFile({}))).toEqual({ command: process.execPath, args: [resolve(ROOT, 'bin', 'mcp.mjs')], env: {} });
     expect(mcpLaunch('/x.db').env).toEqual({ STAGE_DB: '/x.db' });
+  });
+
+  it('lance le serveur MCP de l’application installée avec son propre moteur Node', () => {
+    const runtime = { execPath: String.raw`C:\Apps\R-Tracker\R-Tracker.exe`, electron: true, packaged: true, appDir: String.raw`C:\Apps\R-Tracker\resources\app` };
+    expect(mcpLaunch(databaseFile({}), runtime)).toEqual({
+      command: runtime.execPath,
+      args: [join(runtime.appDir, 'mcp.cjs')],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    });
+    expect(mcpLaunch('/x.db', runtime).env).toEqual({ ELECTRON_RUN_AS_NODE: '1', STAGE_DB: '/x.db' });
+  });
+
+  it('AppImage : vise le fichier .AppImage et une copie stable du serveur MCP, pas le dossier monté', () => {
+    const env = { APPIMAGE: '/home/a/Apps/R-Tracker.AppImage', XDG_DATA_HOME: '/home/a/.local/share' };
+    const runtime = currentRuntime({ env, execPath: '/tmp/.mount_R-TrabC12/r-tracker', dirname: '/tmp/.mount_R-TrabC12/resources/app', electron: true, packaged: true, platform: 'linux' });
+    expect(runtime).toEqual({ execPath: env.APPIMAGE, electron: true, packaged: true, appDir: appImageMcpDir(env, 'linux') });
+    expect(appImageMcpDir(env, 'linux')).toBe(join('/home/a/.local/share', 'r-tracker', 'mcp'));
+  });
+
+  it('hors AppImage, garde le programme et son dossier', () => {
+    const runtime = currentRuntime({ env: {}, execPath: 'C:\\R\\R-Tracker.exe', dirname: 'C:\\R\\resources\\app', electron: true, packaged: true, platform: 'win32' });
+    expect(runtime).toEqual({ execPath: 'C:\\R\\R-Tracker.exe', electron: true, packaged: true, appDir: 'C:\\R\\resources\\app' });
+  });
+
+  it('lance le nettoyage de la désinstallation comme le serveur MCP : le moteur Node de l’application, un script voisin', () => {
+    const runtime = { execPath: String.raw`C:\Apps\R-Tracker\R-Tracker.exe`, electron: true, packaged: true, appDir: String.raw`C:\Apps\R-Tracker\resources\app` };
+    expect(helperLaunch('cleanup.cjs', runtime)).toEqual({
+      command: runtime.execPath,
+      args: [join(runtime.appDir, 'cleanup.cjs')],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    });
+    // AppImage : le dossier monté disparaît avec l'application, d'où la copie stable.
+    const appImage = currentRuntime({ env: { APPIMAGE: '/home/a/R.AppImage', XDG_DATA_HOME: '/d' }, execPath: '/tmp/.mount_x/r-tracker', dirname: '/tmp/.mount_x/resources/app', electron: true, packaged: true, platform: 'linux' });
+    expect(helperLaunch('cleanup.cjs', appImage)).toMatchObject({ command: '/home/a/R.AppImage', args: [join('/d', 'r-tracker', 'mcp', 'cleanup.cjs')] });
+  });
+
+  it('lance le serveur MCP du code source avec Electron en mode Node', () => {
+    const runtime = { execPath: '/node_modules/electron/dist/electron', electron: true, packaged: false, appDir: '/build/desktop' };
+    expect(mcpLaunch(databaseFile({}), runtime)).toEqual({
+      command: runtime.execPath,
+      args: [resolve(ROOT, 'bin', 'mcp.mjs')],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    });
   });
 
   describe('base d’une version précédente', () => {

@@ -16,7 +16,7 @@ import type {
   Settings,
 } from '@shared/schema';
 import type { AssistantState } from '@shared/assistant';
-import type { AutoBackupConfig, AutoBackupStatus, ExtensionStatus, NotificationConfig, SyncOffer, SystemStatus, UpdateConfig, UpdateStatus } from '@shared/system';
+import type { AutoBackupConfig, AutoBackupStatus, ExtensionStatus, NotificationConfig, SyncOffer, SystemStatus, UninstallRequest, UninstallStarted, UpdateConfig, UpdateStatus } from '@shared/system';
 import { CLIENT_HEADER } from '@shared/http';
 import type { PipelineColumn } from '@shared/pipeline';
 import type { SearchProfile } from '@shared/profile';
@@ -123,7 +123,9 @@ export const api = {
   updateNotifications: (config: Partial<NotificationConfig>) => request<SystemStatus>('PUT', '/system/notifications', config),
   testNotification: () => request<{ sent: boolean }>('POST', '/system/notifications/test'),
   setAutostart: (enabled: boolean) => request<SystemStatus>('PUT', '/system/autostart', { enabled }),
+  setKeepRunning: (enabled: boolean) => request<SystemStatus>('PUT', '/system/keep-running', { enabled }),
   quit: () => request<{ quitting: boolean }>('POST', '/system/quit'),
+  uninstall: (body: UninstallRequest) => request<UninstallStarted>('POST', '/system/uninstall', body),
   openErrorLog: () => request<{ opened: boolean }>('POST', '/system/log/open'),
   getUpdates: () => request<UpdateStatus>('GET', '/system/updates'),
   updateUpdates: (config: Partial<UpdateConfig>) => request<UpdateStatus>('PUT', '/system/updates', config),

@@ -20,7 +20,7 @@
 R-Tracker follows your applications (internships, apprenticeships, full-time roles) from the job ad you spotted to the answer, and can hand the offer search to the AI of your choice.
 
 - **Local**: no account, no remote server, no advertising. Your data lives in a SQLite file on your machine.
-- **Ready to run**: one executable for Windows, macOS and Linux, nothing else to install.
+- **A real app**: installs on Windows, macOS and Linux, with its own window and an icon near the clock.
 - **AI-assisted, if you want it**: ready-to-copy prompts, built-in search with Claude Code, or an MCP server.
 - **Bilingual**: English and French interface. It follows your browser language, and you can change it in **Settings**.
 
@@ -32,22 +32,29 @@ R-Tracker follows your applications (internships, apprenticeships, full-time rol
 
 ## Install
 
-### Executable (recommended)
+### App (recommended)
 
-| System | Download |
-|---|---|
-| Windows | [r-tracker-windows-x64.zip](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-windows-x64.zip) |
-| macOS (Apple Silicon) | [r-tracker-macos-arm64.tar.gz](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-macos-arm64.tar.gz) |
-| Linux (x64) | [r-tracker-linux-x64.tar.gz](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-linux-x64.tar.gz) |
+| System | Download | Install |
+|---|---|---|
+| Windows 10 and 11 | [R-Tracker-Setup.exe](https://github.com/Rowuni/R-Tracker/releases/latest/download/R-Tracker-Setup.exe) | Run it: R-Tracker installs for you only, without administrator rights, and opens. |
+| macOS (Apple Silicon) | [R-Tracker-arm64.dmg](https://github.com/Rowuni/R-Tracker/releases/latest/download/R-Tracker-arm64.dmg) | Open it and drag R-Tracker into **Applications**. |
+| Linux (Debian, Ubuntu) | [R-Tracker-amd64.deb](https://github.com/Rowuni/R-Tracker/releases/latest/download/R-Tracker-amd64.deb) | `sudo apt install ./R-Tracker-amd64.deb` |
+| Linux (others) | [R-Tracker-x86_64.AppImage](https://github.com/Rowuni/R-Tracker/releases/latest/download/R-Tracker-x86_64.AppImage) | Make it executable (`chmod +x`), then run it. |
 
-Unpack the archive and run `r-tracker`: the app opens in your browser at `http://localhost:18742`. Close the program window to stop it. Launching it again while it runs just reopens the tab.
+R-Tracker opens in its own window. Links to job offers open in your usual browser.
+
+**Closing the window does not stop it**: R-Tracker stays near the clock (in the menu bar on macOS) for your reminders and scheduled searches. Click its icon to reopen the window. To stop it, choose **Quit** from the icon menu. To make closing the window quit R-Tracker, untick **Keep R-Tracker running when its window is closed** in **Settings**.
 
 Every [release](https://github.com/Rowuni/R-Tracker/releases) includes a `SHA256SUMS.txt` file to check your download.
 
 > [!NOTE]
-> The executables are not signed.
+> The app is not signed.
 > - **Windows** shows "Windows protected your PC": click **More info**, then **Run anyway**.
-> - **macOS**: launch the program once, then click **Open Anyway** in **System Settings › Privacy & Security**.
+> - **macOS**: launch R-Tracker once, then click **Open Anyway** in **System Settings › Privacy & Security**.
+> - **Ubuntu 24.04 and later**: prefer the `.deb`. The system stops the AppImage from starting its window sandbox.
+
+> [!IMPORTANT]
+> **Were you using the `r-tracker` executable (version 2.2.0 or older)?** Close it, install the new app, then delete the old file. Your data is picked up as is. If you had connected an AI (MCP), copy its configuration block again from **AI search**.
 
 ### From source
 
@@ -64,16 +71,39 @@ npm run app
 |---|---|
 | `npm run app` | Builds the interface and opens the app |
 | `npm run demo` | Starts with fictitious applications, in a throwaway database |
-| `npm run package` | Builds the executable for your system in `release/` |
+| `npm run desktop` | Opens the desktop app, with the project's data (`data/`) |
+| `npm run package` | Builds the installer for your system in `release/` |
 
 ### Update
 
 The app checks once a week for a new version (you can turn this off). A dot then appears on **About** in the menu.
 
-- **Executable**: the **Install version…** button downloads the new version, checks its fingerprint, replaces the program and restarts R-Tracker. The old version is kept next to it until the next start. On macOS and Linux the new version runs without a window: **Settings**, **Stop R-Tracker** stops it. From version 2.1.0 or older, or if the program's folder cannot be written to, replace the program by hand.
+- **App, on Windows and with the AppImage**: the **Install version…** button downloads the new version, checks its fingerprint, installs it and restarts R-Tracker.
+- **App, on macOS and with the `.deb`**: download the new version and install it over the current one.
 - **Source**: stop the app (`Ctrl+C`), then run `git pull`, `npm ci` and `npm run app`.
 
 Your data stays where it is in both cases.
+
+### Uninstall
+
+Leaving should stay simple: no form, no questions about your reasons.
+
+**From the app**: **Settings › Danger zone › Uninstall R-Tracker**. R-Tracker closes and removes itself, along with its start at login.
+
+- By default, **your data is kept**: it is picked up again if you reinstall R-Tracker.
+- To delete it too, turn on **Also delete my data** and type `SUPPRIMER`. This erases the database, the automatic backups in the data folder, the error log and the window settings.
+- If you chose another folder for backups (OneDrive, Dropbox…), its copies are deleted only if you ask, and only the ones from this computer: copies from other computers and your other files stay.
+
+**Without using the app**:
+
+| System | Remove the app | Remove by hand |
+|---|---|---|
+| Windows | **Settings › Apps › R-Tracker › Uninstall**. A question offers to delete your data too (`No` by default). | Nothing: the start at login is removed. |
+| macOS | Drag R-Tracker from **Applications** to the trash. | `~/Library/LaunchAgents/io.github.r-tracker.plist`, if you had turned on start at login. |
+| Linux, `.deb` | `sudo apt remove r-tracker` | `~/.config/autostart/r-tracker.desktop`, if you had turned on start at login. |
+| Linux, AppImage | Delete the `.AppImage` file. | The same `r-tracker.desktop` file. |
+
+In every case, **data is never deleted silently**: to erase it without using the app, delete the folder listed in [Where the data is](#where-the-data-is).
 
 ### Try it first
 
@@ -96,7 +126,7 @@ On an empty tracker, the dashboard offers **Try it with sample data**: about twe
 | **Appearance** | Light or dark theme, ten palettes, date format of your choice. |
 | **Keyboard** | `Ctrl+K` search, `N` new application, `Ctrl+S` save. |
 
-Notifications arrive while the app is running. With the executable, check **Start R-Tracker when I log in** in Settings: it then runs without a window. A guided tour walks you through the app on first use.
+Notifications arrive while the app is running, even with its window closed. Check **Start R-Tracker when I log in** in Settings: it then starts without a window, with its icon near the clock. A guided tour walks you through the app on first use.
 
 ## Find offers with an AI
 
@@ -178,11 +208,12 @@ The details are in the [privacy policy](PRIVACY.md#privacy-policy).
 | Installation | Folder |
 |---|---|
 | Source | `data/`, inside the repository (ignored by git) |
-| Executable, Windows | `%APPDATA%\R-Tracker` |
-| Executable, macOS | `~/Library/Application Support/R-Tracker` |
-| Executable, Linux | `$XDG_DATA_HOME/r-tracker`, otherwise `~/.local/share/r-tracker` |
+| App, Windows | `%APPDATA%\R-Tracker` |
+| App, macOS | `~/Library/Application Support/R-Tracker` |
+| App, Linux | `$XDG_DATA_HOME/r-tracker`, otherwise `~/.local/share/r-tracker` |
 
 - A `.bak` copy is made before each format change.
+- With the app, the `electron/` subfolder keeps the window's settings: size, language, theme.
 - Errors are written to `r-tracker.log`: **About**, **Open the error log**.
 - **Automatic backups**: a copy every day the data changes, and before each restore or deletion. The 7 most recent are kept and can be restored from **Settings**.
 - **Several computers**: pick the same synced folder (OneDrive, Dropbox, iCloud Drive, Google Drive) on each one. The app offers to take newer data. There is no merge: work on one computer at a time.
@@ -194,8 +225,8 @@ The details are in the [privacy policy](PRIVACY.md#privacy-policy).
 | Variable | Purpose | Default |
 |---|---|---|
 | `PORT` | App port | `18742` |
-| `STAGE_DB` | Database path | `data/r-tracker.db`, or the folder above for the executable |
-| `STAGE_DATA_DIR` | Executable data folder | see the table above |
+| `STAGE_DB` | Database path | `data/r-tracker.db`, or the folder above for the app |
+| `STAGE_DATA_DIR` | App data folder | see the table above |
 | `STAGE_WEB_DIR` | Built interface folder | `dist/` |
 | `STAGE_NOTIFICATIONS` | `off` to turn system notifications off | on |
 | `STAGE_CLAUDE_BIN` | Path to Claude Code if it is not found | looked up in `PATH` |

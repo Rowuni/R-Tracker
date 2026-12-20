@@ -1,0 +1,65 @@
+# Empaquetage de l'application de bureau : npm run package.
+# appId est aussi dans desktop/main.ts (notifications Windows).
+# Noms de fichiers sans version : le README pointe vers releases/latest/download/….
+appId: io.github.rowuni.r-tracker
+productName: R-Tracker
+copyright: R-Tracker contributors, CC BY-NC-SA 4.0
+directories:
+  # Assemblé par scripts/build-desktop.mjs, sans node_modules.
+  app: build/desktop
+  output: release
+  buildResources: desktop/resources
+# Tout est déjà dans main.cjs et mcp.cjs : aucune dépendance à recopier ni recompiler.
+files: ['**/*', '!node_modules{,/**/*}']
+npmRebuild: false
+# Fichiers à plat : le serveur MCP (mcp.cjs) est lancé par d'autres programmes.
+asar: false
+electronLanguages: [en-US, en-GB, fr]
+# Fusibles : ELECTRON_RUN_AS_NODE reste permis (serveur MCP), NODE_OPTIONS ne peut pas injecter
+# de code dans le programme installé. --inspect reste permis : Playwright s'en sert pour tester
+# l'application empaquetée (release.yml).
+electronFuses:
+  runAsNode: true
+  enableNodeOptionsEnvironmentVariable: false
+  grantFileProtocolExtraPrivileges: false
+# La mise à jour automatique lit latest.yml sur la page Releases.
+publish:
+  provider: github
+  owner: Rowuni
+  repo: R-Tracker
+  releaseType: release
+
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  # Dessiné taille par taille par scripts/icons.mjs : celui que tirerait electron-builder du PNG est flou.
+  icon: desktop/icons/icon.ico
+  artifactName: R-Tracker-Setup.${ext}
+nsis:
+  # Installation pour l'utilisateur seul, sans droits d'administrateur.
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: R-Tracker
+  # Les données (%APPDATA%\R-Tracker) restent en place.
+  deleteAppDataOnUninstall: false
+
+mac:
+  target: [{ target: dmg, arch: [arm64] }]
+  category: public.app-category.productivity
+  artifactName: R-Tracker-arm64.${ext}
+  # Signature ad hoc : obligatoire sur les Mac Apple Silicon, sans compte Apple Developer.
+  identity: '-'
+
+linux:
+  # AppImage : mise à jour automatique. .deb : installe le bac à sable de Chromium,
+  # que l'AppImage ne peut pas utiliser sous Ubuntu 24.04 et suivants.
+  target:
+    - { target: AppImage, arch: [x64] }
+    - { target: deb, arch: [x64] }
+  category: Office
+  artifactName: R-Tracker-x86_64.${ext}
+  synopsis: Suivi local de candidatures
+  maintainer: Rowuni (https://github.com/Rowuni/R-Tracker)
+deb:
+  artifactName: R-Tracker-amd64.${ext}

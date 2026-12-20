@@ -15,11 +15,21 @@ export interface Invocation {
   verbatim: boolean;
 }
 
+/**
+ * Lancée depuis le Finder ou à l'ouverture de session, l'application ne reçoit qu'un PATH minimal :
+ * on regarde aussi où les installateurs habituels déposent Claude Code.
+ */
+export function usualFolders(platform: NodeJS.Platform, home: string = homedir()): string[] {
+  const local = join(home, '.local', 'bin');
+  if (platform === 'win32') return [local];
+  return [local, '/opt/homebrew/bin', '/usr/local/bin', join(home, '.npm-global', 'bin'), join(home, '.claude', 'local')];
+}
+
 export function findClaude(env: NodeJS.ProcessEnv = process.env, platform = process.platform): string | null {
   if (env.STAGE_CLAUDE_BIN) return existsSync(env.STAGE_CLAUDE_BIN) ? env.STAGE_CLAUDE_BIN : null;
   const names = platform === 'win32' ? ['claude.exe', 'claude.cmd'] : ['claude'];
   const path = env.PATH ?? env.Path ?? '';
-  const folders = [...path.split(delimiter).filter(Boolean), join(homedir(), '.local', 'bin')];
+  const folders = [...path.split(delimiter).filter(Boolean), ...usualFolders(platform)];
   for (const folder of folders) {
     const found = names.map((name) => join(folder, name)).find((file) => existsSync(file));
     if (found) return found;

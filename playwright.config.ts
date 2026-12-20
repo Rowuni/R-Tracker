@@ -7,6 +7,8 @@ const PORT = 3199;
 /** Version compilée, base jetable et faux Claude Code. Sous Windows, Edge évite de télécharger un navigateur. */
 export default defineConfig({
   testDir: 'e2e',
+  // Application de bureau : playwright.desktop.config.ts.
+  testIgnore: 'desktop/**',
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),

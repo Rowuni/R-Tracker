@@ -29,7 +29,7 @@ export default tseslint.config(
     ...reactHooks.configs.flat.recommended,
   },
   {
-    files: ['scripts/**', 'bin/**', 'test/**', 'e2e/**', 'server/index.ts', 'server/standalone/**', 'server/mcp/main.ts', '**/*.test.ts', '**/*.test.tsx'],
+    files: ['scripts/**', 'bin/**', 'test/**', 'e2e/**', 'server/index.ts', 'server/mcp/main.ts', '**/*.test.ts', '**/*.test.tsx'],
     rules: { 'no-console': 'off' },
   },
 );

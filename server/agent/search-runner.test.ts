@@ -7,7 +7,7 @@ import { apiClient } from '../../test/api-client';
 import { createApp } from '../app';
 import { mcpLaunch } from '../config';
 import { openDatabase, type Db } from '../db';
-import { findClaude, searchArguments, toInvocation } from './claude-cli';
+import { findClaude, searchArguments, toInvocation, usualFolders } from './claude-cli';
 import { createSearchRunner, signalGroup } from './search-runner';
 import { parseStreamLine } from './stream';
 
@@ -141,6 +141,11 @@ describe('Claude Code', () => {
     expect(findClaude({ STAGE_CLAUDE_BIN: join(dir, 'absent') })).toBeNull();
     expect(findClaude({ PATH: ['/nulle-part', dir].join(delimiter) }, 'win32')).toBe(join(dir, 'claude.cmd'));
     rmSync(dir, { recursive: true });
+  });
+
+  it('cherche aussi Claude Code là où ses installateurs le mettent, hors du PATH minimal d’une application lancée par le système', () => {
+    expect(usualFolders('darwin', '/Users/a')).toEqual(expect.arrayContaining([join('/Users/a', '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', join('/Users/a', '.npm-global', 'bin')]));
+    expect(usualFolders('win32', 'C:\\Users\\a')).toEqual([join('C:\\Users\\a', '.local', 'bin')]);
   });
 
   it('n’accorde ni terminal, ni fichiers, ni réglages personnels', () => {

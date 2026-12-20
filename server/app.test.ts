@@ -2,13 +2,14 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type Application, type ApplicationEvent, type Backup } from '../shared/schema';
 import { apiClient } from '../test/api-client';
 import { CLIENT_HEADER } from '../shared/http';
 import { createApp } from './app';
 import { createAutostart } from './autostart';
 import { createDesktop } from './desktop';
+import type { RemovalPlan } from './uninstall';
 import { createUpdateChecker } from './services/updates';
 import { VERSION } from './version';
 import { openDatabase } from './db';
@@ -293,8 +294,9 @@ describe('API sauvegardes automatiques et système', () => {
   let restarts: number;
   let installs: string[];
   let fetched: string[];
+  let uninstalls: (RemovalPlan & { deleteData: boolean })[];
 
-  function setupDesktop() {
+  function setupDesktop(withUninstaller = false) {
     const db = openDatabase(':memory:');
     return apiClient(
       createApp({
@@ -312,6 +314,10 @@ describe('API sauvegardes automatiques et système', () => {
             autostart: createAutostart(false),
             suggestions: () => [{ label: 'OneDrive', path: join(dir, 'OneDrive', 'R-Tracker') }],
             openFolder: (path) => opened.push(path),
+            windowed: true,
+            uninstaller: withUninstaller
+              ? { method: 'uninstaller', command: null, run: async (plan, deleteData) => void uninstalls.push({ ...plan, deleteData }) }
+              : null,
             quit: () => quits++,
             restart: () => restarts++,
             installer: {
@@ -320,7 +326,6 @@ describe('API sauvegardes automatiques et système', () => {
                 installs.push(version);
                 return { version };
               },
-              cleanup: () => undefined,
             },
             updates: createUpdateChecker({
               settings: services.settings,
@@ -346,6 +351,7 @@ describe('API sauvegardes automatiques et système', () => {
     restarts = 0;
     installs = [];
     fetched = [];
+    uninstalls = [];
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -357,6 +363,8 @@ describe('API sauvegardes automatiques et système', () => {
       packaged: false,
       notifications: { enabled: true, hour: 9, beforeInterview: true, supported: false },
       autostart: { available: false, enabled: false },
+      keepRunning: { available: false, enabled: false },
+      uninstall: { available: false, method: null, command: null, dataFolder: '', backupFolder: null, backupCopies: 0 },
       canQuit: false,
       errorLog: false,
       version: VERSION,
@@ -365,6 +373,41 @@ describe('API sauvegardes automatiques et système', () => {
     await api.post('/api/system/log/open').expect(400);
     await api.post('/api/system/quit').expect(400);
     await api.put('/api/system/autostart').send({ enabled: true }).expect(400);
+    await api.put('/api/system/keep-running').send({ enabled: true }).expect(400);
+    await api.post('/api/system/uninstall').send({ deleteData: false }).expect(400);
+  });
+
+  it('application de bureau : fermer la fenêtre garde R-Tracker ouvert, sauf si on le désactive', async () => {
+    const api = setupDesktop();
+    expect((await api.get('/api/system')).body.data.keepRunning).toEqual({ available: true, enabled: true });
+    const off = (await api.put('/api/system/keep-running').send({ enabled: false }).expect(200)).body.data;
+    expect(off.keepRunning).toEqual({ available: true, enabled: false });
+    expect((await api.get('/api/system')).body.data.keepRunning.enabled).toBe(false);
+    await api.put('/api/system/keep-running').send({ enabled: 'non' }).expect(400);
+    await api.put('/api/system/keep-running').send({ enabled: true }).expect(200);
+    expect((await api.get('/api/system')).body.data.keepRunning.enabled).toBe(true);
+  });
+
+  it('désinstallation : répond d’abord, puis retire l’application ; les données ne partent qu’avec la confirmation tapée', async () => {
+    const api = setupDesktop(true);
+    const status = (await api.get('/api/system')).body.data.uninstall;
+    expect(status).toMatchObject({ available: true, method: 'uninstaller', dataFolder: dir });
+
+    await api.post('/api/system/uninstall').send({}).expect(400);
+    await api.post('/api/system/uninstall').send({ deleteData: 'oui' }).expect(400);
+    const refused = await api.post('/api/system/uninstall').send({ deleteData: true }).expect(400);
+    expect(refused.body.error.message).toContain('Tapez SUPPRIMER');
+    await api.post('/api/system/uninstall').send({ deleteData: true, confirm: 'non' }).expect(400);
+    expect(uninstalls).toEqual([]);
+
+    const kept = await api.post('/api/system/uninstall').send({ deleteData: false }).expect(200);
+    expect(kept.body.data).toEqual({ uninstalling: true, method: 'uninstaller', command: null });
+    await vi.waitFor(() => expect(uninstalls).toEqual([{ remove: [], removeIfEmpty: [], deleteData: false }]));
+
+    await api.post('/api/system/uninstall').send({ deleteData: true, confirm: 'SUPPRIMER' }).expect(200);
+    await vi.waitFor(() => expect(uninstalls).toHaveLength(2));
+    expect(uninstalls[1]).toMatchObject({ deleteData: true, removeIfEmpty: [join(dir, 'backups'), join(dir, 'mcp'), dir] });
+    expect(uninstalls[1]!.remove).toContain(join(dir, 'r-tracker.db'));
   });
 
   it('sauvegardent, listent et restaurent une copie, avec une copie de sécurité avant', async () => {

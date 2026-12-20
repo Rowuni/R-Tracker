@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs';
-import type { FolderSuggestion, SystemStatus } from '../shared/system';
+import { dirname } from 'node:path';
+import { z } from 'zod';
+import { DELETE_DATA_CONFIRMATION, type FolderSuggestion, type SystemStatus, type UninstallMethod, type UninstallRequest, type UninstallStarted, type UninstallStatus } from '../shared/system';
 import type { SearchRunner } from './agent/search-runner';
 import { startProfileSearch } from './agent/start-search';
 import { createAutostart, type Autostart } from './autostart';
@@ -9,8 +11,8 @@ import type { Services } from './services';
 import { createAutoBackup, ensureFolder } from './services/auto-backup';
 import { createNotifier } from './services/notifier';
 import { createScheduledSearch } from './services/scheduled-search';
-import type { Installer } from './services/self-update';
 import { createUpdateChecker, type UpdateChecker } from './services/updates';
+import { removalPlan, type RemovalPlan } from './uninstall';
 import { REPOSITORY, VERSION } from './version';
 
 export interface DesktopOptions {
@@ -25,12 +27,31 @@ export interface DesktopOptions {
   suggestions: () => FolderSuggestion[];
   openFolder: (path: string) => void;
   errorLog?: string | null;
+  /** Application de bureau : la fenêtre peut se fermer sans arrêter R-Tracker. */
+  windowed?: boolean;
   quit?: () => void;
   updates: UpdateChecker;
   installer?: Installer | null;
   restart?: () => void;
+  uninstaller?: Uninstaller | null;
   runner?: SearchRunner | null;
 }
+
+/** Télécharge et prépare une nouvelle version ; restart() l'installe. */
+export interface Installer {
+  supported: boolean;
+  install(version: string): Promise<{ version: string }>;
+}
+
+/** Retire R-Tracker de l'ordinateur : l'application de bureau l'arrête, supprime ce qui est demandé puis se retire. */
+export interface Uninstaller {
+  method: UninstallMethod;
+  /** Commande à taper pour retirer le paquet (méthode « package »). */
+  command: string | null;
+  run(plan: RemovalPlan, deleteData: boolean): Promise<void>;
+}
+
+const KEEP_RUNNING_KEY = 'keepRunning';
 
 const BACKUP_EVERY_MS = 5 * 60_000;
 const NOTIFY_EVERY_MS = 60_000;
@@ -48,8 +69,23 @@ export function every(label: string, task: () => unknown, first: number, period:
 }
 
 export function createDesktop(options: DesktopOptions) {
-  const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, restart, installer = null, runner = null, errorLog = null } = options;
+  const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, restart, installer = null, runner = null, errorLog = null, windowed = false, uninstaller = null } = options;
+  const keepRunning = (): boolean => windowed && services.settings.local(KEEP_RUNNING_KEY, z.boolean(), true);
   const autoBackup = createAutoBackup({ backup: services.backup, settings: services.settings, defaultDir: backupDir, now: services.now, suggestions });
+  /** Les données vont être supprimées : plus aucune copie ne doit être écrite, elle resterait après coup. */
+  let discarding = false;
+  const saveCopy = () => (discarding ? null : autoBackup.run());
+  const dataFolder = dataFile === ':memory:' ? '' : dirname(dataFile);
+  /** Dossier choisi par la personne : celui par défaut est dans le dossier des données, qui part avec. */
+  const chosenBackupFolder = (): string | null => {
+    const folder = autoBackup.folder();
+    return folder !== null && folder !== backupDir ? folder : null;
+  };
+  function uninstallStatus(): UninstallStatus {
+    if (uninstaller === null) return { available: false, method: null, command: null, dataFolder, backupFolder: null, backupCopies: 0 };
+    const backupFolder = chosenBackupFolder();
+    return { available: true, method: uninstaller.method, command: uninstaller.command, dataFolder, backupFolder, backupCopies: backupFolder === null ? 0 : autoBackup.ownFiles().length };
+  }
   const notifier = createNotifier({ services, send, url, supported: notificationsSupported });
   const schedule = createScheduledSearch({
     services,
@@ -74,6 +110,8 @@ export function createDesktop(options: DesktopOptions) {
         packaged,
         notifications: notifier.status(),
         autostart: { available: autostart.available, enabled: autostart.enabled() },
+        keepRunning: { available: windowed, enabled: keepRunning() },
+        uninstall: uninstallStatus(),
         canQuit: quit !== undefined,
         errorLog: errorLog !== null,
         version: VERSION,
@@ -87,6 +125,29 @@ export function createDesktop(options: DesktopOptions) {
       } catch {
         throw new RuleError('Impossible de modifier le lancement au démarrage sur cet ordinateur.');
       }
+    },
+
+    keepRunning,
+
+    setKeepRunning(enabled: boolean): void {
+      if (!windowed) throw new RuleError('Ce réglage n’existe qu’avec l’application installée.');
+      services.settings.setLocal(KEEP_RUNNING_KEY, enabled);
+    },
+
+    /** La suppression est lancée par run() : l'interface reçoit d'abord la réponse. */
+    uninstall(request: UninstallRequest): UninstallStarted & { run: () => Promise<void> } {
+      if (uninstaller === null) throw new RuleError('La désinstallation n’est possible qu’avec l’application installée.');
+      if (request.deleteData && request.confirm !== DELETE_DATA_CONFIRMATION) throw new RuleError('Tapez SUPPRIMER pour supprimer aussi vos données.');
+      const backupFolder = chosenBackupFolder();
+      if (request.deleteData) discarding = true;
+      const plan = removalPlan({
+        dataFile,
+        deleteData: request.deleteData,
+        ownBackups: backupFolder === null ? [] : autoBackup.ownFiles(),
+        backupFolder,
+        deleteBackups: request.deleteBackups,
+      });
+      return { uninstalling: true, method: uninstaller.method, command: uninstaller.command, run: () => uninstaller.run(plan, request.deleteData) };
     },
 
     openBackupFolder(): void {
@@ -121,15 +182,14 @@ export function createDesktop(options: DesktopOptions) {
         // réécrite au prochain changement de réglage
       }
       const timers = [
-        every('sauvegarde automatique', () => autoBackup.run(), 5_000, BACKUP_EVERY_MS),
+        every('sauvegarde automatique', saveCopy, 5_000, BACKUP_EVERY_MS),
         every('notifications', () => notifier.tick(), 10_000, NOTIFY_EVERY_MS),
         every('mises à jour', () => updates.check(), 20_000, UPDATES_EVERY_MS),
         every('recherche programmée', () => schedule.tick(), 30_000, SCHEDULE_EVERY_MS),
-        setTimeout(() => installer?.cleanup(), 10_000).unref(),
       ].flat();
       return () => {
         for (const timer of timers) clearTimeout(timer);
-        autoBackup.run();
+        saveCopy();
       };
     },
   };
