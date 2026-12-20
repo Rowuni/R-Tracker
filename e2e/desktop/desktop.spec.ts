@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
@@ -6,6 +6,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
 import { CLIENT_HEADER } from '../../shared/http';
 import type { AssistantState } from '../../shared/assistant';
+import type { SystemStatus } from '../../shared/system';
 
 /** R_TRACKER_EXE : l'exécutable empaqueté (release/win-unpacked/R-Tracker.exe…), sinon build/desktop lancé par Electron. */
 const EXE = process.env.R_TRACKER_EXE ? resolve(process.env.R_TRACKER_EXE) : undefined;
@@ -14,9 +15,11 @@ const PORT = 3299;
 const URL_ = `http://localhost:${PORT}`;
 
 let dataDir = '';
+let configDir = '';
 let app: ElectronApplication | null = null;
 
-const env = () => ({ ...process.env, STAGE_DATA_DIR: dataDir, PORT: String(PORT), STAGE_NOTIFICATIONS: 'off', LANG: 'fr_FR.UTF-8' });
+// XDG_CONFIG_HOME : sous Linux, le lancement à l'ouverture de session s'écrit là, pas dans le vrai dossier de la personne.
+const env = () => ({ ...process.env, STAGE_DATA_DIR: dataDir, PORT: String(PORT), STAGE_NOTIFICATIONS: 'off', LANG: 'fr_FR.UTF-8', XDG_CONFIG_HOME: configDir });
 
 const UI_LANG = process.env.R_TRACKER_TEST_LANG ?? 'fr';
 
@@ -46,12 +49,14 @@ test.beforeAll(() => {
 
 test.beforeEach(() => {
   dataDir = mkdtempSync(join(tmpdir(), 'r-tracker-desktop-'));
+  configDir = mkdtempSync(join(tmpdir(), 'r-tracker-config-'));
 });
 
 test.afterEach(async () => {
   await app?.close().catch(() => undefined);
   app = null;
   rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  rmSync(configDir, { recursive: true, force: true });
 });
 
 test('ouvre l’interface dans sa propre fenêtre, avec les données dans le dossier de l’utilisateur', async () => {
@@ -202,4 +207,31 @@ test('le serveur MCP de l’application répond avec le moteur Node d’Electron
   } finally {
     await client.close();
   }
+});
+
+test('annonce comment se désinstaller, selon le système', async () => {
+  const electronApp = await launch();
+  await electronApp.firstWindow();
+  const { uninstall } = await api<SystemStatus>('/api/system');
+  expect(uninstall.dataFolder).toBe(dataDir);
+  // Windows : sans programme de désinstallation à côté de l'exécutable (dossier décompressé), rien n'est proposé.
+  if (process.platform === 'win32') expect(uninstall).toMatchObject({ available: false, method: null });
+  else if (process.platform === 'darwin') expect(uninstall).toMatchObject({ available: true, method: 'trash' });
+  else expect(uninstall).toMatchObject({ available: true, method: 'package', command: 'sudo apt remove r-tracker' });
+});
+
+test('désinstaller en supprimant les données : R-Tracker s’arrête, ses fichiers disparaissent, les autres restent', async () => {
+  // Ailleurs, la désinstallation appelle le vrai programme de désinstallation ou met l'application à la corbeille.
+  test.skip(process.platform !== 'linux', 'Essayée seulement sous Linux (paquet : rien d’extérieur n’est lancé)');
+  const electronApp = await launch();
+  await electronApp.firstWindow();
+  writeFileSync(join(dataDir, 'mes-notes.txt'), 'à moi');
+
+  const exited = new Promise((done) => electronApp.process().once('exit', done));
+  await api('/api/system/uninstall', { method: 'POST', body: JSON.stringify({ deleteData: true, confirm: 'SUPPRIMER' }) });
+  await exited;
+  app = null;
+  expect(await healthy()).toBe(false);
+  // Le nettoyage tourne après l'arrêt : il attend la fin de R-Tracker avant de supprimer.
+  await expect.poll(() => readdirSync(dataDir), { timeout: 20_000 }).toEqual(['mes-notes.txt']);
 });

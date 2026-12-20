@@ -1,14 +1,19 @@
 // Processus principal de l'application de bureau. Assemblé par scripts/build-desktop.mjs.
+import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { BrowserWindow, Menu, Notification, Tray, app, dialog, nativeTheme, screen, session, shell } from 'electron';
 import electronUpdater from 'electron-updater';
 import { translator } from '../shared/i18n';
 import { BACKGROUND_FLAG, createAutostart } from '../server/autostart';
-import { PACKAGED, appImageMcpDir, databaseFile, userDataDir } from '../server/config';
+import { PACKAGED, appImageMcpDir, databaseFile, helperLaunch, userDataDir } from '../server/config';
+import type { Uninstaller } from '../server/desktop';
 import { DEFAULT_PORT, portFrom, startServer, type RunningServer } from '../server/start';
+import type { RemovalPlan } from '../server/uninstall';
+import { encodePlan, type CleanupPlan } from './cleanup';
 import { removeLegacyWeb } from './legacy';
 import { createElectronNotifier } from './notifications';
+import { removalFor, type Removal } from './uninstall';
 import { createUpdater, updatesInstallable } from './updater';
 import { MIN_SIZE, TITLE_BAR_HEIGHT, externalUrl, isAppUrl, restoreBounds, titleBarColors, type Bounds } from './window';
 
@@ -35,6 +40,8 @@ const dataFile = databaseFile();
 const dataDir = dataFile === ':memory:' ? userDataDir() : dirname(dataFile);
 app.setPath('userData', join(dataDir, 'electron'));
 app.setAppUserModelId(APP_ID);
+// L'AppImage est montée ailleurs à chaque lancement : on garde le chemin du fichier.
+const autostart = createAutostart(PACKAGED, { execPath: process.env.APPIMAGE ?? process.execPath });
 
 let server: RunningServer | null = null;
 let window: BrowserWindow | null = null;
@@ -226,6 +233,76 @@ async function installAndRestart(apply: () => boolean): Promise<void> {
   }
 }
 
+/** Lance le nettoyage, qui attend la fin de R-Tracker : Windows verrouille les fichiers d'un programme qui tourne. */
+async function startCleanup(plan: RemovalPlan, removal: Removal, deleteData: boolean): Promise<void> {
+  const cleanup: CleanupPlan = {
+    pid: process.pid,
+    ...plan,
+    // Silencieux : tout a déjà été demandé dans l'interface. --delete-app-data enlève aussi ce que Windows a pu y recréer.
+    then: removal.method === 'uninstaller' ? { command: removal.program, args: ['/S', '/currentuser', ...(deleteData ? ['--delete-app-data'] : [])] } : null,
+  };
+  const launch = helperLaunch('cleanup.cjs');
+  const child = spawn(launch.command, [...launch.args, encodePlan(cleanup)], {
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+    env: { ...process.env, ...launch.env },
+  });
+  // Une erreur de lancement arrive après coup : on l'attend, sans quoi R-Tracker quitterait sans rien nettoyer.
+  await new Promise<void>((started, failed) => {
+    child.once('error', failed);
+    child.once('spawn', () => started());
+  });
+  child.unref();
+}
+
+/** macOS et AppImage : l'application part à la corbeille, d'où la personne peut la récupérer. */
+async function moveToTrash(path: string): Promise<void> {
+  try {
+    await shell.trashItem(path);
+  } catch (error) {
+    console.error('[désinstallation]', error);
+    dialog.showErrorBox('R-Tracker', texts()('R-Tracker n’a pas pu mettre {0} à la corbeille : supprimez-le vous-même.', path));
+  }
+}
+
+/** Arrête R-Tracker proprement (base fermée), lance le nettoyage, retire l'application, puis quitte. */
+function createUninstaller(removal: Removal): Uninstaller {
+  return {
+    method: removal.method,
+    command: removal.method === 'package' ? removal.command : null,
+    async run(plan, deleteData) {
+      quitting = true;
+      const startedAtLogin = autostart.enabled();
+      try {
+        await server?.shutdown();
+        try {
+          // Sinon le système tenterait de lancer, à chaque ouverture de session, un programme disparu.
+          autostart.set(false);
+        } catch (error) {
+          console.error('[désinstallation]', error);
+        }
+        await startCleanup(plan, removal, deleteData);
+        if (removal.method === 'trash') await moveToTrash(removal.path);
+      } catch (error) {
+        console.error('[désinstallation]', error);
+        // R-Tracker reste installé : il doit se relancer à l'ouverture de session comme avant.
+        try {
+          autostart.set(startedAtLogin);
+        } catch (restoreError) {
+          console.error('[désinstallation]', restoreError);
+        }
+        dialog.showErrorBox('R-Tracker', texts()('La désinstallation n’a pas pu démarrer : {0}', error instanceof Error ? error.message : String(error)));
+        app.relaunch();
+        app.exit(1);
+        return;
+      }
+      tray?.destroy();
+      app.exit(0);
+    },
+  };
+}
+
 /** Seule l'écriture dans le presse-papiers (boutons Copier) sert à l'interface. */
 function restrictPermissions(): void {
   const allowed = (permission: string) => permission === 'clipboard-sanitized-write';
@@ -233,13 +310,16 @@ function restrictPermissions(): void {
   session.defaultSession.setPermissionCheckHandler((_contents, permission) => allowed(permission));
 }
 
-/** Les IA lancent le serveur MCP depuis un chemin stable, que le dossier monté de l'AppImage n'est pas. */
+/**
+ * Les IA lancent le serveur MCP depuis un chemin stable, que le dossier monté de l'AppImage n'est pas.
+ * Le nettoyage de la désinstallation survit à R-Tracker de la même façon.
+ */
 function copyMcpForAppImage(): void {
   if (!PACKAGED || process.env.APPIMAGE === undefined) return;
   try {
     const dir = appImageMcpDir();
     mkdirSync(dir, { recursive: true });
-    copyFileSync(join(__dirname, 'mcp.cjs'), join(dir, 'mcp.cjs'));
+    for (const script of ['mcp.cjs', 'cleanup.cjs']) copyFileSync(join(__dirname, script), join(dir, script));
   } catch (error) {
     console.error('[mcp]', error);
   }
@@ -273,6 +353,7 @@ async function main(): Promise<void> {
     create: (options) => new Notification(options),
     open: (url) => showWindow(url),
   });
+  const removal = removalFor({ platform: process.platform, packaged: PACKAGED, execPath: process.execPath, appImage: process.env.APPIMAGE, exists: existsSync });
   const updater = createUpdater(electronUpdater.autoUpdater, updatesInstallable({ packaged: PACKAGED, platform: process.platform, env: process.env }));
 
   try {
@@ -282,9 +363,9 @@ async function main(): Promise<void> {
       packaged: PACKAGED,
       windowed: true,
       send: notifier.send,
-      // L'AppImage est montée ailleurs à chaque lancement : on garde le chemin du fichier.
-      autostart: createAutostart(PACKAGED, { execPath: process.env.APPIMAGE ?? process.execPath }),
+      autostart,
       installer: updater,
+      uninstaller: removal === null ? null : createUninstaller(removal),
       quit,
       restart: () => void installAndRestart(() => updater.apply()),
     });
