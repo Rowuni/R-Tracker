@@ -195,3 +195,30 @@ test('désinstaller : annuler efface la confirmation tapée, la boîte se rouvre
   await expect(confirmation).toHaveCount(0);
   expect(sent).toBe(false);
 });
+
+test('tout supprimer : annuler efface la confirmation tapée, la boîte se rouvre désarmée', async ({ page }) => {
+  let sent = false;
+  await page.route('**/api/backup/reset', (route) => {
+    sent = true;
+    return route.abort();
+  });
+  await page.goto('/parametres#danger');
+  const dialog = page.getByRole('dialog', { name: 'Supprimer toutes les données ?' });
+  const confirmation = dialog.getByRole('textbox', { name: 'Confirmation' });
+  const erase = dialog.getByRole('button', { name: 'Supprimer définitivement' });
+
+  for (const close of [
+    () => dialog.getByRole('button', { name: 'Annuler' }).click(),
+    () => page.keyboard.press('Escape'),
+    () => dialog.getByRole('button', { name: 'Fermer' }).click(),
+  ]) {
+    await page.getByRole('button', { name: 'Tout supprimer' }).click();
+    await expect(confirmation).toHaveValue('');
+    await expect(erase).toBeDisabled();
+    await confirmation.fill('SUPPRIMER');
+    await expect(erase).toBeEnabled();
+    await close();
+    await expect(dialog).toBeHidden();
+  }
+  expect(sent).toBe(false);
+});
