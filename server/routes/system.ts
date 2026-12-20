@@ -82,7 +82,7 @@ export function backupRouter(backup: BackupService, settings: SettingsRepo, desk
   return router;
 }
 
-const autostartSchema = z.object({ enabled: z.boolean() });
+const enabledSchema = z.object({ enabled: z.boolean() });
 
 const EXTENSION_ARCHIVE = 'r-tracker-extension.zip';
 
@@ -104,7 +104,11 @@ export function systemRouter(desktop: Desktop, services: Services): Router {
   }));
   router.post('/notifications/test', respond(async () => ({ sent: await desktop.notifier.test() })));
   router.put('/autostart', respond((req) => {
-    desktop.setAutostart(autostartSchema.parse(req.body).enabled);
+    desktop.setAutostart(enabledSchema.parse(req.body).enabled);
+    return desktop.status();
+  }));
+  router.put('/keep-running', respond((req) => {
+    desktop.setKeepRunning(enabledSchema.parse(req.body).enabled);
     return desktop.status();
   }));
   router.post('/log/open', respond(() => {

@@ -197,7 +197,7 @@ function Tour() {
         onKeyDown={(e) => {
           if (e.key === 'Escape') finish();
         }}
-        className="pointer-events-auto fixed z-[61] rounded-2xl bg-surface p-5 shadow-2xl ring-1 ring-line transition-[top,left] duration-200 focus:outline-none"
+        className="pointer-events-auto fixed z-[61] rounded-2xl [-webkit-app-region:no-drag] bg-surface p-5 shadow-2xl ring-1 ring-line transition-[top,left] duration-200 focus:outline-none"
         style={cardPosition(box, height, step.placeInside)}
       >
         <div className="flex items-start justify-between gap-3">

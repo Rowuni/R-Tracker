@@ -8,12 +8,13 @@ import { Spinner, Switch } from '@/components/ui/misc';
 import { api, errorMessage } from '@/lib/api';
 import { HOURS, formatHour } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import { useSetAutostart, useSystem, useUpdateNotifications } from '@/lib/queries';
+import { useSetAutostart, useSetKeepRunning, useSystem, useUpdateNotifications } from '@/lib/queries';
 
 export function NotificationsCard() {
   const { data: system } = useSystem();
   const update = useUpdateNotifications();
   const autostart = useSetAutostart();
+  const keepRunning = useSetKeepRunning();
   const confirm = useConfirm();
 
   const test = async () => {
@@ -57,7 +58,7 @@ export function NotificationsCard() {
       <CardHeader
         icon={<Bell />}
         title={t('Notifications')}
-        description={t('Des rappels du système pour les entretiens et les relances, même quand le navigateur est fermé.')}
+        description={t('Des rappels du système pour les entretiens et les relances, même quand la fenêtre de R-Tracker est fermée.')}
         action={notifications.supported && (
           <Button size="sm" variant="ghost" onClick={() => void test()} disabled={off}><BellRing /> {t('Essayer')}</Button>
         )}
@@ -99,12 +100,21 @@ export function NotificationsCard() {
               onChange={(enabled) => autostart.mutate(enabled)}
               disabled={autostart.isPending}
               label={t('Lancer R-Tracker à l’ouverture de session')}
-              description={t('L’application tourne discrètement, sans fenêtre, pour envoyer les notifications et faire les sauvegardes. Un double-clic sur le programme l’ouvre comme d’habitude.')}
+              description={t('R-Tracker démarre sans fenêtre, avec son icône près de l’horloge, pour envoyer les notifications et faire les sauvegardes. Cliquez sur l’icône pour l’ouvrir.')}
             />
           ) : (
             <p className="text-xs text-muted">
-              {t('Les notifications arrivent tant que R-Tracker est lancé. Avec l’application installée (fichier téléchargé depuis la page Releases), elle peut se lancer seule à l’ouverture de session.')}
+              {t('Les notifications arrivent tant que R-Tracker est lancé. Avec l’application installée (depuis la page Releases), il peut se lancer seul à l’ouverture de session.')}
             </p>
+          )}
+          {system.keepRunning.available && (
+            <Switch
+              checked={system.keepRunning.enabled}
+              onChange={(enabled) => keepRunning.mutate(enabled)}
+              disabled={keepRunning.isPending}
+              label={t('Garder R-Tracker ouvert quand sa fenêtre est fermée')}
+              description={t('Il reste près de l’horloge pour envoyer les rappels et lancer les recherches programmées. Désactivé, fermer la fenêtre quitte R-Tracker.')}
+            />
           )}
           {system.canQuit && (
             <Button size="sm" variant="ghost" onClick={() => void quit()}><Power /> {t('Arrêter R-Tracker')}</Button>

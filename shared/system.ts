@@ -64,6 +64,8 @@ export interface SystemStatus {
   packaged: boolean;
   notifications: NotificationConfig & { supported: boolean };
   autostart: { available: boolean; enabled: boolean };
+  /** Application de bureau : fermer la fenêtre laisse R-Tracker près de l'horloge. */
+  keepRunning: { available: boolean; enabled: boolean };
   canQuit: boolean;
   errorLog: boolean;
   version: string;

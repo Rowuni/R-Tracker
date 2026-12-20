@@ -18,8 +18,8 @@ function keepOpenForTour(event: { target: EventTarget | null; preventDefault: ()
   if (event.target instanceof Element && event.target.closest('[data-tour-card]')) event.preventDefault();
 }
 
-// Pas de flou d'arrière-plan : trop coûteux.
-const OVERLAY = 'fixed inset-0 z-40 bg-zinc-950/45 animate-fade-in dark:bg-black/65';
+// Pas de flou d'arrière-plan : trop coûteux. Sous la barre de titre : la fenêtre se déplace toujours.
+const OVERLAY = 'fixed inset-x-0 top-(--titlebar) bottom-0 z-40 bg-zinc-950/45 animate-fade-in dark:bg-black/65';
 
 function CloseButton() {
   return (
@@ -39,7 +39,7 @@ export function Modal({ open, onOpenChange, title, description, children, classN
         <RadixDialog.Overlay className={OVERLAY} />
         <RadixDialog.Content
           className={cn(
-            'fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2',
+            'fixed top-[calc(50%+var(--titlebar)/2)] left-1/2 z-50 max-h-[calc(90vh-var(--titlebar))] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2',
             'overflow-y-auto rounded-2xl bg-surface p-6 shadow-2xl ring-1 ring-line animate-pop-in focus:outline-none',
             className,
           )}
@@ -72,7 +72,7 @@ export function Sheet({ open, onOpenChange, title, children, className }: Omit<B
             (content.querySelector<HTMLElement>('[data-autofocus]') ?? content).focus();
           }}
           className={cn(
-            'fixed inset-y-0 right-0 z-50 flex w-full max-w-2xl flex-col bg-surface shadow-2xl ring-1 ring-line',
+            'fixed top-(--titlebar) bottom-0 right-0 z-50 flex w-full max-w-2xl flex-col bg-surface shadow-2xl ring-1 ring-line',
             'animate-sheet-in focus:outline-none',
             className,
           )}
@@ -92,7 +92,7 @@ export function Palette({ open, onOpenChange, title, children }: Omit<BaseProps,
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={OVERLAY} />
-        <RadixDialog.Content className="fixed top-[12vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl bg-surface shadow-2xl ring-1 ring-line animate-fade-in focus:outline-none">
+        <RadixDialog.Content className="fixed top-[calc(12vh+var(--titlebar))] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl bg-surface shadow-2xl ring-1 ring-line animate-fade-in focus:outline-none">
           <RadixDialog.Title className="sr-only">{title}</RadixDialog.Title>
           <RadixDialog.Description className="sr-only">{title}</RadixDialog.Description>
           {children}
