@@ -29,7 +29,7 @@
   },
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "node --watch --disable-warning=ExperimentalWarning --import tsx server/index.ts",
+    "dev:api": "node --watch --disable-warning=ExperimentalWarning --import tsx server/index.ts --dev",
     "dev:web": "vite",
     "build": "tsc --noEmit && vite build && node scripts/build-extension.mjs",
     "build:extension": "node scripts/build-extension.mjs",
@@ -43,7 +43,7 @@
     "icons": "node scripts/icons.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "lint:extension": "node scripts/build-extension.mjs && npx --yes web-ext@10.9.0 lint --source-dir build/extension-firefox",
+    "lint:extension": "node scripts/build-extension.mjs && npm ci --prefix tools/publish --ignore-scripts --no-audit --no-fund && node tools/publish/node_modules/web-ext/bin/web-ext.js lint --source-dir build/extension-firefox",
     "test": "node scripts/vitest.mjs run",
     "test:watch": "node scripts/vitest.mjs",
     "coverage": "node scripts/vitest.mjs run --coverage",
@@ -99,5 +99,8 @@
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "^8.1.12"
   }
 }

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { addDays, toLocalISODate } from '../shared/dates';
+import { CLIENT_HEADER } from '../shared/http';
 import { column, createApplication, resetData, test } from './helpers';
 
 test.beforeEach(async ({ request }) => {
@@ -105,7 +106,8 @@ test('l’extension de navigateur se télécharge, ajoute des offres à trier et
   expect(archive.ok()).toBeTruthy();
   expect((await archive.body()).subarray(0, 2).toString()).toBe('PK');
 
-  const extension = { Origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' };
+  const { pairingCode } = (await (await request.get('/api/system/extension')).json()).data as { pairingCode: string };
+  const extension = { Origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop', [CLIENT_HEADER]: pairingCode };
   const res = await request.post('/api/extension/offers', { headers: extension, data: { offer: { company: 'Ondine Eau', position: 'Stage Data', source: 'LinkedIn' } } });
   expect(res.status()).toBe(201);
 

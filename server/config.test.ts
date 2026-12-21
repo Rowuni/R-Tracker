@@ -106,3 +106,17 @@ describe('configuration', () => {
     });
   });
 });
+
+describe('application empaquetée en asar', () => {
+  const base = { env: {}, execPath: '/opt/R-Tracker/r-tracker', electron: true, packaged: true, platform: 'linux' as const };
+
+  it('annonce le chemin stable resources/app, où un relais charge le code vérifié', () => {
+    expect(currentRuntime({ ...base, dirname: join('/opt/R-Tracker/resources', 'app.asar') }).appDir).toBe(join('/opt/R-Tracker/resources', 'app'));
+  });
+
+  it('laisse les autres dossiers tels quels', () => {
+    for (const dirname of ['/projet/build/desktop', '/projet/app.asar.d/x']) {
+      expect(currentRuntime({ ...base, dirname }).appDir).toBe(dirname);
+    }
+  });
+});

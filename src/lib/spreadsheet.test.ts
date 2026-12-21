@@ -1,8 +1,9 @@
 import * as XLSX from 'xlsx';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { detectMapping, mapRows } from '@shared/import/mapping';
 import { PIPELINE, makeApp } from '../../test/fixtures';
 import {
+  PARSE_TIMEOUT_MS,
   ParseError,
   applicationsToCsv,
   buildWorkbook,
@@ -14,6 +15,8 @@ import {
   parseJsonText,
   parsePastedText,
   parseWorkbook,
+  readWorkbook,
+  type WorkerLike,
   tableFromMatrix,
 } from './spreadsheet';
 
@@ -178,5 +181,59 @@ describe('parsePastedText', () => {
 
   it('lit toujours les cellules copiées depuis un tableur', () => {
     expect(parsePastedText('Entreprise\tPoste\nAcme\tStage').rows).toEqual([{ Entreprise: 'Acme', Poste: 'Stage' }]);
+  });
+});
+
+describe('limites de lecture', () => {
+  const rows = (count: number) => [['Entreprise'], ...Array.from({ length: count }, (_, i) => [`Société ${i}`])];
+
+  it('refuse une feuille dont la fin ne serait pas lue, plutôt que de la tronquer', () => {
+    expect(() => parseWorkbook(workbookBuffer(rows(25_000)))).toThrow('Feuille trop grande');
+  });
+
+  it('accepte une feuille aux dimensions déclarées énormes mais presque vide', () => {
+    const wb = XLSX.utils.book_new();
+    const sheet = XLSX.utils.aoa_to_sheet(rows(2));
+    sheet['!ref'] = 'A1:A900000';
+    XLSX.utils.book_append_sheet(wb, sheet, 'Suivi');
+    const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as Uint8Array;
+    expect(parseWorkbook(buffer).rows).toHaveLength(2);
+  });
+
+  const buffer = () => new Uint8Array(workbookBuffer(rows(1))).buffer;
+  const fakeWorker = (answer?: unknown) => {
+    const worker = {
+      onmessage: null as WorkerLike['onmessage'],
+      onerror: null as WorkerLike['onerror'],
+      terminate: vi.fn(),
+      postMessage: vi.fn(() => {
+        if (answer !== undefined) queueMicrotask(() => worker.onmessage?.call(worker as never, { data: answer } as MessageEvent));
+      }),
+    };
+    return worker;
+  };
+
+  it('lit le classeur dans un Web Worker, arrêté ensuite', async () => {
+    const worker = fakeWorker({ sheetNames: ['Suivi'], sheetName: 'Suivi', matrix: [['Entreprise'], ['Acme']] });
+    await expect(readWorkbook(buffer(), undefined, () => worker)).resolves.toMatchObject({ rows: [{ Entreprise: 'Acme' }] });
+    expect(worker.terminate).toHaveBeenCalled();
+  });
+
+  it('abandonne une lecture qui n’en finit pas', async () => {
+    vi.useFakeTimers();
+    try {
+      const worker = fakeWorker();
+      const pending = expect(readWorkbook(buffer(), undefined, () => worker)).rejects.toThrow('Impossible de lire');
+      await vi.advanceTimersByTimeAsync(PARSE_TIMEOUT_MS);
+      await pending;
+      expect(worker.terminate).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sans Web Worker, lit sur place et signale un fichier qui n’est pas un classeur', async () => {
+    await expect(readWorkbook(buffer(), undefined, () => null)).resolves.toMatchObject({ sheetName: 'Suivi' });
+    await expect(readWorkbook(new Uint8Array([0, 1, 2]).buffer)).rejects.toThrow('ne ressemble pas');
   });
 });

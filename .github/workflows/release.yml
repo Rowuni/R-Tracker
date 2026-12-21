@@ -39,8 +39,8 @@ jobs:
       # Pas de certificat : signature ad hoc sous macOS, aucune sous Windows.
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -50,7 +50,10 @@ jobs:
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm test
-      - run: npm run package
+      # Paquet de test : Playwright pilote l'application par --inspect, fermé dans le paquet publié.
+      # bash partout : PowerShell couperait l'argument -c.electronFuses… au point.
+      - run: npm run package -- -c.electronFuses.enableNodeCliInspectArguments=true
+        shell: bash
       # Ubuntu 24.04 interdit les espaces de noms dont le bac à sable de Chromium a besoin.
       - name: Allow the Chromium sandbox (Linux)
         if: runner.os == 'Linux'
@@ -65,25 +68,36 @@ jobs:
           else
             npx playwright test -c playwright.desktop.config.ts
           fi
-      - uses: actions/upload-artifact@v7
+      - name: Package for release
+        run: npx electron-builder --publish never
+      # Le paquet publié, fusibles compris, doit démarrer et répondre.
+      - name: Start the released app
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run --auto-servernum node scripts/smoke-release.mjs "${{ matrix.exe }}"
+          else
+            node scripts/smoke-release.mjs "${{ matrix.exe }}"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ matrix.name }}
           path: ${{ matrix.files }}
           if-no-files-found: error
       - name: Upload the browser extension
         if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: r-tracker-extension.zip
           path: release/r-tracker-extension.zip
       # Non signée, donc pas jointe à la version.
       - name: Upload the Firefox extension
         if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firefox-extension
           path: release/r-tracker-extension-firefox.zip
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: test-results-${{ matrix.name }}
@@ -95,19 +109,27 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Attestation de provenance : signée avec l'identité de ce workflow.
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: assets
           pattern: release-*
           merge-multiple: true
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: assets
           name: r-tracker-extension.zip
       - name: Checksums
         working-directory: assets
         run: sha256sum * > SHA256SUMS.txt
+      # « gh attestation verify <fichier> --repo Rowuni/R-Tracker » prouve qu'il sort de ce workflow.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: assets/*
       # La release peut déjà exister. Un tiret (v2.2.0-beta.1) marque une préversion.
       - name: Publish the release
         env:
@@ -129,6 +151,10 @@ jobs:
   extension-stores:
     needs: publish
     runs-on: ubuntu-latest
+    # Les secrets des boutiques vivent dans cet environnement, avec approbation manuelle (réglage GitHub).
+    environment: extension-stores
+    permissions:
+      contents: read
     env:
       HAS_CHROME: ${{ secrets.CHROME_REFRESH_TOKEN != '' }}
       HAS_FIREFOX: ${{ secrets.AMO_API_KEY != '' }}
@@ -136,15 +162,17 @@ jobs:
       ARCHIVE: ext/r-tracker-extension.zip
       FIREFOX_ARCHIVE: ext/r-tracker-extension-firefox.zip
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - uses: actions/download-artifact@v8
+      # Versions verrouillées, installées avant que les secrets soient dans l'environnement.
+      - run: npm ci --prefix tools/publish --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: r-tracker-extension.zip
           path: ext
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: firefox-extension
           path: ext
@@ -156,7 +184,7 @@ jobs:
           CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
           REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
-        run: npx --yes chrome-webstore-upload-cli@4.0.2 --source "$ARCHIVE"
+        run: tools/publish/node_modules/.bin/chrome-webstore-upload --source "$ARCHIVE"
       - name: Firefox Add-ons
         if: ${{ !cancelled() && env.HAS_FIREFOX == 'true' }}
         env:
@@ -166,7 +194,7 @@ jobs:
         run: |
           unzip -q "$FIREFOX_ARCHIVE" -d ext/unpacked
           git archive --format=zip -o ext/source.zip HEAD
-          npx --yes web-ext@10.9.0 sign --channel listed --approval-timeout 0 \
+          tools/publish/node_modules/.bin/web-ext sign --channel listed --approval-timeout 0 \
             --source-dir ext/unpacked --artifacts-dir ext/signed --upload-source-code ext/source.zip \
             --api-key "$AMO_API_KEY" --api-secret "$AMO_API_SECRET"
       - name: Edge Add-ons

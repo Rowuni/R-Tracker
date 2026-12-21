@@ -10,6 +10,10 @@ export const autoBackupConfigSchema = z.object({
 });
 export type AutoBackupConfig = z.infer<typeof autoBackupConfigSchema>;
 
+/** allowNetwork : confirmation d'un dossier réseau, jamais enregistrée. */
+export const autoBackupUpdateSchema = autoBackupConfigSchema.partial().extend({ allowNetwork: z.boolean().optional() });
+export type AutoBackupUpdate = z.infer<typeof autoBackupUpdateSchema>;
+
 export const DEFAULT_AUTO_BACKUP: Readonly<AutoBackupConfig> = { enabled: true, dir: null, keep: 7 };
 
 export interface BackupFile {
@@ -130,4 +134,6 @@ export interface UpdateStatus {
 export interface ExtensionStatus {
   lastSeenAt: string | null;
   downloadUrl: string;
+  /** À copier dans l'extension, une fois par navigateur. */
+  pairingCode: string;
 }

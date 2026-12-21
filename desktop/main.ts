@@ -1,5 +1,6 @@
 // Processus principal de l'application de bureau. Assemblé par scripts/build-desktop.mjs.
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { BrowserWindow, Menu, Notification, Tray, app, dialog, nativeTheme, screen, session, shell } from 'electron';
@@ -15,7 +16,7 @@ import { removeLegacyWeb } from './legacy';
 import { createElectronNotifier } from './notifications';
 import { removalFor, type Removal } from './uninstall';
 import { createUpdater, updatesInstallable } from './updater';
-import { MIN_SIZE, TITLE_BAR_HEIGHT, externalUrl, isAppUrl, restoreBounds, titleBarColors, type Bounds } from './window';
+import { MIN_SIZE, TITLE_BAR_HEIGHT, externalUrl, isAppUrl, restoreBounds, titleBarColors, withApiToken, type Bounds } from './window';
 
 /** Identique à appId dans electron-builder.yml : Windows y rattache les notifications. */
 const APP_ID = 'io.github.rowuni.r-tracker';
@@ -31,7 +32,10 @@ const PORT = (() => {
   }
 })();
 const URL_ = `http://localhost:${PORT}`;
-const ICONS = join(__dirname, 'icons');
+/** Nouveau à chaque lancement, gardé en mémoire : ce qui distingue la fenêtre d'un autre programme. */
+const API_TOKEN = randomBytes(32).toString('hex');
+/** Hors d'app.asar (asarUnpack) : le système lit ces fichiers lui-même. */
+const ICONS = join(__dirname, 'icons').replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked');
 /** Windows : .ico à plusieurs tailles, net à toutes les échelles d'affichage. */
 const APP_ICON = join(ICONS, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 
@@ -310,6 +314,13 @@ function restrictPermissions(): void {
   session.defaultSession.setPermissionCheckHandler((_contents, permission) => allowed(permission));
 }
 
+/** Seule la fenêtre passe par cette session : un autre programme n'obtient pas le jeton. */
+function signRequests(): void {
+  session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
+    callback({ requestHeaders: withApiToken(details.url, details.requestHeaders, URL_, API_TOKEN) });
+  });
+}
+
 /**
  * Les IA lancent le serveur MCP depuis un chemin stable, que le dossier monté de l'AppImage n'est pas.
  * Le nettoyage de la désinstallation survit à R-Tracker de la même façon.
@@ -344,6 +355,7 @@ async function main(): Promise<void> {
     return;
   }
   restrictPermissions();
+  signRequests();
   copyMcpForAppImage();
   // macOS : sans menu, ni copier-coller ni Cmd+Q.
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
@@ -368,6 +380,8 @@ async function main(): Promise<void> {
       uninstaller: removal === null ? null : createUninstaller(removal),
       quit,
       restart: () => void installAndRestart(() => updater.apply()),
+      show: (path) => showWindow(new URL(path, URL_).href),
+      apiToken: API_TOKEN,
     });
   } catch (error) {
     const busy = (error as NodeJS.ErrnoException).code === 'EADDRINUSE';

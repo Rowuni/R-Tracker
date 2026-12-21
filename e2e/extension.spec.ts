@@ -43,6 +43,8 @@ test.afterAll(async () => {
 
 test.beforeEach(async ({ request }) => {
   await resetData(request);
+  const { pairingCode } = (await (await request.get('/api/system/extension')).json()).data as { pairingCode: string };
+  await worker.evaluate(`chrome.storage.local.set({ token: ${JSON.stringify(pairingCode)} })`);
 });
 
 async function openPopup(): Promise<Page> {
@@ -74,6 +76,22 @@ test('l’extension lit l’offre, l’ajoute à trier, puis la fait passer à �
   await again.getByRole('button', { name: 'J’ai postulé' }).click();
   await expect(again.getByText('Candidature passée dans « Postulée »')).toBeVisible();
   await expect.poll(() => statusOf(request, apps[0].id)).toBe('applied');
+});
+
+test('non appairée, l’extension demande le code affiché dans les paramètres', async ({ page, request }) => {
+  await worker.evaluate(`chrome.storage.local.remove('token')`);
+  const popup = await openPopup();
+  await expect(popup.getByText('Reliez l’extension à R-Tracker')).toBeVisible();
+  await popup.getByLabel('Code d’appairage').fill('mauvais-code');
+  await popup.getByRole('button', { name: 'Relier' }).click();
+  await expect(popup.getByRole('alert')).toHaveText('Code refusé : copiez de nouveau celui affiché dans R-Tracker.');
+
+  await page.goto('/parametres');
+  const code = (await page.getByTestId('pairing-code').textContent())!;
+  await popup.getByLabel('Code d’appairage').fill(code);
+  await popup.getByRole('button', { name: 'Relier' }).click();
+  await expect(popup.getByLabel('Entreprise *')).toHaveValue('Nébuleuse');
+  expect((await (await request.get('/api/applications')).json()).data).toEqual([]);
 });
 
 test('application arrêtée : l’extension le dit et propose de saisir son adresse', async () => {

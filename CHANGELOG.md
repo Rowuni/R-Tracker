@@ -6,6 +6,21 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Sécurité
+Application d'un audit de sécurité ([#45](https://github.com/Rowuni/R-Tracker/issues/45)). **À faire après la mise à jour** : remettre à jour l'extension de navigateur puis y coller le code d'appairage, et, si une IA connectée en MCP doit modifier le suivi, l'autoriser.
+
+- **L'API locale demande un jeton.** Un autre programme ou un autre compte de l'ordinateur ne peut plus lire ni effacer vos données. Rien à faire avec l'application de bureau. Depuis le code source, l'interface s'ouvre par le lien à usage unique affiché au démarrage.
+- **L'extension s'appaire** avec un code affiché dans **Paramètres › Extension de navigateur**. Une extension non mise à jour annonce que R-Tracker n'est pas lancé. **Ouvrir R-Tracker** affiche désormais la fenêtre de l'application.
+- **IA connectée en MCP en lecture seule par défaut** : elle lit le suivi et ajoute des offres ; changer un statut ou compléter l'historique demande de cocher **Autoriser l'IA connectée à modifier le suivi**. Les textes lus sont signalés comme des données, pas des consignes.
+- **Recherche depuis l'application** : la liste des offres suivies n'est plus envoyée, les adresses du réseau local sont refusées, Claude Code ne reçoit plus les jetons de l'environnement, et le journal de la recherche donne chaque adresse consultée en entier.
+- **Dossier de sauvegarde sur le réseau** : il demande une confirmation.
+- Données, sauvegardes et journal lisibles par leur seul propriétaire (macOS, Linux). Les copies faites avant un changement de format sont effacées après 30 jours. Le journal masque les adresses e-mail et le nom d'utilisateur.
+- Application empaquetée : code dans une archive vérifiée (Windows et macOS), option `--inspect` fermée.
+- Import : une feuille de plus de 20 000 lignes est refusée, et la lecture d'un classeur ne fige plus la fenêtre.
+- L'adresse e-mail d'un contact saisie dans une fiche doit être valide.
+- En-têtes HTTP durcis, origine exacte exigée, actions répétées en boucle freinées.
+- Publication : actions GitHub épinglées, attestation de provenance des fichiers publiés, outils d'envoi aux boutiques verrouillés.
+
 ### Corrigé
 - Le même poste d'une même entreprise dans une autre ville n'est plus pris pour un doublon ([#38](https://github.com/Rowuni/R-Tracker/issues/38)) : il s'importe, s'ajoute depuis le navigateur et par la recherche IA, et compte comme une offre à part dans l'objectif de tri. Les lieux sont comparés par leur ville : « Paris », « 75008 Paris », « Paris 8e Arrondissement » et « Paris, Île-de-France » désignent le même lieu, « Lyon » et « Sainte-Foy-lès-Lyon » non. Avec le même lien d'annonce, le même poste reste un doublon quel que soit le lieu, y compris à l'import Excel. Les lieux des offres suivies sont désormais joints aux prompts, avec les entreprises et les postes. Extension de navigateur : la mettre à jour pour que son avertissement tienne compte du lieu.
 

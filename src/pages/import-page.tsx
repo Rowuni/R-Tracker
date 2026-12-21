@@ -15,7 +15,7 @@ import { PageHeader } from '@/components/ui/misc';
 import { errorMessage } from '@/lib/api';
 import { pluralize } from '@/lib/format';
 import { useApplications, useBulkCreate, usePipeline } from '@/lib/queries';
-import { loadFile, parsePastedText, parseWorkbook, type LoadedSource } from '@/lib/spreadsheet';
+import { loadFile, parsePastedText, readWorkbook, type LoadedSource } from '@/lib/spreadsheet';
 import { t, tx } from '@/lib/i18n';
 
 function Stat({ value, label, tone }: { value: number; label: string; tone: string }) {
@@ -98,10 +98,10 @@ export function ImportPage() {
     }
   };
 
-  const onSheet = (sheet: string) => {
+  const onSheet = async (sheet: string) => {
     if (!source?.buffer) return;
     try {
-      const table = parseWorkbook(source.buffer, sheet);
+      const table = await readWorkbook(source.buffer, sheet);
       setSource({ ...source, table });
       setMapping(detectMapping(table.columns));
     } catch (error) {

@@ -29,7 +29,7 @@ function Steps({ steps, live }: { steps: readonly RunStep[]; live: boolean }) {
             >
               <Icon className="size-3" />
             </span>
-            <span className="truncate">{step.text}</span>
+            <span className="truncate" title={step.text}>{step.text}</span>
           </li>
         );
       })}
@@ -102,7 +102,7 @@ function ResultView({ run }: { run: SearchRun }) {
 
 export function RunPanel({ state, offerCount }: { state: AssistantState; offerCount: number }) {
   const start = useStartSearch();
-  const { run, cliAvailable } = state;
+  const { run, cliAvailable, cliPath } = state;
   if (run?.status === 'running') return <RunningView run={run} />;
   return (
     <>
@@ -118,6 +118,10 @@ export function RunPanel({ state, offerCount }: { state: AssistantState; offerCo
             </Button>
             <p className="text-xs text-muted">{t('Utilise votre compte Claude Code et son quota.')}</p>
           </div>
+          <p className="max-w-2xl text-xs text-muted">
+            {t('Votre profil est envoyé à Anthropic, et l’agent lit des pages web écrites par des inconnus : n’écrivez rien de confidentiel dans le profil.')}
+            {cliPath && <span className="mt-1 block break-all">{t('Programme lancé : {0}', cliPath)}</span>}
+          </p>
         </div>
       ) : (
         <p className="flex items-start gap-2 text-sm text-muted">

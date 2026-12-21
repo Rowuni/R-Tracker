@@ -95,11 +95,12 @@ function knownSection(ctx: PromptContext, include: boolean, tr: Tr): readonly [s
 
 export function buildMcpSearchPrompt(ctx: PromptContext): string {
   const tr = translator(ctx.lang);
+  // Ni offres suivies ni contacts : cet agent lit des pages non fiables, et add_offers écarte les doublons.
   return sections(
     ...searchBody(ctx, tr),
-    knownSection(ctx, true, tr),
     [tr('Comment enregistrer'), [
       tr('- Ajoute les offres retenues avec l’outil add_offers, par lots de 5 environ, au fil de tes recherches. Elles arrivent dans la colonne « {0} ».', tr(ctx.pipeline.inbox.label)),
+      tr('- Les offres déjà suivies sont écartées automatiquement à l’ajout.'),
       tr('- Une information absente de l’annonce reste vide.'),
       `- ${tr(UNTRUSTED_OFFERS)}`,
       tr('- Termine par un bilan de trois phrases maximum : offres ajoutées, pistes peu fructueuses, critère à assouplir si besoin.'),

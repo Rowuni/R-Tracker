@@ -3,9 +3,10 @@ import { useState, type ReactNode } from 'react';
 import type { McpLaunch } from '@shared/assistant';
 import { claudeCodeCommand, claudeDesktopConfig, codexConfig } from '@/lib/ai-links';
 import { copyText } from '@/lib/clipboard';
+import { useSetMcpAccess } from '@/lib/queries';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
-import { Kbd, Segmented } from '../ui/misc';
+import { Kbd, Segmented, Switch } from '../ui/misc';
 import { Step, Steps } from '../ui/steps';
 import { t, tx } from '@/lib/i18n';
 
@@ -91,8 +92,9 @@ const EXAMPLES = [
   t('J’ai un entretien chez Acme mardi à 14 h, note-le et prépare-moi.'),
 ];
 
-export function ConnectPanel({ mcp }: { mcp: McpLaunch }) {
+export function ConnectPanel({ mcp, canWrite }: { mcp: McpLaunch; canWrite: boolean }) {
   const [app, setApp] = useState<App>('desktop');
+  const access = useSetMcpAccess();
   // Le chemin de la commande révèle le système.
   const windows = mcp.command.includes('\\');
   return (
@@ -101,7 +103,7 @@ export function ConnectPanel({ mcp }: { mcp: McpLaunch }) {
         <Info className="mt-0.5 size-4 shrink-0" />
         <div className="space-y-1">
           <p className="font-semibold">{t('Facultatif, pour les utilisateurs à l’aise avec l’informatique')}</p>
-          <p>{t('Vous n’en avez pas besoin pour utiliser R-Tracker : la recherche depuis l’application et les prompts suffisent. Connecter une IA permet seulement de lui parler de votre suivi dans une conversation : elle le lit, y ajoute des offres et note vos entretiens.')}</p>
+          <p>{t('Vous n’en avez pas besoin pour utiliser R-Tracker : la recherche depuis l’application et les prompts suffisent. Connecter une IA permet seulement de lui parler de votre suivi dans une conversation : elle le lit, y ajoute des offres et, si vous l’y autorisez, note vos entretiens.')}</p>
         </div>
       </div>
 
@@ -137,8 +139,16 @@ export function ConnectPanel({ mcp }: { mcp: McpLaunch }) {
           <section>
             <h3 className="flex items-center gap-1.5 font-semibold text-fg"><ShieldCheck className="size-4" /> {t('Ce que l’IA peut faire')}</h3>
             <p className="mt-2 text-muted">
-              {t('Lire votre suivi, ajouter des offres, changer un statut et compléter l’historique. Elle ne peut rien supprimer. Ce qu’elle lit, notes et contacts compris, est envoyé à son fournisseur. Gardez la validation de ses actions, surtout si elle consulte aussi le web.')}
+              {t('Lire votre suivi et ajouter des offres. Elle ne peut rien supprimer. Ce qu’elle lit, notes et contacts compris, est envoyé à son fournisseur. Gardez la validation de ses actions, surtout si elle consulte aussi le web.')}
             </p>
+            <Switch
+              className="mt-3"
+              checked={canWrite}
+              onChange={(write) => access.mutate(write)}
+              disabled={access.isPending}
+              label={t('Autoriser l’IA connectée à modifier le suivi')}
+              description={t('Changer un statut, compléter les notes et l’historique. Une offre piégée pourrait l’en convaincre : laissez désactivé si vous n’en avez pas besoin.')}
+            />
           </section>
         </div>
       </div>

@@ -1,9 +1,20 @@
 import { z } from 'zod';
+import { CLIENT_HEADER } from '../shared/http';
 
 /** Même origine que l'interface servie : le reste s'ouvre dans le navigateur. */
 export function isAppUrl(target: string, base: string): boolean {
   if (!URL.canParse(target)) return false;
   return new URL(target).origin === new URL(base).origin;
+}
+
+/**
+ * Ajouté par le processus principal aux requêtes de la fenêtre : le code de la page ne connaît
+ * jamais le jeton, et lui seul ouvre l'API (server/auth.ts).
+ */
+export function withApiToken(target: string, headers: Record<string, string>, base: string, token: string): Record<string, string> {
+  if (!isAppUrl(target, base)) return headers;
+  const others = Object.entries(headers).filter(([name]) => name.toLowerCase() !== CLIENT_HEADER);
+  return { ...Object.fromEntries(others), [CLIENT_HEADER]: token };
 }
 
 const EXTERNAL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);

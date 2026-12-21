@@ -7,7 +7,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
 import { Field, Input, Select } from '@/components/ui/field';
 import { Spinner, Switch } from '@/components/ui/misc';
-import { api, errorMessage } from '@/lib/api';
+import { ApiError, api, errorMessage } from '@/lib/api';
 import { formatDateTime, formatSize, pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { useApplications, useAutoBackup, useRestoreAutoBackup, useRunAutoBackup, useUpdateAutoBackup } from '@/lib/queries';
@@ -15,16 +15,32 @@ import { useApplications, useAutoBackup, useRestoreAutoBackup, useRunAutoBackup,
 const KEEP_CHOICES = [3, 7, 14, 30, 60];
 const LISTED = 5;
 
-function FolderEditor({ status, onDone }: { status: AutoBackupStatus; onDone: () => void }) {
+/** Enregistre le dossier ; un dossier réseau n'est accepté qu'après confirmation. */
+function useChooseFolder() {
   const update = useUpdateAutoBackup();
-  const [path, setPath] = useState(status.folder ?? '');
-  const choose = (dir: string | null) =>
-    update.mutate({ dir }, {
+  const confirm = useConfirm();
+  const choose = (dir: string | null, onDone?: () => void, allowNetwork?: boolean) =>
+    update.mutate({ dir, allowNetwork }, {
       onSuccess: () => {
         toast.success(t('Dossier de sauvegarde enregistré'));
-        onDone();
+        onDone?.();
+      },
+      onError: (error) => {
+        if (!(error instanceof ApiError && error.status === 428)) return;
+        void confirm({
+          title: t('Sauvegarder sur un dossier réseau ?'),
+          description: errorMessage(error),
+          confirmLabel: t('Utiliser ce dossier'),
+        }).then((ok) => ok && choose(dir, onDone, true));
       },
     });
+  return { choose, isPending: update.isPending };
+}
+
+function FolderEditor({ status, onDone }: { status: AutoBackupStatus; onDone: () => void }) {
+  const update = useChooseFolder();
+  const [path, setPath] = useState(status.folder ?? '');
+  const choose = (dir: string | null) => update.choose(dir, onDone);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (path.trim()) choose(path.trim());
@@ -111,6 +127,7 @@ function BackupList({ files }: { files: BackupFile[] }) {
 export function AutoBackupCard() {
   const { data: status } = useAutoBackup();
   const update = useUpdateAutoBackup();
+  const folder = useChooseFolder();
   const run = useRunAutoBackup();
   const [editing, setEditing] = useState(false);
 
@@ -161,7 +178,7 @@ export function AutoBackupCard() {
                   <span className="min-w-0 flex-1">
                     {t('{0} est installé sur cet ordinateur : vos sauvegardes y seraient à l’abri d’une panne, et disponibles sur un autre ordinateur.', cloud.label)}
                   </span>
-                  <Button size="sm" variant="outline" onClick={() => update.mutate({ dir: cloud.path }, { onSuccess: () => toast.success(t('Dossier de sauvegarde enregistré')) })}>
+                  <Button size="sm" variant="outline" onClick={() => folder.choose(cloud.path)}>
                     {t('Utiliser {0}', cloud.label)}
                   </Button>
                 </div>

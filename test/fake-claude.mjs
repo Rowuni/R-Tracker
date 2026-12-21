@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
-const scenario = process.env.FAKE_CLAUDE ?? 'ok';
+const scenario = process.env.STAGE_FAKE_CLAUDE ?? 'ok';
 const emit = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
 const prompt = readFileSync(0, 'utf8');
 

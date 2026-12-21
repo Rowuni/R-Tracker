@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { captureErrors } from './error-log';
+import { captureErrors, redact } from './error-log';
 
 describe('captureErrors', () => {
   let dir: string;
@@ -72,5 +72,14 @@ describe('captureErrors', () => {
     const restore = captureErrors(join(dir, '\0invalide', 'x.log'), { target, proc, now });
     expect(() => target.error('message')).not.toThrow();
     restore();
+  });
+});
+
+describe('redact', () => {
+  it('masque les adresses e-mail et le dossier personnel', () => {
+    expect(redact('échec pour marie.durand@acme.example dans /home/marie/data/r.db', '/home/marie'))
+      .toBe('échec pour <e-mail> dans ~/data/r.db');
+    expect(redact('at C:\\Users\\marie\\app.js', 'C:\\Users\\marie')).toBe('at ~\\app.js');
+    expect(redact('rien à masquer', '/')).toBe('rien à masquer');
   });
 });

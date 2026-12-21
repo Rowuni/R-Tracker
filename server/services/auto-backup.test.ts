@@ -350,3 +350,27 @@ describe('synchronisation entre deux ordinateurs', () => {
     expect(() => auto.restoreFile('r-tracker-2026-12-09.cccccc.json')).toThrow('Sauvegarde introuvable');
   });
 });
+
+describe('dossier sur le réseau', () => {
+  const network = () => {
+    const services = createServices({ db: openDatabase(':memory:'), now: () => now });
+    return createAutoBackup({ backup: services.backup, settings: services.settings, defaultDir: dir, now: () => now, isNetwork: (path) => path.endsWith('nas') });
+  };
+
+  it('demande une confirmation avant d’y écrire quoi que ce soit', () => {
+    const auto = network();
+    const nas = join(dir, 'nas');
+    expect(() => auto.configure({ dir: nas })).toThrow(expect.objectContaining({ status: 428 }));
+    expect(existsSync(nas)).toBe(false);
+    expect(auto.status().folder).toBe(dir);
+  });
+
+  it('l’accepte une fois confirmé, et ne redemande pas pour les autres réglages', () => {
+    const auto = network();
+    const nas = join(dir, 'nas');
+    expect(auto.configure({ dir: nas, allowNetwork: true }).folder).toBe(nas);
+    expect(auto.configure({ keep: 3 }).keep).toBe(3);
+    expect(auto.configure({ dir: nas }).folder).toBe(nas);
+    expect(auto.status()).not.toHaveProperty('allowNetwork');
+  });
+});
