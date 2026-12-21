@@ -164,13 +164,13 @@ function renderForm(draft: OfferDraft, status: Status, readable: boolean): void 
   const lookup = () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
-      call<{ matches: Match[] }>('POST', '/lookup', { company: value('company'), position: value('position'), url: value('url') })
+      call<{ matches: Match[] }>('POST', '/lookup', { company: value('company'), position: value('position'), location: value('location'), url: value('url') })
         .then(({ matches }) => renderWarning(warning, matches))
         .catch(() => undefined);
     }, 300);
   };
   form.addEventListener('input', (e) => {
-    if (['company', 'position', 'url'].includes((e.target as HTMLInputElement).name)) lookup();
+    if (['company', 'position', 'location', 'url'].includes((e.target as HTMLInputElement).name)) lookup();
   });
   lookup();
 

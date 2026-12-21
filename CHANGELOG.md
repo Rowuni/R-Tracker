@@ -6,6 +6,9 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Corrigé
+- Le même poste d'une même entreprise dans une autre ville n'est plus pris pour un doublon ([#38](https://github.com/Rowuni/R-Tracker/issues/38)) : il s'importe, s'ajoute depuis le navigateur et par la recherche IA, et compte comme une offre à part dans l'objectif de tri. Les lieux sont comparés par leur ville : « Paris », « 75008 Paris », « Paris 8e Arrondissement » et « Paris, Île-de-France » désignent le même lieu, « Lyon » et « Sainte-Foy-lès-Lyon » non. Avec le même lien d'annonce, le même poste reste un doublon quel que soit le lieu, y compris à l'import Excel. Les lieux des offres suivies sont désormais joints aux prompts, avec les entreprises et les postes. Extension de navigateur : la mettre à jour pour que son avertissement tienne compte du lieu.
+
 ## [3.0.0] - 2026-12-20
 
 ### Ajouté

@@ -60,15 +60,16 @@ function Scroll({ children }: { children: ReactNode }) {
 
 const DUPLICATE_REASONS: Readonly<Record<DuplicateReason, string>> = {
   url: t('Même annonce'),
-  offer: t('Même entreprise et même poste'),
+  offer: t('Même entreprise, même poste et même lieu'),
   company: t('Même entreprise'),
 };
 
 function DuplicateWarning({ draft, apps, onOpen }: { draft: ApplicationData; apps: readonly Application[]; onOpen: (id: string) => void }) {
   const company = useDeferredValue(draft.company);
   const position = useDeferredValue(draft.position);
+  const location = useDeferredValue(draft.location);
   const url = useDeferredValue(draft.url);
-  const matches = useMemo(() => findDuplicates({ company, position, url }, apps), [company, position, url, apps]);
+  const matches = useMemo(() => findDuplicates({ company, position, location, url }, apps), [company, position, location, url, apps]);
   if (matches.length === 0) return null;
   const sure = matches[0].reason !== 'company';
   return (

@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { detectMapping, isEmptyRow, mapRows, type ColumnMapping } from '@shared/import/mapping';
 import type { ApplicationCreateInput, BulkCreateResult } from '@shared/schema';
-import { duplicateKey } from '@shared/text';
 import { StatusSelect } from '@/components/applications/status-badge';
 import { MappingEditor, mappingProblems } from '@/components/import/mapping-editor';
 import { PreviewTable } from '@/components/import/preview-table';
@@ -110,12 +109,11 @@ export function ImportPage() {
     }
   };
 
-  const existingKeys = useMemo(() => new Set(apps.map((a) => duplicateKey(a.company, a.position))), [apps]);
   const rows = useMemo(() => {
     if (!source) return [];
     const nonEmpty = source.table.rows.filter((r) => !isEmptyRow(r, mapping));
-    return mapRows(nonEmpty, mapping, { pipeline, defaultStatus, existingKeys });
-  }, [source, mapping, pipeline, defaultStatus, existingKeys]);
+    return mapRows(nonEmpty, mapping, { pipeline, defaultStatus, existing: apps });
+  }, [source, mapping, pipeline, defaultStatus, apps]);
 
   const problems = mappingProblems(mapping);
   const companyMapped = Object.values(mapping).includes('company');
@@ -212,7 +210,7 @@ export function ImportPage() {
                 </label>
                 <label className="flex items-center gap-2 text-fg">
                   <input type="checkbox" checked={skipDuplicates} onChange={(e) => setSkipDuplicates(e.target.checked)} className="size-4 accent-[var(--accent)]" />
-                  {t('Ignorer les doublons (même entreprise + même poste)')}
+                  {t('Ignorer les doublons (même entreprise, poste et lieu)')}
                 </label>
               </div>
               <PreviewTable rows={rows} skipDuplicates={skipDuplicates} />

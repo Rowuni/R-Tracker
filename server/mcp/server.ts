@@ -90,7 +90,7 @@ function registerSearchTools(server: McpServer, services: Services, read: Reader
     {
       title: 'Ajouter des offres à trier',
       description:
-        'Ajoute des offres vérifiées dans la première colonne du pipeline. Les doublons (même entreprise et même poste, ou même annonce) sont ignorés et signalés.',
+        'Ajoute des offres vérifiées dans la première colonne du pipeline. Les doublons (même entreprise, même poste et même lieu, ou même annonce) sont ignorés et signalés.',
       inputSchema: z.object({ offers: z.array(offerInputSchema).min(1).max(MAX_OFFERS_PER_CALL) }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },

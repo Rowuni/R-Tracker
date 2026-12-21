@@ -1,5 +1,5 @@
 import type { Application, ApplicationEvent } from './schema';
-import { duplicateKey } from './text';
+import { createOfferIndex } from './duplicates';
 import { addDays, daysBetween, startOfWeek } from './dates';
 import {
   INTERVIEW_PHASES,
@@ -56,15 +56,15 @@ export function triagedDates(
     const current = firstExit.get(e.applicationId);
     if (current === undefined || e.date < current) firstExit.set(e.applicationId, e.date);
   }
-  const byOffer = new Map<string, string>();
-  for (const app of applications) {
+  const exits = applications.flatMap((app) => {
     const date = firstExit.get(app.id);
-    if (date === undefined || app.status === inbox) continue;
-    const key = duplicateKey(app.company, app.position);
-    const current = byOffer.get(key);
-    if (current === undefined || date < current) byOffer.set(key, date);
-  }
-  return [...byOffer.values()].map((d) => d.slice(0, 10));
+    return date === undefined || app.status === inbox ? [] : [{ app, date }];
+  });
+  const offers = createOfferIndex();
+  return exits
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .filter(({ app }) => offers.add(app))
+    .map(({ date }) => date.slice(0, 10));
 }
 
 function reachedIds(events: readonly ApplicationEvent[], phases: readonly Phase[], pipeline: Pipeline): Set<string> {

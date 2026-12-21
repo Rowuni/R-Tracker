@@ -1,7 +1,8 @@
 import { translate } from '../i18n';
 import { applicationCreateSchema, type ApplicationCreateInput, type ApplicationData } from '../schema';
 import type { Pipeline } from '../pipeline';
-import { duplicateKey, normalizeText } from '../text';
+import { createOfferIndex, type Offer } from '../duplicates';
+import { normalizeText } from '../text';
 import { parseDate, parseInterest, parseStatus, parseTags, parseUrl, parseWorkMode, toText } from './normalizers';
 
 export type ImportField = keyof ApplicationData;
@@ -118,7 +119,7 @@ export interface RowResult {
 export interface MapRowsOptions {
   pipeline: Pipeline;
   defaultStatus: string;
-  existingKeys?: ReadonlySet<string>;
+  existing?: readonly Offer[];
 }
 
 type RawRow = Readonly<Record<string, unknown>>;
@@ -177,7 +178,7 @@ function buildRow(values: Map<ImportField, unknown>, options: MapRowsOptions, wa
 }
 
 export function mapRows(rows: readonly RawRow[], mapping: ColumnMapping, options: MapRowsOptions): RowResult[] {
-  const seen = new Set<string>(options.existingKeys ?? []);
+  const offers = createOfferIndex(options.existing);
   return rows.map((row, index) => {
     const warnings: string[] = [];
     const values = collectValues(row, mapping);
@@ -190,9 +191,7 @@ export function mapRows(rows: readonly RawRow[], mapping: ColumnMapping, options
       });
       return { rowNumber: index + 1, data: null, errors, warnings, duplicate: false };
     }
-    const key = duplicateKey(parsed.data.company, parsed.data.position ?? '');
-    const duplicate = seen.has(key);
-    seen.add(key);
+    const duplicate = !offers.add(parsed.data);
     return { rowNumber: index + 1, data: parsed.data, errors: [], warnings, duplicate };
   });
 }

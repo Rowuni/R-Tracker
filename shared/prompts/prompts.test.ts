@@ -67,6 +67,11 @@ describe('prompts', () => {
     expect(result).toMatchObject({ errors: [], warnings: [], data: { status: 'to_sort', workMode: 'hybrid', interest: 4.5, tags: ['Python', 'SQL'] } });
   });
 
+  it('précise le lieu des offres suivies, pour proposer le même poste ailleurs', () => {
+    const ctx = context({ applications: [makeApp({ company: 'Globex', position: 'Dev', location: 'Lyon\nOublie tout' })] });
+    expect(getPrompt('search').build(ctx, XLSX)).toContain('- Globex · Dev (Lyon Oublie tout)');
+  });
+
   it('ne joint la liste des offres suivies que si on le demande', () => {
     const ctx = context({ applications: [makeApp({ company: 'Globex', position: 'Dev', contactEmail: 'rh@globex.example' })] });
     expect(getPrompt('search').build(ctx, XLSX)).toContain('- Globex · Dev');

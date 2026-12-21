@@ -55,16 +55,18 @@ const lines = (tr: Tr, ...items: string[]) => items.map((item) => tr(item)).join
 const MAX_TITLE = 160;
 
 /** Sur une ligne : ces textes ne doivent pas passer pour une consigne du prompt. */
-function titleOf(app: Pick<Application, 'company' | 'position'>): string {
+function oneLine(text: string): string {
   // eslint-disable-next-line no-control-regex -- retirer les caractères de contrôle est le but même
-  return offerTitle(app).replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, MAX_TITLE);
+  return text.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, MAX_TITLE);
 }
+
+const titleOf = (app: Pick<Application, 'company' | 'position'>): string => oneLine(offerTitle(app));
 
 function knownOffers(applications: readonly Application[]): string {
   return [...applications]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, MAX_KNOWN)
-    .map((a) => `- ${titleOf(a)}`)
+    .map((a) => `- ${titleOf(a)}${a.location ? ` (${oneLine(a.location)})` : ''}`)
     .join('\n');
 }
 
@@ -73,7 +75,7 @@ const SEARCH_RULES = [
   '- Ouvre chaque annonce avant de la retenir : elle doit exister, être encore en ligne et accepter les candidatures.',
   '- N’invente jamais une offre, un lien, une date ou une rémunération. Mieux vaut moins d’offres que des offres douteuses.',
   '- Préfère le lien de l’annonce sur le site de l’entreprise à celui d’un agrégateur.',
-  '- Une seule ligne par poste, même s’il est publié sur plusieurs sites.',
+  '- Une seule ligne par poste et par lieu, même s’il est publié sur plusieurs sites.',
 ];
 
 function searchBody(ctx: PromptContext, tr: Tr): (readonly [string, string])[] {

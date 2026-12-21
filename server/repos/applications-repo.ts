@@ -1,5 +1,6 @@
+import { createOfferIndex, type Offer, type OfferIndex } from '../../shared/duplicates';
 import type { Application } from '../../shared/schema';
-import { duplicateKey, offerUrlKey } from '../../shared/text';
+import { offerUrlKey } from '../../shared/text';
 import type { Db } from '../db';
 
 /** Dans l'ordre des colonnes de la table (contactName → contact_name). */
@@ -59,7 +60,7 @@ export interface ApplicationsRepo {
   deleteMany(ids: readonly string[]): number;
   deleteAll(): void;
   idsByStatus(status: string): string[];
-  duplicateKeys(): { keys: Set<string>; urls: Set<string> };
+  duplicateIndex(): { offers: OfferIndex; urls: Set<string> };
 }
 
 export function createApplicationsRepo(db: Db, activeSearch: () => string): ApplicationsRepo {
@@ -71,7 +72,7 @@ export function createApplicationsRepo(db: Db, activeSearch: () => string): Appl
   const findByIdStmt = db.prepare('SELECT * FROM applications WHERE id = ?');
   const deleteStmt = db.prepare('DELETE FROM applications WHERE id = ?');
   const idsByStatusStmt = db.prepare('SELECT id FROM applications WHERE status = ?');
-  const keysStmt = db.prepare('SELECT company, position, url FROM applications WHERE search_id = ?');
+  const keysStmt = db.prepare('SELECT company, position, location, url FROM applications WHERE search_id = ?');
 
   return {
     findAll: () => (findAllStmt.all(activeSearch()) as unknown as Row[]).map(fromRow),
@@ -97,10 +98,10 @@ export function createApplicationsRepo(db: Db, activeSearch: () => string): Appl
       db.exec('DELETE FROM applications');
     },
     idsByStatus: (status) => (idsByStatusStmt.all(status) as unknown as { id: string }[]).map((r) => r.id),
-    duplicateKeys() {
-      const rows = keysStmt.all(activeSearch()) as unknown as { company: string; position: string; url: string }[];
+    duplicateIndex() {
+      const rows = keysStmt.all(activeSearch()) as unknown as (Offer & { url: string })[];
       return {
-        keys: new Set(rows.map((r) => duplicateKey(r.company, r.position))),
+        offers: createOfferIndex(rows),
         urls: new Set(rows.map((r) => offerUrlKey(r.url)).filter(Boolean)),
       };
     },
