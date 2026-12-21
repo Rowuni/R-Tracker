@@ -458,7 +458,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Cette offre est peut-être déjà suivie': 'You may already be tracking this offer',
   'Vous suivez déjà cette entreprise': 'You are already tracking this company',
   'Même annonce': 'Same job ad',
-  'Même entreprise et même poste': 'Same company and position',
+  'Même entreprise, même poste et même lieu': 'Same company, position and location',
   'Même entreprise': 'Same company',
   'Ouvrir': 'Open',
   'Ajoutée {0}': 'Added {0}',

@@ -154,6 +154,16 @@ describe('mapRows', () => {
     expect(rows.map((r) => r.duplicate)).toEqual([true, false]);
   });
 
+  it('ne réimporte pas une annonce dont le lieu a été corrigé', () => {
+    const url = 'https://acme.example/jobs/1';
+    const rows = mapRows(
+      [{ Entreprise: 'Acme', Poste: 'Dev', Ville: 'Lyon', Lien: url }],
+      { Entreprise: 'company', Poste: 'position', Ville: 'location', Lien: 'url' },
+      { pipeline: PIPELINE, defaultStatus: 'idea', existing: [{ company: 'Acme', position: 'Dev', location: 'Villeurbanne', url }] },
+    );
+    expect(rows.map((r) => r.duplicate)).toEqual([true]);
+  });
+
   it('identifie les lignes vides', () => {
     expect(isEmptyRow({ Entreprise: '', Autre: 'x' }, { Entreprise: 'company', Autre: null })).toBe(true);
     expect(isEmptyRow({ Entreprise: 'A' }, { Entreprise: 'company' })).toBe(false);

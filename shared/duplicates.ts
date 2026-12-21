@@ -27,28 +27,34 @@ export interface Offer {
   url?: string;
 }
 
-/** Les mots d'un lieu, sans code postal ni arrondissement, sauf s'il n'y a que cela. */
-function placeWords(location: string): string[] {
-  const words = normalizeText(location).split(' ').filter(Boolean);
-  const names = words.filter((word) => !/\d/.test(word));
-  return names.length > 0 ? names : words;
+/** Ce qui accompagne un nom de ville sans le changer, dans un texte déjà normalisé. */
+const PLACE_NOISE = /\b(?:arrondissement|cedex|hybride?|(?:full )?remote|teletravail(?: partiel| total| complet)?|presentiel|sur site|on site)\b/g;
+
+/**
+ * La ville d'un lieu : ce qui précède la première virgule, sans code postal, arrondissement ni mode de travail.
+ * Une partie qui ne nomme aucune ville est sautée ; si toutes sont dans ce cas, le lieu est gardé en entier.
+ */
+function cityOf(location: string): string {
+  for (const part of location.replace(/\(\s*france\s*\)/gi, ' ').split(',')) {
+    const words = normalizeText(part).replace(PLACE_NOISE, ' ').split(' ').filter((word) => word !== '' && !/\d/.test(word));
+    if (words.length > 0) return words.join(' ');
+  }
+  return normalizeText(location);
 }
 
 interface Ad {
-  place: readonly string[];
+  city: string;
   url: string;
 }
 
-const adOf = (offer: Offer): Ad => ({ place: placeWords(offer.location ?? ''), url: offerUrlKey(offer.url ?? '') });
+const adOf = (offer: Offer): Ad => ({ city: cityOf(offer.location ?? ''), url: offerUrlKey(offer.url ?? '') });
 
-/** « Paris » couvre « 75008 Paris, Île-de-France ». Un seul lieu renseigné : le lien de l'annonce tranche. */
+/** Même lien d'annonce, ou même ville : « Paris » et « 75008 Paris, Île-de-France », mais pas « Sainte-Foy-lès-Lyon » et « Lyon ». */
 function sameAd(a: Ad, b: Ad): boolean {
-  const [short, long] = a.place.length <= b.place.length ? [a.place, b.place] : [b.place, a.place];
-  if (short.length === 0 && long.length > 0) return a.url !== '' && a.url === b.url;
-  return short.every((word) => long.includes(word));
+  return (a.url !== '' && a.url === b.url) || a.city === b.city;
 }
 
-/** Offres déjà suivies : même entreprise, même poste et même lieu, ou à défaut même annonce. */
+/** Offres déjà suivies : même entreprise et même poste, avec le même lieu ou le même lien d'annonce. */
 export function createOfferIndex(known: Iterable<Offer> = []) {
   const ads = new Map<string, Ad[]>();
   const keyOf = (offer: Offer) => duplicateKey(offer.company, offer.position ?? '');

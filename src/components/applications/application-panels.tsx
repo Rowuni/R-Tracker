@@ -60,7 +60,7 @@ function Scroll({ children }: { children: ReactNode }) {
 
 const DUPLICATE_REASONS: Readonly<Record<DuplicateReason, string>> = {
   url: t('Même annonce'),
-  offer: t('Même entreprise et même poste'),
+  offer: t('Même entreprise, même poste et même lieu'),
   company: t('Même entreprise'),
 };
 

@@ -58,6 +58,15 @@ describe('createOfferIndex', () => {
     ['75008 Paris', 'Paris 8e'],
     ['Lyon (69)', 'Lyon, Auvergne-Rhône-Alpes'],
     ['Saint-Étienne', 'saint etienne'],
+    ['Paris 8e Arrondissement', 'Paris, Île-de-France'],
+    ['Lyon, France', 'Lyon, Auvergne-Rhône-Alpes'],
+    ['Lyon (France)', 'Lyon'],
+    ['Lyon (Hybride)', 'Lyon, Auvergne-Rhône-Alpes'],
+    ['Puteaux Cedex', 'Puteaux, Île-de-France'],
+    ['Hybride, Lyon', 'Lyon'],
+    ['Télétravail partiel - Lyon', 'Lyon'],
+    ['Lyon - Sur site', 'Lyon'],
+    ['75 - PARIS 08', 'Paris'],
   ])('reconnaît « %s » et « %s » comme le même lieu', (first, second) => {
     expect(createOfferIndex([offer(first)]).add(offer(second))).toBe(false);
   });
@@ -66,8 +75,16 @@ describe('createOfferIndex', () => {
     ['Saint-Denis', 'Saint-Étienne'],
     ['Paris, Île-de-France, France', 'Nanterre, Île-de-France, France'],
     ['Paris', 'Villeparisis'],
+    ['Sainte-Foy-lès-Lyon', 'Lyon'],
+    ['Joué-lès-Tours', 'Tours'],
+    ['Saint-Ouen, Seine-Saint-Denis', 'Saint-Denis'],
+    ['Télétravail', 'Lyon'],
   ])('distingue « %s » et « %s »', (first, second) => {
     expect(createOfferIndex([offer(first)]).add(offer(second))).toBe(true);
+  });
+
+  it('tient le même lien d’annonce pour un doublon, même avec un autre lieu', () => {
+    expect(createOfferIndex([offer('Villeurbanne', ad)]).add(offer('Lyon', `${ad}?utm_source=x`))).toBe(false);
   });
 
   it('sans lieu d’un côté, ne voit un doublon qu’avec le même lien d’annonce', () => {
