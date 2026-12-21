@@ -65,7 +65,7 @@ export function PromptPanel({ prompt, profile, application }: PromptPanelProps) 
               />
             </div>
             {prompt.scope === 'search' && applications.length > 0 && (
-              <label className="flex items-center gap-2" title={t('Les noms des entreprises et des postes que vous suivez sont ajoutés au prompt')}>
+              <label className="flex items-center gap-2" title={t('Les entreprises, postes et lieux que vous suivez sont ajoutés au prompt')}>
                 <input type="checkbox" checked={includeKnown} onChange={(e) => setIncludeKnown(e.target.checked)} className="size-4 accent-[var(--accent)]" />
                 {t('Joindre mes offres déjà suivies, pour éviter les doublons')}
               </label>

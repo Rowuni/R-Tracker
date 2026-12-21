@@ -39,6 +39,7 @@ const extensionOnly: RequestHandler = (req, res, next) => {
 const lookupSchema = z.object({
   company: z.string().max(200).default(''),
   position: z.string().max(300).default(''),
+  location: z.string().max(500).default(''),
   url: z.string().max(2000).default(''),
 });
 

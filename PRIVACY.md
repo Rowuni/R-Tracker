@@ -20,7 +20,7 @@ Vos candidatures, notes, contacts et réglages sont enregistrés dans un fichier
 | Cas | Ce qui est envoyé | À qui |
 |---|---|---|
 | Vérification des mises à jour (désactivable) | Une demande du numéro de la dernière version, sans aucune donnée de votre suivi | GitHub |
-| Recherche d'offres depuis l'application | Votre profil de recherche et les noms des entreprises et postes déjà suivis | Anthropic, avec votre compte Claude Code |
+| Recherche d'offres depuis l'application | Votre profil de recherche et les entreprises, postes et lieux déjà suivis | Anthropic, avec votre compte Claude Code |
 | Prompt copié dans une IA | Ce que contient le prompt, que vous voyez avant de le coller | L'IA que vous choisissez |
 | IA connectée en MCP | Ce que l'IA lit dans votre suivi pendant la conversation | Le fournisseur de cette IA |
 | Dossier de sauvegarde synchronisé | Une copie de toutes vos données | Le service de synchronisation que vous avez choisi |
@@ -59,7 +59,7 @@ Your applications, notes, contacts and settings are saved in a file on your comp
 | Case | What is sent | To whom |
 |---|---|---|
 | Update check (can be turned off) | A request for the latest version number, with no data from your tracker | GitHub |
-| Searching for offers from the application | Your search profile and the names of companies and positions already tracked | Anthropic, with your Claude Code account |
+| Searching for offers from the application | Your search profile and the companies, positions and locations already tracked | Anthropic, with your Claude Code account |
 | Prompt copied into an AI | What the prompt contains, which you see before pasting it | The AI you choose |
 | AI connected through MCP | What the AI reads from your tracker during the conversation | That AI's provider |
 | Synced backup folder | A copy of all your data | The sync service you chose |

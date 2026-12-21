@@ -140,6 +140,13 @@ describe('triagedDates', () => {
     expect(triagedDates([back, twinA, twinB, direct], events, PIPELINE)).toEqual(['2026-11-11']);
   });
 
+  it('compte le même poste dans deux villes comme deux offres', () => {
+    const lyon = makeApp({ company: 'Acme', position: 'Stage data', location: 'Lyon', status: 'idea' });
+    const paris = makeApp({ company: 'Acme', position: 'Stage data', location: 'Paris', status: 'idea' });
+    const events = [exit(paris.id, 'idea', '2026-11-12T09:00'), exit(lyon.id, 'idea', '2026-11-11T09:00')];
+    expect(triagedDates([lyon, paris], events, PIPELINE)).toEqual(['2026-11-11', '2026-11-12']);
+  });
+
   it('alimente la série hebdomadaire et le compteur de la semaine', () => {
     const apps = [makeApp({ status: 'idea' }), makeApp({ status: 'rejected' })];
     const events = [exit(apps[0].id, 'idea', '2026-11-09T09:00'), exit(apps[1].id, 'rejected', '2026-11-02T09:00')];

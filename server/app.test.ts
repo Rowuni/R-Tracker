@@ -148,6 +148,25 @@ describe('API actions groupées', () => {
     expect(res.body.data).toEqual({ created: 1, skipped: 2 });
   });
 
+  it('importe le même poste proposé dans une autre ville', async () => {
+    await createApp_(api, { company: 'Acme', position: 'Dev', location: 'Lyon' });
+    const res = await api
+      .post('/api/applications/bulk')
+      .send({ applications: [{ company: 'Acme', position: 'Dev', location: 'Paris' }, { company: 'Acme', position: 'Dev', location: 'Lyon' }] })
+      .expect(201);
+    expect(res.body.data).toEqual({ created: 1, skipped: 1 });
+  });
+
+  it('sans lieu d’un côté, n’écarte à l’import que la même annonce', async () => {
+    const url = 'https://acme.example/jobs/1';
+    await createApp_(api, { company: 'Acme', position: 'Dev', location: 'Lyon', url });
+    const res = await api
+      .post('/api/applications/bulk')
+      .send({ applications: [{ company: 'Acme', position: 'Dev', url }, { company: 'Acme', position: 'Dev' }] })
+      .expect(201);
+    expect(res.body.data).toEqual({ created: 1, skipped: 1 });
+  });
+
   it('peut forcer l’import des doublons', async () => {
     await createApp_(api, { company: 'Acme' });
     const res = await api

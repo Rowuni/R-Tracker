@@ -41,7 +41,7 @@ test('importe un fichier Excel avec détection des colonnes et des doublons', as
   await expect(page.getByLabel('Champ pour la colonne Intitulé du poste')).toHaveValue('position');
   await expect(page.getByLabel('Champ pour la colonne Colonne perso')).toHaveValue('');
   await expect(page.getByText('prêtes à importer').locator('..')).toContainText('2');
-  await expect(page.getByText('Doublon (même entreprise et poste), ignoré')).toBeVisible();
+  await expect(page.getByText('Doublon (même entreprise, poste et lieu), ignoré')).toBeVisible();
 
   await page.getByRole('button', { name: 'Importer 2' }).click();
   await expect(page.getByRole('heading', { name: 'Import terminé' })).toBeVisible();

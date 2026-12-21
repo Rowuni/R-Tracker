@@ -59,6 +59,14 @@ describe('serveur MCP', () => {
     expect((await call('add_offers', { offers: [{ company: 'acme', position: 'stage data' }] })).json().created).toBe(0);
   });
 
+  it('ajoute le même poste proposé dans une autre ville', async () => {
+    const { call } = await connect('search');
+    const offer = (location: string) => ({ company: 'Acme', position: 'Stage Data', location });
+    const result = await call('add_offers', { offers: [offer('Lyon'), offer('Paris'), offer('Paris, Île-de-France')] });
+    expect(result.json()).toMatchObject({ created: 2, duplicates: ['Acme · Stage Data'] });
+    expect((await call('add_offers', { offers: [offer('Grenoble')] })).json().created).toBe(1);
+  });
+
   it('plafonne le nombre d’offres ajoutées par une recherche autonome', async () => {
     const batch = (from: number) => ({ offers: Array.from({ length: 25 }, (_, i) => ({ company: `Société ${from + i}`, position: 'Stage' })) });
     const { call } = await connect('search');
