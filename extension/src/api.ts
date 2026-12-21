@@ -12,15 +12,28 @@ export async function loadBase(): Promise<string> {
   return typeof stored.base === 'string' && isLocalBase(stored.base) ? stored.base : DEFAULT_BASE;
 }
 
+/** Refus de l'application : 401 tant que l'extension n'est pas appairée. */
+export class AppError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+/** Code d'appairage copié depuis les paramètres de R-Tracker, lisible par la seule extension. */
+async function loadToken(): Promise<string> {
+  const stored = await chrome.storage.local.get('token');
+  return typeof stored.token === 'string' && /^[\w-]+$/.test(stored.token) ? stored.token : 'extension';
+}
+
 export async function callApp<T>(base: string, method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${base}/api/extension${path}`, {
     method,
-    headers: { [CLIENT_HEADER]: 'extension', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    headers: { [CLIENT_HEADER]: await loadToken(), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(5_000),
   });
   const payload = (await res.json()) as { success: boolean; data?: T; error?: { message: string } };
-  if (!payload.success) throw new Error(payload.error?.message ?? String(res.status));
+  if (!payload.success) throw new AppError(res.status, payload.error?.message ?? String(res.status));
   return payload.data as T;
 }
 

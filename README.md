@@ -155,14 +155,14 @@ La page **Recherche IA**, **Connecter une IA**, affiche la configuration à copi
 
 | Outil | Rôle |
 |---|---|
-| `get_search_brief` | Lire votre profil et les offres déjà suivies |
+| `get_search_brief` | Lire votre profil et vos critères |
 | `add_offers` | Ajouter des offres à trier, sans doublon |
 | `get_overview` | Faire le point : relances, entretiens, chiffres |
 | `find_applications`, `get_application` | Chercher et lire une candidature |
-| `update_application` | Changer un statut ou compléter une fiche |
-| `log_event` | Noter une relance, un entretien, un appel |
+| `update_application` | Changer un statut ou compléter une fiche (à autoriser) |
+| `log_event` | Noter une relance, un entretien, un appel (à autoriser) |
 
-Aucun outil ne supprime de données. ChatGPT et Claude dans le navigateur ne peuvent pas joindre un serveur local : utilisez le prompt à copier.
+Aucun outil ne supprime de données. Modifier l'existant est refusé tant que vous n'avez pas coché **Autoriser l'IA connectée à modifier le suivi** (même page). ChatGPT et Claude dans le navigateur ne peuvent pas joindre un serveur local : utilisez le prompt à copier.
 
 </details>
 
@@ -180,6 +180,7 @@ Elle fonctionne avec Chrome, Edge, Brave et Opera. En attendant sa publication d
 1. Téléchargez [r-tracker-extension.zip](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-extension.zip) (ou **Paramètres**, **Extension de navigateur**), et décompressez-le dans un dossier que vous garderez.
 2. Ouvrez `chrome://extensions` (ou `edge://extensions`) et activez le **mode développeur**.
 3. Cliquez sur **Charger l'extension non empaquetée** et choisissez ce dossier.
+4. Au premier clic sur l'extension, collez le **code d'appairage** affiché dans R-Tracker, **Paramètres**, **Extension de navigateur**.
 
 Après une mise à jour, remplacez le contenu du dossier puis cliquez sur **Actualiser** sous l'extension.
 
@@ -194,14 +195,16 @@ Aucune de vos données tant que vous n'utilisez pas d'IA ni de dossier synchroni
 | Si vous… | Sont transmis |
 |---|---|
 | copiez un prompt | votre profil et, si la case reste cochée, les entreprises, postes et lieux suivis |
-| cherchez depuis l'application | les mêmes éléments, à Anthropic, avec votre compte Claude Code |
+| cherchez depuis l'application | votre profil, à Anthropic, avec votre compte Claude Code |
 | connectez une IA en MCP | tout ce qu'elle lit dans votre suivi, notes et contacts compris |
 | choisissez un dossier synchronisé | une copie de toutes vos données, au service de synchronisation |
 
 Le détail est dans la [politique de confidentialité](PRIVACY.md).
 
 > [!IMPORTANT]
-> L'application n'a pas d'authentification : elle n'écoute que sur `127.0.0.1`. Ne l'exposez pas sur un réseau.
+> L'application n'écoute que sur `127.0.0.1` : ne l'exposez pas sur un réseau. Seuls sa fenêtre, l'extension appairée et le navigateur ouvert avec son lien peuvent lui parler. Depuis le code source, ouvrez le lien à usage unique affiché dans le terminal (`npm run app` le fait pour vous). `npm run serve -- --disconnect` déconnecte les navigateurs déjà reliés.
+>
+> Vos données ne sont pas chiffrées : activez le chiffrement du disque (BitLocker, FileVault ou LUKS), surtout sur un ordinateur portable.
 
 ### Où sont les données
 
@@ -212,7 +215,7 @@ Le détail est dans la [politique de confidentialité](PRIVACY.md).
 | Application, macOS | `~/Library/Application Support/R-Tracker` |
 | Application, Linux | `$XDG_DATA_HOME/r-tracker`, sinon `~/.local/share/r-tracker` |
 
-- Une copie `.bak` est faite avant chaque changement de format.
+- Une copie `.bak` est faite avant chaque changement de format, puis effacée au bout de 30 jours.
 - Avec l'application, le sous-dossier `electron/` garde les réglages de la fenêtre : taille, langue, thème.
 - Les erreurs sont notées dans `r-tracker.log` : **À propos**, **Ouvrir le journal des erreurs**.
 - **Sauvegardes automatiques** : une copie chaque jour où les données changent, et avant chaque restauration ou suppression. Les 7 plus récentes sont gardées et se restaurent depuis les **Paramètres**.

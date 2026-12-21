@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BOUNDS, externalUrl, isAppUrl, restoreBounds, titleBarColors } from './window';
+import { DEFAULT_BOUNDS, externalUrl, isAppUrl, withApiToken, restoreBounds, titleBarColors } from './window';
 
 const APP = 'http://localhost:18742';
 
@@ -70,5 +70,20 @@ describe('couleurs de la barre de titre', () => {
     expect(titleBarColors('rouge')).toBeNull();
     expect(titleBarColors('#12345')).toBeNull();
     expect(titleBarColors('url(javascript:alert(1))')).toBeNull();
+  });
+});
+
+describe('jeton de l’application', () => {
+  const BASE = 'http://localhost:18742';
+
+  it('est ajouté aux requêtes vers l’application, à la place de l’en-tête de la page', () => {
+    expect(withApiToken(`${BASE}/api/settings`, { Accept: '*/*', 'X-R-Tracker': '1' }, BASE, 'secret'))
+      .toEqual({ Accept: '*/*', 'x-r-tracker': 'secret' });
+  });
+
+  it('ne part jamais ailleurs', () => {
+    for (const url of ['https://example.com/api', 'http://localhost:3000/api', 'http://127.0.0.1:18742/api', 'pas une adresse']) {
+      expect(withApiToken(url, { 'x-r-tracker': '1' }, BASE, 'secret')).toEqual({ 'x-r-tracker': '1' });
+    }
   });
 });

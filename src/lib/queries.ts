@@ -211,6 +211,7 @@ export function useReorderColumns() {
 export const useUpdateProfile = () => useCachingMutation(queryKeys.profile, api.updateProfile, 'profile');
 
 export const useStartSearch = () => useCachingMutation(queryKeys.assistant, api.startSearch);
+export const useSetMcpAccess = () => useCachingMutation(queryKeys.assistant, api.setMcpAccess);
 export const useCancelSearch = () => useCachingMutation(queryKeys.assistant, api.cancelSearch);
 
 export function useSchedule() {
@@ -304,3 +305,5 @@ export const useInstallUpdate = () => useMutation({ mutationFn: api.installUpdat
 export function useExtensionStatus() {
   return useQuery({ queryKey: queryKeys.extension, queryFn: api.getExtension });
 }
+
+export const useRenewPairing = () => useCachingMutation(queryKeys.extension, api.renewPairing);

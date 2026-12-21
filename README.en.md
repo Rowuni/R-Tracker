@@ -155,14 +155,14 @@ The **AI search**, **Connect an AI** page shows the configuration to copy, with 
 
 | Tool | Purpose |
 |---|---|
-| `get_search_brief` | Read your profile and the offers already tracked |
+| `get_search_brief` | Read your profile and criteria |
 | `add_offers` | Add offers to sort, without duplicates |
 | `get_overview` | Take stock: follow-ups, interviews, figures |
 | `find_applications`, `get_application` | Search and read an application |
-| `update_application` | Change a status or complete an application |
-| `log_event` | Log a follow-up, an interview, a call |
+| `update_application` | Change a status or complete an application (needs your permission) |
+| `log_event` | Log a follow-up, an interview, a call (needs your permission) |
 
-No tool deletes data. ChatGPT and Claude in the browser cannot reach a local server: use the prompt to copy.
+No tool deletes data. Changing what is already there is refused until you turn on **Let the connected AI change the tracker** (same page). ChatGPT and Claude in the browser cannot reach a local server: use the prompt to copy.
 
 </details>
 
@@ -180,6 +180,7 @@ It works with Chrome, Edge, Brave and Opera. Until it is published in the extens
 1. Download [r-tracker-extension.zip](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-extension.zip) (or **Settings**, **Browser extension**), and unpack it into a folder you will keep.
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and pick that folder.
+4. The first time you click the extension, paste the **pairing code** shown in R-Tracker, **Settings**, **Browser extension**.
 
 After an update, replace the folder's content, then click **Reload** under the extension.
 
@@ -194,14 +195,16 @@ None of your data as long as you use neither an AI nor a synced folder. The week
 | If you… | What is sent |
 |---|---|
 | copy a prompt | your profile and, if the box stays checked, the tracked companies, positions and locations |
-| search from the app | the same, to Anthropic, with your Claude Code account |
+| search from the app | your profile, to Anthropic, with your Claude Code account |
 | connect an AI over MCP | everything it reads in your tracker, notes and contacts included |
 | pick a synced folder | a copy of all your data, to the sync service |
 
 The details are in the [privacy policy](PRIVACY.md#privacy-policy).
 
 > [!IMPORTANT]
-> The app has no authentication: it only listens on `127.0.0.1`. Do not expose it on a network.
+> The app only listens on `127.0.0.1`: do not expose it on a network. Only its window, the paired extension and a browser opened with its link can talk to it. From source, open the one-time link shown in the terminal (`npm run app` does it for you). `npm run serve -- --disconnect` disconnects the browsers already linked.
+>
+> Your data is not encrypted: turn on disk encryption (BitLocker, FileVault or LUKS), especially on a laptop.
 
 ### Where the data is
 
@@ -212,7 +215,7 @@ The details are in the [privacy policy](PRIVACY.md#privacy-policy).
 | App, macOS | `~/Library/Application Support/R-Tracker` |
 | App, Linux | `$XDG_DATA_HOME/r-tracker`, otherwise `~/.local/share/r-tracker` |
 
-- A `.bak` copy is made before each format change.
+- A `.bak` copy is made before each format change, then deleted after 30 days.
 - With the app, the `electron/` subfolder keeps the window's settings: size, language, theme.
 - Errors are written to `r-tracker.log`: **About**, **Open the error log**.
 - **Automatic backups**: a copy every day the data changes, and before each restore or deletion. The 7 most recent are kept and can be restored from **Settings**.

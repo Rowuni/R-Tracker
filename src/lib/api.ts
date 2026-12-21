@@ -16,8 +16,9 @@ import type {
   Settings,
 } from '@shared/schema';
 import type { AssistantState } from '@shared/assistant';
-import type { AutoBackupConfig, AutoBackupStatus, ExtensionStatus, NotificationConfig, SyncOffer, SystemStatus, UninstallRequest, UninstallStarted, UpdateConfig, UpdateStatus } from '@shared/system';
+import type { AutoBackupStatus, AutoBackupUpdate, ExtensionStatus, NotificationConfig, SyncOffer, SystemStatus, UninstallRequest, UninstallStarted, UpdateConfig, UpdateStatus } from '@shared/system';
 import { CLIENT_HEADER } from '@shared/http';
+import { sessionToken } from './session';
 import type { PipelineColumn } from '@shared/pipeline';
 import type { SearchProfile } from '@shared/profile';
 import type { ScheduleConfig, ScheduleStatus } from '@shared/schedule';
@@ -49,7 +50,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: { [CLIENT_HEADER]: '1', ...(json === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: { [CLIENT_HEADER]: sessionToken(), ...(json === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: json,
       keepalive: json !== undefined && json.length <= KEEPALIVE_MAX_CHARS,
     });
@@ -99,6 +100,7 @@ export const api = {
   activateSearch: (searchId: string) => request<SearchesState>('POST', `/searches/${id(searchId)}/activate`),
   deleteSearch: (searchId: string) => request<SearchesState>('DELETE', `/searches/${id(searchId)}`, { confirm: 'SUPPRIMER' }),
   getAssistant: () => request<AssistantState>('GET', '/assistant'),
+  setMcpAccess: (write: boolean) => request<AssistantState>('PUT', '/assistant/mcp-access', { write }),
   startSearch: () => request<AssistantState>('POST', '/assistant/search'),
   cancelSearch: () => request<AssistantState>('POST', '/assistant/search/cancel'),
   getSchedule: () => request<ScheduleStatus>('GET', '/assistant/schedule'),
@@ -111,7 +113,7 @@ export const api = {
   clearSample: () => request<{ active: boolean }>('DELETE', '/backup/sample'),
 
   getAutoBackup: () => request<AutoBackupStatus>('GET', '/backup/auto'),
-  updateAutoBackup: (config: Partial<AutoBackupConfig>) => request<AutoBackupStatus>('PUT', '/backup/auto', config),
+  updateAutoBackup: (config: AutoBackupUpdate) => request<AutoBackupStatus>('PUT', '/backup/auto', config),
   runAutoBackup: () => request<{ unchanged: boolean; status: AutoBackupStatus }>('POST', '/backup/auto/run'),
   restoreAutoBackup: (name: string) => request<RestoreResult>('POST', '/backup/auto/restore', { name }),
   getSyncOffer: () => request<{ offer: SyncOffer | null }>('GET', '/backup/auto/sync'),
@@ -132,6 +134,7 @@ export const api = {
   checkUpdates: () => request<UpdateStatus>('POST', '/system/updates/check'),
   installUpdate: () => request<{ version: string }>('POST', '/system/updates/install'),
   getExtension: () => request<ExtensionStatus>('GET', '/system/extension'),
+  renewPairing: () => request<ExtensionStatus>('POST', '/system/extension/pairing'),
 };
 
 export function errorMessage(error: unknown): string {

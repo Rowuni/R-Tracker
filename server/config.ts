@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import type { McpLaunch } from '../shared/assistant';
 
 /** Fixé par scripts/build-desktop.mjs : vrai seulement dans l'application installée. */
@@ -18,6 +18,9 @@ export function userDataDir(env: NodeJS.ProcessEnv = process.env, platform: Node
 }
 
 const DEFAULT_DATABASE = PACKAGED ? join(userDataDir(), 'r-tracker.db') : resolve(ROOT, 'data', 'r-tracker.db');
+
+/** Faux avec STAGE_DB : le dossier est alors celui de la personne, ses droits ne sont pas touchés. */
+export const isDefaultDatabase = (file: string): boolean => file === DEFAULT_DATABASE;
 
 /** Noms d'avant le renommage en R-Tracker, du plus récent au plus ancien. */
 const LEGACY_DATABASES = PACKAGED ? [] : ['stage-tracker.db', 'stage.db'].map((name) => resolve(ROOT, 'data', name));
@@ -63,14 +66,20 @@ export interface RuntimeSource {
   platform: NodeJS.Platform;
 }
 
+/**
+ * Le code installé est dans app.asar, dont Electron vérifie l'intégrité. resources/app ne garde que
+ * des relais (scripts/build-desktop.mjs) : le chemin copié dans les configurations MCP ne change pas.
+ */
+const relayDir = (dir: string): string => (basename(dir) === 'app.asar' ? join(dirname(dir), 'app') : dir);
+
 /** Sous AppImage, les IA lancent le fichier .AppImage, seul chemin stable. */
-export function currentRuntime({ env, execPath, dirname, electron, packaged, platform }: RuntimeSource): Runtime {
+export function currentRuntime({ env, execPath, dirname: dir, electron, packaged, platform }: RuntimeSource): Runtime {
   const appImage = packaged ? env.APPIMAGE : undefined;
   return {
     execPath: appImage ?? execPath,
     electron,
     packaged,
-    appDir: appImage ? appImageMcpDir(env, platform) : dirname,
+    appDir: appImage ? appImageMcpDir(env, platform) : relayDir(dir),
   };
 }
 

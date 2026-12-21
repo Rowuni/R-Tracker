@@ -3,10 +3,16 @@ import { CLIENT_HEADER } from '../shared/http';
 import { DEFAULT_COLUMNS } from '../shared/pipeline';
 import { DEFAULT_PROFILE, type SearchProfile } from '../shared/profile';
 import { DEFAULT_SETTINGS } from '../shared/schema';
+import { E2E_TOKEN } from './token';
 
 export const test = base.extend({
+  // Comme après le lien à usage unique : la page a son jeton de session.
+  context: async ({ context }, use) => {
+    await context.addInitScript((token) => localStorage.setItem('r-tracker:session', token), E2E_TOKEN);
+    await use(context);
+  },
   request: async ({ playwright, baseURL }, use) => {
-    const context = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { [CLIENT_HEADER]: '1' } });
+    const context = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { [CLIENT_HEADER]: E2E_TOKEN } });
     await use(context);
     await context.dispose();
   },

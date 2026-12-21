@@ -159,7 +159,7 @@ function SearchView({ profile, onProfile, onConnect }: { profile: SearchProfile;
         </Method>
         <Method index={state ? 3 : 2} icon={MessagesSquare} title={t('En conversation, avec une IA connectée')} subtitle={t('Facultatif, pour les utilisateurs avancés : Claude Desktop, Claude Code ou Codex.')}>
           <p className="max-w-2xl text-sm text-muted">
-            {t('Votre IA lit votre profil et ajoute les offres pendant que vous discutez avec elle. Elle peut aussi faire le point sur vos relances et noter vos entretiens.')}
+            {t('Votre IA lit votre profil et ajoute les offres pendant que vous discutez avec elle. Elle peut aussi faire le point sur vos relances et, si vous l’y autorisez, noter vos entretiens.')}
           </p>
           <Button className="mt-4" onClick={onConnect}><Cable /> {t('Voir comment la connecter')}</Button>
         </Method>
@@ -237,7 +237,7 @@ function PromptsView({ profile }: { profile: SearchProfile }) {
 function ConnectView() {
   const { data: state, error } = useAssistant();
   if (error) return <p className="text-sm text-fg">{errorMessage(error)}</p>;
-  return state ? <ConnectPanel mcp={state.mcp} /> : <Spinner />;
+  return state ? <ConnectPanel mcp={state.mcp} canWrite={state.mcpWrite} /> : <Spinner />;
 }
 
 export function AssistantPage() {

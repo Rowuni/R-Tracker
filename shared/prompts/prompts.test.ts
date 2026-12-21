@@ -111,6 +111,13 @@ describe('prompts', () => {
     expect(letter.unavailable?.(context(), { ...XLSX, application: makeApp({ company: 'Acme' }) })).toBeNull();
   });
 
+  it('n’envoie pas le suivi à l’agent qui lit le web : une page piégée pourrait le lui faire divulguer', () => {
+    const applications = [makeApp({ company: 'Initech', position: 'Stage secret', location: 'Grenoble', status: 'applied' })];
+    const prompt = buildMcpSearchPrompt(context({ applications, profile: DEFAULT_PROFILE }));
+    for (const leaked of ['Initech', 'Stage secret', 'Grenoble']) expect(prompt).not.toContain(leaked);
+    expect(prompt).toContain('écartées automatiquement');
+  });
+
   it('oriente la version MCP vers l’outil add_offers, sans format de fichier', () => {
     const prompt = buildMcpSearchPrompt(context());
     expect(prompt).toContain('add_offers');

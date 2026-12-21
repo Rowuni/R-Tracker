@@ -1,4 +1,3 @@
-import { hostname } from '../../shared/text';
 import { z } from 'zod';
 import type { StepKind } from '../../shared/assistant';
 
@@ -18,15 +17,17 @@ const addedSchema = z.object({ created: z.number().int().min(0) });
 const resultSchema = z.object({ is_error: z.boolean().optional(), subtype: z.string().optional(), result: z.string().catch('') });
 
 const MAX_TEXT = 160;
+const MAX_ADDRESS = 500;
 
-function hostOf(value: unknown): string {
+/** L'adresse entière : des données glissées dans ses paramètres se voient dans le journal. */
+function addressOf(value: unknown): string {
   const url = String(value ?? '');
-  return URL.canParse(url) ? hostname(url) : 'une page';
+  return URL.canParse(url) ? url.slice(0, MAX_ADDRESS) : 'une page';
 }
 
 function describeTool(name: string, input: Record<string, unknown>): StreamEvent[] {
   if (name === 'WebSearch') return [{ type: 'step', kind: 'search', text: String(input.query ?? '').slice(0, MAX_TEXT) }];
-  if (name === 'WebFetch') return [{ type: 'step', kind: 'read', text: hostOf(input.url) }];
+  if (name === 'WebFetch') return [{ type: 'step', kind: 'read', text: addressOf(input.url) }];
   if (name.endsWith('__get_search_brief')) return [{ type: 'step', kind: 'brief', text: 'Lecture de votre profil' }];
   if (name.endsWith('__add_offers') && Array.isArray(input.offers)) {
     const companies = input.offers.map((o: { company?: unknown }) => String(o?.company ?? '?')).join(', ');

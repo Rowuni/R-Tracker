@@ -152,7 +152,8 @@ describe('sécurité', () => {
   it('refuse les requêtes émises par un autre site', async () => {
     await api.post('/api/backup/reset').set('Origin', 'https://evil.example').send({ confirm: 'SUPPRIMER' }).expect(403);
     await api.get('/api/applications').set('Origin', 'null').expect(403);
-    await api.get('/api/applications').set('Origin', 'http://localhost:5173').expect(200);
+    // npm run dev : le relais de Vite garde l'en-tête Host de la page.
+    await api.get('/api/applications').set('Host', 'localhost:5173').set('Origin', 'http://localhost:5173').expect(200);
   });
 });
 

@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_COLUMNS, LEGACY_COLUMNS, type PipelineColumn } from '../shared/pipeline';
 import { DEFAULT_SEARCH_ID, DEFAULT_SEARCH_NAME } from '../shared/searches';
+import { PRIVATE_FILE, PRIVATE_FOLDER, restrict } from './permissions';
 
 export type Db = DatabaseSync;
 
@@ -139,10 +140,41 @@ function backupBeforeMigration(db: Db, file: string): void {
   if (existsSync(copy)) return;
   try {
     db.prepare('VACUUM INTO ?').run(copy);
+    restrict(copy);
   } catch (error) {
     // L'autre processus vient de créer la copie.
     if (!existsSync(copy)) throw error;
   }
+}
+
+/** Le temps de s'apercevoir d'un problème après un changement de format. */
+const FORMAT_COPY_DAYS = 30;
+
+/** Les anciennes copies gardent des données que la personne croit avoir supprimées. */
+function pruneFormatCopies(file: string): void {
+  const prefix = `${basename(file)}.v`;
+  const limit = Date.now() - FORMAT_COPY_DAYS * 24 * 60 * 60_000;
+  try {
+    for (const name of readdirSync(dirname(file))) {
+      if (!name.startsWith(prefix) || !/^\d+\.bak$/.test(name.slice(prefix.length))) continue;
+      const path = join(dirname(file), name);
+      if (statSync(path).mtimeMs < limit) rmSync(path, { force: true });
+      else restrict(path);
+    }
+  } catch {
+    // au prochain démarrage
+  }
+}
+
+/** Créé avant SQLite, qui donne aux fichiers -wal et -shm les droits de la base. */
+function prepareFile(file: string): void {
+  mkdirSync(dirname(file), { recursive: true, mode: PRIVATE_FOLDER });
+  try {
+    closeSync(openSync(file, 'a', PRIVATE_FILE));
+  } catch {
+    // SQLite signalera le problème
+  }
+  for (const suffix of ['', '-wal', '-shm']) restrict(file + suffix);
 }
 
 /** Version relue sous verrou : l'application et le serveur MCP peuvent démarrer ensemble. */
@@ -159,13 +191,14 @@ function migrate(db: Db): void {
 }
 
 export function openDatabase(file: string): Db {
-  if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
+  if (file !== ':memory:') prepareFile(file);
   const db = new DatabaseSync(file);
   db.exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
   // En WAL, NORMAL reste sûr et évite une écriture disque par commit.
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
   backupBeforeMigration(db, file);
   migrate(db);
+  if (file !== ':memory:') pruneFormatCopies(file);
   return db;
 }
 

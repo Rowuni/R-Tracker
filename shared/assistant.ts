@@ -26,6 +26,10 @@ export interface McpLaunch {
 
 export interface AssistantState {
   cliAvailable: boolean;
+  /** Exécutable qui sera lancé par la recherche. */
+  cliPath: string | null;
   mcp: McpLaunch;
+  /** L'IA connectée peut modifier le suivi, et pas seulement le lire et ajouter des offres. */
+  mcpWrite: boolean;
   run: SearchRun | null;
 }

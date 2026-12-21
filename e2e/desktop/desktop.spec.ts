@@ -10,7 +10,9 @@ import type { SystemStatus } from '../../shared/system';
 
 /** R_TRACKER_EXE : l'exécutable empaqueté (release/win-unpacked/R-Tracker.exe…), sinon build/desktop lancé par Electron. */
 const EXE = process.env.R_TRACKER_EXE ? resolve(process.env.R_TRACKER_EXE) : undefined;
-const APP_DIR = EXE ? join(dirname(EXE), process.platform === 'darwin' ? '../Resources/app' : 'resources/app') : resolve('build', 'desktop');
+const RESOURCES = EXE ? join(dirname(EXE), process.platform === 'darwin' ? '../Resources' : 'resources') : '';
+/** Dossier de mcp.cjs : un relais vers app.asar dans le paquet. */
+const APP_DIR = EXE ? join(RESOURCES, 'app') : resolve('build', 'desktop');
 const PORT = 3299;
 const URL_ = `http://localhost:${PORT}`;
 
@@ -29,10 +31,22 @@ async function launch(...args: string[]): Promise<ElectronApplication> {
   return app;
 }
 
-async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${URL_}${path}`, { ...init, headers: { [CLIENT_HEADER]: '1', 'content-type': 'application/json' } });
+/** Seule la fenêtre de l'application reçoit le jeton : les appels partent de sa page. */
+async function api<T>(path: string, init: { method?: string; body?: string } = {}): Promise<T> {
+  const page = await app!.firstWindow();
+  await page.waitForURL(`${URL_}/**`);
+  const res = await page.evaluate(async ({ path, init, header }) => {
+    const response = await fetch(path, { ...init, headers: { [header]: '1', 'content-type': 'application/json' } });
+    return { ok: response.ok, body: (await response.json()) as { data: unknown } };
+  }, { path, init, header: CLIENT_HEADER });
   expect(res.ok).toBe(true);
-  return ((await res.json()) as { data: T }).data;
+  return res.body.data as T;
+}
+
+/** Sans fenêtre au lancement : on l'ouvre comme en cliquant sur l'icône. */
+async function openWindow(electronApp: ElectronApplication): Promise<void> {
+  await electronApp.evaluate(({ app }) => void app.emit('activate'));
+  await electronApp.firstWindow();
 }
 
 async function healthy(): Promise<boolean> {
@@ -44,7 +58,7 @@ async function healthy(): Promise<boolean> {
 }
 
 test.beforeAll(() => {
-  test.skip(!existsSync(join(APP_DIR, 'main.cjs')), 'Lancez d’abord : node scripts/build-desktop.mjs');
+  test.skip(!existsSync(EXE ? join(RESOURCES, 'app.asar') : join(APP_DIR, 'main.cjs')), 'Lancez d’abord : node scripts/build-desktop.mjs');
 });
 
 test.beforeEach(() => {
@@ -181,6 +195,13 @@ test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker', 
   expect(await healthy()).toBe(false);
 });
 
+test('refuse l’API aux autres programmes de l’ordinateur', async () => {
+  const electronApp = await launch();
+  await electronApp.firstWindow();
+  await expect.poll(healthy, { timeout: 20_000 }).toBe(true);
+  expect((await fetch(`${URL_}/api/backup`, { headers: { [CLIENT_HEADER]: '1' } })).status).toBe(401);
+});
+
 test('lancé à l’ouverture de session, tourne sans fenêtre', async () => {
   const electronApp = await launch('--background');
   await expect.poll(healthy, { timeout: 20_000 }).toBe(true);
@@ -190,6 +211,7 @@ test('lancé à l’ouverture de session, tourne sans fenêtre', async () => {
 test('le serveur MCP de l’application répond avec le moteur Node d’Electron', async () => {
   const electronApp = await launch('--background');
   await expect.poll(healthy, { timeout: 20_000 }).toBe(true);
+  await openWindow(electronApp);
   const { mcp } = await api<AssistantState>('/api/assistant');
   expect(mcp.command).toBe(EXE ?? mcp.command);
   expect(mcp.args).toEqual([resolve(APP_DIR, 'mcp.cjs')]);

@@ -1,8 +1,18 @@
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname } from 'node:path';
 import { format } from 'node:util';
+import { PRIVATE_FILE, PRIVATE_FOLDER, restrict } from './permissions';
 
 export const ERROR_LOG_NAME = 'r-tracker.log';
+
+const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
+
+/** Le journal se joint à un signalement : ni adresses e-mail, ni nom d'utilisateur dans les chemins. */
+export function redact(text: string, home: string = homedir()): string {
+  const masked = text.replace(EMAIL, '<e-mail>');
+  return home.length > 1 ? masked.replaceAll(home, '~') : masked;
+}
 
 interface CaptureOptions {
   target?: Pick<Console, 'error' | 'warn'>;
@@ -16,21 +26,23 @@ export function captureErrors(file: string, options: CaptureOptions = {}): () =>
   const { target = console, proc = process, now = () => new Date(), maxBytes = 1_000_000 } = options;
   let size = 0;
   try {
-    mkdirSync(dirname(file), { recursive: true });
+    mkdirSync(dirname(file), { recursive: true, mode: PRIVATE_FOLDER });
+    restrict(file);
+    restrict(`${file}.1`);
     size = statSync(file, { throwIfNoEntry: false })?.size ?? 0;
   } catch {
     // les écritures échoueront sans bruit
   }
 
   const write = (level: string, text: string) => {
-    const line = `${now().toISOString()} ${level} ${text}\n`;
+    const line = `${now().toISOString()} ${level} ${redact(text)}\n`;
     const bytes = Buffer.byteLength(line);
     try {
       if (size + bytes > maxBytes && size > 0) {
         renameSync(file, `${file}.1`);
         size = 0;
       }
-      appendFileSync(file, line);
+      appendFileSync(file, line, { mode: PRIVATE_FILE });
       size += bytes;
     } catch {
       // la console reste

@@ -32,6 +32,9 @@ export function SchedulePanel() {
       />
       {schedule.enabled && (
         <div className="mt-4 space-y-3">
+          <p role="note" className="rounded-lg bg-subtle p-3 text-xs text-muted ring-1 ring-line">
+            {t('Sans surveillance, le risque est plus grand : l’agent lit des pages écrites par des inconnus et connaît votre profil. Une page piégée pourrait le lui faire divulguer. N’y écrivez rien de confidentiel.')}
+          </p>
           <div className="flex flex-wrap items-center gap-3">
             <div role="group" aria-label={t('Jours')} className="flex flex-wrap gap-1">
               {WEEK_DAYS.map((day) => {

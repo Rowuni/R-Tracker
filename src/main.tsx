@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router';
 import { Toaster, toast } from 'sonner';
 import { router } from './App';
 import { ApiError, errorMessage } from './lib/api';
+import { redeemSignInCode } from './lib/session';
 import { ThemeProvider, useTheme } from './lib/theme';
 import './index.css';
 
@@ -20,7 +21,10 @@ const queryClient = new QueryClient({
     },
   },
   mutationCache: new MutationCache({
-    onError: (error) => toast.error(errorMessage(error)),
+    // 428 : une confirmation est demandée à l'écran, ce n'est pas un échec.
+    onError: (error) => {
+      if (!(error instanceof ApiError && error.status === 428)) toast.error(errorMessage(error));
+    },
   }),
 });
 
@@ -32,13 +36,20 @@ function ThemedToaster() {
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable');
 
-createRoot(root).render(
-  <StrictMode>
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-        <ThemedToaster />
-      </QueryClientProvider>
-    </ThemeProvider>
-  </StrictMode>,
-);
+// Lien collé dans un onglet déjà ouvert : seul le fragment change, sans rechargement.
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#code=')) void redeemSignInCode().then(() => queryClient.resetQueries());
+});
+
+void redeemSignInCode().then(() => {
+  createRoot(root).render(
+    <StrictMode>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+          <ThemedToaster />
+        </QueryClientProvider>
+      </ThemeProvider>
+    </StrictMode>,
+  );
+});

@@ -7,7 +7,7 @@ import { apiClient } from '../../test/api-client';
 import { createApp } from '../app';
 import { mcpLaunch } from '../config';
 import { openDatabase, type Db } from '../db';
-import { findClaude, searchArguments, toInvocation, usualFolders } from './claude-cli';
+import { agentEnv, findClaude, searchArguments, toInvocation, usualFolders } from './claude-cli';
 import { createSearchRunner, signalGroup } from './search-runner';
 import { parseStreamLine } from './stream';
 
@@ -47,7 +47,7 @@ describe('recherche lancée depuis l’application', () => {
     const { run } = (await api.get('/api/assistant').expect(200)).body.data;
     expect(run).toMatchObject({ status: 'done', added: 2, summary: 'Deux offres ajoutées.', error: '' });
     expect(run.steps.map((s: { kind: string; text: string }) => [s.kind, s.text])).toEqual([
-      ['search', 'stage data engineer lyon'], ['read', 'acme.example'], ['add', 'Acme, Globex'],
+      ['search', 'stage data engineer lyon'], ['read', 'https://www.acme.example/jobs/42'], ['add', 'Acme, Globex'],
     ]);
     const apps = (await api.get('/api/applications')).body.data as { company: string; status: string }[];
     expect(apps.map((a) => [a.company, a.status]).sort()).toEqual([['Acme', 'to_sort'], ['Globex', 'to_sort']]);
@@ -77,7 +77,7 @@ describe('recherche lancée depuis l’application', () => {
   }, 20_000);
 
   it('attend la fin du processus avant de quitter', async () => {
-    vi.stubEnv('FAKE_CLAUDE', 'slow');
+    vi.stubEnv('STAGE_FAKE_CLAUDE', 'slow');
     await api.post('/api/assistant/search').expect(202);
     await runner.dispose();
     expect(runner.current()?.status).toBe('cancelled');
@@ -90,14 +90,14 @@ describe('recherche lancée depuis l’application', () => {
     ['crash', 'unknown option'],
     ['login', 'Not logged in'],
   ])('rapporte l’échec « %s »', async (scenario, message) => {
-    vi.stubEnv('FAKE_CLAUDE', scenario);
+    vi.stubEnv('STAGE_FAKE_CLAUDE', scenario);
     await api.post('/api/assistant/search').expect(202);
     await finished();
     expect(runner.current()).toMatchObject({ status: 'failed', error: expect.stringContaining(message) });
   }, 20_000);
 
   it('s’interrompt sur demande', async () => {
-    vi.stubEnv('FAKE_CLAUDE', 'slow');
+    vi.stubEnv('STAGE_FAKE_CLAUDE', 'slow');
     await api.post('/api/assistant/search').expect(202);
     await vi.waitFor(() => expect(runner.current()?.steps).toHaveLength(2), { timeout: 15_000 });
     const res = await api.post('/api/assistant/search/cancel').expect(200);
@@ -156,6 +156,41 @@ describe('Claude Code', () => {
     const denied = args[args.indexOf('--disallowedTools') + 1];
     expect(denied).toContain('WebFetch(domain:localhost)');
     expect(denied).toContain('WebFetch(domain:127.0.0.1)');
+    // Réseau local, métadonnées des hébergeurs et noms internes.
+    for (const host of ['10.*.*.*', '127.*.*.*', '192.168.*.*', '172.16.*.*', '172.31.*.*', '169.254.*.*', '*.local', '*.internal', '*.localhost', '*.lan', '[*]']) {
+      expect(denied.split(',')).toContain(`WebFetch(domain:${host})`);
+    }
+    expect(denied).not.toContain('172.32.');
+  });
+
+  it('ne transmet à Claude Code que les variables dont il a besoin', () => {
+    const env = agentEnv({
+      PATH: '/bin', Path: 'C:\\Windows', HOME: '/home/a', SystemRoot: 'C:\\Windows', LANG: 'fr_FR.UTF-8', LC_ALL: 'C',
+      https_proxy: 'http://proxy:3128', NODE_EXTRA_CA_CERTS: '/ca.pem', ANTHROPIC_API_KEY: 'cle', CLAUDE_CONFIG_DIR: '/c', STAGE_DATA_DIR: '/d',
+      CLAUDECODE: '1', GH_TOKEN: 'jeton', AWS_SECRET_ACCESS_KEY: 'secret', NPM_TOKEN: 'jeton', NODE_OPTIONS: '--require x', STAGE_API_TOKEN: 'jeton',
+    });
+    expect(Object.keys(env).sort()).toEqual(['ANTHROPIC_API_KEY', 'CLAUDE_CONFIG_DIR', 'HOME', 'LANG', 'LC_ALL', 'NODE_EXTRA_CA_CERTS', 'PATH', 'Path', 'STAGE_DATA_DIR', 'SystemRoot', 'https_proxy']);
+  });
+
+  it('transmet les identifiants du fournisseur cloud seulement s’il sert à Claude Code', () => {
+    const cloud = { AWS_PROFILE: 'p', AWS_REGION: 'eu', GOOGLE_APPLICATION_CREDENTIALS: '/g' };
+    expect(agentEnv(cloud)).toEqual({});
+    expect(agentEnv({ ...cloud, CLAUDE_CODE_USE_BEDROCK: '1' })).toEqual({ AWS_PROFILE: 'p', AWS_REGION: 'eu', CLAUDE_CODE_USE_BEDROCK: '1' });
+    expect(agentEnv({ ...cloud, CLAUDE_CODE_USE_VERTEX: '1' })).toEqual({ GOOGLE_APPLICATION_CREDENTIALS: '/g', CLAUDE_CODE_USE_VERTEX: '1' });
+  });
+
+  it('respecte le refus de la télémétrie et les réglages des fournisseurs', () => {
+    expect(agentEnv({ DISABLE_TELEMETRY: '1', DISABLE_ERROR_REPORTING: '1', DO_NOT_TRACK: '1', VERTEX_REGION_X: 'eu' }))
+      .toEqual({ DISABLE_TELEMETRY: '1', DISABLE_ERROR_REPORTING: '1', DO_NOT_TRACK: '1', VERTEX_REGION_X: 'eu' });
+    expect(agentEnv({ AZURE_CLIENT_ID: 'a' })).toEqual({});
+    expect(agentEnv({ AZURE_CLIENT_ID: 'a', CLAUDE_CODE_USE_FOUNDRY: '1' })).toEqual({ AZURE_CLIENT_ID: 'a', CLAUDE_CODE_USE_FOUNDRY: '1' });
+  });
+
+  it('refuse un argument que cmd.exe interpréterait', () => {
+    for (const bad of ['%GH_TOKEN%', 'a\nb', 'a\r\nb']) {
+      expect(() => toInvocation('C:\\claude.cmd', [bad])).toThrow('refusé');
+    }
+    expect(toInvocation('C:\\claude.cmd', ['100 %']).verbatim).toBe(true);
   });
 
   it('passe par cmd.exe pour un raccourci npm, en protégeant les espaces', () => {

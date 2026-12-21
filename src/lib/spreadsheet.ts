@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { SHEET_ROWS, readWorkbookMatrix, type WorkbookResult } from './workbook-reader';
 import { IMPORT_FIELDS } from '@shared/import/mapping';
 import type { Application } from '@shared/schema';
 import type { Pipeline } from '@shared/pipeline';
@@ -47,36 +48,6 @@ export function tableFromMatrix(matrix: readonly (readonly unknown[])[]): Pick<P
   return { columns, rows };
 }
 
-function normalizeDateCells(sheet: XLSX.WorkSheet): void {
-  for (const [address, cell] of Object.entries(sheet)) {
-    if (address.startsWith('!')) continue;
-    const c = cell as XLSX.CellObject;
-    if (c.t !== 'n' || typeof c.v !== 'number' || typeof c.z !== 'string' || !XLSX.SSF.is_date(c.z)) continue;
-    const parts = XLSX.SSF.parse_date_code(c.v);
-    if (!parts || parts.y < 1900) continue;
-    const iso = `${parts.y}-${String(parts.m).padStart(2, '0')}-${String(parts.d).padStart(2, '0')}`;
-    sheet[address] = { t: 's', v: iso };
-  }
-}
-
-function sheetToTable(workbook: XLSX.WorkBook, sheetName: string): Pick<ParsedTable, 'columns' | 'rows'> {
-  const sheet = workbook.Sheets[sheetName];
-  if (!sheet) return { columns: [], rows: [] };
-  normalizeDateCells(sheet);
-  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: '', blankrows: false });
-  return tableFromMatrix(matrix);
-}
-
-function fromWorkbook(workbook: XLSX.WorkBook, sheetName?: string): ParsedTable {
-  const names = workbook.SheetNames;
-  if (names.length === 0) throw new ParseError(t('Le classeur ne contient aucune feuille'));
-  const chosen =
-    sheetName && names.includes(sheetName)
-      ? sheetName
-      : (names.find((n) => sheetToTable(workbook, n).rows.length > 0) ?? names[0]);
-  return { ...sheetToTable(workbook, chosen), sheetNames: names, sheetName: chosen, isBackup: false };
-}
-
 /** xlsx/ods : zip ; xls : OLE ; un « xls » en HTML ou XML est du texte. */
 function looksLikeSpreadsheet(bytes: Uint8Array): boolean {
   const zip = bytes[0] === 0x50 && bytes[1] === 0x4b;
@@ -85,23 +56,74 @@ function looksLikeSpreadsheet(bytes: Uint8Array): boolean {
   return zip || ole || text;
 }
 
-export function parseWorkbook(data: ArrayBuffer | Uint8Array, sheetName?: string): ParsedTable {
+/** Ce que la lecture d'un classeur a échoué à faire. */
+const FAILURES = {
+  empty: () => t('Le classeur ne contient aucune feuille'),
+  unreadable: () => t('Impossible de lire ce classeur (format non pris en charge ou fichier corrompu)'),
+  'too-large': () => t('Feuille trop grande (plus de {0} lignes) : supprimez les lignes inutiles ou découpez le fichier.', SHEET_ROWS),
+};
+
+function tableFromResult(result: WorkbookResult): ParsedTable {
+  if ('failure' in result) throw new ParseError(FAILURES[result.failure]());
+  const { sheetNames, sheetName, matrix } = result;
+  return { ...tableFromMatrix(matrix), sheetNames, sheetName, isBackup: false };
+}
+
+function assertSpreadsheet(data: ArrayBuffer | Uint8Array): void {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   if (!looksLikeSpreadsheet(bytes)) {
     throw new ParseError(t('Ce fichier ne ressemble pas à un classeur Excel ou OpenDocument'));
   }
-  try {
-    return fromWorkbook(XLSX.read(data, { type: 'array', cellNF: true, cellDates: false }), sheetName);
-  } catch (error) {
-    if (error instanceof ParseError) throw error;
-    throw new ParseError(t('Impossible de lire ce classeur (format non pris en charge ou fichier corrompu)'));
-  }
+}
+
+export function parseWorkbook(data: ArrayBuffer | Uint8Array, sheetName?: string): ParsedTable {
+  assertSpreadsheet(data);
+  return tableFromResult(readWorkbookMatrix(data, sheetName));
+}
+
+/** Au-delà, le fichier est considéré comme piégé ou hors de portée. */
+export const PARSE_TIMEOUT_MS = 30_000;
+
+export type WorkerLike = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror'>;
+
+/** Nul hors d'un navigateur : la lecture se fait alors sur place. */
+const defaultWorker = (): WorkerLike | null =>
+  typeof Worker === 'undefined' ? null : new Worker(new URL('./spreadsheet.worker.ts', import.meta.url), { type: 'module' });
+
+/** Lit le classeur à part : la page reste réactive, et la lecture s'arrête après un délai. */
+export function readWorkbook(data: ArrayBuffer, sheetName?: string, createWorker: () => WorkerLike | null = defaultWorker): Promise<ParsedTable> {
+  return new Promise((resolve, reject) => {
+    assertSpreadsheet(data);
+    const worker = createWorker();
+    if (worker === null) {
+      resolve(parseWorkbook(data, sheetName));
+      return;
+    }
+    const settle = (read: () => ParsedTable) => {
+      clearTimeout(timer);
+      worker.terminate();
+      try {
+        resolve(read());
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    };
+    const timer = setTimeout(() => settle(() => tableFromResult({ failure: 'unreadable' })), PARSE_TIMEOUT_MS);
+    worker.onmessage = (event: MessageEvent<WorkbookResult>) => settle(() => tableFromResult(event.data));
+    worker.onerror = () => settle(() => tableFromResult({ failure: 'unreadable' }));
+    worker.postMessage({ data, sheetName });
+  });
 }
 
 export function parseDelimitedText(text: string): ParsedTable {
   if (text.trim() === '') throw new ParseError(t('Aucune donnée à importer'));
+  // Pas de décompression : la limite de 20 Mo du fichier borne la mémoire.
   const workbook = XLSX.read(text.replace(/^\uFEFF/, ''), { type: 'string', raw: true });
-  return fromWorkbook(workbook);
+  const sheetName = workbook.SheetNames[0];
+  const sheet = sheetName === undefined ? undefined : workbook.Sheets[sheetName];
+  if (sheetName === undefined || !sheet) return tableFromResult({ failure: 'empty' });
+  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: '', blankrows: false });
+  return tableFromResult({ sheetNames: workbook.SheetNames, sheetName, matrix });
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -167,7 +189,7 @@ export async function loadFile(file: File): Promise<LoadedSource> {
   if (kind === null) throw new ParseError(t('Format non pris en charge (xlsx, xls, ods, csv ou json attendu)'));
   if (file.size > MAX_FILE_BYTES) throw new ParseError(t('Fichier trop volumineux (20 Mo maximum)'));
   const buffer = await file.arrayBuffer();
-  if (kind === 'workbook') return { name: file.name, buffer, table: parseWorkbook(buffer) };
+  if (kind === 'workbook') return { name: file.name, buffer, table: await readWorkbook(buffer) };
   const text = decodeText(buffer);
   const table = kind === 'json' ? parseJsonText(text) : parseDelimitedText(text);
   return { name: file.name, buffer: null, table };

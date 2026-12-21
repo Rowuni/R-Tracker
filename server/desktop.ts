@@ -30,6 +30,8 @@ export interface DesktopOptions {
   /** Application de bureau : la fenêtre peut se fermer sans arrêter R-Tracker. */
   windowed?: boolean;
   quit?: () => void;
+  /** Application de bureau : ouvre sa fenêtre sur une page de l'interface. */
+  show?: (path: string) => void;
   updates: UpdateChecker;
   installer?: Installer | null;
   restart?: () => void;
@@ -69,7 +71,7 @@ export function every(label: string, task: () => unknown, first: number, period:
 }
 
 export function createDesktop(options: DesktopOptions) {
-  const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, restart, installer = null, runner = null, errorLog = null, windowed = false, uninstaller = null } = options;
+  const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, restart, installer = null, runner = null, errorLog = null, windowed = false, uninstaller = null, show } = options;
   const keepRunning = (): boolean => windowed && services.settings.local(KEEP_RUNNING_KEY, z.boolean(), true);
   const autoBackup = createAutoBackup({ backup: services.backup, settings: services.settings, defaultDir: backupDir, now: services.now, suggestions });
   /** Les données vont être supprimées : plus aucune copie ne doit être écrite, elle resterait après coup. */
@@ -164,6 +166,12 @@ export function createDesktop(options: DesktopOptions) {
 
     quit,
 
+    /** Faux sans fenêtre : l'appelant ouvre alors la page dans le navigateur. */
+    show(path: string): boolean {
+      show?.(path);
+      return show !== undefined;
+    },
+
     async installUpdate(): Promise<{ version: string }> {
       if (installer === null || !installer.supported || restart === undefined) {
         throw new RuleError('L’installation automatique n’est possible qu’avec l’exécutable : téléchargez la nouvelle version.');
@@ -181,6 +189,7 @@ export function createDesktop(options: DesktopOptions) {
       } catch {
         // réécrite au prochain changement de réglage
       }
+      autoBackup.restrictExisting();
       const timers = [
         every('sauvegarde automatique', saveCopy, 5_000, BACKUP_EVERY_MS),
         every('notifications', () => notifier.tick(), 10_000, NOTIFY_EVERY_MS),

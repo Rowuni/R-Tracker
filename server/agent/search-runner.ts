@@ -9,7 +9,7 @@ import { setTimeout as setTimeoutAsync } from 'node:timers/promises';
 import type { McpLaunch, RunStatus, SearchRun } from '../../shared/assistant';
 import { HttpError, RuleError } from '../errors';
 import { windowsProgram } from '../windows';
-import { findClaude, mcpConfig, searchArguments, toInvocation } from './claude-cli';
+import { agentEnv, findClaude, mcpConfig, searchArguments, toInvocation } from './claude-cli';
 import { parseStreamLine, type StreamEvent } from './stream';
 
 const TIMEOUT_MS = 20 * 60 * 1000;
@@ -44,12 +44,6 @@ export function signalGroup(pid: number, signal: NodeJS.Signals): void {
     const code = (error as NodeJS.ErrnoException).code;
     if (code !== 'ESRCH' && code !== 'EPERM') throw error;
   }
-}
-
-function childEnv(): NodeJS.ProcessEnv {
-  // Permet de chercher quand l'application a été démarrée depuis Claude Code.
-  const { CLAUDECODE: _nested, ...env } = process.env;
-  return env;
 }
 
 /** Mis en cache : l'état est relu toutes les 1,5 s pendant une recherche. */
@@ -89,7 +83,7 @@ export function createSearchRunner({ mcp, locate = rememberClaude() }: SearchRun
         const { file: command, args, verbatim } = toInvocation(file, searchArguments(configFile));
         return spawn(command, args, {
           cwd: folder,
-          env: childEnv(),
+          env: agentEnv(process.env),
           stdio: ['pipe', 'pipe', 'pipe'],
           windowsHide: true,
           windowsVerbatimArguments: verbatim,
@@ -131,6 +125,8 @@ export function createSearchRunner({ mcp, locate = rememberClaude() }: SearchRun
 
   return {
     isAvailable: (): boolean => mcp !== null && locate() !== null,
+    /** Montré à l'écran : la personne voit quel programme sera lancé. */
+    executable: (): string | null => (mcp === null ? null : locate()),
     current: (): SearchRun | null => run,
 
     start(prompt: string, searchId?: string): SearchRun {
