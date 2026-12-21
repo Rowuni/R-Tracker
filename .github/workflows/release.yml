@@ -51,7 +51,9 @@ jobs:
       - run: npm ci
       - run: npm test
       # Paquet de test : Playwright pilote l'application par --inspect, fermé dans le paquet publié.
+      # bash partout : PowerShell couperait l'argument -c.electronFuses… au point.
       - run: npm run package -- -c.electronFuses.enableNodeCliInspectArguments=true
+        shell: bash
       # Ubuntu 24.04 interdit les espaces de noms dont le bac à sable de Chromium a besoin.
       - name: Allow the Chromium sandbox (Linux)
         if: runner.os == 'Linux'
