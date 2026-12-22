@@ -2,7 +2,7 @@ import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'exp
 import { ZodError, z } from 'zod';
 import { CLIENT_HEADER } from '../shared/http';
 import type { Auth } from './auth';
-import type { Text } from '../shared/i18n';
+import { translate, type Language, type Text } from '../shared/i18n';
 import type { ApiResponse } from '../shared/schema';
 import { HttpError } from './errors';
 
@@ -69,6 +69,15 @@ export function authenticated(auth: Auth): RequestHandler {
       return;
     }
     next();
+  };
+}
+
+/** Application de bureau : ses pages ne sont servies qu'à sa fenêtre, qui signe chaque requête. */
+export function appWindowOnly(auth: Auth, language: () => Language): RequestHandler {
+  return (req, res, next) => {
+    if (auth.isApp(clientHeader(req))) return next();
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(403).type('text/plain').send(translate(language(), 'R-Tracker s’utilise dans sa fenêtre : ouvrez-le depuis son icône.'));
   };
 }
 

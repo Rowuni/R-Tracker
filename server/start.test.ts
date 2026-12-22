@@ -70,6 +70,17 @@ describe('démarrage du serveur', () => {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   });
 
+  it('avec une fenêtre (application de bureau), ne sert rien à un navigateur', async () => {
+    const web = join(dir, 'web');
+    mkdirSync(web);
+    writeFileSync(join(web, 'index.html'), '<div id="root"></div>');
+    running = await startServer({ port: await freePort(), webDir: web, packaged: false, windowed: true, apiToken: TOKEN });
+
+    expect((await fetch(`${running.url}/candidatures`)).status).toBe(403);
+    expect((await redeem(running.signInLink())).status).toBe(401);
+    expect(await applications(running.url)).toBe(0);
+  });
+
   it('sert l’API et l’interface, puis s’arrête une seule fois même appelé deux fois', async () => {
     const web = join(dir, 'web');
     mkdirSync(web);

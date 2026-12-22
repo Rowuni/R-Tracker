@@ -36,6 +36,17 @@ describe('jeton de l’application', () => {
   });
 });
 
+describe('application de bureau', () => {
+  it('n’ouvre aucune session à un navigateur, même relié auparavant', () => {
+    const { db, auth: source } = setup();
+    const session = source.signIn(source.signInCode())!;
+    const desktop = createAuth({ settings: createSettingsRepo(db), browsers: false, now: () => NOW });
+    expect(desktop.isApp(desktop.appToken)).toBe(true);
+    expect(desktop.isApp(session)).toBe(false);
+    expect(desktop.signIn(source.signInCode())).toBeNull();
+  });
+});
+
 describe('session du navigateur', () => {
   it('s’ouvre avec un code à usage unique', () => {
     const { auth } = setup();

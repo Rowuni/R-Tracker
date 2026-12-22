@@ -5,7 +5,7 @@ import { createSearchRunner, type SearchRunner } from './agent/search-runner';
 import { createAuth } from './auth';
 import { mcpLaunch } from './config';
 import { inertDesktop, type Desktop } from './desktop';
-import { appClientOnly, authenticated, errorHandler, localhostOnly, notFoundApi, sameOriginOnly, securityHeaders, signIn } from './http';
+import { appClientOnly, appWindowOnly, authenticated, errorHandler, localhostOnly, notFoundApi, sameOriginOnly, securityHeaders, signIn } from './http';
 import { rateLimit } from './rate-limit';
 import { applicationsRouter } from './routes/applications';
 import { assistantRouter } from './routes/assistant';
@@ -23,6 +23,8 @@ export interface AppOptions extends ServicesOptions {
   /** Jeton attendu de la fenêtre de l'application ; tiré au hasard sinon. */
   apiToken?: string;
   desktop?: (services: Services) => Desktop;
+  /** Application de bureau : un navigateur n'obtient ni l'interface ni de session. */
+  windowOnly?: boolean;
 }
 
 export function createAppRunner(dbFile: string): SearchRunner {
@@ -37,7 +39,7 @@ export function createApp(options: AppOptions): Express {
   const services = options.services ?? createServices({ db, now });
   const desktop = options.desktop?.(services) ?? inertDesktop(services, dbFile);
 
-  const auth = createAuth({ settings: services.settings, appToken: options.apiToken, now: services.now });
+  const auth = createAuth({ settings: services.settings, appToken: options.apiToken, now: services.now, browsers: !options.windowOnly });
 
   const app = express();
   app.locals.apiToken = auth.appToken;
@@ -75,6 +77,8 @@ export function createApp(options: AppOptions): Express {
   app.use('/api/backup', backupRouter(services.backup, services.settings, desktop));
   app.use('/api/system', systemRouter(desktop, services, auth));
   app.use('/api', notFoundApi);
+
+  if (options.windowOnly) app.use(appWindowOnly(auth, () => services.settings.get().language));
 
   if (staticDir && existsSync(join(staticDir, 'index.html'))) {
     // assets/ est haché, donc immuable ; le reste est revalidé à chaque fois.

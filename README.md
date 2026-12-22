@@ -202,7 +202,7 @@ Aucune de vos données tant que vous n'utilisez pas d'IA ni de dossier synchroni
 Le détail est dans la [politique de confidentialité](PRIVACY.md).
 
 > [!IMPORTANT]
-> L'application n'écoute que sur `127.0.0.1` : ne l'exposez pas sur un réseau. Seuls sa fenêtre, l'extension appairée et le navigateur ouvert avec son lien peuvent lui parler. Depuis le code source, ouvrez le lien à usage unique affiché dans le terminal (`npm run app` le fait pour vous). `npm run serve -- --disconnect` déconnecte les navigateurs déjà reliés.
+> L'application n'écoute que sur `127.0.0.1` : ne l'exposez pas sur un réseau. Seuls sa fenêtre et l'extension appairée peuvent lui parler : un navigateur n'obtient pas l'interface de l'application installée. Depuis le code source, ouvrez le lien à usage unique affiché dans le terminal (`npm run app` le fait pour vous). `npm run serve -- --disconnect` déconnecte les navigateurs déjà reliés.
 >
 > Vos données ne sont pas chiffrées : activez le chiffrement du disque (BitLocker, FileVault ou LUKS), surtout sur un ordinateur portable.
 

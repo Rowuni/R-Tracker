@@ -202,6 +202,13 @@ test('refuse l’API aux autres programmes de l’ordinateur', async () => {
   expect((await fetch(`${URL_}/api/backup`, { headers: { [CLIENT_HEADER]: '1' } })).status).toBe(401);
 });
 
+test('ne sert pas son interface à un navigateur', async () => {
+  const electronApp = await launch();
+  await electronApp.firstWindow();
+  await expect.poll(healthy, { timeout: 20_000 }).toBe(true);
+  expect((await fetch(`${URL_}/`)).status).toBe(403);
+});
+
 test('lancé à l’ouverture de session, tourne sans fenêtre', async () => {
   const electronApp = await launch('--background');
   await expect.poll(healthy, { timeout: 20_000 }).toBe(true);
