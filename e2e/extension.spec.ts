@@ -4,6 +4,12 @@ import { resolve } from 'node:path';
 import { chromium, expect, type BrowserContext, type Page, type Worker } from '@playwright/test';
 import { resetData, statusOf, test } from './helpers';
 
+/** L'API de l'extension, dans les fonctions exécutées par le navigateur. */
+declare const chrome: {
+  tabs: { query: (filter?: { url: string }) => Promise<{ id?: number; url?: string }[]> };
+  storage: { local: { set: (items: Record<string, string | undefined>) => Promise<void> } };
+};
+
 /** L'extension construite, dans Chromium (Edge sous Windows). */
 const EXTENSION = resolve('build', 'extension');
 
@@ -33,7 +39,7 @@ test.beforeAll(async ({ baseURL }) => {
   });
   worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   // Le serveur de test n'est pas sur le port par défaut.
-  await worker.evaluate(`chrome.storage.local.set({ base: ${JSON.stringify(baseURL)} })`);
+  await worker.evaluate((base) => chrome.storage.local.set({ base }), baseURL);
 });
 
 test.afterAll(async () => {
@@ -44,19 +50,18 @@ test.afterAll(async () => {
 test.beforeEach(async ({ request }) => {
   await resetData(request);
   const { pairingCode } = (await (await request.get('/api/system/extension')).json()).data as { pairingCode: string };
-  await worker.evaluate(`chrome.storage.local.set({ token: ${JSON.stringify(pairingCode)} })`);
+  await worker.evaluate((token) => chrome.storage.local.set({ token }), pairingCode);
 });
 
 async function openPopup(): Promise<Page> {
   const offer = await context.newPage();
   await offer.goto(offerUrl);
-  const tabId = await worker.evaluate(`chrome.tabs.query({ url: ${JSON.stringify(offerUrl)} }).then(([tab]) => tab.id)`);
+  const tabId = await worker.evaluate(async (url) => (await chrome.tabs.query({ url }))[0].id, offerUrl);
   const popup = await context.newPage();
   // Ouverte dans un onglet, la fenêtre doit viser celui de l'offre.
   // Les valeurs passent en argument : aucun code n'est construit à partir d'elles.
   await popup.addInitScript(
     (tab) => {
-      const { chrome } = globalThis as unknown as { chrome: { tabs: { query: () => Promise<(typeof tab)[]> } } };
       chrome.tabs.query = async () => [tab];
     },
     { id: Number(tabId), url: offerUrl },
