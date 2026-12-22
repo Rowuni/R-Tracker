@@ -306,3 +306,27 @@ test('reste affichée quand on revient en arrière depuis n’importe quelle ét
     await expect(card(page), `en revenant sur « ${await title(page).textContent()} »`).toBeVisible();
   }
 });
+
+test('ne laisse pas changer de recherche pendant la visite', async ({ page, request }) => {
+  await request.post('/api/searches', { data: { name: 'Autre recherche', copyProfile: false } });
+  const { data } = await (await request.get('/api/searches')).json();
+  const first = (data.searches as { id: string }[])[0].id;
+  await request.post(`/api/searches/${first}/activate`);
+  await startTour(page);
+  const switcher = page.getByRole('button', { name: /Changer de recherche/ });
+
+  await skipTo(page, 'Plusieurs recherches');
+  await expect(switcher).toBeDisabled();
+  await switcher.click({ force: true });
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(card(page)).toBeVisible();
+
+  await skipTo(page, 'Tout retrouver');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('option', { name: 'Nouvelle candidature' })).toBeVisible();
+  await expect(page.getByRole('option', { name: /recherche «|Nouvelle recherche/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Quitter la visite' }).click();
+  await expect(switcher).toBeEnabled();
+});

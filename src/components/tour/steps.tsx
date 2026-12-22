@@ -322,7 +322,7 @@ export const STEPS: readonly TourStep[] = [
     id: 'searches',
     title: t('Plusieurs recherches'),
     target: '[data-tour="searches"]',
-    body: <p>{t('Un stage cette année, un premier emploi l’an prochain ? Chaque recherche a ses candidatures, son profil et ses statistiques. Une recherche terminée s’archive, sans rien perdre.')}</p>,
+    body: <p>{t('Un stage cette année, un premier emploi l’an prochain ? Chaque recherche a ses candidatures, son profil et ses statistiques. Une recherche terminée s’archive, sans rien perdre.')} {t('Le changement de recherche est bloqué le temps de la visite.')}</p>,
   },
   {
     id: 'command',
