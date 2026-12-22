@@ -76,6 +76,8 @@ export function backupRouter(backup: BackupService, settings: SettingsRepo, desk
   }));
   router.get('/sample', respond(() => ({ active: backup.sampleActive() })));
   router.post('/sample', respond(() => backup.loadSample(demoBackup(new Date(), settings.get().language))));
+  router.post('/sample/tour', respond(() => backup.loadTourSample(demoBackup(new Date(), settings.get().language))));
+  router.delete('/sample/tour', respond(() => ({ removed: backup.removeTourSample() })));
   router.delete('/sample', respond(() => {
     backup.clearSample();
     return { active: false };

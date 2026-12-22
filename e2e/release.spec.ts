@@ -10,9 +10,10 @@ test.beforeEach(async ({ request }) => {
   await resetData(request);
 });
 
-test('les données d’exemple se chargent depuis l’accueil puis s’effacent en un clic', async ({ page }) => {
+test('les données d’exemple déjà chargées sont signalées puis s’effacent en un clic', async ({ page, request }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Essayer avec des données d’exemple' }).click();
+  await request.post('/api/backup/sample');
+  await page.reload();
   const banner = page.getByRole('status').filter({ hasText: 'Données d’exemple.' });
   await expect(banner).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();

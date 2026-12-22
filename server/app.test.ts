@@ -340,6 +340,38 @@ describe('API paramètres et sauvegarde', () => {
     expect((await api.get('/api/applications')).body.data).toHaveLength(1);
   });
 
+  it('les exemples de la visite ne touchent ni au travail déjà fait ni à ce qui est créé ensuite', async () => {
+    await api.put('/api/settings').send({ weeklyGoal: 9 }).expect(200);
+    const columns = (await api.get('/api/pipeline/columns')).body.data;
+
+    const loaded = await api.post('/api/backup/sample/tour').expect(200);
+    expect(loaded.body.data.applications).toBeGreaterThan(10);
+    const apps = (await api.get('/api/applications')).body.data as { status: string }[];
+    // Le tri de la visite porte sur la seule offre de l'utilisateur.
+    expect(apps.filter((a) => a.status === 'to_sort')).toHaveLength(0);
+    expect(apps.every((a) => (columns as { id: string }[]).some((c) => c.id === a.status))).toBe(true);
+    expect((await api.get('/api/pipeline/columns')).body.data).toEqual(columns);
+    expect((await api.get('/api/settings')).body.data.weeklyGoal).toBe(9);
+    // Ce n'est pas le mode « exemple » : pas de bandeau, pas de remise à zéro possible.
+    expect((await api.get('/api/backup/sample')).body.data).toEqual({ active: false });
+    await api.delete('/api/backup/sample').expect(400);
+
+    await createApp_(api, { company: 'Acme' });
+    const ended = await api.delete('/api/backup/sample/tour').expect(200);
+    expect(ended.body.data.removed).toBe(loaded.body.data.applications);
+    const left = (await api.get('/api/applications')).body.data as { company: string }[];
+    expect(left.map((a) => a.company)).toEqual(['Acme']);
+    expect((await api.get('/api/events')).body.data.filter((e: { applicationId: string }) => e.applicationId.startsWith('demo-'))).toEqual([]);
+  });
+
+  it('la visite ne charge rien par-dessus des candidatures, et ne retire rien sans avoir chargé', async () => {
+    await api.post('/api/backup/sample').expect(200);
+    const before = (await api.get('/api/applications')).body.data.length;
+    expect((await api.post('/api/backup/sample/tour').expect(200)).body.data.applications).toBe(0);
+    expect((await api.delete('/api/backup/sample/tour').expect(200)).body.data.removed).toBe(0);
+    expect((await api.get('/api/applications')).body.data).toHaveLength(before);
+  });
+
   it('une restauration met fin au mode exemple', async () => {
     await api.post('/api/backup/sample').expect(200);
     const backup = (await api.get('/api/backup')).body.data as Backup;

@@ -26,7 +26,9 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
   await company.pressSequentially('Visite SA', { delay: 60 });
   await expect(card).toContainText('Le reste de la fiche');
   await expect(company).toHaveValue('Visite SA');
-  await page.getByLabel('Statut').selectOption({ label: 'À trier' });
+  // Pendant la visite, la candidature va forcément dans « À trier ».
+  await expect(page.getByLabel('Statut')).toBeDisabled();
+  await expect(page.getByLabel('Statut')).toHaveValue('to_sort');
   await page.getByRole('button', { name: 'Créer', exact: true }).click();
 
   await expect(card).toContainText('Ouvrez le pipeline');

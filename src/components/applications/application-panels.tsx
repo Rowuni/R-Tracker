@@ -100,11 +100,12 @@ interface NewPanelProps {
   onDirtyChange: (dirty: boolean) => void;
   onCreated: (id: string) => void;
   onOpen: (id: string) => void;
+  statusLocked?: boolean;
 }
 
 const NO_APPS: readonly Application[] = [];
 
-export function NewApplicationPanel({ defaultStatus, onDirtyChange, onCreated, onOpen }: NewPanelProps) {
+export function NewApplicationPanel({ defaultStatus, statusLocked, onDirtyChange, onCreated, onOpen }: NewPanelProps) {
   const initial = useMemo<ApplicationData>(() => ({ ...APPLICATION_DEFAULTS, company: '', status: defaultStatus }), [defaultStatus]);
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -135,7 +136,7 @@ export function NewApplicationPanel({ defaultStatus, onDirtyChange, onCreated, o
       </header>
       <Scroll>
         <DuplicateWarning draft={draft} apps={apps} onOpen={onOpen} />
-        <ApplicationForm value={draft} onChange={setDraft} errors={errors} tagSuggestions={collectTags(apps)} autoFocus />
+        <ApplicationForm value={draft} onChange={setDraft} errors={errors} tagSuggestions={collectTags(apps)} autoFocus statusLocked={statusLocked} />
       </Scroll>
       <SaveFooter dirty={dirty} saving={create.isPending} onCancel={() => setDraft(initial)} onSave={save} saveLabel={t('Créer')} />
     </>

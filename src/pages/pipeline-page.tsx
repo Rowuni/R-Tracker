@@ -23,6 +23,7 @@ import { EmptyState, PageHeader, PageLoader } from '@/components/ui/misc';
 import { useReminders } from '@/hooks/use-reminders';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { isStringArray, useStoredState } from '@/hooks/use-stored-state';
+import { tourApplicationIds, useTutorialOpen } from '@/lib/dialogs';
 import { nextColumnSort, sortColumn, type ColumnSort } from '@/lib/filters';
 import { useApplications, usePipeline, useReorderColumns, useUpdateApplication } from '@/lib/queries';
 import { t, tt } from '@/lib/i18n';
@@ -149,6 +150,7 @@ export function PipelinePage() {
   const reorder = useReorderColumns();
   const sheet = useSheetActions();
   const sensors = useBoardSensors();
+  const touring = useTutorialOpen();
   const { byId: reminders } = useReminders();
   const [query, setQuery] = useState('');
   const [minInterest, setMinInterest] = useState(0);
@@ -192,6 +194,11 @@ export function PipelinePage() {
     const target = String(e.over.id);
     const app = apps.find((a) => a.id === e.active.id);
     if (!app || !pipeline.isVisible(target) || target === app.status) return;
+    // La candidature de la visite attend d'être triée.
+    if (touring && tourApplicationIds().includes(app.id)) {
+      toast.info(t('{0} reste dans « {1} » jusqu’au tri de la visite.', app.company, pipeline.inbox.label));
+      return;
+    }
     update.mutate(
       { id: app.id, patch: { status: target } },
       { onSuccess: () => toast.success(`${app.company} → ${pipeline.get(target).label}`) },

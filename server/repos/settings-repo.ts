@@ -7,11 +7,15 @@ export interface SettingsRepo {
   set(settings: Partial<Settings>): Settings;
   sampleData(): boolean;
   setSampleData(active: boolean): void;
+  /** Exemples chargés le temps de la visite guidée : retirés sans toucher au reste. */
+  tourSample(): boolean;
+  setTourSample(): void;
   local<T>(key: string, schema: ZodType<T>, fallback: T): T;
   setLocal(key: string, value: unknown): void;
 }
 
 const SAMPLE_KEY = 'sampleData';
+const TOUR_SAMPLE = JSON.stringify('tour');
 
 export function createSettingsRepo(db: Db): SettingsRepo {
   const allStmt = db.prepare('SELECT key, value FROM settings');
@@ -44,10 +48,17 @@ export function createSettingsRepo(db: Db): SettingsRepo {
     },
     sampleData() {
       const row = oneStmt.get(SAMPLE_KEY) as { value: string } | undefined;
-      return row?.value === 'true';
+      return row?.value === 'true' || row?.value === TOUR_SAMPLE;
     },
     setSampleData(active) {
       upsertStmt.run(SAMPLE_KEY, JSON.stringify(active));
+    },
+    tourSample() {
+      const row = oneStmt.get(SAMPLE_KEY) as { value: string } | undefined;
+      return row?.value === TOUR_SAMPLE;
+    },
+    setTourSample() {
+      upsertStmt.run(SAMPLE_KEY, TOUR_SAMPLE);
     },
     local(key, schema, fallback) {
       const row = oneStmt.get(key) as { value: string } | undefined;

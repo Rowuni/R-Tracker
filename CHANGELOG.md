@@ -23,10 +23,13 @@ Application d'un audit de sécurité ([#45](https://github.com/Rowuni/R-Tracker/
 
 ### Modifié
 - **Visite guidée** : trois étapes de plus, sur le suivi d'une candidature ([#44](https://github.com/Rowuni/R-Tracker/issues/44)) et sur les barres d'importance du profil ([#33](https://github.com/Rowuni/R-Tracker/issues/33)). En la quittant, elle demande s'il faut garder ou supprimer la candidature créée pendant la visite ([#36](https://github.com/Rowuni/R-Tracker/issues/36)).
+- **Visite guidée** : sur un suivi vide, des candidatures d'exemple sont affichées à partir du tableau de bord puis retirées à la fin, sans toucher à vos colonnes, profil et réglages. Le bouton **Essayer avec des données d'exemple** de l'accueil disparaît ; des exemples chargés avec une version précédente s'effacent toujours par leur bandeau.
+- **Visite guidée** : quand une étape demande un clic ou une saisie, le reste de la page ne répond plus, et la candidature reste dans **À trier** jusqu'à son tri. La visite s'efface le temps qu'une fenêtre ou un menu est ouvert.
 - Fiche d'une candidature : les onglets **Détails** et **Suivi** sont plus grands, sur toute la largeur ([#44](https://github.com/Rowuni/R-Tracker/issues/44)).
 
 ### Corrigé
 - Visite guidée, dans l'application de bureau : les boutons de la fenêtre ne ressortent plus en surbrillance ([#28](https://github.com/Rowuni/R-Tracker/issues/28)), la bulle de la recherche (**Ctrl K**) s'affiche sous elle et non dans un coin ([#31](https://github.com/Rowuni/R-Tracker/issues/31)), elle ne passe plus par le centre après le tri d'une offre ([#29](https://github.com/Rowuni/R-Tracker/issues/29)), et les réglages d'apparence ne parlent plus de navigateur ([#30](https://github.com/Rowuni/R-Tracker/issues/30)).
+- Visite guidée : en revenant sur une étape sans rien à montrer, la bulle ne reste plus collée à l'emplacement précédent.
 - Le même poste d'une même entreprise dans une autre ville n'est plus pris pour un doublon ([#38](https://github.com/Rowuni/R-Tracker/issues/38)) : il s'importe, s'ajoute depuis le navigateur et par la recherche IA, et compte comme une offre à part dans l'objectif de tri. Les lieux sont comparés par leur ville : « Paris », « 75008 Paris », « Paris 8e Arrondissement » et « Paris, Île-de-France » désignent le même lieu, « Lyon » et « Sainte-Foy-lès-Lyon » non. Avec le même lien d'annonce, le même poste reste un doublon quel que soit le lieu, y compris à l'import Excel. Les lieux des offres suivies sont désormais joints aux prompts, avec les entreprises et les postes. Extension de navigateur : la mettre à jour pour que son avertissement tienne compte du lieu.
 
 ## [3.0.0] - 2026-12-20

@@ -7,7 +7,8 @@ import { isTypingTarget } from '@/hooks/use-hotkeys';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { cn } from '@/lib/cn';
 import { closeTutorial, useTourApplicationIds, useTutorialOpen } from '@/lib/dialogs';
-import { useApplications, useDeleteApplication, usePipeline, useUpdateApplication } from '@/lib/queries';
+import { useApplications, useDeleteApplication, useLoadTourSample, usePipeline, useUpdateApplication } from '@/lib/queries';
+import { useTourGuard } from '@/hooks/use-tour-guard';
 import { cardPosition, type TargetBox } from '@/lib/tour-position';
 import { STEPS, type TourContext, type TourTools } from './tour/steps';
 import { Button } from './ui/button';
@@ -35,7 +36,8 @@ function reveal(element: HTMLElement): void {
 }
 
 function useTargetBox(selector: string | undefined, hidden: string | undefined): TargetBox | null {
-  const [box, setBox] = useState<TargetBox | null>(null);
+  // Avec sa cible : une cible absente ne doit pas hériter de la place de la précédente.
+  const [measured, setMeasured] = useState<{ selector: string; box: TargetBox | null } | null>(null);
   useEffect(() => {
     if (!selector) return;
     let frame = 0;
@@ -60,14 +62,14 @@ function useTargetBox(selector: string | undefined, hidden: string | undefined):
         : null;
       if (!sameBox(next, last)) {
         last = next;
-        setBox(next);
+        setMeasured({ selector, box: next });
       }
       frame = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(frame);
   }, [selector, hidden]);
-  return selector ? box : null;
+  return selector && measured?.selector === selector ? measured.box : null;
 }
 
 /** Lit la page à intervalle régulier : ce que l'utilisateur y fait n'est pas dans l'état de la visite. */
@@ -89,12 +91,21 @@ function usePolled(read: () => boolean, active: boolean): boolean {
 const companyFilled = () => Boolean(document.querySelector<HTMLInputElement>('#f-company')?.value.trim());
 const historySelected = () => document.querySelector('[data-tour="tab-history"][aria-selected="true"]') !== null;
 
+/** Fenêtre ou menu que l'étape n'attend pas : la visite s'efface le temps qu'il soit ouvert. */
+function foreignLayer(selector: string | undefined, sheetExpected: boolean): boolean {
+  const layers = document.querySelectorAll('[role="dialog"]:not([data-tour-card]), [role="alertdialog"], [role="menu"]');
+  return Array.from(layers).some((layer) => {
+    if (sheetExpected && layer.matches('[data-tour="sheet"]')) return false;
+    return !selector || !(layer.matches(selector) || layer.querySelector(selector));
+  });
+}
+
 /** La bulle reste où elle était quand sa cible disparaît (offre triée) : pas d'aller-retour par le centre. */
 function useHeldBox(box: TargetBox | null, inside: boolean, selector: string | undefined) {
-  const [held, setHeld] = useState<{ box: TargetBox; inside: boolean } | null>(null);
-  if (box && held?.box !== box) setHeld({ box, inside });
+  const [held, setHeld] = useState<{ selector: string; box: TargetBox; inside: boolean } | null>(null);
+  if (box && selector && held?.box !== box) setHeld({ selector, box, inside });
   if (box) return { box, inside };
-  return selector && held ? held : { box: null, inside };
+  return held && held.selector === selector ? held : { box: null, inside };
 }
 
 function Spotlight({ box, emphasis }: { box: TargetBox | null; emphasis: boolean }) {
@@ -164,18 +175,31 @@ function Tour() {
   const historyOpen = usePolled(historySelected, step.id === 'open-tracking');
   const remove = useDeleteApplication();
   const [asking, setAsking] = useState(false);
+  const { mutate: loadSample, data: loaded } = useLoadTourSample();
+  const sampleAsked = useRef(false);
+  // Dès la deuxième étape, pour que le tableau de bord ait quelque chose à montrer.
+  useEffect(() => {
+    if (index === 0 || sampleAsked.current) return;
+    sampleAsked.current = true;
+    loadSample();
+  }, [index, loadSample]);
 
   const [waiting, setWaiting] = useState({ index, seen: false });
   if (waiting.index !== index) setWaiting({ index, seen: false });
   else if (step.id === 'triage' && !waiting.seen && created?.status === inbox.id) setWaiting({ index, seen: true });
   const triaged = waiting.index === index && waiting.seen && created !== undefined && created.status !== inbox.id;
 
-  const known = { pathname, sheet, created, companyTyped, triaged, inbox, historyOpen };
+  const sample = (loaded?.applications ?? 0) > 0;
+  const known = { pathname, sheet, created, companyTyped, triaged, inbox, historyOpen, sample };
   const selector = typeof step.target === 'function' ? step.target({ ...known, targetFound: false }) : step.target;
   const box = useTargetBox(selector, step.reveal);
   const shown = useHeldBox(box, Boolean(step.placeInside), selector);
   const ctx: TourContext = { ...known, targetFound: box !== null };
   const done = step.action ? step.action.done(ctx) : true;
+  const sheetExpected = Boolean(step.inSheet || step.closesSheet || step.id === 'create');
+  const layered = usePolled(() => foreignLayer(selector, sheetExpected), true);
+  const waitingAction = Boolean(step.action) && !done && box !== null;
+  useTourGuard(!asking && !layered && (Boolean(step.lock) || waitingAction), step.lock ? undefined : selector, step.id === 'create');
   const card = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(240);
   const last = index === STEPS.length - 1;
@@ -209,9 +233,14 @@ function Tour() {
     return () => clearTimeout(timer);
   }, [advance]);
 
+  // La bulle grandit aussi après coup (texte chargé, indication) : sans remesure elle sortirait de l'écran.
   useLayoutEffect(() => {
-    if (card.current) setHeight(card.current.offsetHeight);
-  }, [index, box, asking]);
+    const element = card.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   // Pas de prise de focus pendant une saisie.
   useEffect(() => {
@@ -237,7 +266,7 @@ function Tour() {
 
   return createPortal(
     <>
-      <Spotlight box={box} emphasis={Boolean(step.emphasis) && !done && !asking} />
+      {!layered && <Spotlight box={box} emphasis={Boolean(step.emphasis) && !done && !asking} />}
       <div
         ref={card}
         data-tour-card
@@ -248,7 +277,7 @@ function Tour() {
         onKeyDown={(e) => {
           if (e.key === 'Escape') finish();
         }}
-        className="pointer-events-auto fixed z-[61] rounded-2xl [-webkit-app-region:no-drag] bg-surface p-5 shadow-2xl ring-1 ring-line transition-[top,left] duration-200 focus:outline-none"
+        className={cn('pointer-events-auto fixed z-[61] rounded-2xl [-webkit-app-region:no-drag] bg-surface p-5 shadow-2xl ring-1 ring-line transition-[top,left] duration-200 focus:outline-none', layered && 'invisible')}
         style={cardPosition(shown.box, { height }, { width: window.innerWidth, height: window.innerHeight }, shown.inside)}
       >
         {asking && created ? (

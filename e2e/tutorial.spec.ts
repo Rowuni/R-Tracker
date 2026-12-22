@@ -72,7 +72,7 @@ test('garde la candidature si on le demande, ou avec Échap', async ({ page, req
   await button(page, 'Terminer').click();
   await button(page, 'La garder').click();
   await expect(card(page)).toHaveCount(0);
-  expect(await companies(request)).toEqual(['Vraie SA']);
+  await expect.poll(() => companies(request)).toEqual(['Vraie SA']);
 
   await startTour(page);
   await createInTour(page, 'Autre SA');
@@ -80,7 +80,7 @@ test('garde la candidature si on le demande, ou avec Échap', async ({ page, req
   await expect(card(page)).toContainText('Garder cette candidature ?');
   await page.keyboard.press('Escape');
   await expect(card(page)).toHaveCount(0);
-  expect(await companies(request)).toEqual(['Autre SA', 'Vraie SA']);
+  await expect.poll(() => companies(request)).toEqual(['Autre SA', 'Vraie SA']);
 });
 
 test('quitte sans question quand rien n’a été créé', async ({ page }) => {
@@ -158,4 +158,100 @@ test('reste en place quand l’offre triée quitte l’écran', async ({ page })
   await page.waitForTimeout(250);
   expect((await card(page).boundingBox())!.x).toBeCloseTo(before.x, 0);
   await expect(title(page)).toHaveText('Ouvrez les paramètres');
+});
+
+const centered = (page: Page) => async () => {
+  const box = (await card(page).boundingBox())!;
+  return Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2) < 2;
+};
+
+test('montre des exemples dès le tableau de bord, et les retire en partant', async ({ page, request }) => {
+  await startTour(page);
+  await expect(page.locator('[data-tour="dashboard"]')).toBeVisible();
+  await expect(card(page)).toContainText('exemples fictifs');
+  await expect(page.getByText('Données d’exemple.')).toHaveCount(0);
+  expect((await companies(request)).length).toBeGreaterThan(10);
+  await page.getByRole('button', { name: 'Quitter la visite' }).click();
+  await expect.poll(() => companies(request)).toEqual([]);
+});
+
+test('retire les exemples d’une visite interrompue', async ({ page, request }) => {
+  await startTour(page);
+  await expect(page.locator('[data-tour="dashboard"]')).toBeVisible();
+  await page.reload();
+  await expect.poll(() => companies(request)).toEqual([]);
+});
+
+test('reste au centre quand il n’y a rien à montrer', async ({ page }) => {
+  await page.route('**/api/backup/sample/tour', (route) => route.abort());
+  await startTour(page);
+  await button(page, 'Suivant').click();
+  await expect(title(page)).toHaveText('Le menu');
+  await expect.poll(centered(page)).toBe(false);
+  await button(page, 'Précédent').click();
+  await expect.poll(centered(page)).toBe(true);
+});
+
+test('ne laisse cliquer que sur ce qu’il faut remplir', async ({ page }) => {
+  await startTour(page);
+  await skipTo(page, 'Créez votre première candidature');
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Pipeline' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('dialog', { name: /Recherche/ })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Nouvelle candidature' }).first().click();
+  await expect(title(page)).toHaveText('L’entreprise');
+  // À côté du champ : la fiche ne se ferme pas, ni au clic, ni avec Échap.
+  await page.mouse.click(20, 400);
+  await page.locator('[data-tour="sheet"] [data-close]').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-tour="sheet"]')).toBeVisible();
+  await page.locator('#f-company').fill('Gardée SA');
+  await expect(title(page)).toHaveText('Le reste de la fiche');
+  await expect(page.locator('#f-status')).toBeDisabled();
+});
+
+test('garde la candidature dans « À trier » jusqu’au tri', async ({ page, request }) => {
+  await startTour(page);
+  await createInTour(page, 'Fixe SA');
+  await skipTo(page, 'Votre candidature');
+  const status = async () => {
+    const apps = (await (await request.get('/api/applications')).json()).data as { company: string; status: string }[];
+    return apps.find((a) => a.company === 'Fixe SA')!.status;
+  };
+  const drag = async () => {
+    const app = page.locator('[data-tour="board"] [data-tour="card"]', { hasText: 'Fixe SA' });
+    const from = (await app.boundingBox())!;
+    await page.mouse.move(from.x + 20, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 620, from.y + 40, { steps: 12 });
+    await page.mouse.up();
+  };
+  await drag();
+  await page.waitForTimeout(300);
+  expect(await status()).toBe('to_sort');
+
+  // Plus loin dans la visite, le tableau redevient libre, sauf pour cette carte.
+  await skipTo(page, 'Des colonnes à votre image');
+  await drag();
+  await expect(page.getByText(/reste dans « À trier »/)).toBeVisible();
+  expect(await status()).toBe('to_sort');
+});
+
+test('s’efface devant une fenêtre ouverte pendant la visite', async ({ page }) => {
+  await startTour(page);
+  await skipTo(page, 'Des colonnes à votre image');
+  await page.getByRole('button', { name: 'Nouvelle colonne' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nouvelle colonne' });
+  await expect(page.locator('[data-tour-veil]')).toHaveCount(0);
+  await expect(card(page)).toBeHidden();
+  await dialog.getByRole('button', { name: 'Annuler' }).click();
+  await expect(card(page)).toBeVisible();
+
+  await skipTo(page, 'Tout retrouver');
+  await page.keyboard.press('Control+k');
+  await expect(card(page)).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(card(page)).toBeVisible();
 });

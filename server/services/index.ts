@@ -33,7 +33,7 @@ export function createServices({ db, now = () => new Date(), searchId }: Service
     events,
     settings,
     profile,
-    searches: createSearchesService({ db, searches: searchesRepo, sampleData: () => settings.sampleData(), now }),
+    searches: createSearchesService({ db, searches: searchesRepo, sampleData: () => settings.sampleData() && !settings.tourSample(), now }),
     pipeline: createPipelineService({ db, columns, applications: applicationsRepo, service: applications }),
     backup: createBackupService({ db, applications: applicationsRepo, events, settings, columns, searches: searchesRepo, now }),
   };

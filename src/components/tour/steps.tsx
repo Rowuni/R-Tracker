@@ -18,6 +18,8 @@ export interface TourContext {
   inbox: PipelineColumn;
   targetFound: boolean;
   historyOpen: boolean;
+  /** Des candidatures d'exemple sont affichées le temps de la visite. */
+  sample: boolean;
 }
 
 export interface TourTools {
@@ -41,6 +43,8 @@ export interface TourStep {
   reveal?: string;
   /** La fiche ne reste pas ouverte à cette étape. */
   closesSheet?: boolean;
+  /** Étape d'explication où toucher à la page déplacerait la candidature. */
+  lock?: boolean;
   action?: { hint: string | ((ctx: TourContext) => string); done: (ctx: TourContext) => boolean };
   fix?: { label: (ctx: TourContext) => string; when: (ctx: TourContext) => boolean; run: (ctx: TourContext, tools: TourTools) => void };
 }
@@ -87,10 +91,11 @@ export const STEPS: readonly TourStep[] = [
     title: t('Le tableau de bord'),
     route: '/',
     target: '[data-tour="dashboard"]',
-    body: (
+    body: (ctx) => (
       <>
         <p>{t('Votre point de départ chaque jour : les candidatures à relancer, les entretiens à venir et vos objectifs de la semaine.')}</p>
         <p>{t('Il se remplit au fil de vos candidatures. Une candidature restée sans réponse quelques jours y apparaît dans les relances.')}</p>
+        {ctx.sample && <p>{strong(t('Les entreprises affichées sont des exemples fictifs'))} {t('ajoutés pour la visite : ils disparaissent quand vous la quittez.')}</p>}
       </>
     ),
   },
@@ -138,7 +143,7 @@ export const STEPS: readonly TourStep[] = [
         <p>{t('Tout le reste est facultatif, et se complète quand vous voulez :')}</p>
         <ul className="list-disc space-y-1 pl-4">
           <li>{tx('{0} : le poste, le lien de l’annonce, le lieu, la rémunération, les dates.', strong(t('Offre')))}</li>
-          <li>{tx('{0} : la colonne du pipeline où la ranger. Laissez « {1} » pour la trier tout à l’heure.', strong(t('Statut')), ctx.inbox.label)}</li>
+          <li>{tx('{0} : la colonne du pipeline où la ranger. Pendant la visite, elle va dans « {1} » pour la trier tout à l’heure.', strong(t('Statut')), ctx.inbox.label)}</li>
           <li>{tx('{0} : de 1 à 5 étoiles, selon votre envie.', strong(t('Intérêt')))}</li>
           <li>{tx('{0} : la date d’envoi, la prochaine action, des étiquettes et la personne à contacter.', strong(t('Suivi et contact')))}</li>
         </ul>
@@ -153,11 +158,12 @@ export const STEPS: readonly TourStep[] = [
     id: 'pipeline',
     title: t('Votre candidature'),
     route: '/pipeline',
+    lock: true,
     target: (ctx) => (ctx.created ? `[data-tour="board"] [data-app="${ctx.created.id}"]` : '[data-tour="board"] [data-tour="card"]'),
     body: (
       <>
         <p>{t('La voici. Chaque colonne est une étape, de l’offre repérée à la réponse de l’entreprise.')}</p>
-        <p>{tx('{0} quand vous avancez : vers « Postulée » une fois la candidature envoyée, la date se remplit toute seule. Cliquez sur une carte pour rouvrir sa fiche.', strong(t('Glissez la carte')))}</p>
+        <p>{tx('Après la visite, {0} quand vous avancez : vers « Postulée » une fois la candidature envoyée, la date se remplit toute seule. Cliquez sur une carte pour rouvrir sa fiche.', strong(t('glissez la carte')))}</p>
       </>
     ),
   },
@@ -174,6 +180,7 @@ export const STEPS: readonly TourStep[] = [
     id: 'tracking',
     title: t('Gardez la trace de chaque échange'),
     target: '[data-tour="history"]',
+    lock: true,
     reveal: HISTORY_TAB,
     inSheet: true,
     body: (

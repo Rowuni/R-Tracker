@@ -82,6 +82,7 @@ export function ApplicationSheet() {
     >
       {appId === NEW_APPLICATION && (
         <NewApplicationPanel
+          statusLocked={touring}
           defaultStatus={defaultStatus ?? (touring ? pipeline.inbox.id : pipeline.defaultColumn.id)}
           onDirtyChange={setDirty}
           onCreated={(id) => {

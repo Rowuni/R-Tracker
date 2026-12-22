@@ -109,8 +109,9 @@ export const api = {
   restoreBackup: (backup: unknown) => request<RestoreResult>('POST', '/backup/restore', backup),
   resetData: () => request<{ reset: boolean }>('POST', '/backup/reset', { confirm: 'SUPPRIMER' }),
   getSample: () => request<{ active: boolean }>('GET', '/backup/sample'),
-  loadSample: () => request<RestoreResult>('POST', '/backup/sample'),
   clearSample: () => request<{ active: boolean }>('DELETE', '/backup/sample'),
+  loadTourSample: () => request<RestoreResult>('POST', '/backup/sample/tour'),
+  removeTourSample: () => request<{ removed: number }>('DELETE', '/backup/sample/tour'),
 
   getAutoBackup: () => request<AutoBackupStatus>('GET', '/backup/auto'),
   updateAutoBackup: (config: AutoBackupUpdate) => request<AutoBackupStatus>('PUT', '/backup/auto', config),

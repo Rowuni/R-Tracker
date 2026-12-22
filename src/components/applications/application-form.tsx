@@ -18,6 +18,7 @@ interface ApplicationFormProps {
   errors: FormErrors;
   tagSuggestions: readonly string[];
   autoFocus?: boolean;
+  statusLocked?: boolean;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -29,7 +30,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function ApplicationForm({ value, onChange, errors, tagSuggestions, autoFocus }: ApplicationFormProps) {
+export function ApplicationForm({ value, onChange, errors, tagSuggestions, autoFocus, statusLocked }: ApplicationFormProps) {
   const [dateFormat] = useDateFormat();
   const set = <K extends keyof ApplicationData>(key: K, v: ApplicationData[K]) => onChange({ ...value, [key]: v });
   const text = (key: keyof ApplicationData) => ({
@@ -57,7 +58,7 @@ export function ApplicationForm({ value, onChange, errors, tagSuggestions, autoF
           <Input {...text('position')} placeholder={t('Ex. Stage assistant chef de projet')} />
         </Field>
         <Field label={t('Statut')} htmlFor="f-status">
-          <StatusSelect id="f-status" value={value.status} onChange={(s) => set('status', s)} />
+          <StatusSelect id="f-status" disabled={statusLocked} value={value.status} onChange={(s) => set('status', s)} />
         </Field>
         <Field label={t('Intérêt')} htmlFor="f-interest">
           <div className="flex h-9 items-center">

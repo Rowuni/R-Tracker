@@ -24,6 +24,7 @@ const OVERLAY = 'fixed inset-x-0 top-(--titlebar) bottom-0 z-40 bg-zinc-950/45 a
 function CloseButton() {
   return (
     <RadixDialog.Close
+      data-close
       className="absolute top-3.5 right-3.5 rounded-md p-1.5 text-muted transition hover:bg-subtle hover:text-fg"
       aria-label={t('Fermer')}
     >

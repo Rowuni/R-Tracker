@@ -107,7 +107,7 @@ In every case, **data is never deleted silently**: to erase it without using the
 
 ### Try it first
 
-On an empty tracker, the dashboard offers **Try it with sample data**: about twenty fictitious applications. A banner flags them, and one click removes them.
+On an empty tracker, the **guided tour** shows about twenty fictitious applications and removes them when you leave it: what you typed or set stays.
 
 ## Features
 
