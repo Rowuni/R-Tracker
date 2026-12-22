@@ -88,6 +88,17 @@ test('R-Tracker fermé avant « Ouvrir » : l’extension le dit, sans ouvrir d�
   expect(context.pages()).toHaveLength(tabs);
 });
 
+test('application trop ancienne pour « Ouvrir » : l’extension ouvre un onglet', async () => {
+  const popup = await openPopup();
+  await popup.getByRole('button', { name: 'Ajouter à « À trier »' }).click();
+  await popup.route('**/api/extension/open', (route) =>
+    route.fulfill({ status: 404, json: { success: false, error: { message: 'Route inconnue' } } }),
+  );
+  const tab = context.waitForEvent('page');
+  await popup.getByRole('button', { name: 'Ouvrir R-Tracker' }).click();
+  await expect(await tab).toHaveURL(/\/pipeline\?app=/);
+});
+
 test('non appairée, l’extension demande le code affiché dans les paramètres', async ({ page, request }) => {
   await worker.evaluate(`chrome.storage.local.remove('token')`);
   const popup = await openPopup();
