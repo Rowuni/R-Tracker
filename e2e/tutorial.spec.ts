@@ -244,7 +244,7 @@ test('s’efface devant une fenêtre ouverte pendant la visite', async ({ page }
   await skipTo(page, 'Des colonnes à votre image');
   await page.getByRole('button', { name: 'Nouvelle colonne' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nouvelle colonne' });
-  await expect(page.locator('[data-tour-veil]')).toHaveCount(0);
+  await expect(page.locator('[data-tour-veil]')).toHaveCSS('opacity', '0');
   await expect(card(page)).toBeHidden();
   await dialog.getByRole('button', { name: 'Annuler' }).click();
   await expect(card(page)).toBeVisible();
@@ -329,4 +329,41 @@ test('ne laisse pas changer de recherche pendant la visite', async ({ page, requ
 
   await page.getByRole('button', { name: 'Quitter la visite' }).click();
   await expect(switcher).toBeEnabled();
+});
+
+/** La part de noir posée sur la page (voile de la visite et fond de la fenêtre), la plus faible image par image. */
+async function lightestFrame(page: Page, act: () => Promise<void>): Promise<number> {
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    const state = { lightest: 1 };
+    Object.assign(window, { dim_: state });
+    const opacity = (selector: string) => {
+      const element = document.querySelector(selector);
+      return element ? Number(getComputedStyle(element).opacity) : 0;
+    };
+    let left = 40;
+    const record = () => {
+      const veil = 0.5 * opacity('[data-tour-veil]');
+      const overlay = 0.45 * opacity('div.fixed.z-40.animate-fade-in');
+      state.lightest = Math.min(state.lightest, 1 - (1 - veil) * (1 - overlay));
+      if ((left -= 1) > 0) requestAnimationFrame(record);
+    };
+    record();
+  });
+  await act();
+  await page.waitForTimeout(900);
+  return page.evaluate(() => (window as unknown as { dim_: { lightest: number } }).dim_.lightest);
+}
+
+test('la page ne s’éclaircit pas quand la recherche s’ouvre ou se ferme', async ({ page }) => {
+  await startTour(page);
+  await skipTo(page, 'Tout retrouver');
+  const palette = page.getByRole('dialog', { name: 'Rechercher' });
+
+  expect(await lightestFrame(page, () => page.keyboard.press('Control+k'))).toBeGreaterThan(0.35);
+  await expect(palette).toBeVisible();
+  // Un clic à côté de la fenêtre la ferme.
+  expect(await lightestFrame(page, () => page.mouse.click(20, 500))).toBeGreaterThan(0.35);
+  await expect(palette).toHaveCount(0);
+  await expect(card(page)).toBeVisible();
 });

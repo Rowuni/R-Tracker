@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, MousePointerClick, X } from 'lucide-react';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { isTypingTarget } from '@/hooks/use-hotkeys';
@@ -112,6 +112,26 @@ function foreignLayer(selector: string | undefined, sheetExpected: boolean): boo
   });
 }
 
+/**
+ * Suit les fenêtres à l'instant où elles s'ouvrent et se ferment : relues par intervalles,
+ * la page s'éclaircirait entre la disparition de leur fond et le retour du voile.
+ */
+function useForeignLayer(selector: string | undefined, sheetExpected: boolean): boolean {
+  const [layered, setLayered] = useState(false);
+  useEffect(() => {
+    const read = () => setLayered(foreignLayer(selector, sheetExpected));
+    const first = setTimeout(read);
+    // Affiché avant la prochaine image.
+    const observer = new MutationObserver(() => flushSync(read));
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      clearTimeout(first);
+      observer.disconnect();
+    };
+  }, [selector, sheetExpected]);
+  return layered;
+}
+
 /** La bulle reste où elle était quand sa cible disparaît (offre triée) : pas d'aller-retour par le centre. */
 function useHeldBox(box: TargetBox | null, found: boolean, inside: boolean, selector: string | undefined) {
   const [held, setHeld] = useState<{ selector: string; box: TargetBox; inside: boolean } | null>(null);
@@ -120,14 +140,23 @@ function useHeldBox(box: TargetBox | null, found: boolean, inside: boolean, sele
   return held && held.selector === selector ? held : { box: null, inside };
 }
 
-function Spotlight({ box, emphasis }: { box: TargetBox | null; emphasis: boolean }) {
+interface SpotlightProps {
+  box: TargetBox | null;
+  emphasis: boolean;
+  /** Une fenêtre est ouverte : son propre fond prend le relais. */
+  hidden: boolean;
+}
+
+function Spotlight({ box, emphasis, hidden }: SpotlightProps) {
+  // Fondu un peu après le fond de la fenêtre qui s'ouvre ; retour immédiat quand il disparaît.
+  const fade = hidden ? 'opacity-0 transition-opacity delay-50 duration-150 ease-out' : undefined;
   const padding = box?.inBar ? BAR_PADDING : PADDING;
   const frame = box && { top: box.top - padding, left: box.left - padding, width: box.width + 2 * padding, height: box.height + 2 * padding };
   const hole = frame && !box.inBar;
   return (
     <>
       {/* Sous la barre de titre : les boutons de la fenêtre, dessinés par le système, ne s'assombrissent pas. */}
-      <div aria-hidden data-tour-veil className="pointer-events-none fixed inset-0 z-[60] [clip-path:inset(var(--titlebar)_0_0_0)]">
+      <div aria-hidden data-tour-veil className={cn('pointer-events-none fixed inset-0 z-[60] [clip-path:inset(var(--titlebar)_0_0_0)]', fade)}>
         {hole ? (
           <div
             key="hole"
@@ -140,7 +169,7 @@ function Spotlight({ box, emphasis }: { box: TargetBox | null; emphasis: boolean
           <div key="veil" className="fixed inset-0 bg-zinc-950/50" />
         )}
       </div>
-      {frame && box.inBar && <div aria-hidden className="pointer-events-none fixed z-[60] rounded-lg ring-2 ring-accent" style={frame} />}
+      {frame && box.inBar && <div aria-hidden className={cn('pointer-events-none fixed z-[60] rounded-lg ring-2 ring-accent', fade)} style={frame} />}
     </>
   );
 }
@@ -210,7 +239,7 @@ function Tour() {
   const ctx: TourContext = { ...known, targetFound: found };
   const done = step.action ? step.action.done(ctx) : true;
   const sheetExpected = Boolean(step.inSheet || step.closesSheet || step.id === 'create');
-  const layered = usePolled(() => foreignLayer(selector, sheetExpected), true);
+  const layered = useForeignLayer(selector, sheetExpected);
   const waitingAction = Boolean(step.action) && !done && found;
   useTourGuard(!asking && !layered && (Boolean(step.lock) || waitingAction), step.lock ? undefined : selector, step.id === 'create');
   const card = useRef<HTMLDivElement>(null);
@@ -279,7 +308,7 @@ function Tour() {
 
   return createPortal(
     <>
-      {!layered && <Spotlight box={box} emphasis={Boolean(step.emphasis) && !done && !asking} />}
+      <Spotlight box={box} emphasis={Boolean(step.emphasis) && !done && !asking} hidden={layered} />
       <div
         ref={card}
         data-tour-card
