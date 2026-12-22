@@ -1,5 +1,5 @@
 import { Menu, Plus, ServerCrash, X } from 'lucide-react';
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useState, useEffect } from 'react';
 import { Outlet } from 'react-router';
 import { useGlobalHotkeys } from '@/hooks/use-hotkeys';
 import { useSheetActions } from '@/hooks/use-sheet';
@@ -8,7 +8,7 @@ import { useWindowControls } from '@/hooks/use-window-controls';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useTutorialOpen } from '@/lib/dialogs';
-import { useColumns, useLanguageSync } from '@/lib/queries';
+import { useColumns, useLanguageSync, useRemoveTourSample } from '@/lib/queries';
 import { ApplicationSheet } from '../applications/application-sheet';
 import { SampleDataBanner } from '../sample-data';
 import { ArchivedSearchBanner, NewSearchDialog } from '../searches';
@@ -48,6 +48,11 @@ function Shell() {
   const [compact, setCompact] = useStoredState('sidebar-compact', false, isBoolean);
   const { openNew } = useSheetActions();
   const tutorialOpen = useTutorialOpen();
+  const { mutate: removeTourSample } = useRemoveTourSample();
+  // Au démarrage aussi : la visite a pu être interrompue par la fermeture de l'application.
+  useEffect(() => {
+    if (!tutorialOpen) removeTourSample();
+  }, [tutorialOpen, removeTourSample]);
   // Application de bureau : la barre de titre porte la recherche et, en fenêtre étroite, le menu.
   const framed = useWindowControls();
   useLanguageSync();

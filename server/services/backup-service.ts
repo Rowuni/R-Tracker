@@ -1,5 +1,5 @@
 import { DEFAULT_PROFILE } from '../../shared/profile';
-import { DEFAULT_COLUMNS, LEGACY_COLUMNS, PHASE_META, createPipeline, missingPhase, type PipelineColumn } from '../../shared/pipeline';
+import { DEFAULT_COLUMNS, LEGACY_COLUMNS, PHASE_META, createPipeline, missingPhase, type Phase, type Pipeline, type PipelineColumn } from '../../shared/pipeline';
 import { BACKUP_VERSION, DEFAULT_SETTINGS, type Backup, type RestoreResult } from '../../shared/schema';
 import { DEFAULT_SEARCH_ID, DEFAULT_SEARCH_NAME, type StoredSearch } from '../../shared/searches';
 import { transaction, type Db } from '../db';
@@ -20,6 +20,8 @@ export interface BackupDeps {
   now?: () => Date;
 }
 
+const DEMO_ID = 'demo-';
+
 function columnsOf(backup: Backup): readonly PipelineColumn[] {
   const columns = backup.version === 1 ? LEGACY_COLUMNS : (backup.columns ?? []);
   const pipeline = createPipeline(columns);
@@ -33,6 +35,31 @@ function columnsOf(backup: Backup): readonly PipelineColumn[] {
 
 function firstSearch(createdAt: string, profile: StoredSearch['profile']): StoredSearch {
   return { id: DEFAULT_SEARCH_ID, name: DEFAULT_SEARCH_NAME, createdAt, archivedAt: null, profile };
+}
+
+/** Colonne la plus proche quand celle de l'exemple n'existe pas dans le pipeline. */
+const NEAREST_PHASE: Readonly<Record<Phase, Phase>> = {
+  prospect: 'prospect', sent: 'sent', responded: 'interview', interview: 'interview', offer: 'interview',
+  accepted: 'accepted', rejected: 'rejected', ghosted: 'sent', withdrawn: 'rejected',
+};
+
+/** Les exemples dans les colonnes de l'utilisateur, sans les offres à trier : le tri de la visite porte sur la sienne. */
+function fitted(sample: Backup, pipeline: Pipeline): Pick<Backup, 'applications' | 'events'> {
+  const demo = createPipeline(columnsOf(sample));
+  const place = (status: string): string => {
+    if (pipeline.isVisible(status)) return status;
+    const phase = demo.phaseOf(status);
+    // La dernière colonne de prospection, jamais celle du tri.
+    return (pipeline.inPhase(phase).at(-1) ?? pipeline.first(NEAREST_PHASE[phase])).id;
+  };
+  const applications = sample.applications
+    .filter((a) => a.status !== demo.inbox.id)
+    .map((a) => ({ ...a, status: place(a.status) }));
+  const kept = new Set(applications.map((a) => a.id));
+  const events = sample.events
+    .filter((e) => kept.has(e.applicationId))
+    .map((e) => ({ ...e, fromStatus: e.fromStatus && place(e.fromStatus), toStatus: e.toStatus && place(e.toStatus) }));
+  return { applications, events };
 }
 
 export function createBackupService(deps: BackupDeps) {
@@ -104,7 +131,29 @@ export function createBackupService(deps: BackupDeps) {
     },
 
     sampleActive(): boolean {
-      return settings.sampleData();
+      return settings.sampleData() && !settings.tourSample();
+    },
+
+    /** N'ajoute que des candidatures fictives, et seulement dans une application vide. */
+    loadTourSample(sample: Backup): RestoreResult {
+      if (applications.count() > 0) return { applications: 0, events: 0 };
+      const demo = fitted(sample, createPipeline(columns.findAll()));
+      return transaction(db, () => {
+        for (const app of demo.applications) applications.insert(app);
+        for (const event of demo.events) events.insert(event);
+        settings.setTourSample();
+        return { applications: demo.applications.length, events: demo.events.length };
+      });
+    },
+
+    removeTourSample(): number {
+      if (!settings.tourSample()) return 0;
+      return transaction(db, () => {
+        const ids = applications.findEverything().map((a) => a.id).filter((id) => id.startsWith(DEMO_ID));
+        const removed = applications.deleteMany(ids);
+        settings.setSampleData(false);
+        return removed;
+      });
     },
 
     loadSample(sample: Backup): RestoreResult {
@@ -120,7 +169,7 @@ export function createBackupService(deps: BackupDeps) {
     },
 
     clearSample(): void {
-      if (!settings.sampleData()) throw new RuleError('Aucune donnée d’exemple à effacer.');
+      if (!service.sampleActive()) throw new RuleError('Aucune donnée d’exemple à effacer.');
       transaction(db, () => {
         clear();
         columns.replaceAll(DEFAULT_COLUMNS);

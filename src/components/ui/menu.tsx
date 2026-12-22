@@ -6,13 +6,14 @@ interface MenuProps {
   trigger: ReactNode;
   children: ReactNode;
   align?: 'start' | 'end';
+  disabled?: boolean;
 }
 
 /** `trigger` doit accepter une ref. */
-export function Menu({ trigger, children, align = 'end' }: MenuProps) {
+export function Menu({ trigger, children, align = 'end', disabled }: MenuProps) {
   return (
     <Radix.Root modal={false}>
-      <Radix.Trigger asChild>{trigger}</Radix.Trigger>
+      <Radix.Trigger asChild disabled={disabled}>{trigger}</Radix.Trigger>
       <Radix.Portal>
         <Radix.Content
           align={align}

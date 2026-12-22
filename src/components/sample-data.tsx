@@ -1,25 +1,10 @@
 import { FlaskConical, Loader2, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { useClearSample, useLoadSample, useSampleData, useSearches } from '@/lib/queries';
+import { useClearSample, useSampleData } from '@/lib/queries';
 import { Button } from './ui/button';
 import { useConfirm } from './ui/confirm';
 import { t, tx } from '@/lib/i18n';
-
-export function TrySampleButton() {
-  const load = useLoadSample();
-  const { data: searches } = useSearches();
-  const onClick = () =>
-    load.mutate(undefined, {
-      onSuccess: ({ applications }) => toast.success(t('{0} candidatures d’exemple chargées', applications), { description: t('Explorez librement : tout s’efface en un clic.') }),
-    });
-  if (searches && (searches.searches.length > 1 || searches.searches.some((s) => s.applications > 0))) return null;
-  return (
-    <Button onClick={onClick} disabled={load.isPending}>
-      {tx('{0} Essayer avec des données d’exemple', load.isPending ? <Loader2 className="animate-spin" /> : <FlaskConical />)}
-    </Button>
-  );
-}
 
 export function SampleDataBanner() {
   const active = useSampleData();

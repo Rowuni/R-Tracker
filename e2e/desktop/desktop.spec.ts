@@ -136,6 +136,24 @@ test('dessine sa barre de titre, assortie au thème de l’interface', async () 
   await expect.poll(() => electronApp.evaluate(() => (globalThis as { overlay?: unknown[] }).overlay?.at(-1))).toEqual({ color: '#0f1114', symbolColor: '#e4e4e7', height: 36 });
 });
 
+test('pendant la visite, laisse la barre de titre intacte et place la bulle sous la recherche', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await page.getByRole('button', { name: 'Tutoriel' }).click();
+  const card = page.locator('[data-tour-card]');
+  await expect(page.locator('[data-tour-veil]')).toHaveCSS('clip-path', 'inset(36px 0px 0px)');
+
+  // Jusqu'à l'étape qui montre la recherche, dans la barre de titre.
+  const title = card.getByRole('heading');
+  for (let i = 0; i < 30 && (await title.textContent()) !== 'Tout retrouver'; i += 1) {
+    const current = (await title.textContent()) ?? '';
+    await card.locator('button', { hasText: /Commencer|Suivant|Passer cette étape/ }).click();
+    await expect(title).not.toHaveText(current);
+  }
+  const search = (await page.locator('header [data-tour="command"]').boundingBox())!;
+  await expect.poll(async () => (await card.boundingBox())!.y).toBeGreaterThanOrEqual(search.y + search.height);
+});
+
 test('ouvre les liens externes dans le navigateur, jamais dans l’application', async () => {
   const electronApp = await launch();
   const page = await electronApp.firstWindow();
