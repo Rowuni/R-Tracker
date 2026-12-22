@@ -74,10 +74,7 @@ test('garde la candidature si on le demande, ou avec Échap', async ({ page, req
   await expect(card(page)).toHaveCount(0);
   expect(await companies(request)).toEqual(['Vraie SA']);
 
-  await page.goto('/');
-  await page.keyboard.press('Control+k');
-  await page.getByRole('option', { name: /Tutoriel/ }).click();
-  await button(page, 'Commencer').click();
+  await startTour(page);
   await createInTour(page, 'Autre SA');
   await page.getByRole('button', { name: 'Quitter la visite' }).click();
   await expect(card(page)).toContainText('Garder cette candidature ?');
