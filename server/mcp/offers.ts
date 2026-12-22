@@ -16,7 +16,7 @@ export const offerInputSchema = z.object({
   source: optionalText('Site où l’annonce a été trouvée'),
   salary: optionalText('Rémunération telle qu’indiquée, avec l’unité'),
   duration: optionalText('Ex. 6 mois'),
-  startDate: optionalText('AAAA-MM-JJ'),
+  startDate: optionalText('AAAA-MM-JJ, seulement si l’annonce donne une date précise ; sinon à écrire dans les notes'),
   deadline: optionalText('Date limite pour postuler (AAAA-MM-JJ), seulement si l’annonce l’indique'),
   interest: z.number().min(1).max(5).optional().describe('Note d’intérêt de 1 à 5, par pas de 0,5'),
   tags: z.array(z.string()).optional().describe('2 à 5 mots-clés'),

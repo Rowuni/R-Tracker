@@ -116,7 +116,7 @@ test('explique les barres d’importance du profil', async ({ page }) => {
   await skipTo(page, 'L’importance de chaque critère');
   await expect(page).toHaveURL(/\/assistant\?vue=profil/);
   await expect(page.locator('[data-tour="importance"]')).toBeVisible();
-  for (const level of ['Peu importe', 'Un plus', 'Important', 'Indispensable']) await expect(card(page)).toContainText(level);
+  for (const level of ['Peu importe', 'Un plus', 'Souhaité', 'Important', 'Obligatoire']) await expect(card(page)).toContainText(level);
   // La bulle ne recouvre pas les barres qu'elle explique.
   await expect.poll(async () => {
     const [box, target] = await Promise.all([card(page).boundingBox(), page.locator('[data-tour="importance"]').boundingBox()]);

@@ -22,12 +22,31 @@ export const COMPANY_TYPE_LABELS: Readonly<Record<CompanyType, string>> = {
   nonprofit: 'Association / ONG',
 };
 
-export const CRITERIA = ['roles', 'topics', 'locations', 'workMode', 'dates', 'salary', 'companyTypes', 'sectors'] as const;
+export const TRANSPORTS = ['walk', 'bike', 'transit', 'car'] as const;
+export type Transport = (typeof TRANSPORTS)[number];
+export const TRANSPORT_LABELS: Readonly<Record<Transport, string>> = {
+  walk: 'À pied',
+  bike: 'Vélo',
+  transit: 'Transports en commun',
+  car: 'Voiture',
+};
+
+/** Trajet maximum pour un aller, en minutes. */
+export const TRAVEL_TIMES = [15, 30, 45, 60, 90, 120] as const;
+export type TravelTime = (typeof TRAVEL_TIMES)[number];
+
+/** « 45 min », « 1 h 30 » : la même écriture en français et en anglais. */
+export function formatTravelTime(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest === 0 ? '' : ` ${String(rest).padStart(2, '0')}`}`;
+}
+
+/** Le métier n'en fait pas partie : c'est le point de départ de la recherche, pas un critère à pondérer. */
+export const CRITERIA = ['sectors', 'city', 'workMode', 'dates', 'salary', 'companyTypes'] as const;
 export type Criterion = (typeof CRITERIA)[number];
 export const CRITERION_LABELS: Readonly<Record<Criterion, string>> = {
-  roles: 'Métier ou domaine',
-  topics: 'Sujets et compétences',
-  locations: 'Lieu',
+  city: 'Votre ville',
   workMode: 'Télétravail',
   dates: 'Dates et durée',
   salary: 'Rémunération',
@@ -35,30 +54,79 @@ export const CRITERION_LABELS: Readonly<Record<Criterion, string>> = {
   sectors: 'Secteur d’activité',
 };
 
-/** 0 = sans importance … 3 = indispensable. */
-export const IMPORTANCE_LEVELS = [0, 1, 2, 3] as const;
+/** 0 = sans importance … 3 = important (autant de points), 4 = obligatoire. */
+export const IMPORTANCE_LEVELS = [0, 1, 2, 3, 4] as const;
 export type Importance = (typeof IMPORTANCE_LEVELS)[number];
+export const MANDATORY: Importance = 4;
 export const IMPORTANCE_LABELS: Readonly<Record<Importance, string>> = {
   0: 'Peu importe',
   1: 'Un plus',
-  2: 'Important',
-  3: 'Indispensable',
+  2: 'Souhaité',
+  3: 'Important',
+  4: 'Obligatoire',
 };
 
 const text = (max: number) => z.string().trim().max(max, `${max} caractères maximum`);
 export const PROFILE_LIST_LIMITS = { items: 30, length: 80 } as const;
 const list = z.array(text(PROFILE_LIST_LIMITS.length).min(1)).max(PROFILE_LIST_LIMITS.items, `${PROFILE_LIST_LIMITS.items} éléments maximum`);
-const importance = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
+const importance = z.literal(IMPORTANCE_LEVELS);
 
 export const MIN_OFFERS = 5;
 export const MAX_OFFERS = 50;
 
-export const searchProfileSchema = z.object({
-  contract: z.enum(CONTRACTS),
+const EXTRA_MAX = 2000;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const addExtra = (profile: Record<string, unknown>, label: string, items: readonly string[]): unknown =>
+  items.length === 0 ? profile.extra : [profile.extra, `${label} : ${items.join(', ')}`].filter(Boolean).join('\n').slice(0, EXTRA_MAX);
+
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+
+/** Trois niveaux avant : « Important » et « Indispensable » gardent leur sens. */
+const LEGACY_LEVELS: Readonly<Record<string, Importance>> = { 2: 3, 3: 4 };
+
+/** Les sujets, trop proches du métier et du secteur, rejoignent les précisions. */
+function withoutTopics({ topics, ...profile }: Record<string, unknown>): Record<string, unknown> {
+  const subjects = strings(topics);
+  const upgraded = strings(profile.roles).length === 0
+    ? { ...profile, roles: subjects }
+    : { ...profile, extra: addExtra(profile, 'Sujets et compétences', subjects) };
+  if (!isRecord(profile.weights)) return upgraded;
+  const { roles: _roles, topics: _topics, ...weights } = profile.weights;
+  return { ...upgraded, weights: Object.fromEntries(Object.entries(weights).map(([c, level]) => [c, LEGACY_LEVELS[String(level)] ?? level])) };
+}
+
+/** Jusqu'à la 3.0.0 : un seul contrat, des sujets, trois niveaux d'importance, et une liste de lieux au lieu de la ville. */
+export function upgradeProfile(raw: unknown): unknown {
+  if (!isRecord(raw)) return raw;
+  let profile = raw;
+  if ('contract' in profile && !('contracts' in profile)) {
+    const { contract, ...rest } = profile;
+    profile = { ...rest, contracts: [contract] };
+  }
+  if ('topics' in profile) profile = withoutTopics(profile);
+  if ('locations' in profile && !('city' in profile)) {
+    const { locations, ...rest } = profile;
+    const [city = '', ...others] = strings(locations);
+    profile = { ...rest, city, transports: [], maxTravelMinutes: null, extra: addExtra(rest, 'Autres lieux possibles', others) };
+    if (isRecord(rest.weights) && 'locations' in rest.weights) {
+      const { locations: weight, ...weights } = rest.weights;
+      profile = { ...profile, weights: { ...weights, city: weight } };
+    }
+  }
+  return profile;
+}
+
+const currentProfileSchema = z.object({
+  /** Vide : tous types de contrat. */
+  contracts: z.array(z.enum(CONTRACTS)).max(CONTRACTS.length),
   background: text(500),
   roles: list,
-  topics: list,
-  locations: list,
+  city: text(80),
+  transports: z.array(z.enum(TRANSPORTS)).max(TRANSPORTS.length),
+  maxTravelMinutes: z.literal(TRAVEL_TIMES).nullable(),
   workModes: z.array(z.enum(WORK_MODES)).max(WORK_MODES.length),
   startDate: text(80),
   duration: text(80),
@@ -68,20 +136,23 @@ export const searchProfileSchema = z.object({
   exclusions: list,
   languages: list,
   sources: list,
-  extra: text(2000),
+  extra: text(EXTRA_MAX),
   offerCount: z.number().int().min(MIN_OFFERS).max(MAX_OFFERS),
   weights: z.object(
     Object.fromEntries(CRITERIA.map((c) => [c, importance])) as Record<Criterion, typeof importance>,
   ),
 });
+/** Accepte aussi les profils et sauvegardes des versions antérieures. */
+export const searchProfileSchema = z.preprocess(upgradeProfile, currentProfileSchema);
 export type SearchProfile = z.infer<typeof searchProfileSchema>;
 
 export const DEFAULT_PROFILE: Readonly<SearchProfile> = {
-  contract: 'internship',
+  contracts: ['internship'],
   background: '',
   roles: [],
-  topics: [],
-  locations: [],
+  city: '',
+  transports: [],
+  maxTravelMinutes: null,
   workModes: [],
   startDate: '',
   duration: '',
@@ -94,18 +165,21 @@ export const DEFAULT_PROFILE: Readonly<SearchProfile> = {
   extra: '',
   offerCount: 15,
   weights: {
-    roles: 3, topics: 2, locations: 2, workMode: 1, dates: 2, salary: 1, companyTypes: 0, sectors: 0,
+    sectors: 2, city: 3, workMode: 1, dates: 3, salary: 1, companyTypes: 0,
   },
 };
 
 export function isProfileReady(profile: SearchProfile): boolean {
-  return profile.roles.length > 0 || profile.topics.length > 0;
+  return profile.roles.length > 0;
+}
+
+/** Un CDI n'a pas de durée. */
+export function hasDuration(profile: SearchProfile): boolean {
+  return profile.contracts.length !== 1 || profile.contracts[0] !== 'permanent';
 }
 
 const ANSWERS: Readonly<Record<Criterion, (p: SearchProfile) => boolean>> = {
-  roles: (p) => p.roles.length > 0,
-  topics: (p) => p.topics.length > 0,
-  locations: (p) => p.locations.length > 0,
+  city: (p) => p.city !== '',
   workMode: (p) => p.workModes.length > 0,
   dates: (p) => p.startDate !== '' || p.duration !== '',
   salary: (p) => p.salary !== '',

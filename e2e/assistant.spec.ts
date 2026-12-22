@@ -12,19 +12,25 @@ test('le questionnaire est conservé et donne un prompt personnalisé', async ({
 
   const next = page.getByRole('button', { name: 'Passer à la recherche' });
   await expect(next).toBeDisabled();
-  await page.getByLabel('Métier ou domaine', { exact: true }).fill('Cartographe');
+  await page.getByLabel('Métier recherché', { exact: true }).fill('Cartographe');
   await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'CDI', exact: true }).click();
+  await page.getByLabel('Votre ville', { exact: true }).fill('Lyon');
+  await page.getByRole('button', { name: 'Vélo', exact: true }).click();
+  await page.getByLabel('Temps de trajet maximum').selectOption('45');
   await page.getByRole('button', { name: 'Télétravail', exact: true }).click();
-  await page.getByRole('radiogroup', { name: 'Importance : Télétravail' }).getByRole('radio', { name: 'Indispensable' }).click();
+  await page.getByRole('radiogroup', { name: 'Importance : Télétravail' }).getByRole('radio', { name: 'Obligatoire' }).click();
   await page.getByLabel('Secteur d’activité', { exact: true }).fill('Énergie');
   await page.keyboard.press('Enter');
   await next.click();
 
   await page.getByRole('button', { name: 'Lire le prompt' }).click();
   const prompt = page.getByTestId('prompt-text');
-  await expect(prompt).toContainText('Métier ou domaine : Cartographe');
-  await expect(prompt).toContainText(/Indispensable[^]*Télétravail : Télétravail/);
-  await expect(prompt).toContainText(/Un plus[^]*Secteur d’activité : Énergie/);
+  await expect(prompt).toContainText('Métier recherché : Cartographe');
+  await expect(prompt).toContainText('Contrat recherché : Stage ou CDI');
+  await expect(prompt).toContainText('autour de Lyon, où j’habite, 45 min de trajet maximum par aller, déplacements : Vélo');
+  await expect(prompt).toContainText(/Obligatoire[^]*Télétravail : Télétravail/);
+  await expect(prompt).toContainText(/Souhaité[^]*Secteur d’activité : Énergie/);
   await expect(prompt).toContainText('Déjà Vue');
   await page.getByRole('checkbox', { name: /offres déjà suivies/ }).uncheck();
   await expect(prompt).not.toContainText('Déjà Vue');
@@ -33,12 +39,13 @@ test('le questionnaire est conservé et donne un prompt personnalisé', async ({
 
   await page.goto('/assistant?vue=profil');
   await expect(page.getByRole('button', { name: 'Retirer Cartographe' })).toBeVisible();
+  await expect(page.getByLabel('Votre ville', { exact: true })).toHaveValue('Lyon');
   await expect(page.getByRole('button', { name: 'Télétravail', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('une saisie est enregistrée même en quittant aussitôt la page', async ({ page, request }) => {
   await page.goto('/assistant?vue=profil');
-  await page.getByLabel('Formation et expérience').fill('Licence de géographie');
+  await page.getByLabel('Formation, expérience et compétences').fill('Licence de géographie');
   await page.getByRole('link', { name: 'Pipeline', exact: true }).click();
   await expect.poll(async () => (await (await request.get('/api/profile')).json()).data.background).toBe('Licence de géographie');
 });
@@ -117,6 +124,6 @@ test('le profil restauré ailleurs n’est pas écrasé par une version périmé
   await page.waitForTimeout(5_100); // au-delà, les données en cache sont relues
   await page.goBack();
   await expect(page.getByRole('button', { name: 'Retirer Nouveau métier' })).toBeVisible();
-  await page.getByLabel('Formation et expérience').fill('Licence');
+  await page.getByLabel('Formation, expérience et compétences').fill('Licence');
   await expect.poll(async () => (await (await request.get('/api/profile')).json()).data).toMatchObject({ roles: ['Nouveau métier'], background: 'Licence' });
 });

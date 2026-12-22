@@ -16,7 +16,7 @@ export const OFFER_COLUMNS: readonly OutputColumn[] = [
   { field: 'source', rule: 'site où tu as trouvé l’annonce' },
   { field: 'salary', rule: 'telle qu’indiquée, avec l’unité (ex. 1 400 €/mois)' },
   { field: 'duration', rule: 'ex. 6 mois' },
-  { field: 'startDate', rule: 'AAAA-MM-JJ' },
+  { field: 'startDate', rule: 'AAAA-MM-JJ ; si l’annonce dit « dès que possible » ou seulement un mois, laisse vide et écris-le dans « Notes »' },
   { field: 'deadline', rule: 'date limite pour postuler, AAAA-MM-JJ, seulement si l’annonce l’indique' },
   { field: 'interest', rule: 'nombre de 1 à 5 par pas de 0,5' },
   { field: 'tags', rule: '2 à 5 mots-clés séparés par des virgules' },

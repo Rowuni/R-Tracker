@@ -18,6 +18,6 @@ export function promptContext(services: Services): PromptContext {
 
 export function startProfileSearch(services: Services, runner: SearchRunner): SearchRun {
   const context = promptContext(services);
-  if (!isProfileReady(context.profile)) throw new RuleError('Indiquez au moins un métier ou un sujet dans votre profil');
+  if (!isProfileReady(context.profile)) throw new RuleError('Indiquez au moins un métier dans votre profil');
   return runner.start(buildMcpSearchPrompt(context), services.searches.state().active);
 }

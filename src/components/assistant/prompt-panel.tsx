@@ -65,7 +65,7 @@ export function PromptPanel({ prompt, profile, application }: PromptPanelProps) 
               />
             </div>
             {prompt.scope === 'search' && applications.length > 0 && (
-              <label className="flex items-center gap-2" title={t('Les entreprises, postes et lieux que vous suivez sont ajoutés au prompt')}>
+              <label className="flex items-center gap-2" title={t('Les entreprises, postes et lieux suivis depuis moins de 90 jours sont ajoutés au prompt')}>
                 <input type="checkbox" checked={includeKnown} onChange={(e) => setIncludeKnown(e.target.checked)} className="size-4 accent-[var(--accent)]" />
                 {t('Joindre mes offres déjà suivies, pour éviter les doublons')}
               </label>
@@ -91,7 +91,8 @@ export function PromptPanel({ prompt, profile, application }: PromptPanelProps) 
         )}
       </Step>
       <Step n={2} title={t('Envoyez-le à votre IA')}>
-        <p>{t('Collez-le dans une nouvelle conversation (ChatGPT, Claude, Gemini…) et envoyez. Les boutons « Ouvrir dans » le mettent déjà dans la conversation. Choisissez une IA qui peut chercher sur le web.')}</p>
+        <p>{t('Collez-le dans une nouvelle conversation (ChatGPT, Claude, Gemini…) et envoyez. Les boutons « Ouvrir dans » le mettent déjà dans la conversation.')}</p>
+        {prompt.scope === 'search' && <p className="font-medium text-fg">{t('Activez la recherche web de votre IA avant d’envoyer : sans elle, elle ne peut pas trouver de vraies offres.')}</p>}
       </Step>
       {prompt.importable ? (
         <Step n={3} title={t('Importez sa réponse')}>

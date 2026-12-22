@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_PROFILE } from '../shared/profile';
-import type { Application, Backup } from '../shared/schema';
+import { backupSchema, type Application, type Backup } from '../shared/schema';
 import { DEFAULT_SEARCH_ID, type SearchesState } from '../shared/searches';
 import { apiClient } from '../test/api-client';
 import { createApp } from './app';
@@ -201,6 +201,27 @@ describe('migration vers les recherches', () => {
     expect(JSON.parse(stored.profile).roles).toEqual(['Data']);
     expect(db.prepare("SELECT count(*) AS n FROM settings WHERE key = 'searchProfile'").get()).toEqual({ n: 0 });
     db.close();
+  });
+});
+
+describe('profil enregistré par la 3.0.0', () => {
+  const { contracts: _contracts, city: _city, transports: _transports, maxTravelMinutes: _max, ...rest } = DEFAULT_PROFILE;
+  const legacy = { ...rest, contract: 'permanent', locations: ['Lyon'], roles: ['Data'], topics: ['SQL'], weights: { roles: 3, topics: 2, locations: 2 } };
+
+  it('se relit dans la base sans revenir au profil vide', () => {
+    const db = openDatabase(':memory:');
+    const services = createServices({ db, now: () => NOW });
+    db.prepare('UPDATE searches SET profile = ?').run(JSON.stringify(legacy));
+    expect(services.profile.get()).toMatchObject({ contracts: ['permanent'], city: 'Lyon', roles: ['Data'], weights: { city: 3 } });
+  });
+
+  it('se restaure depuis une sauvegarde', () => {
+    const services = createServices({ db: openDatabase(':memory:'), now: () => NOW });
+    const full = { ...legacy, weights: { ...DEFAULT_PROFILE.weights, city: undefined, locations: 2 } };
+    const exported = services.backup.export();
+    const search = { id: 'default', name: 'A', createdAt: 'x', archivedAt: null };
+    services.backup.restore(backupSchema.parse({ ...exported, searches: [{ ...search, profile: full }, { ...search, id: 'b' }] }));
+    expect(services.profile.get()).toMatchObject({ contracts: ['permanent'], city: 'Lyon', weights: { city: 3 } });
   });
 });
 

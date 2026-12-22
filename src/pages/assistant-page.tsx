@@ -134,7 +134,7 @@ function SearchView({ profile, onProfile, onConnect }: { profile: SearchProfile;
     return (
       <Card className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
         <span className="flex size-11 items-center justify-center rounded-2xl bg-accent/12 text-accent"><UserRound className="size-5" /></span>
-        <p className="flex-1 text-sm text-fg">{t('Indiquez au moins un métier ou un sujet dans votre profil pour lancer une recherche.')}</p>
+        <p className="flex-1 text-sm text-fg">{t('Indiquez au moins un métier dans votre profil pour lancer une recherche.')}</p>
         <Button variant="primary" onClick={onProfile}>{t('Compléter mon profil')} <ArrowRight /></Button>
       </Card>
     );

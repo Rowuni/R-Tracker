@@ -72,7 +72,8 @@ const IMPORTANCE_EFFECTS: Readonly<Record<Importance, string>> = {
   0: t('le critère n’est pas transmis à l’IA.'),
   1: t('il ajoute 1 point à la note d’intérêt de l’offre.'),
   2: t('il ajoute 2 points.'),
-  3: t('une offre qui ne le respecte pas est écartée.'),
+  3: t('il ajoute 3 points.'),
+  4: t('une offre qui le contredit clairement est écartée.'),
 };
 
 export const STEPS: readonly TourStep[] = [
@@ -208,7 +209,7 @@ export const STEPS: readonly TourStep[] = [
     target: '[data-tour="assistant-tabs"]',
     body: (
       <>
-        <p>{tx('Dans {0}, décrivez une fois ce que vous cherchez : métier, lieu, dates, et l’importance de chaque critère.', strong(t('Mon profil')))}</p>
+        <p>{tx('Dans {0}, décrivez une fois ce que vous cherchez : métier, ville, dates, et l’importance de chaque critère.', strong(t('Mon profil')))}</p>
         <p>{tx('Puis, dans {0}, faites chercher des offres par l’IA de votre choix : il suffit de copier un prompt et d’importer la réponse.', strong(t('Chercher des offres')))}</p>
       </>
     ),
@@ -228,7 +229,7 @@ export const STEPS: readonly TourStep[] = [
               <span className="mt-1.5 flex w-14 shrink-0 gap-0.5" aria-hidden>
                 {level === 0
                   ? <span className="h-2 w-2 rounded-full bg-muted" />
-                  : [1, 2, 3].map((bar) => <span key={bar} className={cn('h-2 flex-1 rounded-full', bar <= level ? 'bg-accent' : 'bg-line')} />)}
+                  : [1, 2, 3, 4].map((bar) => <span key={bar} className={cn('h-2 flex-1 rounded-full', bar <= level ? 'bg-accent' : 'bg-line')} />)}
               </span>
               <span>{strong(IMPORTANCE_LABELS[level])} : {IMPORTANCE_EFFECTS[level]}</span>
             </li>

@@ -84,7 +84,7 @@ function registerSearchTools(server: McpServer, services: Services, read: Reader
       const context = read.context();
       const warning = isProfileReady(context.profile)
         ? ''
-        : 'ATTENTION : le profil de recherche est vide. Demande d’abord le métier ou les sujets visés, ou invite à remplir le questionnaire de la page « Recherche IA ».\n\n';
+        : 'ATTENTION : le profil de recherche est vide. Demande d’abord le métier recherché, ou invite à remplir le questionnaire de la page « Recherche IA ».\n\n';
       return reply(warning + buildMcpSearchPrompt(context));
     },
   );
