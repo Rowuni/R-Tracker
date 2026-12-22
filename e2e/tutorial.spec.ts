@@ -255,3 +255,54 @@ test('s’efface devant une fenêtre ouverte pendant la visite', async ({ page }
   await page.keyboard.press('Escape');
   await expect(card(page)).toBeVisible();
 });
+
+/** La surbrillance, image par image, pendant qu'on change d'étape. */
+async function framesDuring(page: Page, act: () => Promise<void>) {
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    const frames: { left: number; top: number; width: number }[] = [];
+    Object.assign(window, { frames_: frames });
+    const record = () => {
+      const hole = document.querySelector('[data-tour-veil] > div')?.getBoundingClientRect();
+      if (hole) frames.push({ left: hole.left, top: hole.top, width: hole.width });
+      if (frames.length < 60) requestAnimationFrame(record);
+    };
+    record();
+  });
+  await act();
+  await page.waitForTimeout(1200);
+  return page.evaluate(() => (window as unknown as { frames_: { left: number; top: number; width: number }[] }).frames_);
+}
+
+test('la surbrillance glisse d’une cible à l’autre, sans repartir du coin', async ({ page }) => {
+  await startTour(page);
+  await skipTo(page, 'Paramètres : apparence');
+  for (const action of ['Suivant', 'Précédent']) {
+    const frames = await framesDuring(page, () => button(page, action).click());
+    expect(frames.length).toBeGreaterThan(10);
+    // Toujours sur le contenu, à droite du menu : ni plein écran, ni coin supérieur gauche.
+    expect(Math.min(...frames.map((f) => f.left))).toBeGreaterThan(100);
+  }
+});
+
+test('en fenêtre réduite, le tableau de bord se montre depuis le haut', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 620 });
+  await startTour(page);
+  await expect(page.locator('[data-tour="dashboard"]')).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.getByRole('heading', { name: 'Tableau de bord', level: 1 })).toBeInViewport();
+  expect(await page.locator('main').evaluate((main) => main.scrollTop)).toBe(0);
+});
+
+test('reste affichée quand on revient en arrière depuis n’importe quelle étape', async ({ page }) => {
+  await startTour(page);
+  await createInTour(page, 'Retour SA');
+  await skipTo(page, 'C’est à vous');
+  for (let i = 0; i < 40 && !(await card(page).textContent())!.includes('Étape 1 sur'); i += 1) {
+    const current = await title(page).textContent();
+    await button(page, 'Précédent').click();
+    await expect(title(page)).not.toHaveText(current ?? '');
+    await page.waitForTimeout(500);
+    await expect(card(page), `en revenant sur « ${await title(page).textContent()} »`).toBeVisible();
+  }
+});

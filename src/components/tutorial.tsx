@@ -16,6 +16,8 @@ import { t } from '@/lib/i18n';
 
 const PADDING = 6;
 const BAR_PADDING = 3;
+/** Le temps qu'une page ou la fiche s'affiche, la surbrillance reste où elle était. */
+const SETTLE_MS = 600;
 
 /** Le menu existe en double (barre latérale et mobile). */
 function findTarget(selector: string): HTMLElement | null {
@@ -32,10 +34,16 @@ const sameBox = (a: TargetBox | null, b: TargetBox | null) =>
 function reveal(element: HTMLElement): void {
   const rect = element.getBoundingClientRect();
   if (rect.top >= 0 && rect.bottom <= window.innerHeight) return;
+  // Trop haute pour tenir, mais son début est à l'écran : défiler ferait croire à un changement de page.
+  if (rect.height > window.innerHeight && rect.top >= 0 && rect.top < window.innerHeight / 2) return;
   element.scrollIntoView({ block: rect.height > window.innerHeight * 0.8 ? 'start' : 'center', inline: 'nearest' });
 }
 
-function useTargetBox(selector: string | undefined, hidden: string | undefined): TargetBox | null {
+/**
+ * Tant que la nouvelle cible n'est pas trouvée, `box` garde la précédente, pour glisser de l'une à l'autre ;
+ * `found` ne concerne que la cible demandée.
+ */
+function useTargetBox(selector: string | undefined, hidden: string | undefined) {
   // Avec sa cible : une cible absente ne doit pas hériter de la place de la précédente.
   const [measured, setMeasured] = useState<{ selector: string; box: TargetBox | null } | null>(null);
   useEffect(() => {
@@ -43,7 +51,8 @@ function useTargetBox(selector: string | undefined, hidden: string | undefined):
     let frame = 0;
     let revealed = false;
     let clicked = false;
-    let last: TargetBox | null = null;
+    let last: TargetBox | null | undefined;
+    const start = performance.now();
     const tick = () => {
       const element = findTarget(selector);
       if (element && !revealed) {
@@ -60,7 +69,8 @@ function useTargetBox(selector: string | undefined, hidden: string | undefined):
       const next = element && rect
         ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height, inBar: element.closest('[data-titlebar]') !== null }
         : null;
-      if (!sameBox(next, last)) {
+      const settling = next === null && last === undefined && performance.now() - start < SETTLE_MS;
+      if (!settling && (last === undefined || !sameBox(next, last))) {
         last = next;
         setMeasured({ selector, box: next });
       }
@@ -69,7 +79,9 @@ function useTargetBox(selector: string | undefined, hidden: string | undefined):
     tick();
     return () => cancelAnimationFrame(frame);
   }, [selector, hidden]);
-  return selector && measured?.selector === selector ? measured.box : null;
+  if (!selector && measured) setMeasured(null);
+  const box = selector ? (measured?.box ?? null) : null;
+  return { box, found: box !== null && measured?.selector === selector };
 }
 
 /** Lit la page à intervalle régulier : ce que l'utilisateur y fait n'est pas dans l'état de la visite. */
@@ -101,9 +113,9 @@ function foreignLayer(selector: string | undefined, sheetExpected: boolean): boo
 }
 
 /** La bulle reste où elle était quand sa cible disparaît (offre triée) : pas d'aller-retour par le centre. */
-function useHeldBox(box: TargetBox | null, inside: boolean, selector: string | undefined) {
+function useHeldBox(box: TargetBox | null, found: boolean, inside: boolean, selector: string | undefined) {
   const [held, setHeld] = useState<{ selector: string; box: TargetBox; inside: boolean } | null>(null);
-  if (box && selector && held?.box !== box) setHeld({ selector, box, inside });
+  if (found && box && selector && held?.box !== box) setHeld({ selector, box, inside });
   if (box) return { box, inside };
   return held && held.selector === selector ? held : { box: null, inside };
 }
@@ -118,13 +130,14 @@ function Spotlight({ box, emphasis }: { box: TargetBox | null; emphasis: boolean
       <div aria-hidden data-tour-veil className="pointer-events-none fixed inset-0 z-[60] [clip-path:inset(var(--titlebar)_0_0_0)]">
         {hole ? (
           <div
+            key="hole"
             className={cn('fixed rounded-xl ring-2 ring-accent transition-all duration-200', emphasis && 'bg-white/15 ring-4 ring-white')}
             style={{ ...frame, boxShadow: '0 0 0 9999px rgb(10 12 16 / 0.5)' }}
           >
             {emphasis && <div className="absolute inset-0 rounded-xl animate-tour-pulse" />}
           </div>
         ) : (
-          <div className="fixed inset-0 bg-zinc-950/50" />
+          <div key="veil" className="fixed inset-0 bg-zinc-950/50" />
         )}
       </div>
       {frame && box.inBar && <div aria-hidden className="pointer-events-none fixed z-[60] rounded-lg ring-2 ring-accent" style={frame} />}
@@ -192,13 +205,13 @@ function Tour() {
   const sample = (loaded?.applications ?? 0) > 0;
   const known = { pathname, sheet, created, companyTyped, triaged, inbox, historyOpen, sample };
   const selector = typeof step.target === 'function' ? step.target({ ...known, targetFound: false }) : step.target;
-  const box = useTargetBox(selector, step.reveal);
-  const shown = useHeldBox(box, Boolean(step.placeInside), selector);
-  const ctx: TourContext = { ...known, targetFound: box !== null };
+  const { box, found } = useTargetBox(selector, step.reveal);
+  const shown = useHeldBox(box, found, Boolean(step.placeInside), selector);
+  const ctx: TourContext = { ...known, targetFound: found };
   const done = step.action ? step.action.done(ctx) : true;
   const sheetExpected = Boolean(step.inSheet || step.closesSheet || step.id === 'create');
   const layered = usePolled(() => foreignLayer(selector, sheetExpected), true);
-  const waitingAction = Boolean(step.action) && !done && box !== null;
+  const waitingAction = Boolean(step.action) && !done && found;
   useTourGuard(!asking && !layered && (Boolean(step.lock) || waitingAction), step.lock ? undefined : selector, step.id === 'create');
   const card = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(240);

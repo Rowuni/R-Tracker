@@ -159,6 +159,8 @@ export const STEPS: readonly TourStep[] = [
     title: t('Votre candidature'),
     route: '/pipeline',
     lock: true,
+    // En revenant du suivi, la fiche se referme : la visite s'effacerait devant elle.
+    closesSheet: true,
     target: (ctx) => (ctx.created ? `[data-tour="board"] [data-app="${ctx.created.id}"]` : '[data-tour="board"] [data-tour="card"]'),
     body: (
       <>

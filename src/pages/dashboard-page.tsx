@@ -78,12 +78,12 @@ export function DashboardPage() {
       {empty ? (
         <Welcome onNew={() => sheet.openNew()} />
       ) : (
-        <div className="space-y-4">
+        <div data-tour="dashboard" className="space-y-4">
           <KeyFigures
             stats={stats} sentGoal={weeklyGoal} triageGoal={weeklyTriageGoal}
             inboxCount={stats.byColumn.find((c) => c.id === pipeline.inbox.id)?.count ?? 0}
           />
-          <div data-tour="dashboard" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <TodoCard reminders={todo} unanswered={unanswered} className="lg:col-span-2" />
             <UpcomingCard events={events} />
             <ActivityChart stats={stats} sentGoal={weeklyGoal} triageGoal={weeklyTriageGoal} />
