@@ -31,7 +31,7 @@ npm run e2e        # parcours complets dans un navigateur
 npm run e2e:desktop      # l'application de bureau (Electron), si vous touchez à desktop/ ou server/start.ts
 ```
 
-La CI refait ces vérifications, les tests unitaires sur Windows, macOS et Linux.
+La CI refait ces vérifications, les tests unitaires sur Windows, macOS et Linux. Sur une pull request vers `development`, elle ne lance que celles qui concernent les fichiers modifiés. Tout est revérifié après la fusion, et avant chaque passage sur `main`. Les règles sont dans `scripts/ci-areas.mjs` : un fichier sans règle lance tout, donc un nouveau dossier fonctionne sans rien changer.
 
 Sous Windows, les tests E2E utilisent Microsoft Edge. Ailleurs, lancez une fois `npx playwright install chromium`. Ils tournent sur une base jetable et un faux Claude Code : ni vos données ni votre quota ne sont touchés.
 
