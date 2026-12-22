@@ -130,7 +130,7 @@ Les notifications arrivent tant que l'application tourne, même fenêtre fermée
 
 ## Trouver des offres avec une IA
 
-Décrivez votre recherche une fois dans **Recherche IA** (métier, sujets, lieu, télétravail, dates, rémunération, importance de chaque critère). Ce profil sert aux trois façons de chercher.
+Décrivez votre recherche une fois dans **Recherche IA** (métier, types de contrat, secteur, votre ville et le trajet accepté, télétravail, dates, rémunération, importance de chaque critère). Ce profil sert aux trois façons de chercher.
 
 <div align="center">
 <img src="docs/profil.png" width="720" alt="Profil de recherche, avec l'importance de chaque critère">

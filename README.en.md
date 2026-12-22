@@ -130,7 +130,7 @@ Notifications arrive while the app is running, even with its window closed. Chec
 
 ## Find offers with an AI
 
-Describe your search once in **AI search** (role, topics, location, remote work, dates, pay, and how much each criterion matters). This profile drives the three ways to search.
+Describe your search once in **AI search** (role, contract types, industry, your city and the travel time you accept, remote work, dates, pay, and how much each criterion matters). This profile drives the three ways to search.
 
 <div align="center">
 <img src="docs/en/profil.png" width="720" alt="Search profile, with the weight of each criterion">
