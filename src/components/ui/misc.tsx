@@ -59,6 +59,8 @@ interface SegmentedOption<T extends string> {
   value: T;
   label: ReactNode;
   icon?: ReactNode;
+  /** Repère pour la visite guidée. */
+  tour?: string;
 }
 
 interface SegmentedProps<T extends string> {
@@ -66,20 +68,24 @@ interface SegmentedProps<T extends string> {
   options: readonly SegmentedOption<T>[];
   onChange: (value: T) => void;
   label: string;
+  /** « lg » : sur toute la largeur, pour des onglets à ne pas manquer. */
+  size?: 'sm' | 'lg';
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ value, options, onChange, label, size = 'sm' }: SegmentedProps<T>) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex rounded-lg bg-subtle p-0.5">
+    <div role="tablist" aria-label={label} className={cn('rounded-lg bg-subtle', size === 'lg' ? 'flex gap-1 p-1' : 'inline-flex p-0.5')}>
       {options.map((opt) => (
         <button
           key={opt.value}
           type="button"
           role="tab"
           aria-selected={value === opt.value}
+          data-tour={opt.tour}
           onClick={() => onChange(opt.value)}
           className={cn(
-            'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition [&_svg]:size-3.5',
+            'inline-flex items-center gap-1.5 rounded-md px-2.5 font-medium whitespace-nowrap transition',
+            size === 'lg' ? 'h-10 flex-1 justify-center text-sm [&_svg]:size-4' : 'h-7 shrink-0 text-xs [&_svg]:size-3.5',
             value === opt.value ? 'bg-surface text-fg shadow-sm ring-1 ring-line' : 'text-muted hover:text-fg',
           )}
         >

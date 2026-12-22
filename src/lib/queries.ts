@@ -254,8 +254,16 @@ export function useSampleData(): boolean {
   return data?.active ?? false;
 }
 
-export const useLoadSample = () => useResettingMutation(api.loadSample);
 export const useClearSample = () => useResettingMutation(api.clearSample);
+export const useLoadTourSample = () => useResettingMutation(api.loadTourSample);
+
+export function useRemoveTourSample() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.removeTourSample,
+    onSuccess: ({ removed }) => (removed > 0 ? qc.invalidateQueries() : undefined),
+  });
+}
 
 export function useAutoBackup() {
   return useQuery({ queryKey: queryKeys.autoBackup, queryFn: api.getAutoBackup });

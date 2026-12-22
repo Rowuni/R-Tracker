@@ -26,7 +26,9 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
   await company.pressSequentially('Visite SA', { delay: 60 });
   await expect(card).toContainText('Le reste de la fiche');
   await expect(company).toHaveValue('Visite SA');
-  await page.getByLabel('Statut').selectOption({ label: 'À trier' });
+  // Pendant la visite, la candidature va forcément dans « À trier ».
+  await expect(page.getByLabel('Statut')).toBeDisabled();
+  await expect(page.getByLabel('Statut')).toHaveValue('to_sort');
   await page.getByRole('button', { name: 'Créer', exact: true }).click();
 
   await expect(card).toContainText('Ouvrez le pipeline');
@@ -38,11 +40,17 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
   await menu('Pipeline').click();
   await expect(page.getByRole('dialog', { name: 'Votre candidature' })).toBeVisible();
   await next();
+  await expect(card).toContainText('Ouvrez le suivi');
+  await page.getByRole('tab', { name: /^Suivi/ }).click();
+  await expect(card).toContainText('Gardez la trace de chaque échange');
+  await next();
   await expect(card).toContainText('Des colonnes à votre image');
   await next();
 
   await menu('Recherche IA').click();
   await expect(card).toContainText('Trouver des offres avec une IA');
+  await next();
+  await expect(card).toContainText('L’importance de chaque critère');
   await next();
   await menu(/Offres à trier/).click();
 
@@ -61,6 +69,7 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
   await expect(card).toContainText('Paramètres : format des dates');
   await expect(card).toContainText('AAAA/MM/JJ');
   await page.getByRole('button', { name: 'Quitter la visite' }).click();
+  await button('La garder').click();
   await expect(card).toHaveCount(0);
 });
 

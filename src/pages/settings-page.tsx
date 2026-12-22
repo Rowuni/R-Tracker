@@ -133,7 +133,7 @@ function AppearanceCard() {
   };
   return (
     <Card>
-      <CardHeader icon={<Palette />} title={t('Apparence')} description={t('Langue, thème, couleur et format des dates, propres à ce navigateur.')} />
+      <CardHeader icon={<Palette />} title={t('Apparence')} description={t('Langue, thème, couleur et format des dates, propres à cet ordinateur.')} />
       <CardBody className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="space-y-2">
           <p className="text-xs font-medium text-muted">{t('Couleur de l’application')}</p>

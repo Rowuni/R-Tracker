@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { timestampToLocalDate } from '@shared/dates';
 import type { SearchSummary } from '@shared/searches';
 import { searchLabel, useActiveSearch } from '@/components/searches';
-import { openNewSearch } from '@/lib/dialogs';
+import { openNewSearch, useTutorialOpen } from '@/lib/dialogs';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
@@ -57,6 +57,9 @@ function SearchRow({ search, active, onRename }: SearchRowProps) {
   const remove = useDeleteSearch();
   const confirm = useConfirm();
   const archived = search.archivedAt !== null;
+  const touring = useTutorialOpen();
+  // Archiver ou supprimer la recherche ouverte en ouvrirait une autre pendant la visite.
+  const locked = touring && active;
 
   const askDelete = async () => {
     const ok = await confirm({
@@ -87,15 +90,15 @@ function SearchRow({ search, active, onRename }: SearchRowProps) {
         </p>
       </div>
       {!active && (
-        <Button size="sm" onClick={() => activate.mutate(search.id)} disabled={activate.isPending}>{t('Ouvrir')}</Button>
+        <Button size="sm" onClick={() => activate.mutate(search.id)} disabled={touring || activate.isPending}>{t('Ouvrir')}</Button>
       )}
       <Menu trigger={<Button variant="ghost" size="icon-sm" aria-label={t('Actions pour « {0} »', searchLabel(search))}><MoreHorizontal /></Button>}>
         <MenuItem icon={<Pencil />} onSelect={() => onRename(search)}>{t('Renommer')}</MenuItem>
-        <MenuItem icon={archived ? <ArchiveRestore /> : <Archive />} onSelect={() => update.mutate({ id: search.id, patch: { archived: !archived } })}>
+        <MenuItem disabled={locked} icon={archived ? <ArchiveRestore /> : <Archive />} onSelect={() => update.mutate({ id: search.id, patch: { archived: !archived } })}>
           {archived ? t('Rouvrir') : t('Archiver')}
         </MenuItem>
         <MenuSeparator />
-        <MenuItem icon={<Trash2 />} danger onSelect={() => void askDelete()}>{t('Supprimer…')}</MenuItem>
+        <MenuItem disabled={locked} icon={<Trash2 />} danger onSelect={() => void askDelete()}>{t('Supprimer…')}</MenuItem>
       </Menu>
     </li>
   );
@@ -104,13 +107,14 @@ function SearchRow({ search, active, onRename }: SearchRowProps) {
 export function SearchesCard() {
   const { active, searches } = useActiveSearch();
   const [renaming, setRenaming] = useState<SearchSummary | null>(null);
+  const touring = useTutorialOpen();
   return (
     <Card>
       <CardHeader
         icon={<FolderSearch />}
         title={t('Recherches')}
         description={t('Une recherche par projet : « Stage M2 2026 », puis « CDI 2027 ». Archivez celle qui est terminée : rien n’est perdu.')}
-        action={<Button size="sm" onClick={openNewSearch}><Plus /> {t('Nouvelle recherche')}</Button>}
+        action={<Button size="sm" onClick={openNewSearch} disabled={touring}><Plus /> {t('Nouvelle recherche')}</Button>}
       />
       <CardBody>
         <ul className="divide-y divide-line">

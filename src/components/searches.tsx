@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import type { SearchSummary } from '@shared/searches';
 import { cn } from '@/lib/cn';
-import { closeNewSearch, openNewSearch, useNewSearchOpen } from '@/lib/dialogs';
+import { closeNewSearch, openNewSearch, useNewSearchOpen, useTutorialOpen } from '@/lib/dialogs';
 import { t, tl } from '@/lib/i18n';
 import { useActivateSearch, useCreateSearch, useSearches, useUpdateSearch } from '@/lib/queries';
 import { Button } from './ui/button';
@@ -88,6 +88,8 @@ export function SearchSwitcher({ compact = false, onNavigate }: { compact?: bool
   const { active, searches } = useActiveSearch();
   const activate = useActivateSearch();
   const navigate = useNavigate();
+  // Changer de recherche ferait perdre à la visite la candidature qu'elle suit.
+  const touring = useTutorialOpen();
   if (!active) return null;
 
   const current = searches.filter((s) => s.archivedAt === null);
@@ -109,9 +111,11 @@ export function SearchSwitcher({ compact = false, onNavigate }: { compact?: bool
   return (
     <Menu
       align="start"
+      disabled={touring}
       trigger={
         <button
           type="button"
+          disabled={touring}
           aria-label={t('Recherche ouverte : {0}. Changer de recherche', searchLabel(active))}
           title={compact ? searchLabel(active) : undefined}
           className={cn(

@@ -107,7 +107,7 @@ Dans tous les cas, **les données ne sont jamais supprimées en silence** : pour
 
 ### Essayer avant de se lancer
 
-Sur un suivi vide, le tableau de bord propose **Essayer avec des données d'exemple** : une vingtaine de candidatures fictives. Un bandeau les signale, et un clic les efface.
+La **visite guidée** affiche une vingtaine de candidatures fictives quand le suivi est vide, et les retire quand on la quitte : ce que vous avez saisi ou réglé reste.
 
 ## Fonctionnalités
 

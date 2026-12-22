@@ -41,10 +41,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 interface CriterionRowProps extends SectionProps {
   criterion: Criterion;
   htmlFor?: string;
+  /** Repère pour la visite guidée. */
+  tour?: string;
   children: ReactNode;
 }
 
-function CriterionRow({ criterion, profile, patch, htmlFor, children }: CriterionRowProps) {
+function CriterionRow({ criterion, profile, patch, htmlFor, tour, children }: CriterionRowProps) {
   const label = CRITERION_LABELS[criterion];
   return (
     <div className="grid gap-x-6 gap-y-2 border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-[10rem_minmax(0,1fr)_auto] md:items-center">
@@ -52,11 +54,13 @@ function CriterionRow({ criterion, profile, patch, htmlFor, children }: Criterio
         ? <label htmlFor={htmlFor} className="text-sm font-medium text-fg">{label}</label>
         : <span className="text-sm font-medium text-fg">{label}</span>}
       <div className="min-w-0">{children}</div>
-      <ImportancePicker
-        criterion={label}
-        value={profile.weights[criterion]}
-        onChange={(level) => patch({ weights: { ...profile.weights, [criterion]: level } })}
-      />
+      <div data-tour={tour} className="w-fit">
+        <ImportancePicker
+          criterion={label}
+          value={profile.weights[criterion]}
+          onChange={(level) => patch({ weights: { ...profile.weights, [criterion]: level } })}
+        />
+      </div>
     </div>
   );
 }
@@ -83,7 +87,7 @@ function CriteriaSection({ profile, patch }: SectionProps) {
   const row = { profile, patch };
   return (
     <Section title={t('Ce que vous cherchez')}>
-      <CriterionRow {...row} criterion="roles" htmlFor="p-roles">
+      <CriterionRow {...row} criterion="roles" htmlFor="p-roles" tour="importance">
         <ListInput id="p-roles" value={profile.roles} onChange={(roles) => patch({ roles })} placeholder={t('Ex. Chargé de communication, Assistant RH, Data analyst')} />
       </CriterionRow>
       <CriterionRow {...row} criterion="topics" htmlFor="p-topics">
