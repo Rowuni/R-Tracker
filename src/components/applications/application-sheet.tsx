@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useBlocker } from 'react-router';
 import { NEW_APPLICATION, useSheet } from '@/hooks/use-sheet';
-import { useTutorialOpen } from '@/lib/dialogs';
+import { addTourApplication, useTutorialOpen } from '@/lib/dialogs';
 import { usePipeline, useSearches } from '@/lib/queries';
 import { useConfirm } from '../ui/confirm';
 import { Sheet } from '../ui/dialog';
@@ -86,6 +86,7 @@ export function ApplicationSheet() {
           onDirtyChange={setDirty}
           onCreated={(id) => {
             dirty.current = false;
+            addTourApplication(id);
             open(id);
           }}
           onOpen={open}

@@ -25,7 +25,7 @@ interface TitleBarProps {
 export function TitleBar({ onMenu, onSearch, onNew }: TitleBarProps) {
   if (!useWindowControls()) return null;
   return (
-    <header className="h-[calc(var(--titlebar)+1px)] shrink-0 border-b border-line bg-canvas select-none [-webkit-app-region:drag]">
+    <header data-titlebar className="h-[calc(var(--titlebar)+1px)] shrink-0 border-b border-line bg-canvas select-none [-webkit-app-region:drag]">
       <div className="ml-[env(titlebar-area-x,0px)] grid h-full w-[env(titlebar-area-width,100%)] grid-cols-[minmax(max-content,1fr)_minmax(0,26rem)_minmax(max-content,1fr)] items-center gap-2 px-2">
         <div className="flex min-w-0 items-center gap-2">
           {onMenu && (

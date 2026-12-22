@@ -38,11 +38,17 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
   await menu('Pipeline').click();
   await expect(page.getByRole('dialog', { name: 'Votre candidature' })).toBeVisible();
   await next();
+  await expect(card).toContainText('Ouvrez le suivi');
+  await page.getByRole('tab', { name: /^Suivi/ }).click();
+  await expect(card).toContainText('Gardez la trace de chaque échange');
+  await next();
   await expect(card).toContainText('Des colonnes à votre image');
   await next();
 
   await menu('Recherche IA').click();
   await expect(card).toContainText('Trouver des offres avec une IA');
+  await next();
+  await expect(card).toContainText('L’importance de chaque critère');
   await next();
   await menu(/Offres à trier/).click();
 
@@ -61,6 +67,7 @@ test('la visite guidée fait créer, retrouver et trier une candidature, puis ou
   await expect(card).toContainText('Paramètres : format des dates');
   await expect(card).toContainText('AAAA/MM/JJ');
   await page.getByRole('button', { name: 'Quitter la visite' }).click();
+  await button('La garder').click();
   await expect(card).toHaveCount(0);
 });
 

@@ -9,6 +9,7 @@ function createStore<T>(initial: T) {
     return () => listeners.delete(listener);
   };
   return {
+    get: (): T => value,
     set(next: T): void {
       value = next;
       listeners.forEach((listener) => listener());
@@ -18,9 +19,22 @@ function createStore<T>(initial: T) {
 }
 
 const tutorial = createStore(false);
-export const openTutorial = (): void => tutorial.set(true);
+/** Seules ces candidatures peuvent être supprimées en quittant la visite. */
+const tourCreated = createStore<readonly string[]>([]);
+
+export const openTutorial = (): void => {
+  if (!tutorial.get()) tourCreated.set([]);
+  tutorial.set(true);
+};
 export const closeTutorial = (): void => tutorial.set(false);
 export const useTutorialOpen = tutorial.use;
+
+/** Appelé par le formulaire : une offre arrivée d'ailleurs (IA, extension) n'est pas retenue. */
+export const addTourApplication = (id: string): void => {
+  if (tutorial.get()) tourCreated.set([...tourCreated.get(), id]);
+};
+export const tourApplicationIds = tourCreated.get;
+export const useTourApplicationIds = tourCreated.use;
 
 const newSearch = createStore(false);
 export const openNewSearch = (): void => newSearch.set(true);

@@ -1,27 +1,20 @@
 import { ArrowLeft, ArrowRight, MousePointerClick, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router';
+import { toast } from 'sonner';
 import { isTypingTarget } from '@/hooks/use-hotkeys';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { cn } from '@/lib/cn';
-import { closeTutorial, useTutorialOpen } from '@/lib/dialogs';
-import { useApplications, usePipeline, useUpdateApplication } from '@/lib/queries';
+import { closeTutorial, useTourApplicationIds, useTutorialOpen } from '@/lib/dialogs';
+import { useApplications, useDeleteApplication, usePipeline, useUpdateApplication } from '@/lib/queries';
+import { cardPosition, type TargetBox } from '@/lib/tour-position';
 import { STEPS, type TourContext, type TourTools } from './tour/steps';
 import { Button } from './ui/button';
 import { t } from '@/lib/i18n';
 
-const CARD_WIDTH = 352;
-const GAP = 14;
-const MARGIN = 12;
 const PADDING = 6;
-
-interface Box {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
+const BAR_PADDING = 3;
 
 /** Le menu existe en double (barre latérale et mobile). */
 function findTarget(selector: string): HTMLElement | null {
@@ -32,7 +25,7 @@ function findTarget(selector: string): HTMLElement | null {
   return null;
 }
 
-const sameBox = (a: Box | null, b: Box | null) =>
+const sameBox = (a: TargetBox | null, b: TargetBox | null) =>
   a === b || (a !== null && b !== null && Math.abs(a.top - b.top) < 1 && Math.abs(a.left - b.left) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1);
 
 function reveal(element: HTMLElement): void {
@@ -41,21 +34,30 @@ function reveal(element: HTMLElement): void {
   element.scrollIntoView({ block: rect.height > window.innerHeight * 0.8 ? 'start' : 'center', inline: 'nearest' });
 }
 
-function useTargetBox(selector: string | undefined): Box | null {
-  const [box, setBox] = useState<Box | null>(null);
+function useTargetBox(selector: string | undefined, hidden: string | undefined): TargetBox | null {
+  const [box, setBox] = useState<TargetBox | null>(null);
   useEffect(() => {
     if (!selector) return;
     let frame = 0;
     let revealed = false;
-    let last: Box | null = null;
+    let clicked = false;
+    let last: TargetBox | null = null;
     const tick = () => {
       const element = findTarget(selector);
       if (element && !revealed) {
         reveal(element);
         revealed = true;
       }
+      // Une seule fois : l'utilisateur peut ensuite changer d'onglet.
+      if (!element && hidden && !clicked) {
+        const opener = findTarget(hidden);
+        opener?.click();
+        clicked = opener !== null;
+      }
       const rect = element?.getBoundingClientRect();
-      const next = rect ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height } : null;
+      const next = element && rect
+        ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height, inBar: element.closest('[data-titlebar]') !== null }
+        : null;
       if (!sameBox(next, last)) {
         last = next;
         setBox(next);
@@ -64,59 +66,88 @@ function useTargetBox(selector: string | undefined): Box | null {
     };
     tick();
     return () => cancelAnimationFrame(frame);
-  }, [selector]);
+  }, [selector, hidden]);
   return selector ? box : null;
 }
 
-function useFieldFilled(selector: string, active: boolean): boolean {
-  const [filled, setFilled] = useState(false);
+/** Lit la page à intervalle régulier : ce que l'utilisateur y fait n'est pas dans l'état de la visite. */
+function usePolled(read: () => boolean, active: boolean): boolean {
+  const [value, setValue] = useState(false);
+  const poll = useEffectEvent(() => setValue(read()));
   useEffect(() => {
     if (!active) return;
-    const read = () => setFilled(Boolean(document.querySelector<HTMLInputElement>(selector)?.value.trim()));
-    read();
-    const timer = setInterval(read, 200);
-    return () => clearInterval(timer);
-  }, [selector, active]);
-  return active && filled;
+    const first = setTimeout(poll);
+    const timer = setInterval(poll, 200);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [active]);
+  return active && value;
 }
 
-function cardPosition(box: Box | null, height: number, inside = false): CSSProperties {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const width = Math.min(CARD_WIDTH, vw - 2 * MARGIN);
-  if (!box) return { width, top: Math.max(MARGIN, (vh - height) / 2), left: (vw - width) / 2 };
-  const clampTop = (top: number) => Math.min(Math.max(MARGIN, top), vh - height - MARGIN);
-  const clampLeft = (left: number) => Math.min(Math.max(MARGIN, left), vw - width - MARGIN);
-  const right = box.left + box.width + GAP;
-  if (right + width <= vw - MARGIN) return { width, left: right, top: clampTop(box.top) };
-  if (box.top + box.height + GAP + height <= vh - MARGIN) return { width, left: clampLeft(box.left), top: box.top + box.height + GAP };
-  if (box.top - GAP - height >= MARGIN) return { width, left: clampLeft(box.left), top: box.top - GAP - height };
-  if (box.left - GAP - width >= MARGIN) return { width, left: box.left - GAP - width, top: clampTop(box.top) };
-  if (inside) return { width, left: clampLeft(box.left + box.width - width - GAP), top: clampTop(box.top + GAP) };
-  return { width, left: clampLeft(box.left), top: vh - height - MARGIN };
+const companyFilled = () => Boolean(document.querySelector<HTMLInputElement>('#f-company')?.value.trim());
+const historySelected = () => document.querySelector('[data-tour="tab-history"][aria-selected="true"]') !== null;
+
+/** La bulle reste où elle était quand sa cible disparaît (offre triée) : pas d'aller-retour par le centre. */
+function useHeldBox(box: TargetBox | null, inside: boolean, selector: string | undefined) {
+  const [held, setHeld] = useState<{ box: TargetBox; inside: boolean } | null>(null);
+  if (box && held?.box !== box) setHeld({ box, inside });
+  if (box) return { box, inside };
+  return selector && held ? held : { box: null, inside };
 }
 
-function Spotlight({ box, emphasis }: { box: Box | null; emphasis: boolean }) {
-  if (!box) return <div aria-hidden className="pointer-events-none fixed inset-0 z-[60] bg-zinc-950/50" />;
+function Spotlight({ box, emphasis }: { box: TargetBox | null; emphasis: boolean }) {
+  const padding = box?.inBar ? BAR_PADDING : PADDING;
+  const frame = box && { top: box.top - padding, left: box.left - padding, width: box.width + 2 * padding, height: box.height + 2 * padding };
+  const hole = frame && !box.inBar;
   return (
-    <div
-      aria-hidden
-      className={cn('pointer-events-none fixed z-[60] rounded-xl ring-2 ring-accent transition-all duration-200', emphasis && 'bg-white/15 ring-4 ring-white')}
-      style={{
-        top: box.top - PADDING, left: box.left - PADDING, width: box.width + 2 * PADDING, height: box.height + 2 * PADDING,
-        boxShadow: '0 0 0 9999px rgb(10 12 16 / 0.5)',
-      }}
-    >
-      {emphasis && <div className="absolute inset-0 rounded-xl animate-tour-pulse" />}
-    </div>
+    <>
+      {/* Sous la barre de titre : les boutons de la fenêtre, dessinés par le système, ne s'assombrissent pas. */}
+      <div aria-hidden data-tour-veil className="pointer-events-none fixed inset-0 z-[60] [clip-path:inset(var(--titlebar)_0_0_0)]">
+        {hole ? (
+          <div
+            className={cn('fixed rounded-xl ring-2 ring-accent transition-all duration-200', emphasis && 'bg-white/15 ring-4 ring-white')}
+            style={{ ...frame, boxShadow: '0 0 0 9999px rgb(10 12 16 / 0.5)' }}
+          >
+            {emphasis && <div className="absolute inset-0 rounded-xl animate-tour-pulse" />}
+          </div>
+        ) : (
+          <div className="fixed inset-0 bg-zinc-950/50" />
+        )}
+      </div>
+      {frame && box.inBar && <div aria-hidden className="pointer-events-none fixed z-[60] rounded-lg ring-2 ring-accent" style={frame} />}
+    </>
+  );
+}
+
+interface KeepOrDeleteProps {
+  company: string;
+  pending: boolean;
+  onKeep: () => void;
+  onDelete: () => void;
+}
+
+/** Jamais de suppression sans demander : l'offre saisie pour essayer peut être une vraie. */
+function KeepOrDelete({ company, pending, onKeep, onDelete }: KeepOrDeleteProps) {
+  return (
+    <>
+      <h2 id="tour-title" className="font-display text-lg font-semibold tracking-tight text-fg">{t('Garder cette candidature ?')}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted">
+        {t('Vous avez créé « {0} » pendant la visite. Supprimez-la si c’était un essai, gardez-la si cette offre vous intéresse vraiment.', company)}
+      </p>
+      <div className="mt-5 flex items-center justify-between gap-2">
+        <Button variant="ghost" className="hover:text-rose-600" onClick={onDelete} disabled={pending}>{t('La supprimer')}</Button>
+        <Button variant="primary" onClick={onKeep} disabled={pending}>{t('La garder')}</Button>
+      </div>
+    </>
   );
 }
 
 function useCreatedApplication() {
   const { data: apps } = useApplications();
-  const [startIds, setStartIds] = useState<ReadonlySet<string> | null>(null);
-  if (!startIds && apps) setStartIds(new Set(apps.map((a) => a.id)));
-  return startIds ? apps?.find((a) => !startIds.has(a.id)) : undefined;
+  const ids = useTourApplicationIds();
+  return ids.map((id) => apps?.find((a) => a.id === id)).find((a) => a !== undefined);
 }
 
 function Tour() {
@@ -129,16 +160,20 @@ function Tour() {
   const update = useUpdateApplication();
   const created = useCreatedApplication();
   const sheet = new URLSearchParams(search).get('app');
-  const companyTyped = useFieldFilled('#f-company', step.id === 'company');
+  const companyTyped = usePolled(companyFilled, step.id === 'company');
+  const historyOpen = usePolled(historySelected, step.id === 'open-tracking');
+  const remove = useDeleteApplication();
+  const [asking, setAsking] = useState(false);
 
   const [waiting, setWaiting] = useState({ index, seen: false });
   if (waiting.index !== index) setWaiting({ index, seen: false });
   else if (step.id === 'triage' && !waiting.seen && created?.status === inbox.id) setWaiting({ index, seen: true });
   const triaged = waiting.index === index && waiting.seen && created !== undefined && created.status !== inbox.id;
 
-  const known = { pathname, sheet, created, companyTyped, triaged, inbox };
+  const known = { pathname, sheet, created, companyTyped, triaged, inbox, historyOpen };
   const selector = typeof step.target === 'function' ? step.target({ ...known, targetFound: false }) : step.target;
-  const box = useTargetBox(selector);
+  const box = useTargetBox(selector, step.reveal);
+  const shown = useHeldBox(box, Boolean(step.placeInside), selector);
   const ctx: TourContext = { ...known, targetFound: box !== null };
   const done = step.action ? step.action.done(ctx) : true;
   const card = useRef<HTMLDivElement>(null);
@@ -150,21 +185,24 @@ function Tour() {
     moveToInbox: (id) => update.mutate({ id, patch: { status: inbox.id } }),
   };
 
+  const view = new URLSearchParams(search).get('vue');
   useEffect(() => {
-    if (step.route && pathname !== step.route) void navigate(step.route);
-  }, [step.route, pathname, navigate]);
+    if (!step.route) return;
+    if (pathname === step.route && (!step.view || view === step.view)) return;
+    void navigate(step.view ? `${step.route}?vue=${step.view}` : step.route);
+  }, [step, pathname, view, navigate]);
 
-  // Cliquer dans le menu exige que la fiche soit fermée.
   const createdId = created?.id;
   useEffect(() => {
+    if (asking) return;
     if (step.inSheet && sheet === null && createdId) sheetActions.open(createdId);
-    if (step.id.startsWith('open-') && sheet !== null) sheetActions.close();
-  }, [step, sheet, createdId, sheetActions]);
+    if (step.closesSheet && sheet !== null) sheetActions.close();
+  }, [step, sheet, createdId, sheetActions, asking]);
 
   // Revenir sur une étape faite ne relance rien.
   const [entry, setEntry] = useState({ index, done });
   if (entry.index !== index) setEntry({ index, done });
-  const advance = Boolean(step.action) && done && !(entry.index === index && entry.done);
+  const advance = !asking && Boolean(step.action) && done && !(entry.index === index && entry.done);
   useEffect(() => {
     if (!advance) return;
     const timer = setTimeout(() => setIndex((i) => Math.min(i + 1, STEPS.length - 1)), 450);
@@ -173,20 +211,33 @@ function Tour() {
 
   useLayoutEffect(() => {
     if (card.current) setHeight(card.current.offsetHeight);
-  }, [index, box]);
+  }, [index, box, asking]);
 
   // Pas de prise de focus pendant une saisie.
   useEffect(() => {
     if (!isTypingTarget(document.activeElement)) card.current?.focus();
-  }, [index]);
+  }, [index, asking]);
 
   const go = (next: number) => setIndex(Math.min(Math.max(next, 0), STEPS.length - 1));
-  const finish = () => closeTutorial();
+  const finish = () => {
+    if (created && !asking) setAsking(true);
+    else closeTutorial();
+  };
+  const deleteCreated = () => {
+    if (!created) return;
+    if (sheet === created.id) sheetActions.close();
+    remove.mutate(created.id, {
+      onSuccess: () => {
+        toast.success(t('{0} supprimée', created.company));
+        closeTutorial();
+      },
+    });
+  };
   const hint = step.action && (typeof step.action.hint === 'function' ? step.action.hint(ctx) : step.action.hint);
 
   return createPortal(
     <>
-      <Spotlight box={box} emphasis={Boolean(step.emphasis) && !done} />
+      <Spotlight box={box} emphasis={Boolean(step.emphasis) && !done && !asking} />
       <div
         ref={card}
         data-tour-card
@@ -198,37 +249,43 @@ function Tour() {
           if (e.key === 'Escape') finish();
         }}
         className="pointer-events-auto fixed z-[61] rounded-2xl [-webkit-app-region:no-drag] bg-surface p-5 shadow-2xl ring-1 ring-line transition-[top,left] duration-200 focus:outline-none"
-        style={cardPosition(box, height, step.placeInside)}
+        style={cardPosition(shown.box, { height }, { width: window.innerWidth, height: window.innerHeight }, shown.inside)}
       >
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-xs font-medium text-muted">{t('Étape {0} sur {1}', index + 1, STEPS.length)}</p>
-          <button type="button" onClick={finish} className="-m-1 rounded-md p-1 text-muted hover:bg-subtle hover:text-fg" aria-label={t('Quitter la visite')}>
-            <X className="size-4" />
-          </button>
-        </div>
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-subtle">
-          <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${((index + 1) / STEPS.length) * 100}%` }} />
-        </div>
-        <h2 id="tour-title" className="mt-4 font-display text-lg font-semibold tracking-tight text-fg">{step.title}</h2>
-        <div className="mt-2 space-y-2 text-sm leading-relaxed text-muted">{typeof step.body === 'function' ? step.body(ctx) : step.body}</div>
-        {hint && (
-          <p className={cn('mt-4 flex items-center gap-2 rounded-lg px-3 py-2 text-sm', done ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'bg-accent/10 text-fg')}>
-            <MousePointerClick className="size-4 shrink-0" /> {done ? t('Bravo !') : hint}
-          </p>
+        {asking && created ? (
+          <KeepOrDelete company={created.company} pending={remove.isPending} onKeep={closeTutorial} onDelete={deleteCreated} />
+        ) : (
+          <>
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-xs font-medium text-muted">{t('Étape {0} sur {1}', index + 1, STEPS.length)}</p>
+              <button type="button" onClick={finish} className="-m-1 rounded-md p-1 text-muted hover:bg-subtle hover:text-fg" aria-label={t('Quitter la visite')}>
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-subtle">
+              <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${((index + 1) / STEPS.length) * 100}%` }} />
+            </div>
+            <h2 id="tour-title" className="mt-4 font-display text-lg font-semibold tracking-tight text-fg">{step.title}</h2>
+            <div className="mt-2 space-y-2 text-sm leading-relaxed text-muted">{typeof step.body === 'function' ? step.body(ctx) : step.body}</div>
+            {hint && (
+              <p className={cn('mt-4 flex items-center gap-2 rounded-lg px-3 py-2 text-sm', done ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'bg-accent/10 text-fg')}>
+                <MousePointerClick className="size-4 shrink-0" /> {done ? t('Bravo !') : hint}
+              </p>
+            )}
+            {step.fix?.when(ctx) && (
+              <Button size="sm" variant="ghost" className="mt-2 -ml-2.5 text-accent" onClick={() => step.fix?.run(ctx, tools)}>{step.fix.label(ctx)}</Button>
+            )}
+            <div className="mt-5 flex items-center justify-between gap-2">
+              {index === 0
+                ? <Button variant="ghost" onClick={finish}>{t('Plus tard')}</Button>
+                : <Button variant="ghost" onClick={() => go(index - 1)}><ArrowLeft /> {t('Précédent')}</Button>}
+              {last && <Button variant="primary" onClick={finish}>{t('Terminer')}</Button>}
+              {!last && step.action && !done && <Button onClick={() => go(index + 1)}>{t('Passer cette étape')}</Button>}
+              {!last && (!step.action || done) && (
+                <Button variant="primary" onClick={() => go(index + 1)}>{index === 0 ? t('Commencer') : t('Suivant')} <ArrowRight /></Button>
+              )}
+            </div>
+          </>
         )}
-        {step.fix?.when(ctx) && (
-          <Button size="sm" variant="ghost" className="mt-2 -ml-2.5 text-accent" onClick={() => step.fix?.run(ctx, tools)}>{step.fix.label(ctx)}</Button>
-        )}
-        <div className="mt-5 flex items-center justify-between gap-2">
-          {index === 0
-            ? <Button variant="ghost" onClick={finish}>{t('Plus tard')}</Button>
-            : <Button variant="ghost" onClick={() => go(index - 1)}><ArrowLeft /> {t('Précédent')}</Button>}
-          {last && <Button variant="primary" onClick={finish}>{t('Terminer')}</Button>}
-          {!last && step.action && !done && <Button onClick={() => go(index + 1)}>{t('Passer cette étape')}</Button>}
-          {!last && (!step.action || done) && (
-            <Button variant="primary" onClick={() => go(index + 1)}>{index === 0 ? t('Commencer') : t('Suivant')} <ArrowRight /></Button>
-          )}
-        </div>
       </div>
     </>,
     document.body,

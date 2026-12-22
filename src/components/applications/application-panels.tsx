@@ -241,17 +241,18 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
         </div>
         <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-fg">{app.company}</h2>
         {app.position && <p className="text-sm text-muted">{app.position}</p>}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-4">
           <Segmented<Tab>
+            size="lg"
             label={t('Sections')}
             value={tab}
             onChange={setTab}
             options={[
               { value: 'details', label: t('Détails'), icon: <PenLine /> },
-              { value: 'history', label: t('Suivi ({0})', app.events.length), icon: <History /> },
+              { value: 'history', label: t('Suivi ({0})', app.events.length), icon: <History />, tour: 'tab-history' },
             ]}
           />
-          <div className="flex flex-wrap gap-1">
+          <div className="mt-2 flex flex-wrap justify-end gap-1">
             {app.url && (
               <a href={app.url} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost', 'sm')} title={app.url}>
                 <ExternalLink /> {hostname(app.url)}
@@ -291,7 +292,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
         {tab === 'details' ? (
           <ApplicationForm value={value} onChange={onFormChange} errors={errors} tagSuggestions={collectTags(apps)} />
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-5" data-tour="history">
             <AddEventForm applicationId={app.id} />
             <Timeline events={app.events} application={app} />
           </div>

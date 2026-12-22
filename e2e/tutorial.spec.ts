@@ -1,0 +1,164 @@
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { createApplication, resetData, test } from './helpers';
+
+test.beforeEach(async ({ request }) => {
+  await resetData(request);
+});
+
+const card = (page: Page) => page.locator('[data-tour-card]');
+// La fiche ouverte masque la bulle aux lecteurs d'écran : ses boutons se cherchent par leur texte.
+const button = (page: Page, name: string) => card(page).locator('button', { hasText: name });
+const title = (page: Page) => card(page).getByRole('heading', { includeHidden: true });
+
+async function startTour(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Tutoriel' }).click();
+  await button(page, 'Commencer').click();
+}
+
+/** Avance sans rien faire, jusqu'à l'étape voulue. */
+async function skipTo(page: Page, name: string): Promise<void> {
+  for (let i = 0; i < 40; i += 1) {
+    const current = await title(page).textContent();
+    if (current === name) return;
+    await card(page).locator('button', { hasText: /Suivant|Passer cette étape/ }).click();
+    await expect(title(page)).not.toHaveText(current ?? '');
+  }
+  throw new Error(`Étape introuvable : ${name}`);
+}
+
+async function createInTour(page: Page, company: string): Promise<void> {
+  await skipTo(page, 'Créez votre première candidature');
+  await page.getByRole('button', { name: 'Nouvelle candidature' }).first().click();
+  await page.locator('#f-company').fill(company);
+  await expect(title(page)).toHaveText('Le reste de la fiche');
+  await page.getByRole('button', { name: 'Créer', exact: true }).click();
+  await expect(title(page)).toHaveText('Ouvrez le pipeline');
+}
+
+async function companies(request: APIRequestContext): Promise<string[]> {
+  const apps = (await (await request.get('/api/applications')).json()).data as { company: string }[];
+  return apps.map((a) => a.company).sort();
+}
+
+/** Ce que montre l'application de bureau : sa barre de titre, sous les boutons du système. */
+async function asDesktop(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'windowControlsOverlay', { value: Object.assign(new EventTarget(), { visible: true }) });
+    document.addEventListener('DOMContentLoaded', () => {
+      document.head.append(Object.assign(document.createElement('style'), { textContent: ':root { --titlebar: 36px; }' }));
+    });
+  });
+}
+
+test('propose de supprimer la candidature de la visite, sans toucher aux autres', async ({ page, request }) => {
+  await startTour(page);
+  await createInTour(page, 'Essai SA');
+  // Arrivée d'ailleurs pendant la visite (extension, IA) : elle ne doit pas être proposée.
+  await createApplication(request, { company: 'Offre voulue' });
+  await button(page, 'Précédent').waitFor();
+  await page.getByRole('button', { name: 'Quitter la visite' }).click();
+  await expect(card(page)).toContainText('Essai SA');
+  await expect(card(page)).not.toContainText('Offre voulue');
+  await button(page, 'La supprimer').click();
+  await expect(card(page)).toHaveCount(0);
+  await expect.poll(() => companies(request)).toEqual(['Offre voulue']);
+});
+
+test('garde la candidature si on le demande, ou avec Échap', async ({ page, request }) => {
+  await startTour(page);
+  await createInTour(page, 'Vraie SA');
+  await skipTo(page, 'C’est à vous');
+  await button(page, 'Terminer').click();
+  await button(page, 'La garder').click();
+  await expect(card(page)).toHaveCount(0);
+  expect(await companies(request)).toEqual(['Vraie SA']);
+
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('option', { name: /Tutoriel/ }).click();
+  await button(page, 'Commencer').click();
+  await createInTour(page, 'Autre SA');
+  await page.getByRole('button', { name: 'Quitter la visite' }).click();
+  await expect(card(page)).toContainText('Garder cette candidature ?');
+  await page.keyboard.press('Escape');
+  await expect(card(page)).toHaveCount(0);
+  expect(await companies(request)).toEqual(['Autre SA', 'Vraie SA']);
+});
+
+test('quitte sans question quand rien n’a été créé', async ({ page }) => {
+  await startTour(page);
+  await page.getByRole('button', { name: 'Quitter la visite' }).click();
+  await expect(card(page)).toHaveCount(0);
+});
+
+test('fait ouvrir le suivi de la candidature, puis referme la fiche', async ({ page }) => {
+  await startTour(page);
+  await createInTour(page, 'Suivie SA');
+  await skipTo(page, 'Votre candidature');
+  await button(page, 'Suivant').click();
+
+  await expect(title(page)).toHaveText('Ouvrez le suivi');
+  const tab = page.getByRole('tab', { name: /^Suivi/ });
+  await expect(tab).toBeVisible();
+  expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  await tab.click();
+  await expect(title(page)).toHaveText('Gardez la trace de chaque échange');
+  await expect(page.locator('[data-tour="history"]')).toBeVisible();
+  await button(page, 'Suivant').click();
+  await expect(title(page)).toHaveText('Des colonnes à votre image');
+  await expect(page.locator('[data-tour="sheet"]')).toHaveCount(0);
+
+  // En revenant en arrière, l'onglet se rouvre de lui-même.
+  await button(page, 'Précédent').click();
+  await expect(page.locator('[data-tour="history"]')).toBeVisible();
+});
+
+test('explique les barres d’importance du profil', async ({ page }) => {
+  await startTour(page);
+  await skipTo(page, 'L’importance de chaque critère');
+  await expect(page).toHaveURL(/\/assistant\?vue=profil/);
+  await expect(page.locator('[data-tour="importance"]')).toBeVisible();
+  for (const level of ['Peu importe', 'Un plus', 'Important', 'Indispensable']) await expect(card(page)).toContainText(level);
+  // La bulle ne recouvre pas les barres qu'elle explique.
+  await expect.poll(async () => {
+    const [box, target] = await Promise.all([card(page).boundingBox(), page.locator('[data-tour="importance"]').boundingBox()]);
+    return box!.x + box!.width <= target!.x || box!.x >= target!.x + target!.width || box!.y >= target!.y + target!.height || box!.y + box!.height <= target!.y;
+  }).toBe(true);
+});
+
+test('dans l’application de bureau, laisse la barre de titre intacte et se place dessous', async ({ page }) => {
+  await asDesktop(page);
+  await startTour(page);
+  // Les boutons du système sont dessinés par-dessus la page : un voile sous eux les ferait ressortir.
+  await expect(page.locator('[data-tour-veil]')).toHaveCSS('clip-path', 'inset(36px 0px 0px)');
+
+  await skipTo(page, 'Tout retrouver');
+  const search = (await page.locator('header [data-tour="command"]').boundingBox())!;
+  await expect.poll(async () => {
+    const box = (await card(page).boundingBox())!;
+    return { sous: box.y >= search.y + search.height, ecart: Math.round(Math.abs(box.x + box.width / 2 - (search.x + search.width / 2))) };
+  }).toEqual({ sous: true, ecart: 0 });
+  await expect(page.getByText('Dix couleurs')).toHaveCount(0);
+});
+
+test('parle de cet ordinateur, pas d’un navigateur', async ({ page }) => {
+  await startTour(page);
+  await skipTo(page, 'Paramètres : apparence');
+  await expect(card(page)).toContainText('cet ordinateur');
+  await expect(card(page)).not.toContainText('navigateur');
+});
+
+test('reste en place quand l’offre triée quitte l’écran', async ({ page }) => {
+  await startTour(page);
+  await createInTour(page, 'Triée SA');
+  await skipTo(page, 'Triez votre offre');
+  await expect(page.getByRole('heading', { name: 'Triée SA' })).toBeVisible();
+  await page.waitForTimeout(400); // Fin du déplacement de la bulle.
+  const before = (await card(page).boundingBox())!;
+  await page.keyboard.press('ArrowRight');
+  await expect(card(page)).toContainText('Bravo !');
+  await page.waitForTimeout(250);
+  expect((await card(page).boundingBox())!.x).toBeCloseTo(before.x, 0);
+  await expect(title(page)).toHaveText('Ouvrez les paramètres');
+});

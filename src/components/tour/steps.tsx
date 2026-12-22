@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import type { PipelineColumn } from '@shared/pipeline';
+import { IMPORTANCE_LEVELS, type Importance } from '@shared/profile';
 import type { Application } from '@shared/schema';
 import { NEW_APPLICATION } from '@/hooks/use-sheet';
 import { Kbd } from '../ui/misc';
+import { cn } from '@/lib/cn';
 import { t, tx } from '@/lib/i18n';
+import { IMPORTANCE_LABELS } from '@/lib/labels';
 
 export interface TourContext {
   pathname: string;
@@ -14,6 +17,7 @@ export interface TourContext {
   triaged: boolean;
   inbox: PipelineColumn;
   targetFound: boolean;
+  historyOpen: boolean;
 }
 
 export interface TourTools {
@@ -31,11 +35,20 @@ export interface TourStep {
   placeInside?: boolean;
   emphasis?: boolean;
   inSheet?: boolean;
+  /** Vue de la page (?vue=…) à afficher. */
+  view?: string;
+  /** Sur quoi cliquer quand la cible est cachée (autre onglet). */
+  reveal?: string;
+  /** La fiche ne reste pas ouverte à cette étape. */
+  closesSheet?: boolean;
   action?: { hint: string | ((ctx: TourContext) => string); done: (ctx: TourContext) => boolean };
   fix?: { label: (ctx: TourContext) => string; when: (ctx: TourContext) => boolean; run: (ctx: TourContext, tools: TourTools) => void };
 }
 
 const strong = (text: ReactNode) => <strong className="text-fg">{text}</strong>;
+
+const HISTORY_TAB = '[data-tour="tab-history"]';
+const NONE_CREATED = () => t('Aucune candidature créée pendant la visite : passez cette étape.');
 
 function linkStep(id: string, to: string, label: string, title: string, body: ReactNode): TourStep {
   return {
@@ -44,10 +57,19 @@ function linkStep(id: string, to: string, label: string, title: string, body: Re
     body,
     target: `[data-tour="nav"] a[href="${to}"]`,
     emphasis: true,
+    // Cliquer dans le menu exige que la fiche soit fermée.
+    closesSheet: true,
     action: { hint: t('Cliquez sur « {0} » dans le menu.', label), done: (ctx) => ctx.pathname === to },
     fix: { label: () => t('Ouvrir « {0} »', label), when: (ctx) => !ctx.targetFound && ctx.pathname !== to, run: (_, tools) => tools.navigate(to) },
   };
 }
+
+const IMPORTANCE_EFFECTS: Readonly<Record<Importance, string>> = {
+  0: t('le critère n’est pas transmis à l’IA.'),
+  1: t('il ajoute 1 point à la note d’intérêt de l’offre.'),
+  2: t('il ajoute 2 points.'),
+  3: t('une offre qui ne le respecte pas est écartée.'),
+};
 
 export const STEPS: readonly TourStep[] = [
   {
@@ -97,7 +119,12 @@ export const STEPS: readonly TourStep[] = [
     title: t('L’entreprise'),
     target: '#f-company',
     inSheet: true,
-    body: <p>{t('C’est le seul champ obligatoire. Tapez le nom d’une entreprise qui vous intéresse.')}</p>,
+    body: (
+      <>
+        <p>{t('C’est le seul champ obligatoire. Tapez le nom d’une entreprise qui vous intéresse.')}</p>
+        <p>{t('Un essai suffit : en quittant la visite, vous pourrez supprimer cette candidature.')}</p>
+      </>
+    ),
     action: { hint: t('Tapez le nom de l’entreprise pour continuer.'), done: (ctx) => ctx.companyTyped || ctx.created !== undefined },
     fix: { label: () => t('Rouvrir le formulaire'), when: (ctx) => ctx.sheet === null && !ctx.created, run: (_, tools) => tools.openNew() },
   },
@@ -135,9 +162,32 @@ export const STEPS: readonly TourStep[] = [
     ),
   },
   {
+    id: 'open-tracking',
+    title: t('Ouvrez le suivi'),
+    target: HISTORY_TAB,
+    inSheet: true,
+    emphasis: true,
+    body: <p>{t('Sa fiche a un second onglet, « Suivi » : l’historique de cette candidature.')}</p>,
+    action: { hint: (ctx) => (ctx.created ? t('Cliquez sur « Suivi » pour continuer.') : NONE_CREATED()), done: (ctx) => ctx.historyOpen },
+  },
+  {
+    id: 'tracking',
+    title: t('Gardez la trace de chaque échange'),
+    target: '[data-tour="history"]',
+    reveal: HISTORY_TAB,
+    inSheet: true,
+    body: (
+      <>
+        <p>{t('Entretien, relance, appel, e-mail ou note : choisissez le type, datez-le, puis cliquez sur « Ajouter ».')}</p>
+        <p>{t('Un entretien à venir apparaît sur le tableau de bord, et fait avancer la candidature dans le pipeline.')}</p>
+      </>
+    ),
+  },
+  {
     id: 'columns',
     title: t('Des colonnes à votre image'),
     route: '/pipeline',
+    closesSheet: true,
     target: '[data-tour="new-column"]',
     body: <p>{t('Ajoutez une étape propre à votre recherche (test technique, étude de cas…). Le menu de chaque colonne permet aussi de la renommer, la recolorer ou la supprimer.')}</p>,
   },
@@ -151,6 +201,31 @@ export const STEPS: readonly TourStep[] = [
       <>
         <p>{tx('Dans {0}, décrivez une fois ce que vous cherchez : métier, lieu, dates, et l’importance de chaque critère.', strong(t('Mon profil')))}</p>
         <p>{tx('Puis, dans {0}, faites chercher des offres par l’IA de votre choix : il suffit de copier un prompt et d’importer la réponse.', strong(t('Chercher des offres')))}</p>
+      </>
+    ),
+  },
+  {
+    id: 'importance',
+    title: t('L’importance de chaque critère'),
+    route: '/assistant',
+    view: 'profil',
+    target: '[data-tour="importance"]',
+    body: (
+      <>
+        <p>{t('Les barres à droite de chaque critère disent à l’IA à quel point il compte. Cliquez sur une barre pour le régler :')}</p>
+        <ul className="space-y-1">
+          {IMPORTANCE_LEVELS.map((level) => (
+            <li key={level} className="flex items-start gap-2">
+              <span className="mt-1.5 flex w-14 shrink-0 gap-0.5" aria-hidden>
+                {level === 0
+                  ? <span className="h-2 w-2 rounded-full bg-muted" />
+                  : [1, 2, 3].map((bar) => <span key={bar} className={cn('h-2 flex-1 rounded-full', bar <= level ? 'bg-accent' : 'bg-line')} />)}
+              </span>
+              <span>{strong(IMPORTANCE_LABELS[level])} : {IMPORTANCE_EFFECTS[level]}</span>
+            </li>
+          ))}
+        </ul>
+        <p>{t('Un critère que vous remplissez passe de lui-même à « Un plus ».')}</p>
       </>
     ),
   },
@@ -176,7 +251,7 @@ export const STEPS: readonly TourStep[] = [
     ),
     action: {
       hint: (ctx) => {
-        if (!ctx.created) return t('Aucune candidature créée pendant la visite : passez cette étape.');
+        if (!ctx.created) return NONE_CREATED();
         if (ctx.created.status !== ctx.inbox.id && !ctx.triaged) return t('« {0} » n’est pas dans « {1} ».', ctx.created.company, ctx.inbox.label);
         return t('Décidez de « {0} » pour continuer.', ctx.created.company);
       },
@@ -206,7 +281,7 @@ export const STEPS: readonly TourStep[] = [
     title: t('Paramètres : apparence'),
     route: '/parametres',
     target: '#apparence',
-    body: <p>{t('Dix couleurs, un thème clair ou sombre, et la langue de l’interface (français ou anglais). Ces choix sont propres à ce navigateur.')}</p>,
+    body: <p>{t('Dix couleurs, un thème clair ou sombre, et la langue de l’interface (français ou anglais). Ces choix sont propres à cet ordinateur.')}</p>,
   },
   {
     id: 'settings-date-format',
