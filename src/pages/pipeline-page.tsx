@@ -195,7 +195,7 @@ export function PipelinePage() {
     const app = apps.find((a) => a.id === e.active.id);
     if (!app || !pipeline.isVisible(target) || target === app.status) return;
     // La candidature de la visite attend d'être triée.
-    if (touring && tourApplicationIds().includes(app.id)) {
+    if (touring && app.status === pipeline.inbox.id && tourApplicationIds().includes(app.id)) {
       toast.info(t('{0} reste dans « {1} » jusqu’au tri de la visite.', app.company, pipeline.inbox.label));
       return;
     }

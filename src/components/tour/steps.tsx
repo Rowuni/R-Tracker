@@ -187,7 +187,7 @@ export const STEPS: readonly TourStep[] = [
     inSheet: true,
     body: (
       <>
-        <p>{t('Entretien, relance, appel, e-mail ou note : choisissez le type, datez-le, puis cliquez sur « Ajouter ».')}</p>
+        <p>{t('Entretien, relance, appel, e-mail ou note : après la visite, choisissez le type, datez-le, puis cliquez sur « Ajouter ».')}</p>
         <p>{t('Un entretien à venir apparaît sur le tableau de bord, et fait avancer la candidature dans le pipeline.')}</p>
       </>
     ),

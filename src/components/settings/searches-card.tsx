@@ -58,6 +58,8 @@ function SearchRow({ search, active, onRename }: SearchRowProps) {
   const confirm = useConfirm();
   const archived = search.archivedAt !== null;
   const touring = useTutorialOpen();
+  // Archiver ou supprimer la recherche ouverte en ouvrirait une autre pendant la visite.
+  const locked = touring && active;
 
   const askDelete = async () => {
     const ok = await confirm({
@@ -92,11 +94,11 @@ function SearchRow({ search, active, onRename }: SearchRowProps) {
       )}
       <Menu trigger={<Button variant="ghost" size="icon-sm" aria-label={t('Actions pour « {0} »', searchLabel(search))}><MoreHorizontal /></Button>}>
         <MenuItem icon={<Pencil />} onSelect={() => onRename(search)}>{t('Renommer')}</MenuItem>
-        <MenuItem icon={archived ? <ArchiveRestore /> : <Archive />} onSelect={() => update.mutate({ id: search.id, patch: { archived: !archived } })}>
+        <MenuItem disabled={locked} icon={archived ? <ArchiveRestore /> : <Archive />} onSelect={() => update.mutate({ id: search.id, patch: { archived: !archived } })}>
           {archived ? t('Rouvrir') : t('Archiver')}
         </MenuItem>
         <MenuSeparator />
-        <MenuItem icon={<Trash2 />} danger onSelect={() => void askDelete()}>{t('Supprimer…')}</MenuItem>
+        <MenuItem disabled={locked} icon={<Trash2 />} danger onSelect={() => void askDelete()}>{t('Supprimer…')}</MenuItem>
       </Menu>
     </li>
   );

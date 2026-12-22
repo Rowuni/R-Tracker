@@ -7,7 +7,7 @@ import { isTypingTarget } from '@/hooks/use-hotkeys';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { cn } from '@/lib/cn';
 import { closeTutorial, useTourApplicationIds, useTutorialOpen } from '@/lib/dialogs';
-import { useApplications, useDeleteApplication, useLoadTourSample, usePipeline, useUpdateApplication } from '@/lib/queries';
+import { useApplications, useBulkDelete, useLoadTourSample, usePipeline, useUpdateApplication } from '@/lib/queries';
 import { useTourGuard } from '@/hooks/use-tour-guard';
 import { cardPosition, type TargetBox } from '@/lib/tour-position';
 import { STEPS, type TourContext, type TourTools } from './tour/steps';
@@ -175,32 +175,36 @@ function Spotlight({ box, emphasis, hidden }: SpotlightProps) {
 }
 
 interface KeepOrDeleteProps {
-  company: string;
+  companies: readonly string[];
   pending: boolean;
   onKeep: () => void;
   onDelete: () => void;
 }
 
 /** Jamais de suppression sans demander : l'offre saisie pour essayer peut être une vraie. */
-function KeepOrDelete({ company, pending, onKeep, onDelete }: KeepOrDeleteProps) {
+function KeepOrDelete({ companies, pending, onKeep, onDelete }: KeepOrDeleteProps) {
+  const several = companies.length > 1;
   return (
     <>
-      <h2 id="tour-title" className="font-display text-lg font-semibold tracking-tight text-fg">{t('Garder cette candidature ?')}</h2>
+      <h2 id="tour-title" className="font-display text-lg font-semibold tracking-tight text-fg">{several ? t('Garder ces candidatures ?') : t('Garder cette candidature ?')}</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        {t('Vous avez créé « {0} » pendant la visite. Supprimez-la si c’était un essai, gardez-la si cette offre vous intéresse vraiment.', company)}
+        {several
+          ? t('Vous avez créé {0} pendant la visite. Supprimez-les si c’étaient des essais, gardez-les si ces offres vous intéressent vraiment.', companies.map((c) => `« ${c} »`).join(', '))
+          : t('Vous avez créé « {0} » pendant la visite. Supprimez-la si c’était un essai, gardez-la si cette offre vous intéresse vraiment.', companies[0])}
       </p>
       <div className="mt-5 flex items-center justify-between gap-2">
-        <Button variant="ghost" className="hover:text-rose-600" onClick={onDelete} disabled={pending}>{t('La supprimer')}</Button>
-        <Button variant="primary" onClick={onKeep} disabled={pending}>{t('La garder')}</Button>
+        <Button variant="ghost" className="hover:text-rose-600" onClick={onDelete} disabled={pending}>{several ? t('Les supprimer') : t('La supprimer')}</Button>
+        <Button variant="primary" onClick={onKeep} disabled={pending}>{several ? t('Les garder') : t('La garder')}</Button>
       </div>
     </>
   );
 }
 
-function useCreatedApplication() {
+/** Les candidatures créées pendant la visite et toujours là, dans l'ordre de création. */
+function useCreatedApplications() {
   const { data: apps } = useApplications();
   const ids = useTourApplicationIds();
-  return ids.map((id) => apps?.find((a) => a.id === id)).find((a) => a !== undefined);
+  return ids.flatMap((id) => apps?.find((a) => a.id === id) ?? []);
 }
 
 function Tour() {
@@ -211,11 +215,13 @@ function Tour() {
   const sheetActions = useSheetActions();
   const { inbox } = usePipeline();
   const update = useUpdateApplication();
-  const created = useCreatedApplication();
+  const allCreated = useCreatedApplications();
+  // La visite suit la première ; les autres ne comptent qu'au moment de quitter.
+  const created = allCreated.at(0);
   const sheet = new URLSearchParams(search).get('app');
   const companyTyped = usePolled(companyFilled, step.id === 'company');
   const historyOpen = usePolled(historySelected, step.id === 'open-tracking');
-  const remove = useDeleteApplication();
+  const remove = useBulkDelete();
   const [asking, setAsking] = useState(false);
   const { mutate: loadSample, data: loaded } = useLoadTourSample();
   const sampleAsked = useRef(false);
@@ -296,10 +302,10 @@ function Tour() {
   };
   const deleteCreated = () => {
     if (!created) return;
-    if (sheet === created.id) sheetActions.close();
-    remove.mutate(created.id, {
+    if (allCreated.some((a) => a.id === sheet)) sheetActions.close();
+    remove.mutate(allCreated.map((a) => a.id), {
       onSuccess: () => {
-        toast.success(t('{0} supprimée', created.company));
+        toast.success(allCreated.length > 1 ? t('Candidatures supprimées') : t('{0} supprimée', created.company));
         closeTutorial();
       },
     });
@@ -323,7 +329,7 @@ function Tour() {
         style={cardPosition(shown.box, { height }, { width: window.innerWidth, height: window.innerHeight }, shown.inside)}
       >
         {asking && created ? (
-          <KeepOrDelete company={created.company} pending={remove.isPending} onKeep={closeTutorial} onDelete={deleteCreated} />
+          <KeepOrDelete companies={allCreated.map((a) => a.company)} pending={remove.isPending} onKeep={closeTutorial} onDelete={deleteCreated} />
         ) : (
           <>
             <div className="flex items-start justify-between gap-3">

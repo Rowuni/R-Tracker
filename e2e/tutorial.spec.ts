@@ -367,3 +367,79 @@ test('la page ne s’éclaircit pas quand la recherche s’ouvre ou se ferme', a
   await expect(palette).toHaveCount(0);
   await expect(card(page)).toBeVisible();
 });
+
+const statusOf = async (request: APIRequestContext, company: string) => {
+  const apps = (await (await request.get('/api/applications')).json()).data as { company: string; status: string }[];
+  return apps.find((a) => a.company === company)!.status;
+};
+
+const openPipeline = (page: Page) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Pipeline' }).click();
+const boardCard = (page: Page, company: string) => page.locator('[data-tour="board"] [data-tour="card"]', { hasText: company });
+
+test('laisse déplacer la candidature une fois triée', async ({ page, request }) => {
+  await startTour(page);
+  await createInTour(page, 'Triée SA');
+  await skipTo(page, 'Triez votre offre');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => statusOf(request, 'Triée SA')).not.toBe('to_sort');
+  const sorted = await statusOf(request, 'Triée SA');
+  await skipTo(page, 'Plusieurs recherches');
+  await openPipeline(page);
+  const from = (await boardCard(page, 'Triée SA').boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 330, from.y + 40, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(() => statusOf(request, 'Triée SA')).not.toBe(sorted);
+});
+
+test('ne demande pas de cliquer à l’étape verrouillée du suivi', async ({ page }) => {
+  await startTour(page);
+  await createInTour(page, 'Suivi SA');
+  await skipTo(page, 'Gardez la trace de chaque échange');
+  await expect(card(page)).toContainText('après la visite');
+});
+
+test('ne laisse ni archiver ni supprimer la recherche ouverte pendant la visite', async ({ page, request }) => {
+  await request.post('/api/searches', { data: { name: 'Recherche de côté', copyProfile: false } });
+  const { data } = await (await request.get('/api/searches')).json();
+  const open = (data.searches as { id: string; name: string }[]).find((s) => s.name === 'Ma recherche')!;
+  await request.post(`/api/searches/${open.id}/activate`);
+  await startTour(page);
+  await skipTo(page, 'Paramètres : suivi et objectifs');
+  await page.getByRole('button', { name: 'Actions pour « Ma recherche »' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Archiver' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByRole('menuitem', { name: 'Supprimer…' })).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Escape');
+  // Les autres recherches ne changent pas celle qui est ouverte.
+  await page.getByRole('button', { name: 'Actions pour « Recherche de côté »' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Archiver' })).not.toHaveAttribute('aria-disabled', 'true');
+});
+
+test('fige aussi le statut dans la fiche existante, tant que l’offre n’est pas triée', async ({ page }) => {
+  await startTour(page);
+  await createInTour(page, 'Figée SA');
+  // À cette étape, la visite ouvre elle-même la fiche, sur l'onglet Détails.
+  await skipTo(page, 'Ouvrez le suivi');
+  const sheet = page.locator('[data-tour="sheet"]');
+  await expect(sheet.locator('#f-status')).toBeDisabled();
+  await expect(sheet.locator('header button', { hasText: 'À trier' })).toBeDisabled();
+  await expect(sheet.locator('header button', { hasText: 'Refusée' })).toBeDisabled();
+});
+
+test('propose toutes les candidatures créées pendant la visite', async ({ page, request }) => {
+  await startTour(page);
+  await createInTour(page, 'Premier SA');
+  await skipTo(page, 'Tout retrouver');
+  await page.getByRole('button', { name: 'Nouvelle candidature' }).first().click();
+  await page.locator('#f-company').fill('Second SA');
+  await page.getByRole('button', { name: 'Créer', exact: true }).click();
+  await expect.poll(() => companies(request)).toContain('Second SA');
+  await page.locator('[data-tour="sheet"] [data-close]').click();
+  await page.getByRole('button', { name: 'Quitter la visite' }).click();
+  await expect(card(page)).toContainText('Premier SA');
+  await expect(card(page)).toContainText('Second SA');
+  await button(page, 'Les supprimer').click();
+  await expect(card(page)).toHaveCount(0);
+  await expect.poll(() => companies(request)).toEqual([]);
+});

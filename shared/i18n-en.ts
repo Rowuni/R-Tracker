@@ -1403,7 +1403,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Sa fiche a un second onglet, « Suivi » : l’historique de cette candidature.': 'Its record has a second tab, “Activity”: the history of this application.',
   'Cliquez sur « Suivi » pour continuer.': 'Click “Activity” to continue.',
   'Gardez la trace de chaque échange': 'Keep track of every exchange',
-  'Entretien, relance, appel, e-mail ou note : choisissez le type, datez-le, puis cliquez sur « Ajouter ».': 'Interview, follow-up, call, email or note: pick the type, date it, then click “Add”.',
+  'Entretien, relance, appel, e-mail ou note : après la visite, choisissez le type, datez-le, puis cliquez sur « Ajouter ».': 'Interview, follow-up, call, email or note: after the tour, pick the type, date it, then click “Add”.',
   'Un entretien à venir apparaît sur le tableau de bord, et fait avancer la candidature dans le pipeline.': 'An upcoming interview shows on the dashboard, and moves the application forward in the pipeline.',
   'L’importance de chaque critère': 'How much each criterion matters',
   'Les barres à droite de chaque critère disent à l’IA à quel point il compte. Cliquez sur une barre pour le régler :': 'The bars to the right of each criterion tell the AI how much it matters. Click a bar to set it:',
@@ -1423,4 +1423,9 @@ export const EN: Readonly<Record<string, string>> = {
   'glissez la carte': 'drag the card',
   '{0} : la colonne du pipeline où la ranger. Pendant la visite, elle va dans « {1} » pour la trier tout à l’heure.': '{0}: the pipeline column to put it in. During the tour, it goes to “{1}” so you can triage it later.',
   '{0} reste dans « {1} » jusqu’au tri de la visite.': '{0} stays in “{1}” until the tour’s triage step.',
+  'Garder ces candidatures ?': 'Keep these applications?',
+  'Vous avez créé {0} pendant la visite. Supprimez-les si c’étaient des essais, gardez-les si ces offres vous intéressent vraiment.': 'You created {0} during the tour. Delete them if they were trials, keep them if you really are interested in these offers.',
+  'Les garder': 'Keep them',
+  'Les supprimer': 'Delete them',
+  'Candidatures supprimées': 'Applications deleted',
 };

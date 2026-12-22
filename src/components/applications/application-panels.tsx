@@ -6,6 +6,7 @@ import { timestampToLocalDate } from '@shared/dates';
 import { findDuplicates, type DuplicateReason } from '@shared/duplicates';
 import { APPLICATION_DEFAULTS, type Application, type ApplicationData, type ApplicationPatch } from '@shared/schema';
 import { collectTags, diffData, sameData, toApplicationData, validateApplication } from '@/lib/application-data';
+import { useTourApplicationIds, useTutorialOpen } from '@/lib/dialogs';
 import { formatRelative, hostname } from '@/lib/format';
 import {
   useApplication,
@@ -158,6 +159,8 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
   const remove = useDeleteApplication();
   const confirm = useConfirm();
   const pipeline = usePipeline();
+  const touring = useTutorialOpen();
+  const tourIds = useTourApplicationIds();
   const [tab, setTab] = useState<Tab>('details');
   // Seuls les champs modifiés, pour ne pas écraser un changement fait ailleurs.
   const [edits, setEdits] = useState<ApplicationPatch>({});
@@ -228,6 +231,9 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
     );
   }
 
+  // La candidature de la visite attend d'être triée.
+  const held = touring && app.status === pipeline.inbox.id && tourIds.includes(app.id);
+  const moving = update.isPending || held;
   const phase = pipeline.phaseOf(app.status);
   const rejected = pipeline.first('rejected');
   // Sans « Abandonnée », « Refusée » reçoit déjà les offres écartées.
@@ -237,7 +243,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
     <>
       <header className="border-b border-line px-6 pt-5 pb-3">
         <div className="flex flex-wrap items-center gap-2 pr-8">
-          <StatusMenu value={app.status} onChange={moveTo} disabled={update.isPending} />
+          <StatusMenu value={app.status} onChange={moveTo} disabled={moving} />
           <span className="text-xs text-muted">{t('Modifiée {0}', formatRelative(timestampToLocalDate(app.updatedAt)))}</span>
         </div>
         <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-fg">{app.company}</h2>
@@ -264,7 +270,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
                 variant="ghost"
                 size="sm"
                 title={t('Offre qui ne m’intéresse finalement plus')}
-                disabled={update.isPending}
+                disabled={moving}
                 onClick={() => moveTo(withdrawn.id)}
               >
                 <Ban /> {withdrawn.label}
@@ -276,7 +282,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
                 size="sm"
                 className="hover:text-rose-600"
                 title={withdrawn ? t('Réponse négative de l’entreprise') : t('Refus de l’entreprise, ou offre qui ne vous intéresse plus')}
-                disabled={update.isPending}
+                disabled={moving}
                 onClick={() => moveTo(rejected.id)}
               >
                 <CircleX /> {rejected.label}
@@ -291,7 +297,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
 
       <Scroll>
         {tab === 'details' ? (
-          <ApplicationForm value={value} onChange={onFormChange} errors={errors} tagSuggestions={collectTags(apps)} />
+          <ApplicationForm value={value} onChange={onFormChange} errors={errors} tagSuggestions={collectTags(apps)} statusLocked={held} />
         ) : (
           <div className="space-y-5" data-tour="history">
             <AddEventForm applicationId={app.id} />
