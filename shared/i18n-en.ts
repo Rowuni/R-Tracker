@@ -1393,6 +1393,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Une nouvelle version garde vos données telles quelles.': 'A new version keeps your data as it is.',
   'Une question, une idée ?': 'A question, an idea?',
   'Version {0}': 'Version {0}',
+  'R-Tracker s’utilise dans sa fenêtre : ouvrez-le depuis son icône.': 'R-Tracker is used in its own window: open it from its icon.',
   'Version, mises à jour, licence et contact': 'Version, updates, license and contact',
   'Vos candidatures restent sur cet ordinateur : ni compte, ni serveur distant, ni mesure d’audience.': 'Your applications stay on this computer: no account, no remote server, no analytics.',
   'Vos données': 'Your data',

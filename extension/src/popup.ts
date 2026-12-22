@@ -38,15 +38,25 @@ async function readPage(): Promise<{ snapshot: PageSnapshot | null; url: string 
   }
 }
 
-/** La fenêtre de l'application si elle en a une, sinon un onglet. */
+/**
+ * La fenêtre de l'application si elle en a une, sinon un onglet, y compris avec une application trop
+ * ancienne pour « /open » (404). Sans réponse, pas d'onglet : la fenêtre de l'extension dit ce qui ne
+ * va pas (application fermée, code renouvelé).
+ */
 function openInApp(page: 'pipeline' | 'tri', app?: string): void {
   const path = app === undefined ? `/${page}` : `/${page}?app=${encodeURIComponent(app)}`;
   void call<{ opened: boolean }>('POST', '/open', { page, ...(app !== undefined && { app }) })
-    .catch(() => ({ opened: false }))
-    .then(async ({ opened }) => {
-      if (!opened) await chrome.tabs.create({ url: `${base}${path}` });
-      window.close();
-    });
+    .catch((error: unknown) => {
+      if (error instanceof AppError && error.status === 404) return { opened: false };
+      throw error;
+    })
+    .then(
+      async ({ opened }) => {
+        if (!opened) await chrome.tabs.create({ url: `${base}${path}` });
+        window.close();
+      },
+      () => start(),
+    );
 }
 
 type Child = Node | string | null | false;

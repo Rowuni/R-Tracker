@@ -202,7 +202,7 @@ None of your data as long as you use neither an AI nor a synced folder. The week
 The details are in the [privacy policy](PRIVACY.md#privacy-policy).
 
 > [!IMPORTANT]
-> The app only listens on `127.0.0.1`: do not expose it on a network. Only its window, the paired extension and a browser opened with its link can talk to it. From source, open the one-time link shown in the terminal (`npm run app` does it for you). `npm run serve -- --disconnect` disconnects the browsers already linked.
+> The app only listens on `127.0.0.1`: do not expose it on a network. Only its window and the paired extension can talk to it: a browser does not get the installed app's interface. From source, open the one-time link shown in the terminal (`npm run app` does it for you). `npm run serve -- --disconnect` disconnects the browsers already linked.
 >
 > Your data is not encrypted: turn on disk encryption (BitLocker, FileVault or LUKS), especially on a laptop.
 

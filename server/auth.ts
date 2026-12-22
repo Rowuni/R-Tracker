@@ -27,9 +27,11 @@ export interface AuthOptions {
   /** Imposé par l'application de bureau et les tests ; sinon tiré au hasard. */
   appToken?: string;
   now?: () => Date;
+  /** Faux avec l'application de bureau : seul le jeton de sa fenêtre est accepté. */
+  browsers?: boolean;
 }
 
-export function createAuth({ settings, appToken = randomBytes(32).toString('hex'), now = () => new Date() }: AuthOptions) {
+export function createAuth({ settings, appToken = randomBytes(32).toString('hex'), now = () => new Date(), browsers = true }: AuthOptions) {
   if (appToken.length < MIN_TOKEN_LENGTH) throw new Error(`Jeton trop court : ${MIN_TOKEN_LENGTH} caractères au minimum`);
   /** Lu à chaque fois : une autre copie de R-Tracker sur la même base doit voir le même secret. */
   function stored(key: string, bytes: number): string {
@@ -48,7 +50,7 @@ export function createAuth({ settings, appToken = randomBytes(32).toString('hex'
 
     /** L'en-tête porte le jeton de la fenêtre, ou celui d'une session du navigateur. */
     isApp(header: string | undefined): boolean {
-      return same(header, appToken) || same(header, sessionValue());
+      return same(header, appToken) || (browsers && same(header, sessionValue()));
     },
 
     signInCode(ttlMs: number = SIGN_IN_TTL_MS): string {
@@ -58,6 +60,7 @@ export function createAuth({ settings, appToken = randomBytes(32).toString('hex'
 
     /** Jeton de session, ou null si le code a déjà servi, a expiré ou a été modifié. */
     signIn(code: string): string | null {
+      if (!browsers) return null;
       const [expires, nonce, signature, ...rest] = code.split('.');
       if (!expires || !nonce || !signature || rest.length > 0) return null;
       const time = now().getTime();

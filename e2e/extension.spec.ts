@@ -78,6 +78,27 @@ test('l’extension lit l’offre, l’ajoute à trier, puis la fait passer à �
   await expect.poll(() => statusOf(request, apps[0].id)).toBe('applied');
 });
 
+test('R-Tracker fermé avant « Ouvrir » : l’extension le dit, sans ouvrir d’onglet', async () => {
+  const popup = await openPopup();
+  await popup.getByRole('button', { name: 'Ajouter à « À trier »' }).click();
+  await popup.route('**/api/extension/**', (route) => route.abort());
+  const tabs = context.pages().length;
+  await popup.getByRole('button', { name: 'Ouvrir R-Tracker' }).click();
+  await expect(popup.getByRole('button', { name: 'Réessayer' })).toBeVisible();
+  expect(context.pages()).toHaveLength(tabs);
+});
+
+test('application trop ancienne pour « Ouvrir » : l’extension ouvre un onglet', async () => {
+  const popup = await openPopup();
+  await popup.getByRole('button', { name: 'Ajouter à « À trier »' }).click();
+  await popup.route('**/api/extension/open', (route) =>
+    route.fulfill({ status: 404, json: { success: false, error: { message: 'Route inconnue' } } }),
+  );
+  const tab = context.waitForEvent('page');
+  await popup.getByRole('button', { name: 'Ouvrir R-Tracker' }).click();
+  await expect(await tab).toHaveURL(/\/pipeline\?app=/);
+});
+
 test('non appairée, l’extension demande le code affiché dans les paramètres', async ({ page, request }) => {
   await worker.evaluate(`chrome.storage.local.remove('token')`);
   const popup = await openPopup();

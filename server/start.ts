@@ -182,7 +182,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
       });
   const auth = createAuth({ settings: services.settings, appToken: options.apiToken, now: services.now });
   if (options.disconnect) auth.disconnectBrowsers();
-  const app = createApp({ db, services, desktop: () => desktop, staticDir: webDir, dbFile: dataFile, runner, apiToken: auth.appToken });
+  const app = createApp({ db, services, desktop: () => desktop, staticDir: webDir, dbFile: dataFile, runner, apiToken: auth.appToken, windowOnly: options.windowed });
 
   const release = () => {
     db.close();
