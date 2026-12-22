@@ -53,7 +53,14 @@ async function openPopup(): Promise<Page> {
   const tabId = await worker.evaluate(`chrome.tabs.query({ url: ${JSON.stringify(offerUrl)} }).then(([tab]) => tab.id)`);
   const popup = await context.newPage();
   // Ouverte dans un onglet, la fenêtre doit viser celui de l'offre.
-  await popup.addInitScript({ content: `chrome.tabs.query = async () => [{ id: ${Number(tabId)}, url: ${JSON.stringify(offerUrl)} }];` });
+  // Les valeurs passent en argument : aucun code n'est construit à partir d'elles.
+  await popup.addInitScript(
+    (tab) => {
+      const { chrome } = globalThis as unknown as { chrome: { tabs: { query: () => Promise<(typeof tab)[]> } } };
+      chrome.tabs.query = async () => [tab];
+    },
+    { id: Number(tabId), url: offerUrl },
+  );
   await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
   return popup;
 }
