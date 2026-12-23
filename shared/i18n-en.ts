@@ -561,7 +561,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Tous types de contrat': 'Any contract type',
   'Moyens de transport': 'Means of transport',
   'Temps de trajet maximum': 'Maximum travel time',
-  'Temps de trajet : sans limite': 'Travel time: no limit',
+  'Trajet': 'Commute',
+  'Sans limite de temps': 'No time limit',
   '{0} max': '{0} max',
   'Votre situation': 'Your situation',
   'Formation, expérience et compétences': 'Education, experience and skills',
@@ -570,12 +571,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Ce que vous cherchez': 'What you’re looking for',
   'Ex. Santé, Énergie, Jeux vidéo': 'E.g. Health, Energy, Video games',
   'Ex. Lyon': 'E.g. Lyon',
-  'Votre niveau et vos années d’expérience comptent aussi : l’IA les compare à ce que demandent les annonces.':
-    'Your level and years of experience matter too: the AI compares them with what the ads ask for.',
   '{0} : déjà dans vos secteurs, donc l’IA ne le cherchera pas comme métier.': '{0}: already in your industries, so the AI won’t search for it as a role.',
-  'Sans ville, l’IA cherche partout.': 'Without a city, the AI searches everywhere.',
-  'Le métier, pas le secteur : « Ingénieur du son » plutôt que « Jeux vidéo ». Une offre qui correspond à un seul de vos métiers suffit.':
-    'The role, not the industry: “Sound engineer” rather than “Video games”. An offer only needs to match one of your roles.',
+  'Un métier, pas un secteur : « Comptable » plutôt que « Finance ».': 'A role, not an industry: “Accountant” rather than “Finance”.',
   'Type d’entreprise': 'Company type',
   'Pour affiner': 'To refine',
   'Entreprises, mots-clés, missions': 'Companies, keywords, tasks',
@@ -913,6 +910,7 @@ export const EN: Readonly<Record<string, string>> = {
     '- If you are short of the number requested, widen the search: other titles, other sites, relaxed criteria except the must-haves.',
   '- S’il manque des offres pour atteindre le nombre demandé, élargis la recherche : autres intitulés, autres sites, critères assouplis.':
     '- If you are short of the number requested, widen the search: other titles, other sites, relaxed criteria.',
+  '{0} maximum par aller': '{0} at most each way',
   '- Cherche dans ma ville et dans les communes accessibles depuis chez moi, pas seulement à {0}. Estime le trajet jusqu’au lieu de travail et indique-le dans « Notes », en précisant que c’est une estimation.':
     '- Search in my city and in the towns I can reach from home, not only in {0}. Estimate the journey to the workplace and give it in “Notes”, stating that it is an estimate.',
   '- Un trajet un peu plus long que prévu baisse la note sans écarter l’offre. Pour un poste entièrement en télétravail, le trajet ne compte pas.':

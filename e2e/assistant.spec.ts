@@ -15,9 +15,12 @@ test('le questionnaire est conservé et donne un prompt personnalisé', async ({
   await page.getByLabel('Métier recherché', { exact: true }).fill('Cartographe');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'CDI', exact: true }).click();
+  const travelTime = page.getByLabel('Temps de trajet maximum');
+  await expect(travelTime).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Vélo', exact: true })).toBeDisabled();
   await page.getByLabel('Votre ville', { exact: true }).fill('Lyon');
   await page.getByRole('button', { name: 'Vélo', exact: true }).click();
-  await page.getByLabel('Temps de trajet maximum').selectOption('45');
+  await travelTime.selectOption('45');
   await page.getByRole('button', { name: 'Télétravail', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Importance : Télétravail' }).getByRole('radio', { name: 'Obligatoire' }).click();
   await page.getByLabel('Secteur d’activité', { exact: true }).fill('Énergie');

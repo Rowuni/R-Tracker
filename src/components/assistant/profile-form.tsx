@@ -43,6 +43,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const ROW = 'grid gap-x-6 gap-y-2 border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-[10rem_minmax(0,1fr)_auto] md:items-center';
+
 interface CriterionRowProps extends SectionProps {
   criterion: Criterion;
   htmlFor?: string;
@@ -54,7 +56,7 @@ interface CriterionRowProps extends SectionProps {
 function CriterionRow({ criterion, profile, patch, htmlFor, tour, children }: CriterionRowProps) {
   const label = CRITERION_LABELS[criterion];
   return (
-    <div className="grid gap-x-6 gap-y-2 border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-[10rem_minmax(0,1fr)_auto] md:items-center">
+    <div className={ROW}>
       {htmlFor
         ? <label htmlFor={htmlFor} className="text-sm font-medium text-fg">{label}</label>
         : <span className="text-sm font-medium text-fg">{label}</span>}
@@ -75,7 +77,7 @@ function SituationSection({ profile, patch }: SectionProps) {
   return (
     <Section title={t('Votre situation')}>
       <div className="grid gap-4">
-        <Field label={t('Métier recherché')} htmlFor="p-roles" hint={t('Le métier, pas le secteur : « Ingénieur du son » plutôt que « Jeux vidéo ». Une offre qui correspond à un seul de vos métiers suffit.')}>
+        <Field label={t('Métier recherché')} htmlFor="p-roles" note={t('Un métier, pas un secteur : « Comptable » plutôt que « Finance ».')}>
           <ListInput id="p-roles" value={profile.roles} onChange={(roles) => patch({ roles })} placeholder={t('Ex. Chargé de communication, Assistant RH, Data analyst')} />
           {repeated.length > 0 && <p role="status" className="text-xs font-medium text-fg">{t('{0} : déjà dans vos secteurs, donc l’IA ne le cherchera pas comme métier.', repeated.join(', '))}</p>}
         </Field>
@@ -84,7 +86,7 @@ function SituationSection({ profile, patch }: SectionProps) {
           <Chips label={t('Types de contrat recherchés')} options={CONTRACTS} labels={CONTRACT_LABELS} value={profile.contracts} onChange={(contracts) => patch({ contracts })} />
           {profile.contracts.length === 0 && <p className="text-xs text-muted">{t('Aucun choix : tous les types de contrat sont acceptés.')}</p>}
         </div>
-        <Field label={t('Formation, expérience et compétences')} htmlFor="p-background" hint={t('Votre niveau et vos années d’expérience comptent aussi : l’IA les compare à ce que demandent les annonces.')}>
+        <Field label={t('Formation, expérience et compétences')} htmlFor="p-background">
           <Input id="p-background" value={profile.background} maxLength={500} onChange={(e) => patch({ background: e.target.value })}
             placeholder={t('Ex. Licence de biologie, un an d’alternance en laboratoire')} />
         </Field>
@@ -93,25 +95,25 @@ function SituationSection({ profile, patch }: SectionProps) {
   );
 }
 
-function CityFields({ profile, patch }: SectionProps) {
+/** Le trajet part de la ville : il partage son importance, et reste grisé sans elle. */
+function TravelRow({ profile, patch }: SectionProps) {
+  const disabled = profile.city.trim() === '';
   return (
-    <div className="space-y-2">
-      <Input id="p-city" value={profile.city} maxLength={80} onChange={(e) => patch({ city: e.target.value })} placeholder={t('Ex. Lyon')} />
-      {profile.city.trim() === '' && <p className="text-xs text-muted">{t('Sans ville, l’IA cherche partout.')}</p>}
-      {profile.city.trim() !== '' && (
-        <>
-          <Chips label={t('Moyens de transport')} options={TRANSPORTS} labels={TRANSPORT_LABELS} value={profile.transports} onChange={(transports) => patch({ transports })} />
-          <Select
-            aria-label={t('Temps de trajet maximum')}
-            value={profile.maxTravelMinutes ?? ''}
-            onChange={(e) => patch({ maxTravelMinutes: TRAVEL_TIMES.find((minutes) => String(minutes) === e.target.value) ?? null })}
-          >
-            <option value="">{t('Temps de trajet : sans limite')}</option>
-            {TRAVEL_TIMES.map((minutes) => <option key={minutes} value={minutes}>{t('{0} de trajet maximum par aller', formatTravelTime(minutes))}</option>)}
-          </Select>
-        </>
-      )}
-    </div>
+    <fieldset disabled={disabled} aria-label={t('Trajet')} className={cn(ROW, disabled && '*:opacity-50 [&_*]:cursor-not-allowed')}>
+      <span className="text-sm font-medium text-fg">{t('Trajet')}</span>
+      <div className="flex min-w-0 flex-wrap gap-2 md:col-span-2">
+        <Chips label={t('Moyens de transport')} options={TRANSPORTS} labels={TRANSPORT_LABELS} value={profile.transports} onChange={(transports) => patch({ transports })} />
+        <Select
+          aria-label={t('Temps de trajet maximum')}
+          className="w-auto disabled:opacity-100"
+          value={profile.maxTravelMinutes ?? ''}
+          onChange={(e) => patch({ maxTravelMinutes: TRAVEL_TIMES.find((minutes) => String(minutes) === e.target.value) ?? null })}
+        >
+          <option value="">{t('Sans limite de temps')}</option>
+          {TRAVEL_TIMES.map((minutes) => <option key={minutes} value={minutes}>{t('{0} maximum par aller', formatTravelTime(minutes))}</option>)}
+        </Select>
+      </div>
+    </fieldset>
   );
 }
 
@@ -123,8 +125,9 @@ function CriteriaSection({ profile, patch }: SectionProps) {
         <ListInput id="p-sectors" value={profile.sectors} onChange={(sectors) => patch({ sectors })} placeholder={t('Ex. Santé, Énergie, Jeux vidéo')} />
       </CriterionRow>
       <CriterionRow {...row} criterion="city" htmlFor="p-city">
-        <CityFields {...row} />
+        <Input id="p-city" value={profile.city} maxLength={80} onChange={(e) => patch({ city: e.target.value })} placeholder={t('Ex. Lyon')} />
       </CriterionRow>
+      <TravelRow {...row} />
       <CriterionRow {...row} criterion="workMode">
         <Chips label={t('Mode de travail')} options={WORK_MODES} labels={WORK_MODE_LABELS} value={profile.workModes} onChange={(workModes) => patch({ workModes })} />
       </CriterionRow>
