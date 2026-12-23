@@ -25,11 +25,14 @@ export const OFFER_COLUMNS: readonly OutputColumn[] = [
 
 export type OutputFormat = 'xlsx' | 'json';
 
-export function describeOutput(format: OutputFormat, lang: Language = 'fr'): string {
+/** `travel` : le trajet, estimé par l'IA, échappe à l'interdiction d'estimer. */
+export function describeOutput(format: OutputFormat, lang: Language = 'fr', travel = false): string {
   const tr = translator(lang);
   const columnList = (name: (column: OutputColumn) => string) =>
     OFFER_COLUMNS.map((c) => tr('- {0} : {1}', name(c), tr(c.rule))).join('\n');
-  const empty = tr('Une information absente de l’annonce reste vide : n’écris ni « N/A », ni « non précisé », ni une estimation.');
+  const empty = travel
+    ? tr('Une information absente de l’annonce reste vide : n’écris ni « N/A », ni « non précisé », ni une estimation (sauf celle du trajet, dans « Notes »).')
+    : tr('Une information absente de l’annonce reste vide : n’écris ni « N/A », ni « non précisé », ni une estimation.');
   if (format === 'json') {
     return [
       tr('Réponds avec un seul bloc de code JSON : un tableau d’objets, un par offre, sans commentaire ni texte à l’intérieur du bloc.'),

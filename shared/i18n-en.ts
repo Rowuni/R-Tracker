@@ -570,6 +570,9 @@ export const EN: Readonly<Record<string, string>> = {
   'Ce que vous cherchez': 'What you’re looking for',
   'Ex. Santé, Énergie, Jeux vidéo': 'E.g. Health, Energy, Video games',
   'Ex. Lyon': 'E.g. Lyon',
+  'Votre niveau et vos années d’expérience comptent aussi : l’IA les compare à ce que demandent les annonces.':
+    'Your level and years of experience matter too: the AI compares them with what the ads ask for.',
+  '{0} : déjà dans vos secteurs, donc l’IA ne le cherchera pas comme métier.': '{0}: already in your industries, so the AI won’t search for it as a role.',
   'Sans ville, l’IA cherche partout.': 'Without a city, the AI searches everywhere.',
   'Le métier, pas le secteur : « Ingénieur du son » plutôt que « Jeux vidéo ». Une offre qui correspond à un seul de vos métiers suffit.':
     'The role, not the industry: “Sound engineer” rather than “Video games”. An offer only needs to match one of your roles.',
@@ -871,7 +874,7 @@ export const EN: Readonly<Record<string, string>> = {
   '- Une raison concrète de me répondre, tirée de l’offre ou de mes notes.': '- A concrete reason to reply to me, taken from the offer or my notes.',
   '- Deux versions : une pour un e-mail, une plus courte pour LinkedIn.': '- Two versions: one for an email, a shorter one for LinkedIn.',
   '- Contrat recherché : {0}': '- Contract sought: {0}',
-  '- Ma situation : {0}': '- My situation: {0}',
+  '- Formation, expérience et compétences : {0}': '- Education, experience and skills: {0}',
   '- Langues de travail : {0}': '- Working languages: {0}',
   ' ou ': ' or ',
   'tous types de contrat': 'any contract type',
@@ -882,14 +885,15 @@ export const EN: Readonly<Record<string, string>> = {
   'au moins un parmi : {0}': 'at least one of: {0}',
   'durée {0} (sans objet pour un CDI, qui remplit ce critère)': 'duration {0} (not applicable to a permanent contract, which meets this criterion)',
   '- Métier recherché : {0}': '- Role sought: {0}',
-  'Ne postule à rien, ne crée aucun compte et ne remplis aucun formulaire, sauf pour chercher des offres.':
-    'Don’t apply to anything, create any account or fill in any form, except to search for offers.',
+  'Ne postule à rien et ne crée aucun compte. Ne remplis que les formulaires de recherche d’offres.':
+    'Don’t apply to anything or create any account. Only fill in job search forms.',
   'Si tu ne peux pas chercher sur le web ou ouvrir les pages, dis-le et ne propose rien.':
     'If you can’t search the web or open pages, say so and don’t suggest anything.',
-  '- Pars du métier recherché. Si l’un d’eux est en fait un secteur, déduis le métier de ma situation et cherche-le dans ce secteur.':
-    '- Start from the role sought. If one of them is actually an industry, work out the role from my situation and look for it in that industry.',
-  '- Je cherche plusieurs métiers : fais une recherche pour chacun et répartis tes propositions. Rien n’a à les réunir tous.':
-    '- I’m looking for several roles: run a search for each and spread your suggestions across them. Nothing has to combine them all.',
+  '- Pars du métier recherché.': '- Start from the role sought.',
+  '- Si un métier de la liste est en fait un secteur, déduis le métier de ma formation et de mon expérience, et cherche-le dans ce secteur.':
+    '- If a role in the list is actually an industry, work out the role from my education and experience, and look for it in that industry.',
+  '- Je cherche plusieurs métiers : fais une recherche pour chaque métier identifié et répartis tes propositions. Rien n’a à les réunir tous.':
+    '- I’m looking for several roles: run a search for each role identified and spread your suggestions across them. Nothing has to combine them all.',
   '- Le secteur ne remplace pas le métier : un tout autre métier dans un secteur qui me plaît ne convient pas.':
     '- The industry does not replace the role: an entirely different role in an industry I like is not suitable.',
   'Quelles offres garder': 'Which offers to keep',
@@ -905,6 +909,8 @@ export const EN: Readonly<Record<string, string>> = {
   '- Une information absente ou ambiguë n’est pas une raison d’écarter : garde l’offre et note dans « Notes » ce qu’il faut vérifier.':
     '- Missing or ambiguous information is not a reason to dismiss: keep the offer and write in “Notes” what needs checking.',
   '- Une compétence manquante n’est pas une raison d’écarter non plus.': '- A missing skill is not a reason to dismiss either.',
+  '- S’il manque des offres pour atteindre le nombre demandé, élargis la recherche : autres intitulés, autres sites, critères non obligatoires assouplis.':
+    '- If you are short of the number requested, widen the search: other titles, other sites, relaxed criteria except the must-haves.',
   '- S’il manque des offres pour atteindre le nombre demandé, élargis la recherche : autres intitulés, autres sites, critères assouplis.':
     '- If you are short of the number requested, widen the search: other titles, other sites, relaxed criteria.',
   '- Cherche dans ma ville et dans les communes accessibles depuis chez moi, pas seulement à {0}. Estime le trajet jusqu’au lieu de travail et indique-le dans « Notes », en précisant que c’est une estimation.':
@@ -923,9 +929,10 @@ export const EN: Readonly<Record<string, string>> = {
   'À écarter absolument :': 'Rule out entirely:',
   'Précisions :': 'Details:',
   'Aucun critère précis : propose des offres variées.': 'No specific criteria: suggest a variety of offers.',
-  'Note d’intérêt : mets 3 par défaut, 4 ou 5 si l’offre correspond particulièrement bien à ma situation.':
-    'Interest rating: use 3 by default, 4 or 5 if the offer fits my situation particularly well.',
-  'Note d’intérêt, de 1 à 5 par pas de 0,5 : 1 + 4 × (points obtenus ÷ {0}).': 'Interest rating, from 1 to 5 in steps of 0.5: 1 + 4 × (points earned ÷ {0}).',
+  'Note d’intérêt : mets 3 par défaut, 4 ou 5 si l’offre correspond particulièrement bien à mon profil.':
+    'Interest rating: use 3 by default, 4 or 5 if the offer fits my profile particularly well.',
+  'Note d’intérêt, de 1 à 5 : 1 + 4 × (points obtenus ÷ {0}), arrondie au demi-point le plus proche.':
+    'Interest rating, from 1 to 5: 1 + 4 × (points earned ÷ {0}), rounded to the nearest half point.',
   'Un critère rempli donne tous ses points ; un critère partiellement rempli ou non précisé dans l’annonce en donne la moitié.':
     'A criterion met earns all its points; a criterion partly met or not stated in the ad earns half.',
   'Réponds avec un seul bloc de code JSON : un tableau d’objets, un par offre, sans commentaire ni texte à l’intérieur du bloc.':
@@ -933,6 +940,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Clés à utiliser :': 'Keys to use:',
   'Une information absente de l’annonce reste vide : n’écris ni « N/A », ni « non précisé », ni une estimation.':
     'Information missing from the ad stays empty: don’t write “N/A”, “not specified” or an estimate.',
+  'Une information absente de l’annonce reste vide : n’écris ni « N/A », ni « non précisé », ni une estimation (sauf celle du trajet, dans « Notes »).':
+    'Information missing from the ad stays empty: don’t write “N/A”, “not specified” or an estimate (except the journey, in “Notes”).',
   'Crée un fichier Excel (.xlsx) téléchargeable : une seule feuille, une offre par ligne, sans titre, cellule fusionnée ni ligne de total.':
     'Create a downloadable Excel file (.xlsx): a single sheet, one offer per row, with no title, merged cells or total row.',
   'La première ligne contient exactement ces en-têtes :': 'The first row contains exactly these headers:',
@@ -1295,7 +1304,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Ex. 4 mois': 'E.g. 4 months',
   'Ex. Stage assistant chef de projet': 'E.g. Project assistant internship',
   'Aucun critère précis : propose des entreprises variées.': 'No specific criteria: suggest a variety of companies.',
-  'Aucun critère précis : juge d’après ma situation et la qualité de chaque offre.': 'No specific criteria: judge from my situation and the quality of each offer.',
+  'Aucun critère précis : juge d’après mon profil et la qualité de chaque offre.': 'No specific criteria: judge from my profile and the quality of each offer.',
   'Voici une offre que je n’ai pas encore triée. Aide-moi à décider si elle mérite une candidature.': 'Here is an offer I haven’t sorted yet. Help me decide whether it deserves an application.',
   'Dis si je dois « Postuler vite », « Creuser » ou « Écarter » cette offre, avec la raison principale.': 'Tell me whether I should “Apply soon”, “Dig deeper” or “Dismiss” this offer, with the main reason.',
   'Aucune offre à trier pour l’instant : ce prompt servira quand des offres arriveront dans « {0} ».': 'No offers to sort yet: this prompt will be useful once offers arrive in “{0}”.',

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeText } from './text';
 import { WORK_MODES } from './work';
 
 export const CONTRACTS = ['internship', 'apprenticeship', 'permanent', 'fixed_term', 'freelance'] as const;
@@ -87,12 +88,14 @@ const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(
 /** Trois niveaux avant : « Important » et « Indispensable » gardent leur sens. */
 const LEGACY_LEVELS: Readonly<Record<string, Importance>> = { 2: 3, 3: 4 };
 
+const TOPICS_LABEL = 'Sujets et compétences';
+
 /** Les sujets, trop proches du métier et du secteur, rejoignent les précisions. */
 function withoutTopics({ topics, ...profile }: Record<string, unknown>): Record<string, unknown> {
   const subjects = strings(topics);
   const upgraded = strings(profile.roles).length === 0
     ? { ...profile, roles: subjects }
-    : { ...profile, extra: addExtra(profile, 'Sujets et compétences', subjects) };
+    : { ...profile, extra: addExtra(profile, TOPICS_LABEL, subjects) };
   if (!isRecord(profile.weights)) return upgraded;
   const { roles: _roles, topics: _topics, ...weights } = profile.weights;
   return { ...upgraded, weights: Object.fromEntries(Object.entries(weights).map(([c, level]) => [c, LEGACY_LEVELS[String(level)] ?? level])) };
@@ -171,6 +174,33 @@ export const DEFAULT_PROFILE: Readonly<SearchProfile> = {
 
 export function isProfileReady(profile: SearchProfile): boolean {
   return profile.roles.length > 0;
+}
+
+/** « Jeux vidéos » et « Jeu vidéo » désignent le même secteur. */
+const singular = (value: string): string => normalizeText(value).split(' ').map((word) => word.replace(/[sx]$/, '')).join(' ');
+
+/** Métiers saisis qui figurent aussi dans les secteurs, sauf si aucun autre ne resterait à chercher. */
+export function rolesReadAsSectors(profile: SearchProfile): string[] {
+  const sectors = new Set(profile.sectors.map(singular));
+  const repeated = profile.roles.filter((role) => sectors.has(singular(role)));
+  return repeated.length === profile.roles.length ? [] : repeated;
+}
+
+/** Les métiers à chercher vraiment. */
+export function searchedRoles(profile: SearchProfile): string[] {
+  const repeated = rolesReadAsSectors(profile);
+  return profile.roles.filter((role) => !repeated.includes(role));
+}
+
+/** Les précisions, sans les anciens sujets que le métier ou le secteur disent déjà. */
+export function usefulExtra(profile: SearchProfile): string {
+  const known = new Set([...profile.roles, ...profile.sectors].map(singular));
+  const prefix = `${TOPICS_LABEL} : `;
+  return profile.extra.split('\n').flatMap((line) => {
+    if (!line.startsWith(prefix)) return [line];
+    const topics = line.slice(prefix.length).split(', ').filter((topic) => !known.has(singular(topic)));
+    return topics.length > 0 ? [prefix + topics.join(', ')] : [];
+  }).join('\n').trim();
 }
 
 /** Un CDI n'a pas de durée. */

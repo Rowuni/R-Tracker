@@ -7,6 +7,7 @@ import {
   MIN_OFFERS,
   hasDuration,
   isProfileReady,
+  rolesReadAsSectors,
   PROFILE_LIST_LIMITS,
   TRANSPORTS,
   TRAVEL_TIMES,
@@ -70,18 +71,20 @@ function CriterionRow({ criterion, profile, patch, htmlFor, tour, children }: Cr
 }
 
 function SituationSection({ profile, patch }: SectionProps) {
+  const repeated = rolesReadAsSectors(profile);
   return (
     <Section title={t('Votre situation')}>
       <div className="grid gap-4">
         <Field label={t('Métier recherché')} htmlFor="p-roles" hint={t('Le métier, pas le secteur : « Ingénieur du son » plutôt que « Jeux vidéo ». Une offre qui correspond à un seul de vos métiers suffit.')}>
           <ListInput id="p-roles" value={profile.roles} onChange={(roles) => patch({ roles })} placeholder={t('Ex. Chargé de communication, Assistant RH, Data analyst')} />
+          {repeated.length > 0 && <p role="status" className="text-xs font-medium text-fg">{t('{0} : déjà dans vos secteurs, donc l’IA ne le cherchera pas comme métier.', repeated.join(', '))}</p>}
         </Field>
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-muted">{t('Types de contrat recherchés')}</span>
           <Chips label={t('Types de contrat recherchés')} options={CONTRACTS} labels={CONTRACT_LABELS} value={profile.contracts} onChange={(contracts) => patch({ contracts })} />
           {profile.contracts.length === 0 && <p className="text-xs text-muted">{t('Aucun choix : tous les types de contrat sont acceptés.')}</p>}
         </div>
-        <Field label={t('Formation, expérience et compétences')} htmlFor="p-background">
+        <Field label={t('Formation, expérience et compétences')} htmlFor="p-background" hint={t('Votre niveau et vos années d’expérience comptent aussi : l’IA les compare à ce que demandent les annonces.')}>
           <Input id="p-background" value={profile.background} maxLength={500} onChange={(e) => patch({ background: e.target.value })}
             placeholder={t('Ex. Licence de biologie, un an d’alternance en laboratoire')} />
         </Field>

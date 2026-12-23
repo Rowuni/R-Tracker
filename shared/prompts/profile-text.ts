@@ -10,6 +10,8 @@ import {
   TRANSPORT_LABELS,
   formatTravelTime,
   hasDuration,
+  searchedRoles,
+  usefulExtra,
   type Criterion,
   type Importance,
   type SearchProfile,
@@ -97,8 +99,9 @@ const GROUPS: readonly [Importance, string][] = [
 export function describeSituation(profile: SearchProfile, lang: Language = 'fr'): string {
   const tr = translator(lang);
   const lines = [tr('- Contrat recherché : {0}', describeContracts(profile, lang))];
-  if (profile.roles.length > 0) lines.unshift(tr('- Métier recherché : {0}', profile.roles.join(tr(' ou '))));
-  if (profile.background) lines.push(tr('- Ma situation : {0}', profile.background));
+  const roles = searchedRoles(profile);
+  if (roles.length > 0) lines.unshift(tr('- Métier recherché : {0}', roles.join(tr(' ou '))));
+  if (profile.background) lines.push(tr('- Formation, expérience et compétences : {0}', profile.background));
   if (profile.languages.length > 0) lines.push(tr('- Langues de travail : {0}', profile.languages.join(', ')));
   return lines.join('\n');
 }
@@ -111,7 +114,8 @@ export function describeCriteria(profile: SearchProfile, lang: Language = 'fr', 
     return items.length === 0 ? '' : `${tr('{0} :', tr(title))}\n${items.map((c) => tr('- {0} : {1}', c.label, c.value)).join('\n')}`;
   });
   if (profile.exclusions.length > 0) blocks.push(`${tr('À écarter absolument :')}\n- ${profile.exclusions.join('\n- ')}`);
-  if (profile.extra) blocks.push(`${tr('Précisions :')}\n${profile.extra}`);
+  const extra = usefulExtra(profile);
+  if (extra) blocks.push(`${tr('Précisions :')}\n${extra}`);
   return blocks.filter(Boolean).join('\n\n') || tr(fallback);
 }
 
@@ -124,11 +128,11 @@ export function describeScoring(profile: SearchProfile, lang: Language = 'fr'): 
     criteria.length > scored.length && tr('Retire 1 point, sans descendre sous 1, si un critère obligatoire n’est rempli qu’en partie ou reste à vérifier.'),
   ].filter((rule) => rule !== false);
   if (scored.length === 0) {
-    return [tr('Note d’intérêt : mets 3 par défaut, 4 ou 5 si l’offre correspond particulièrement bien à ma situation.'), ...doubt].join(' ');
+    return [tr('Note d’intérêt : mets 3 par défaut, 4 ou 5 si l’offre correspond particulièrement bien à mon profil.'), ...doubt].join(' ');
   }
   const total = scored.reduce((sum, c) => sum + c.importance, 0);
   return [
-    tr('Note d’intérêt, de 1 à 5 par pas de 0,5 : 1 + 4 × (points obtenus ÷ {0}).', total),
+    tr('Note d’intérêt, de 1 à 5 : 1 + 4 × (points obtenus ÷ {0}), arrondie au demi-point le plus proche.', total),
     tr('Un critère rempli donne tous ses points ; un critère partiellement rempli ou non précisé dans l’annonce en donne la moitié.'),
     ...doubt,
   ].join(' ');

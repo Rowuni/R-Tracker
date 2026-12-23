@@ -41,7 +41,7 @@ describe('profil', () => {
   });
 
   it('calcule le barème sur les seuls critères notés', () => {
-    expect(describeScoring(PROFILE)).toContain('÷ 4'); // 3 (dates) + 1 (télétravail)
+    expect(describeScoring(PROFILE)).toContain('÷ 4), arrondie au demi-point le plus proche'); // 3 (dates) + 1 (télétravail)
     expect(describeScoring(DEFAULT_PROFILE)).toContain('3 par défaut');
   });
 });
@@ -96,6 +96,8 @@ describe('sélection des offres', () => {
     const strict = search({ ...plain, weights: { ...plain.weights, dates: 4 } });
     expect(strict).toContain('elle contredit clairement un critère obligatoire');
     expect(strict).toContain('si un critère obligatoire n’est rempli qu’en partie');
+    expect(strict).toContain('autres sites, critères non obligatoires assouplis.');
+    expect(search(plain)).toContain('autres sites, critères assouplis.');
   });
 
   it('part du métier, jamais du seul secteur', () => {
@@ -104,8 +106,44 @@ describe('sélection des offres', () => {
     expect(prompt).toContain('- Métier recherché : Ingénieur son');
     expect(prompt).toContain('- Secteur d’activité : au moins un parmi : Jeux vidéo, Vente');
     expect(prompt).toContain('Le secteur ne remplace pas le métier');
-    expect(prompt).toContain('déduis le métier de ma situation');
+    expect(prompt).toContain('déduis le métier de ma formation et de mon expérience');
     expect(prompt).not.toContain('Je cherche plusieurs métiers');
+  });
+
+  it('retire du métier ce qui figure déjà dans les secteurs', () => {
+    const search = (roles: string[]) => getPrompt('search').build(context({ profile: { ...PROFILE, roles, sectors: ['Jeux vidéo', 'Vente'] } }), XLSX);
+    const prompt = search(['Ingénieur son', 'jeux vidéos']);
+    expect(prompt).toContain('- Métier recherché : Ingénieur son\n');
+    expect(prompt).not.toContain('Je cherche plusieurs métiers');
+    // Rien d'autre à chercher : l'IA garde la liste et déduit le métier du parcours.
+    expect(search(['Jeux vidéo'])).toContain('- Métier recherché : Jeux vidéo\n');
+  });
+
+  it('ne répète pas les anciens sujets déjà dits par le métier ou le secteur', () => {
+    const criteria = (extra: string) => describeCriteria({ ...PROFILE, roles: ['Vente'], sectors: ['Jeux vidéo'], extra });
+    expect(criteria('Sujets et compétences : Jeux videos, vente')).not.toMatch(/Précisions|Sujets/);
+    expect(criteria('Permis B\nSujets et compétences : Jeux videos, Unity')).toContain('Précisions :\nPermis B\nSujets et compétences : Unity');
+    expect(criteria('J’aime les jeux vidéo')).toContain('Précisions :\nJ’aime les jeux vidéo');
+  });
+
+  it('présente le parcours comme tel, et n’en déduit rien s’il est vide', () => {
+    const search = (background: string) => getPrompt('search').build(context({ profile: { ...PROFILE, background } }), XLSX);
+    expect(search('BTS son')).toContain('- Formation, expérience et compétences : BTS son');
+    expect(search('')).not.toMatch(/déduis le métier|Formation, expérience/);
+  });
+
+  it('n’autorise que les formulaires de recherche', () => {
+    expect(getPrompt('search').build(context(), XLSX)).toContain('Ne postule à rien et ne crée aucun compte. Ne remplis que les formulaires de recherche d’offres.');
+  });
+
+  it('n’autorise une estimation que pour le trajet, quand il est demandé', () => {
+    const near = context({ profile: { ...PROFILE, weights: DEFAULT_PROFILE.weights } });
+    for (const format of ['xlsx', 'json'] as const) {
+      const options = { format, includeKnown: false };
+      expect(getPrompt('search').build(near, options)).toContain('ni une estimation (sauf celle du trajet, dans « Notes »)');
+      expect(getPrompt('search').build(context(), options)).toContain('ni une estimation.');
+      expect(getPrompt('convert').build(near, options)).toContain('ni une estimation.');
+    }
   });
 
   it('traite plusieurs métiers comme des recherches séparées', () => {
@@ -173,6 +211,24 @@ describe('prompts', () => {
     expect(permanent).not.toMatch(/Initech|Hooli/);
     expect(search(['internship'])).toContain('- Initech : Stage Data');
     expect(search([])).toContain('- Initech : Stage Data');
+  });
+
+  it('reconnaît un stage à ses étiquettes, ses notes, son lien ou sa durée', () => {
+    const recent = { createdAt: '2026-12-01T10:00:00.000Z', position: 'Data' };
+    const applications = [
+      makeApp({ ...recent, company: 'Tagué', tags: ['Stage'] }),
+      makeApp({ ...recent, company: 'Noté', notes: 'Stage de fin d’études' }),
+      makeApp({ ...recent, company: 'Lié', url: 'https://jobs.example/stage-data-42' }),
+      makeApp({ ...recent, company: 'Pfe', position: 'PFE Data' }),
+      makeApp({ ...recent, company: 'Limité', duration: '6 mois' }),
+      makeApp({ ...recent, company: 'Gardé' }),
+    ];
+    const search = (contracts: SearchProfile['contracts']) => getPrompt('search').build(context({ applications, profile: { ...PROFILE, contracts } }), XLSX);
+    expect(search(['permanent'])).toContain('- Gardé : Data');
+    expect(search(['permanent'])).not.toMatch(/^- (Tagué|Noté|Lié|Pfe|Limité) :/m);
+    expect(search(['permanent', 'fixed_term'])).toMatch(/^- Limité : Data/m);
+    expect(search(['permanent', 'fixed_term'])).not.toMatch(/^- (Tagué|Noté|Lié|Pfe) :/m);
+    expect(search(['internship'])).toMatch(/^- Tagué : Data/m);
   });
 
   it('précise le lieu des offres suivies, pour proposer le même poste ailleurs', () => {
