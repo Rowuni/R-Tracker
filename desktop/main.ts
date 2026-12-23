@@ -52,9 +52,14 @@ let window: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let quitting = false;
 let stopped = false;
+/** La confirmation de sortie est affichée : une seconde demande n'en ouvre pas une autre. */
+let asking = false;
 /** Fenêtre demandée avant que le serveur écoute : affichée dès qu'il est prêt. */
 let windowWanted = !BACKGROUND;
 let hint: Notification | null = null;
+
+/** Une page qui ne répond plus ne doit pas empêcher de quitter. */
+const PAGE_TIMEOUT_MS = 1000;
 
 const windowStateFile = () => join(app.getPath('userData'), 'window.json');
 const trayHintFile = () => join(app.getPath('userData'), 'tray-hint');
@@ -149,6 +154,8 @@ function load(win: BrowserWindow, target: string): void {
 }
 
 function showWindow(target: string = URL_): void {
+  // Le serveur s'arrête : une fenêtre ouverte maintenant resterait blanche.
+  if (quitting) return;
   if (server === null) {
     windowWanted = true;
     return;
@@ -199,25 +206,84 @@ function createTray(): Tray {
 }
 
 function quit(): void {
-  quitting = true;
   app.quit();
 }
 
-/** Le serveur s'arrête avant l'application : la base est refermée proprement. */
-app.on('before-quit', (event) => {
+/** Pose à la page la question qu'un navigateur lui pose avant de la fermer (beforeunload). */
+async function hasUnsavedChanges(win: BrowserWindow): Promise<boolean> {
+  const answer = win.webContents
+    .executeJavaScript("!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))")
+    .then((unsaved: unknown) => unsaved === true)
+    .catch(() => false);
+  const silence = new Promise<boolean>((done) => setTimeout(() => done(false), PAGE_TIMEOUT_MS));
+  return Promise.race([answer, silence]);
+}
+
+/** Vrai s'il n'y a rien à perdre, ou si la personne accepte de le perdre. */
+async function mayQuit(): Promise<boolean> {
+  const win = window;
+  if (win === null || win.isDestroyed() || !(await hasUnsavedChanges(win))) return true;
+  // Fenêtre cachée près de l'horloge : on montre ce qui serait perdu.
+  showWindow();
+  const t = texts();
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    title: 'R-Tracker',
+    message: t('Abandonner les modifications ?'),
+    detail: t('Les changements non enregistrés seront perdus.'),
+    buttons: [t('Abandonner'), t('Annuler')],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  return response === 0;
+}
+
+function stopServerAndQuit(running: RunningServer): void {
   quitting = true;
-  if (stopped || server === null) {
-    tray?.destroy();
-    return;
-  }
-  event.preventDefault();
-  server
+  running
     .shutdown()
     .catch((error: unknown) => console.error('[arrêt]', error))
     .finally(() => {
       stopped = true;
       app.quit();
     });
+}
+
+/** Le serveur tourne encore pendant la question : annuler laisse R-Tracker utilisable. */
+async function confirmThenQuit(running: RunningServer): Promise<void> {
+  if (asking) return;
+  asking = true;
+  try {
+    if (await mayQuit()) stopServerAndQuit(running);
+  } finally {
+    asking = false;
+  }
+}
+
+/**
+ * Le serveur est arrêté : la fenêtre ne doit plus pouvoir retenir l'application. Un simple close() le
+ * permettrait (fiche non enregistrée, fermeture annulée plus tôt), et R-Tracker resterait en vie sans
+ * serveur : le relancer n'ouvrirait qu'une fenêtre blanche (#55).
+ */
+function closeForGood(): void {
+  if (window === null || window.isDestroyed()) return;
+  saveBounds(window);
+  window.destroy();
+}
+
+/** Le serveur s'arrête avant l'application : la base est refermée proprement. */
+app.on('before-quit', (event) => {
+  if (stopped || server === null) {
+    quitting = true;
+    closeForGood();
+    tray?.destroy();
+    return;
+  }
+  event.preventDefault();
+  // Arrêt déjà décidé (mise à jour, désinstallation, fin de session) : plus rien à demander.
+  if (quitting) stopServerAndQuit(server);
+  else void confirmThenQuit(server);
 });
 
 // Fenêtres cachées, pas fermées : rien à faire, l'icône garde l'application.

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -48,6 +49,36 @@ async function openWindow(electronApp: ElectronApplication): Promise<void> {
   await electronApp.evaluate(({ app }) => void app.emit('activate'));
   await electronApp.firstWindow();
 }
+
+/**
+ * Comme un clic sur la croix. Sous Windows, la demande doit venir du système : BrowserWindow.close()
+ * suit un autre chemin dans Electron, qui cachait un processus resté en vie (#55).
+ */
+async function clickClose(electronApp: ElectronApplication): Promise<void> {
+  if (process.platform === 'win32') {
+    const pid = await electronApp.evaluate(() => process.pid);
+    execFileSync('powershell', ['-NoProfile', '-Command', `if (-not (Get-Process -Id ${pid}).CloseMainWindow()) { exit 1 }`]);
+    return;
+  }
+  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+}
+
+/** La boîte de dialogue du système échappe à Playwright : on répond à sa place, et on compte les questions. */
+async function answerDialogs(electronApp: ElectronApplication, response: number): Promise<void> {
+  await electronApp.evaluate(({ dialog }, answer) => {
+    const asked = globalThis as { questions?: number };
+    asked.questions = 0;
+    dialog.showMessageBox = () => {
+      asked.questions = (asked.questions ?? 0) + 1;
+      return Promise.resolve({ response: answer, checkboxChecked: false });
+    };
+  }, response);
+}
+
+const questions = (electronApp: ElectronApplication) => electronApp.evaluate(() => (globalThis as { questions?: number }).questions);
+
+const DISCARD = 0;
+const CANCEL = 1;
 
 async function healthy(): Promise<boolean> {
   try {
@@ -197,7 +228,7 @@ test('fermer la fenêtre garde R-Tracker en marche ; Arrêter R-Tracker le quitt
   expect(await healthy()).toBe(false);
 });
 
-test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker', async () => {
+test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker, qui se relance normalement', async () => {
   const electronApp = await launch();
   const page = await electronApp.firstWindow();
   await page.goto(`${URL_}/parametres`);
@@ -207,7 +238,44 @@ test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker', 
   await expect(option).not.toBeChecked();
 
   const exited = new Promise((done) => electronApp.process().once('exit', done));
+  await clickClose(electronApp);
+  await exited;
+  app = null;
+  expect(await healthy()).toBe(false);
+
+  // Un processus resté en vie garderait le verrou : la relance n'ouvrirait qu'une fenêtre blanche (#55).
+  const again = await (await launch()).firstWindow();
+  await expect(again.getByRole('heading', { name: 'Par où commencer ?' })).toBeVisible();
+});
+
+test('quitter avec une fiche non enregistrée demande confirmation, puis arrête vraiment R-Tracker', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await page.goto(`${URL_}/candidatures?app=new`);
+  const company = page.getByRole('dialog').getByRole('textbox').first();
+  await company.fill('Entreprise non enregistrée');
+  const quit = () => electronApp.evaluate(({ app }) => {
+    setTimeout(() => app.quit(), 0);
+  });
+
+  await answerDialogs(electronApp, CANCEL);
+  await quit();
+  await expect.poll(() => questions(electronApp)).toBe(1);
+  // Annuler ne change rien : la saisie est là, et R-Tracker répond toujours.
+  await expect(company).toHaveValue('Entreprise non enregistrée');
+  expect(await healthy()).toBe(true);
+
+  // Annuler ne désactive ni la question suivante, ni la fermeture vers l'horloge.
   await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+  const visible = () => electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isVisible());
+  await expect.poll(visible).toBe(false);
+  await quit();
+  await expect.poll(() => questions(electronApp)).toBe(2);
+  expect(await visible()).toBe(true);
+
+  await answerDialogs(electronApp, DISCARD);
+  const exited = new Promise((done) => electronApp.process().once('exit', done));
+  await quit();
   await exited;
   app = null;
   expect(await healthy()).toBe(false);
