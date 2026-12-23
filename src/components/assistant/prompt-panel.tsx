@@ -54,6 +54,12 @@ export function PromptPanel({ prompt, profile, target, application }: PromptPane
   return (
     <Steps>
       <Step n={1} title={target ? t('Copiez le prompt et ouvrez {0}', target.label) : t('Copiez le prompt')}>
+        {prompt.importable && prompt.scope === 'search' && applications.length > 0 && (
+          <label className="flex items-center gap-2" title={t('Les entreprises, postes et lieux suivis depuis moins de 90 jours sont ajoutés au prompt')}>
+            <input type="checkbox" checked={includeKnown} onChange={(e) => setIncludeKnown(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+            {t('Joindre mes offres déjà suivies, pour éviter les doublons')}
+          </label>
+        )}
         <div className="flex flex-wrap gap-2">
           {target && link && <Button variant="primary" onClick={() => copyAndOpen(link.url)}><ExternalLink /> {t('Copier et ouvrir {0}', target.label)}</Button>}
           <Button variant={target ? 'secondary' : 'primary'} onClick={() => void copy()}><Copy /> {t('Copier le prompt')}</Button>
@@ -65,22 +71,14 @@ export function PromptPanel({ prompt, profile, target, application }: PromptPane
           <ChevronDown className={cn('size-4 transition-transform', !open && '-rotate-90')} /> {prompt.importable ? t('Lire ou régler le prompt') : t('Lire le prompt')}
         </button>
         {open && prompt.importable && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-fg">
-            <div className="flex items-center gap-2">
-              {t('Réponse attendue')}
-              <Segmented<OutputFormat>
-                label={t('Format de la réponse')}
-                value={format}
-                onChange={setFormat}
-                options={[{ value: 'xlsx', label: t('Fichier Excel') }, { value: 'json', label: t('Texte à coller') }]}
-              />
-            </div>
-            {prompt.scope === 'search' && applications.length > 0 && (
-              <label className="flex items-center gap-2" title={t('Les entreprises, postes et lieux suivis depuis moins de 90 jours sont ajoutés au prompt')}>
-                <input type="checkbox" checked={includeKnown} onChange={(e) => setIncludeKnown(e.target.checked)} className="size-4 accent-[var(--accent)]" />
-                {t('Joindre mes offres déjà suivies, pour éviter les doublons')}
-              </label>
-            )}
+          <div className="flex flex-wrap items-center gap-2 text-fg">
+            {t('Réponse attendue')}
+            <Segmented<OutputFormat>
+              label={t('Format de la réponse')}
+              value={format}
+              onChange={setFormat}
+              options={[{ value: 'xlsx', label: t('Fichier Excel') }, { value: 'json', label: t('Texte à coller') }]}
+            />
           </div>
         )}
         {open && (

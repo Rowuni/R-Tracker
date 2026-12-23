@@ -213,6 +213,8 @@ describe('profil enregistré par la 3.0.0', () => {
     const services = createServices({ db, now: () => NOW });
     db.prepare('UPDATE searches SET profile = ?').run(JSON.stringify(legacy));
     expect(services.profile.get()).toMatchObject({ contracts: ['permanent'], city: 'Lyon', roles: ['Data'], weights: { city: 3 } });
+    services.settings.set({ language: 'en' });
+    expect(services.profile.get().extra).toBe('Topics and skills: SQL');
   });
 
   it('se restaure depuis une sauvegarde', () => {

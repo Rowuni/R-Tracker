@@ -236,7 +236,7 @@ export const STEPS: readonly TourStep[] = [
             </li>
           ))}
         </ul>
-        <p>{t('Un critère que vous remplissez passe de lui-même à « Un plus ».')}</p>
+        <p>{t('Un critère sur « Peu importe » passe à « Un plus » quand vous le remplissez.')}</p>
       </>
     ),
   },

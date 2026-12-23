@@ -23,8 +23,13 @@ export const CHAT_TARGETS: readonly ChatTarget[] = [
   { id: 'copilot', label: 'Copilot', maker: 'Microsoft', home: 'https://copilot.microsoft.com/', excel: false },
 ];
 
+function encodePrompt(prompt: string): string {
+  const signs: Readonly<Record<string, string>> = { '%20': '+', '%2C': ',', '%3A': ':', '%2F': '/' };
+  return encodeURIComponent(prompt.replaceAll('’', "'")).replace(/%(?:20|2C|3A|2F)/g, (code) => signs[code] ?? code);
+}
+
 export function chatUrl(target: ChatTarget, prompt: string): { url: string; prefilled: boolean } {
-  const url = target.withPrompt?.(encodeURIComponent(prompt));
+  const url = target.withPrompt?.(encodePrompt(prompt));
   return url !== undefined && url.length <= MAX_URL_LENGTH ? { url, prefilled: true } : { url: target.home, prefilled: false };
 }
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LANGUAGES, translate, type Language } from './i18n';
 import { normalizeText } from './text';
 import { WORK_MODES } from './work';
 
@@ -75,33 +76,46 @@ const importance = z.literal(IMPORTANCE_LEVELS);
 export const MIN_OFFERS = 5;
 export const MAX_OFFERS = 50;
 
-const EXTRA_MAX = 2000;
+const EXTRA_MAX = 7000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const addExtra = (profile: Record<string, unknown>, label: string, items: readonly string[]): unknown =>
-  items.length === 0 ? profile.extra : [profile.extra, `${label} : ${items.join(', ')}`].filter(Boolean).join('\n').slice(0, EXTRA_MAX);
+export const LEGACY_NOTES = { topics: 'Sujets et compétences : {0}', locations: 'Autres lieux possibles : {0}' } as const;
+
+const addExtra = (profile: Record<string, unknown>, note: string, items: readonly string[]): unknown =>
+  items.length === 0 ? profile.extra : [profile.extra, translate('fr', note, items.join(', '))].filter(Boolean).join('\n');
+
+const notePrefix = (line: string, note: string): string | null =>
+  LANGUAGES.map((lang) => translate(lang, note, '')).find((prefix) => line.startsWith(prefix)) ?? null;
+
+export function localizeLegacyNotes(profile: SearchProfile, lang: Language): SearchProfile {
+  const extra = profile.extra.split('\n').map((line) => {
+    for (const note of Object.values(LEGACY_NOTES)) {
+      const prefix = notePrefix(line, note);
+      if (prefix !== null) return translate(lang, note, line.slice(prefix.length));
+    }
+    return line;
+  }).join('\n');
+  return extra === profile.extra ? profile : { ...profile, extra };
+}
 
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 
 /** Trois niveaux avant : « Important » et « Indispensable » gardent leur sens. */
 const LEGACY_LEVELS: Readonly<Record<string, Importance>> = { 2: 3, 3: 4 };
 
-const TOPICS_LABEL = 'Sujets et compétences';
-
 /** Les sujets, trop proches du métier et du secteur, rejoignent les précisions. */
 function withoutTopics({ topics, ...profile }: Record<string, unknown>): Record<string, unknown> {
   const subjects = strings(topics);
   const upgraded = strings(profile.roles).length === 0
     ? { ...profile, roles: subjects }
-    : { ...profile, extra: addExtra(profile, TOPICS_LABEL, subjects) };
+    : { ...profile, extra: addExtra(profile, LEGACY_NOTES.topics, subjects) };
   if (!isRecord(profile.weights)) return upgraded;
   const { roles: _roles, topics: _topics, ...weights } = profile.weights;
   return { ...upgraded, weights: Object.fromEntries(Object.entries(weights).map(([c, level]) => [c, LEGACY_LEVELS[String(level)] ?? level])) };
 }
 
-/** Jusqu'à la 3.0.0 : un seul contrat, des sujets, trois niveaux d'importance, et une liste de lieux au lieu de la ville. */
 export function upgradeProfile(raw: unknown): unknown {
   if (!isRecord(raw)) return raw;
   let profile = raw;
@@ -113,7 +127,7 @@ export function upgradeProfile(raw: unknown): unknown {
   if ('locations' in profile && !('city' in profile)) {
     const { locations, ...rest } = profile;
     const [city = '', ...others] = strings(locations);
-    profile = { ...rest, city, transports: [], maxTravelMinutes: null, extra: addExtra(rest, 'Autres lieux possibles', others) };
+    profile = { ...rest, city, transports: [], maxTravelMinutes: null, extra: addExtra(rest, LEGACY_NOTES.locations, others) };
     if (isRecord(rest.weights) && 'locations' in rest.weights) {
       const { locations: weight, ...weights } = rest.weights;
       profile = { ...profile, weights: { ...weights, city: weight } };
@@ -195,9 +209,9 @@ export function searchedRoles(profile: SearchProfile): string[] {
 /** Les précisions, sans les anciens sujets que le métier ou le secteur disent déjà. */
 export function usefulExtra(profile: SearchProfile): string {
   const known = new Set([...profile.roles, ...profile.sectors].map(singular));
-  const prefix = `${TOPICS_LABEL} : `;
   return profile.extra.split('\n').flatMap((line) => {
-    if (!line.startsWith(prefix)) return [line];
+    const prefix = notePrefix(line, LEGACY_NOTES.topics);
+    if (prefix === null) return [line];
     const topics = line.slice(prefix.length).split(', ').filter((topic) => !known.has(singular(topic)));
     return topics.length > 0 ? [prefix + topics.join(', ')] : [];
   }).join('\n').trim();

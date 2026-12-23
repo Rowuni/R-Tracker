@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { EN, englishOf, localizeColumn, translate } from './i18n';
 import { IMPORT_FIELD_LABELS } from './import/mapping';
 import { DEFAULT_COLUMNS, GROUP_LABELS, LEGACY_COLUMNS, PHASE_META, SUGGESTED_COLUMNS, TONE_LABELS } from './pipeline';
-import { COMPANY_TYPE_LABELS, CONTRACT_LABELS, CRITERION_LABELS, IMPORTANCE_LABELS, TRANSPORT_LABELS } from './profile';
+import { COMPANY_TYPE_LABELS, CONTRACT_LABELS, CRITERION_LABELS, IMPORTANCE_LABELS, LEGACY_NOTES, TRANSPORT_LABELS } from './profile';
 import { PROMPTS } from './prompts';
 import { EVENT_TYPE_LABELS } from './schema';
 import { WORK_MODE_LABELS } from './work';
@@ -56,7 +56,7 @@ function requiredKeys(): Set<string> {
   }
 
   const labelSets = [WORK_MODE_LABELS, EVENT_TYPE_LABELS, IMPORT_FIELD_LABELS, GROUP_LABELS, TONE_LABELS, CONTRACT_LABELS,
-    COMPANY_TYPE_LABELS, CRITERION_LABELS, IMPORTANCE_LABELS, TRANSPORT_LABELS];
+    COMPANY_TYPE_LABELS, CRITERION_LABELS, IMPORTANCE_LABELS, TRANSPORT_LABELS, LEGACY_NOTES];
   for (const set of labelSets) add(...Object.values<string>(set));
   for (const meta of Object.values(PHASE_META)) add(meta.label, meta.hint);
   for (const column of [...DEFAULT_COLUMNS, ...SUGGESTED_COLUMNS, ...LEGACY_COLUMNS]) add(column.label, column.description);

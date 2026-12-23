@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PROFILE, MANDATORY, isProfileReady, searchProfileSchema, updateProfile, upgradeProfile } from './profile';
+import { DEFAULT_PROFILE, MANDATORY, isProfileReady, localizeLegacyNotes, searchProfileSchema, updateProfile, upgradeProfile } from './profile';
 
 /** Profil tel que l'enregistrait la 3.0.0. */
 function legacyProfile(changes: Record<string, unknown> = {}): Record<string, unknown> {
@@ -38,9 +38,18 @@ describe('profil enregistré par une version antérieure', () => {
     expect(profile.extra).toBe('Permis B\nAutres lieux possibles : Grenoble, Annecy');
   });
 
-  it('reste valide quand les précisions sont déjà pleines', () => {
-    const profile = searchProfileSchema.parse(legacyProfile({ locations: ['Lyon', 'Grenoble'], extra: 'x'.repeat(2000) }));
-    expect(profile.extra).toHaveLength(2000);
+  it('ne perd rien quand les précisions, les sujets et les lieux sont déjà pleins', () => {
+    const full = Array.from({ length: 30 }, (_, i) => `${i}`.padEnd(80, 'x'));
+    const profile = searchProfileSchema.parse(legacyProfile({ topics: full, locations: full, extra: 'x'.repeat(2000) }));
+    expect(profile.extra).toBe(`${'x'.repeat(2000)}\nSujets et compétences : ${full.join(', ')}\nAutres lieux possibles : ${full.slice(1).join(', ')}`);
+  });
+
+  it('présente les éléments déplacés dans la langue de l’interface', () => {
+    const french = { ...DEFAULT_PROFILE, extra: 'Permis B\nSujets et compétences : SQL\nAutres lieux possibles : Annecy' };
+    const english = localizeLegacyNotes(french, 'en');
+    expect(english.extra).toBe('Permis B\nTopics and skills: SQL\nOther possible locations: Annecy');
+    expect(localizeLegacyNotes(english, 'en')).toEqual(english);
+    expect(localizeLegacyNotes(english, 'fr')).toEqual(french);
   });
 
   it('laisse intacts un profil à jour et une valeur qui n’est pas un profil', () => {

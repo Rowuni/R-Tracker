@@ -123,6 +123,7 @@ describe('sélection des offres', () => {
     const criteria = (extra: string) => describeCriteria({ ...PROFILE, roles: ['Vente'], sectors: ['Jeux vidéo'], extra });
     expect(criteria('Sujets et compétences : Jeux videos, vente')).not.toMatch(/Précisions|Sujets/);
     expect(criteria('Permis B\nSujets et compétences : Jeux videos, Unity')).toContain('Précisions :\nPermis B\nSujets et compétences : Unity');
+    expect(criteria('Topics and skills: Jeux videos, Unity')).toContain('Topics and skills: Unity');
     expect(criteria('J’aime les jeux vidéo')).toContain('Précisions :\nJ’aime les jeux vidéo');
   });
 

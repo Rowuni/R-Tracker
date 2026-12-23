@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_COLUMNS, createPipeline } from '@shared/pipeline';
+import { DEFAULT_PROFILE, type SearchProfile } from '@shared/profile';
+import { getPrompt } from '@shared/prompts';
+import { demoBackup } from '../../server/demo';
 import { CHAT_TARGETS, chatUrl, claudeCodeCommand, claudeDesktopConfig, codexConfig, type ChatTarget } from './ai-links';
 
 const LAUNCH = { command: 'C:\\Program Files\\node.exe', args: ['C:\\app\\bin\\mcp.mjs'], env: {} };
@@ -21,8 +25,25 @@ describe('chatUrl', () => {
 
   it('préremplit un prompt court et renonce pour un prompt trop long', () => {
     const claude = target('claude');
-    expect(chatUrl(claude, 'été & co')).toEqual({ url: 'https://claude.ai/new?q=%C3%A9t%C3%A9%20%26%20co', prefilled: true });
+    expect(chatUrl(claude, 'été & co')).toEqual({ url: 'https://claude.ai/new?q=%C3%A9t%C3%A9+%26+co', prefilled: true });
     expect(chatUrl(claude, 'x'.repeat(9000))).toEqual({ url: 'https://claude.ai/new', prefilled: false });
+  });
+
+  it('transmet le même texte malgré l’adresse raccourcie', () => {
+    const text = '## Profil\n- C++ & C#, 100 % : « l’été » https://a.example/?q=1+1;b';
+    expect(new URL(chatUrl(target('chatgpt'), text).url).searchParams.get('q')).toBe(text.replace('’', "'"));
+  });
+
+  it('préremplit la recherche d’un profil complet, offres suivies comprises', () => {
+    const profile: SearchProfile = {
+      ...DEFAULT_PROFILE, roles: ['Data engineer', 'Développeur backend'], background: 'Master 2 informatique', city: 'Lyon', transports: ['bike', 'transit'],
+      maxTravelMinutes: 45, workModes: ['hybrid', 'remote'], startDate: 'Mars', duration: '6 mois', sectors: ['Énergie', 'Santé'],
+    };
+    const { applications } = demoBackup(new Date(2026, 11, 23));
+    const context = { profile, applications, pipeline: createPipeline(DEFAULT_COLUMNS), today: '2026-12-23' };
+    const prompt = getPrompt('search').build(context, { format: 'xlsx', includeKnown: true });
+    expect(prompt).toContain('Déjà dans mon suivi');
+    for (const id of ['chatgpt', 'claude', 'perplexity'] as const) expect(chatUrl(target(id), prompt).prefilled).toBe(true);
   });
 });
 

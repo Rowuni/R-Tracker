@@ -27,6 +27,8 @@ test('le questionnaire est conservé et donne un prompt personnalisé', async ({
   await page.keyboard.press('Enter');
   await next.click();
 
+  // Visible sans rien déplier : cette case décide de ce qui part vers l'IA.
+  await expect(page.getByRole('checkbox', { name: /offres déjà suivies/ })).toBeChecked();
   await page.getByRole('button', { name: 'Lire ou régler le prompt' }).click();
   const prompt = page.getByTestId('prompt-text');
   await expect(prompt).toContainText('Métier recherché : Cartographe');

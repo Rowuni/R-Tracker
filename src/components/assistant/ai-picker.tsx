@@ -13,7 +13,7 @@ import { t } from '@/lib/i18n';
 /** « other » : toute autre IA, prompt à copier. */
 export type AiId = ChatTarget['id'] | 'other';
 
-/** Logos tirés de @lobehub/icons-static-svg (licence MIT) ; les marques restent à leurs propriétaires. */
+/** Logos tirés de @lobehub/icons-static-svg (licence MIT, jointe dans public/ai-logos-license.txt) ; les marques restent à leurs propriétaires. */
 const LOGOS: Readonly<Record<ChatTarget['id'], string>> = { chatgpt, claude, gemini, mistral, perplexity, copilot };
 
 const AI_OPTIONS: readonly { id: AiId; label: string; detail: string }[] = [
