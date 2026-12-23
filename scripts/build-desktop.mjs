@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Assemble l'application de bureau dans build/desktop. Prérequis : npm run build.
 // --dev : données du projet (data/), comme npm start, au lieu du dossier de l'utilisateur.
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
 
@@ -77,5 +77,11 @@ writeFileSync(join(OUT, 'package.json'), JSON.stringify({
   author: { name: 'Rowuni', url: 'https://github.com/Rowuni' },
   main: 'main.cjs',
 }, null, 2));
+
+// Relais posés dans resources/app, à côté d'app.asar (electron-builder.yml).
+const relays = join(ROOT, 'build', 'relays');
+rmSync(relays, { recursive: true, force: true });
+mkdirSync(relays, { recursive: true });
+for (const script of ['mcp.cjs', 'cleanup.cjs']) writeFileSync(join(relays, script), `require('../app.asar/${script}');\n`);
 
 console.info(`build/desktop prêt (${dev ? 'développement' : 'à empaqueter'}), version ${pkg.version}`);

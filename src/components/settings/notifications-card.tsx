@@ -113,7 +113,7 @@ export function NotificationsCard() {
               onChange={(enabled) => keepRunning.mutate(enabled)}
               disabled={keepRunning.isPending}
               label={t('Garder R-Tracker ouvert quand sa fenêtre est fermée')}
-              description={t('Il reste près de l’horloge pour envoyer les rappels et lancer les recherches programmées. Désactivé, fermer la fenêtre quitte R-Tracker.')}
+              description={t('Il reste près de l’horloge pour envoyer les rappels. Désactivé, fermer la fenêtre quitte R-Tracker.')}
             />
           )}
           {system.canQuit && (

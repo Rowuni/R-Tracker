@@ -1,12 +1,19 @@
 import { test as base, expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { CLIENT_HEADER } from '../shared/http';
+import { NEWS } from '../shared/news';
 import { DEFAULT_COLUMNS } from '../shared/pipeline';
 import { DEFAULT_PROFILE, type SearchProfile } from '../shared/profile';
 import { DEFAULT_SETTINGS } from '../shared/schema';
+import { E2E_TOKEN } from './token';
 
 export const test = base.extend({
+  // Comme après le lien à usage unique : la page a son jeton de session.
+  context: async ({ context }, use) => {
+    await context.addInitScript((token) => localStorage.setItem('r-tracker:session', token), E2E_TOKEN);
+    await use(context);
+  },
   request: async ({ playwright, baseURL }, use) => {
-    const context = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { [CLIENT_HEADER]: '1' } });
+    const context = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { [CLIENT_HEADER]: E2E_TOKEN } });
     await use(context);
     await context.dispose();
   },
@@ -19,6 +26,9 @@ export async function resetData(request: APIRequestContext): Promise<void> {
   };
   const res = await request.post('/api/backup/restore', { data: empty });
   expect(res.ok(), await res.text()).toBeTruthy();
+  // La base des tests peut dater d'une version précédente.
+  const seen = await request.post('/api/news/seen', { data: { ids: NEWS.map((item) => item.id) } });
+  expect(seen.ok()).toBeTruthy();
 }
 
 export async function createApplication(request: APIRequestContext, data: Record<string, unknown>): Promise<string> {

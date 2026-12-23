@@ -5,8 +5,10 @@ import { CLIENT_HEADER } from '../../shared/http';
 import { localizeColumn } from '../../shared/i18n';
 import { createPipeline } from '../../shared/pipeline';
 import { offerUrlKey } from '../../shared/text';
+import type { Auth } from '../auth';
+import type { Desktop } from '../desktop';
 import { RuleError } from '../errors';
-import { appClientOnly, respond, sendData, sendError } from '../http';
+import { appClientOnly, clientHeader, respond, sendData, sendError } from '../http';
 import { normalizeOffers, offerInputSchema } from '../mcp/offers';
 import type { Services } from '../services';
 import { VERSION } from '../version';
@@ -36,9 +38,21 @@ const extensionOnly: RequestHandler = (req, res, next) => {
   appClientOnly(req, res, next);
 };
 
+/** L'origine ne dit pas quelle extension appelle : seul le code d'appairage le prouve. */
+function paired(auth: Auth): RequestHandler {
+  return (req, res, next) => {
+    if (!auth.isExtension(clientHeader(req))) {
+      sendError(res, 401, 'Extension non appairée : copiez le code affiché dans R-Tracker, Paramètres › Extension de navigateur.');
+      return;
+    }
+    next();
+  };
+}
+
 const lookupSchema = z.object({
   company: z.string().max(200).default(''),
   position: z.string().max(300).default(''),
+  location: z.string().max(500).default(''),
   url: z.string().max(2000).default(''),
 });
 
@@ -46,12 +60,14 @@ const offerSchema = z.object({ offer: offerInputSchema });
 
 const appliedSchema = z.object({ id: z.string().min(1).max(100) });
 
+const openSchema = z.object({ page: z.enum(['pipeline', 'tri']), app: z.string().min(1).max(100).optional() });
+
 const trackedSchema = z.object({ urls: z.array(z.string().max(2000)).max(500) });
 
 /** API volontairement limitée : ni lecture des notes, ni suppression. */
-export function extensionRouter(services: Services): Router {
+export function extensionRouter(services: Services, auth: Auth, desktop: Desktop): Router {
   const router = Router();
-  router.use(extensionOnly);
+  router.use(extensionOnly, paired(auth));
   router.use(express.json({ limit: '200kb' }));
 
   const seen = () => services.settings.setLocal(LAST_SEEN_KEY, services.now().toISOString());
@@ -62,6 +78,12 @@ export function extensionRouter(services: Services): Router {
     seen();
     const lang = language();
     return { app: 'r-tracker', version: VERSION, language: lang, inbox: pipeline(lang).inbox.label };
+  }));
+
+  // Application de bureau : sa fenêtre s'ouvre ; un onglet du navigateur n'y aurait pas accès.
+  router.post('/open', respond((req) => {
+    const { page, app } = openSchema.parse(req.body);
+    return { opened: desktop.show(app === undefined ? `/${page}` : `/${page}?app=${encodeURIComponent(app)}`) };
   }));
 
   router.post('/lookup', respond((req) => {

@@ -1,10 +1,11 @@
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
+import { E2E_TOKEN } from './e2e/token';
 
 const PORT = 3199;
 
-/** Version compilée, base jetable et faux Claude Code. Sous Windows, Edge évite de télécharger un navigateur. */
+/** Version compilée et base jetable. Sous Windows, Edge évite de télécharger un navigateur. */
 export default defineConfig({
   testDir: 'e2e',
   // Application de bureau : playwright.desktop.config.ts.
@@ -26,8 +27,8 @@ export default defineConfig({
     env: {
       PORT: String(PORT),
       STAGE_DB: join(tmpdir(), 'r-tracker-e2e', 'e2e.db'),
-      STAGE_CLAUDE_BIN: resolve('test', 'fake-claude.mjs'),
       STAGE_NOTIFICATIONS: 'off',
+      STAGE_API_TOKEN: E2E_TOKEN,
     },
     reuseExistingServer: false,
     timeout: 120_000,

@@ -71,6 +71,17 @@ describe('API candidatures', () => {
     expect(paths).toEqual(expect.arrayContaining(['company', 'url', 'interest']));
   });
 
+  it('refuse une adresse de contact mal formée à la saisie, et accepte le champ vide', async () => {
+    const res = await api.post('/api/applications').send({ company: 'Acme', contactEmail: 'camille chez acme' }).expect(400);
+    expect(res.body.error.details).toEqual([{ path: 'contactEmail', message: 'Adresse e-mail invalide' }]);
+    const app = await createApp_(api, { company: 'Acme', contactEmail: ' camille@acme.example ' });
+    expect(app.contactEmail).toBe('camille@acme.example');
+    await api.patch(`/api/applications/${app.id}`).send({ contactEmail: '' }).expect(200);
+    await api.patch(`/api/applications/${app.id}`).send({ contactEmail: 'x@' }).expect(400);
+    // Importée telle quelle : un tableau ancien ne doit pas perdre ses lignes.
+    await api.post('/api/applications/bulk').send({ applications: [{ company: 'B', contactEmail: 'voir notes' }] }).expect(201);
+  });
+
   it('accepte une note par demi-étoile et refuse les autres décimales', async () => {
     const app = await createApp_(api, { company: 'Acme', interest: 3.5 });
     expect(app.interest).toBe(3.5);
@@ -117,8 +128,39 @@ describe('API candidatures', () => {
     const stranger = request(createApp({ db: openDatabase(':memory:') }));
     await stranger.get('/api/backup').expect(403);
     await stranger.get('/api/applications').expect(403);
-    await stranger.post('/api/assistant/search').expect(403);
+    await stranger.put('/api/assistant/mcp-access').expect(403);
     await stranger.get('/api/health').expect(200);
+  });
+
+  it('refuse un programme de la machine qui n’a que l’en-tête, sans jeton', async () => {
+    const app = createApp({ db: openDatabase(':memory:') });
+    for (const path of ['/api/settings', '/api/backup']) {
+      const res = await request(app).get(path).set(CLIENT_HEADER, '1').expect(401);
+      expect(res.body.success).toBe(false);
+    }
+    await request(app).post('/api/backup/reset').set(CLIENT_HEADER, '1').send({ confirm: 'SUPPRIMER' }).expect(401);
+    await request(app).get('/api/settings').set(CLIENT_HEADER, app.locals.apiToken as string).expect(200);
+  });
+
+  it('n’admet que sa propre origine, pas un autre port de cet ordinateur', async () => {
+    await api.get('/api/settings').set('Host', 'localhost:18742').set('Origin', 'http://localhost:18742').expect(200);
+    for (const origin of ['http://localhost:3000', 'https://localhost:18742', 'http://127.0.0.1:18742', 'null']) {
+      await api.get('/api/settings').set('Host', 'localhost:18742').set('Origin', origin).expect(403);
+    }
+  });
+
+  it('envoie les en-têtes d’isolation', async () => {
+    const { headers } = await api.get('/api/health').expect(200);
+    expect(headers['cross-origin-opener-policy']).toBe('same-origin');
+    expect(headers['cross-origin-resource-policy']).toBe('same-origin');
+    expect(headers['permissions-policy']).toContain('camera=()');
+    expect(headers['content-security-policy']).toContain("object-src 'none'");
+  });
+
+  it('freine les actions répétées en boucle', async () => {
+    for (let i = 0; i < 30; i++) await api.post('/api/system/quit').expect(400);
+    await api.post('/api/system/quit').expect(429);
+    await api.get('/api/system').expect(200);
   });
 
   it('refuse les requêtes qui ne visent pas localhost (DNS rebinding)', async () => {
@@ -146,6 +188,25 @@ describe('API actions groupées', () => {
       })
       .expect(201);
     expect(res.body.data).toEqual({ created: 1, skipped: 2 });
+  });
+
+  it('importe le même poste proposé dans une autre ville', async () => {
+    await createApp_(api, { company: 'Acme', position: 'Dev', location: 'Lyon' });
+    const res = await api
+      .post('/api/applications/bulk')
+      .send({ applications: [{ company: 'Acme', position: 'Dev', location: 'Paris' }, { company: 'Acme', position: 'Dev', location: 'Lyon' }] })
+      .expect(201);
+    expect(res.body.data).toEqual({ created: 1, skipped: 1 });
+  });
+
+  it('sans lieu d’un côté, n’écarte à l’import que la même annonce', async () => {
+    const url = 'https://acme.example/jobs/1';
+    await createApp_(api, { company: 'Acme', position: 'Dev', location: 'Lyon', url });
+    const res = await api
+      .post('/api/applications/bulk')
+      .send({ applications: [{ company: 'Acme', position: 'Dev', url }, { company: 'Acme', position: 'Dev' }] })
+      .expect(201);
+    expect(res.body.data).toEqual({ created: 1, skipped: 1 });
   });
 
   it('peut forcer l’import des doublons', async () => {
@@ -279,6 +340,38 @@ describe('API paramètres et sauvegarde', () => {
     expect((await api.get('/api/applications')).body.data).toHaveLength(1);
   });
 
+  it('les exemples de la visite ne touchent ni au travail déjà fait ni à ce qui est créé ensuite', async () => {
+    await api.put('/api/settings').send({ weeklyGoal: 9 }).expect(200);
+    const columns = (await api.get('/api/pipeline/columns')).body.data;
+
+    const loaded = await api.post('/api/backup/sample/tour').expect(200);
+    expect(loaded.body.data.applications).toBeGreaterThan(10);
+    const apps = (await api.get('/api/applications')).body.data as { status: string }[];
+    // Le tri de la visite porte sur la seule offre de l'utilisateur.
+    expect(apps.filter((a) => a.status === 'to_sort')).toHaveLength(0);
+    expect(apps.every((a) => (columns as { id: string }[]).some((c) => c.id === a.status))).toBe(true);
+    expect((await api.get('/api/pipeline/columns')).body.data).toEqual(columns);
+    expect((await api.get('/api/settings')).body.data.weeklyGoal).toBe(9);
+    // Ce n'est pas le mode « exemple » : pas de bandeau, pas de remise à zéro possible.
+    expect((await api.get('/api/backup/sample')).body.data).toEqual({ active: false });
+    await api.delete('/api/backup/sample').expect(400);
+
+    await createApp_(api, { company: 'Acme' });
+    const ended = await api.delete('/api/backup/sample/tour').expect(200);
+    expect(ended.body.data.removed).toBe(loaded.body.data.applications);
+    const left = (await api.get('/api/applications')).body.data as { company: string }[];
+    expect(left.map((a) => a.company)).toEqual(['Acme']);
+    expect((await api.get('/api/events')).body.data.filter((e: { applicationId: string }) => e.applicationId.startsWith('demo-'))).toEqual([]);
+  });
+
+  it('la visite ne charge rien par-dessus des candidatures, et ne retire rien sans avoir chargé', async () => {
+    await api.post('/api/backup/sample').expect(200);
+    const before = (await api.get('/api/applications')).body.data.length;
+    expect((await api.post('/api/backup/sample/tour').expect(200)).body.data.applications).toBe(0);
+    expect((await api.delete('/api/backup/sample/tour').expect(200)).body.data.removed).toBe(0);
+    expect((await api.get('/api/applications')).body.data).toHaveLength(before);
+  });
+
   it('une restauration met fin au mode exemple', async () => {
     await api.post('/api/backup/sample').expect(200);
     const backup = (await api.get('/api/backup')).body.data as Backup;
@@ -290,6 +383,7 @@ describe('API paramètres et sauvegarde', () => {
 describe('API sauvegardes automatiques et système', () => {
   let dir: string;
   let opened: string[];
+  let shown: string[];
   let quits: number;
   let restarts: number;
   let installs: string[];
@@ -314,6 +408,7 @@ describe('API sauvegardes automatiques et système', () => {
             autostart: createAutostart(false),
             suggestions: () => [{ label: 'OneDrive', path: join(dir, 'OneDrive', 'R-Tracker') }],
             openFolder: (path) => opened.push(path),
+            show: (path) => shown.push(path),
             windowed: true,
             uninstaller: withUninstaller
               ? { method: 'uninstaller', command: null, run: async (plan, deleteData) => void uninstalls.push({ ...plan, deleteData }) }
@@ -347,6 +442,7 @@ describe('API sauvegardes automatiques et système', () => {
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'r-tracker-api-'));
     opened = [];
+    shown = [];
     quits = 0;
     restarts = 0;
     installs = [];
@@ -478,6 +574,15 @@ describe('API sauvegardes automatiques et système', () => {
     expect((await api.put('/api/system/updates').send({ enabled: false }).expect(200)).body.data.enabled).toBe(false);
   });
 
+  it('ouvrent la fenêtre à la demande de l’extension appairée', async () => {
+    const api = setupDesktop();
+    const code = (await api.get('/api/system/extension').expect(200)).body.data.pairingCode as string;
+    const open = (body: object) => api.post('/api/extension/open').set(CLIENT_HEADER, code).send(body);
+    expect((await open({ page: 'pipeline', app: 'a b&c' }).expect(200)).body.data).toEqual({ opened: true });
+    await open({ page: 'tri' }).expect(200);
+    expect(shown).toEqual(['/pipeline?app=a%20b%26c', '/tri']);
+  });
+
   it('installent la nouvelle version trouvée, puis relancent l’application', async () => {
     const inert = setup();
     expect((await inert.post('/api/system/updates/install').expect(400)).body.error.message).toMatch(/qu’avec l’exécutable/);
@@ -495,8 +600,36 @@ describe('API sauvegardes automatiques et système', () => {
 describe('API de l’extension de navigateur', () => {
   const EXTENSION = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
   let api: Api;
-  beforeEach(() => {
-    api = setup();
+  /** Comme l'extension appairée : elle envoie le code à la place du jeton. */
+  let extension: (method: 'get' | 'post', path: string) => request.Test;
+  beforeEach(async () => {
+    const app = createApp({ db: openDatabase(':memory:'), now: () => NOW });
+    api = apiClient(app);
+    const code = (await api.get('/api/system/extension').expect(200)).body.data.pairingCode as string;
+    extension = (method, path) => request(app)[method](`/api/extension${path}`).set('Origin', EXTENSION).set(CLIENT_HEADER, code);
+  });
+
+  it('refuse une extension non appairée, même avec une origine d’extension', async () => {
+    const app = createApp({ db: openDatabase(':memory:'), now: () => NOW });
+    for (const header of ['1', 'extension', app.locals.apiToken as string]) {
+      const res = await request(app).post('/api/extension/offers').set('Origin', EXTENSION).set(CLIENT_HEADER, header)
+        .send({ offer: { company: 'Intruse' } }).expect(401);
+      expect(res.body.error.message).toMatch(/non appairée/);
+      // L'extension doit pouvoir lire la raison du refus.
+      expect(res.headers['access-control-allow-origin']).toBe(EXTENSION);
+    }
+    expect((await apiClient(app).get('/api/applications')).body.data).toEqual([]);
+  });
+
+  it('un nouveau code d’appairage révoque l’ancien', async () => {
+    await extension('get', '/status').expect(200);
+    await api.post('/api/system/extension/pairing').expect(200);
+    await extension('get', '/status').expect(401);
+  });
+
+  it('sans fenêtre, laisse l’extension ouvrir son propre onglet, et ne vise que l’interface', async () => {
+    expect((await extension('post', '/open').send({ page: 'tri' }).expect(200)).body.data).toEqual({ opened: false });
+    await extension('post', '/open').send({ page: '../api/backup' }).expect(400);
   });
 
   it('n’accepte que l’extension : une page web ne peut pas ajouter d’offre', async () => {
@@ -512,39 +645,39 @@ describe('API de l’extension de navigateur', () => {
   });
 
   it('ajoute une offre à trier, une seule fois, et retient la dernière utilisation', async () => {
-    const status = await api.get('/api/extension/status').set('Origin', EXTENSION).expect(200);
+    const status = await extension('get', '/status').expect(200);
     expect(status.body.data).toEqual({ app: 'r-tracker', version: VERSION, language: 'fr', inbox: 'À trier' });
     expect(status.headers['access-control-allow-origin']).toBe(EXTENSION);
 
     const offer = { company: 'Ondine Eau', position: 'Stage Data', url: 'https://www.welcometothejungle.com/fr/companies/ondine/jobs/stage-data', source: 'Welcome to the Jungle', notes: 'Missions…' };
-    const added = await api.post('/api/extension/offers').set('Origin', EXTENSION).send({ offer }).expect(201);
+    const added = await extension('post', '/offers').send({ offer }).expect(201);
     expect(added.body.data.duplicate).toBe(false);
     const created = added.body.data.created as Application;
     expect(created).toMatchObject({ company: 'Ondine Eau', position: 'Stage Data', status: 'to_sort', source: 'Welcome to the Jungle' });
     const detail = await api.get(`/api/applications/${created.id}`).expect(200);
     expect(detail.body.data.events[0].title).toBe('Ajoutée depuis le navigateur');
 
-    const again = await api.post('/api/extension/offers').set('Origin', EXTENSION).send({ offer }).expect(200);
+    const again = await extension('post', '/offers').send({ offer }).expect(200);
     expect(again.body.data).toEqual({ created: null, duplicate: true });
 
-    const lookup = await api.post('/api/extension/lookup').set('Origin', EXTENSION).send({ url: offer.url }).expect(200);
+    const lookup = await extension('post', '/lookup').send({ url: offer.url }).expect(200);
     expect(lookup.body.data.matches).toEqual([{ id: created.id, company: 'Ondine Eau', position: 'Stage Data', status: 'À trier', reason: 'url', canApply: true }]);
 
-    expect((await api.get('/api/system/extension')).body.data).toEqual({ lastSeenAt: NOW.toISOString(), downloadUrl: '/r-tracker-extension.zip' });
-    await api.post('/api/extension/offers').set('Origin', EXTENSION).send({ offer: { company: '' } }).expect(400);
+    expect((await api.get('/api/system/extension')).body.data).toEqual({ lastSeenAt: NOW.toISOString(), downloadUrl: '/r-tracker-extension.zip', pairingCode: expect.any(String) });
+    await extension('post', '/offers').send({ offer: { company: '' } }).expect(400);
   });
 
   it('passe une offre repérée à « Postulée », et seulement elle', async () => {
     const offer = (await api.post('/api/applications').send({ company: 'Acme', status: 'to_sort' }).expect(201)).body.data as Application;
-    const applied = await api.post('/api/extension/applied').set('Origin', EXTENSION).send({ id: offer.id }).expect(200);
+    const applied = await extension('post', '/applied').send({ id: offer.id }).expect(200);
     expect(applied.body.data).toEqual({ id: offer.id, status: 'Postulée' });
     const detail = (await api.get(`/api/applications/${offer.id}`).expect(200)).body.data as Application;
     expect(detail).toMatchObject({ status: 'applied', appliedAt: '2026-11-12' });
 
-    await api.post('/api/extension/applied').set('Origin', EXTENSION).send({ id: offer.id }).expect(400);
-    const lookup = await api.post('/api/extension/lookup').set('Origin', EXTENSION).send({ company: 'Acme' }).expect(200);
+    await extension('post', '/applied').send({ id: offer.id }).expect(400);
+    const lookup = await extension('post', '/lookup').send({ company: 'Acme' }).expect(200);
     expect(lookup.body.data.matches[0].canApply).toBe(false);
-    await api.post('/api/extension/applied').set('Origin', EXTENSION).send({ id: 'inconnue' }).expect(404);
+    await extension('post', '/applied').send({ id: 'inconnue' }).expect(404);
   });
 
   it('signale les annonces d’une liste déjà suivies', async () => {
@@ -556,8 +689,8 @@ describe('API de l’extension de navigateur', () => {
       'https://www.linkedin.com/jobs/view/999/',
       'pas une adresse',
     ];
-    const res = await api.post('/api/extension/tracked').set('Origin', EXTENSION).send({ urls }).expect(200);
+    const res = await extension('post', '/tracked').send({ urls }).expect(200);
     expect(res.body.data).toEqual({ tracked: [{ url: urls[0], id: tracked.id, company: 'Acme', status: 'Postulée' }] });
-    await api.post('/api/extension/tracked').set('Origin', EXTENSION).send({ urls: Array(501).fill('https://a.example/1') }).expect(400);
+    await extension('post', '/tracked').send({ urls: Array(501).fill('https://a.example/1') }).expect(400);
   });
 });

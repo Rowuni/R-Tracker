@@ -1,4 +1,4 @@
-import { DEFAULT_BASE, JOB_BOARDS, callApp, isLocalBase, loadBase } from './api';
+import { AppError, DEFAULT_BASE, JOB_BOARDS, callApp, isLocalBase, loadBase } from './api';
 import { collectPage, type PageSnapshot } from './collect';
 import type { DuplicateReason } from '../../shared/duplicates';
 import { browserLang, message, type MessageKey } from './messages';
@@ -38,10 +38,25 @@ async function readPage(): Promise<{ snapshot: PageSnapshot | null; url: string 
   }
 }
 
-const appUrl = (path: string) => `${base}${path}`;
-
-function openInApp(path: string): void {
-  void chrome.tabs.create({ url: appUrl(path) }).then(() => window.close());
+/**
+ * La fenêtre de l'application si elle en a une, sinon un onglet, y compris avec une application trop
+ * ancienne pour « /open » (404). Sans réponse, pas d'onglet : la fenêtre de l'extension dit ce qui ne
+ * va pas (application fermée, code renouvelé).
+ */
+function openInApp(page: 'pipeline' | 'tri', app?: string): void {
+  const path = app === undefined ? `/${page}` : `/${page}?app=${encodeURIComponent(app)}`;
+  void call<{ opened: boolean }>('POST', '/open', { page, ...(app !== undefined && { app }) })
+    .catch((error: unknown) => {
+      if (error instanceof AppError && error.status === 404) return { opened: false };
+      throw error;
+    })
+    .then(
+      async ({ opened }) => {
+        if (!opened) await chrome.tabs.create({ url: `${base}${path}` });
+        window.close();
+      },
+      () => start(),
+    );
 }
 
 type Child = Node | string | null | false;
@@ -115,9 +130,24 @@ function renderOffline(): void {
       return;
     }
     base = typed;
-    void chrome.storage.local.set({ base }).then(start);
+    void chrome.storage.local.set({ base }).then(() => start());
   });
   show(h('p', { className: 'title', textContent: m('offlineTitle') }), h('p', { className: 'muted', textContent: m('offlineText') }), form);
+}
+
+function renderPairing(refused: boolean): void {
+  const input = h('input', { type: 'password', required: true, spellcheck: false, autocomplete: 'off' });
+  const submit = h('button', { type: 'submit', className: 'primary', textContent: m('pair') });
+  const form = h('form', {}, h('label', {}, h('span', { textContent: m('pairCode') }), input), submit);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const token = input.value.trim();
+    if (token) void chrome.storage.local.set({ token }).then(() => start(true));
+  });
+  const error = refused && h('p', { className: 'error', textContent: m('pairRefused') });
+  if (error) error.setAttribute('role', 'alert');
+  show(h('p', { className: 'title', textContent: m('pairTitle') }), h('p', { className: 'muted', textContent: m('pairText') }), error, form);
+  input.focus();
 }
 
 function renderWarning(box: HTMLElement, matches: Match[]): void {
@@ -129,7 +159,7 @@ function renderWarning(box: HTMLElement, matches: Match[]): void {
   }
   const label = [best.company, best.position].filter(Boolean).join(' · ');
   const open = h('button', { type: 'button', className: 'link', textContent: m('open') });
-  open.addEventListener('click', () => openInApp(`/pipeline?app=${encodeURIComponent(best.id)}`));
+  open.addEventListener('click', () => openInApp('pipeline', best.id));
   const sameOffer = best.reason !== 'company';
   box.replaceChildren(
     h('strong', { textContent: m(sameOffer ? 'alreadyOffer' : 'alreadyCompany') }),
@@ -164,13 +194,13 @@ function renderForm(draft: OfferDraft, status: Status, readable: boolean): void 
   const lookup = () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
-      call<{ matches: Match[] }>('POST', '/lookup', { company: value('company'), position: value('position'), url: value('url') })
+      call<{ matches: Match[] }>('POST', '/lookup', { company: value('company'), position: value('position'), location: value('location'), url: value('url') })
         .then(({ matches }) => renderWarning(warning, matches))
         .catch(() => undefined);
     }, 300);
   };
   form.addEventListener('input', (e) => {
-    if (['company', 'position', 'url'].includes((e.target as HTMLInputElement).name)) lookup();
+    if (['company', 'position', 'location', 'url'].includes((e.target as HTMLInputElement).name)) lookup();
   });
   lookup();
 
@@ -208,7 +238,7 @@ function renderForm(draft: OfferDraft, status: Status, readable: boolean): void 
 
 function renderDone(status: Status, id: string | null): void {
   const open = h('button', { type: 'button', className: 'primary', textContent: m('openApp') });
-  open.addEventListener('click', () => openInApp(id ? `/pipeline?app=${encodeURIComponent(id)}` : '/tri'));
+  open.addEventListener('click', () => openInApp(id ? 'pipeline' : 'tri', id ?? undefined));
   show(
     h('p', { className: 'title', textContent: id ? m('added', status.inbox) : m('duplicate') }),
     id && h('p', { className: 'muted', textContent: m('addedText') }),
@@ -217,10 +247,14 @@ function renderDone(status: Status, id: string | null): void {
   );
 }
 
-async function start(): Promise<void> {
+async function start(triedCode = false): Promise<void> {
   show(h('p', { className: 'muted', textContent: m('loading') }));
-  const [status, page] = await Promise.all([call<Status>('GET', '/status').catch(() => null), readPage()]);
-  if (!status) {
+  const [status, page] = await Promise.all([call<Status>('GET', '/status').catch((error: unknown) => error as Error), readPage()]);
+  if (status instanceof AppError && status.status === 401) {
+    renderPairing(triedCode);
+    return;
+  }
+  if (status instanceof Error) {
     renderOffline();
     return;
   }

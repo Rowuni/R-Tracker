@@ -152,7 +152,8 @@ describe('sécurité', () => {
   it('refuse les requêtes émises par un autre site', async () => {
     await api.post('/api/backup/reset').set('Origin', 'https://evil.example').send({ confirm: 'SUPPRIMER' }).expect(403);
     await api.get('/api/applications').set('Origin', 'null').expect(403);
-    await api.get('/api/applications').set('Origin', 'http://localhost:5173').expect(200);
+    // npm run dev : le relais de Vite garde l'en-tête Host de la page.
+    await api.get('/api/applications').set('Host', 'localhost:5173').set('Origin', 'http://localhost:5173').expect(200);
   });
 });
 
@@ -171,7 +172,7 @@ describe('base de données', () => {
 
     const db = openDatabase(file);
     expect(db.prepare('SELECT count(*) AS n FROM pipeline_columns').get()).toEqual({ n: DEFAULT_COLUMNS.length });
-    expect(db.prepare('SELECT value FROM settings').get()).toEqual({ value: '7' });
+    expect(db.prepare("SELECT value FROM settings WHERE key = 'weeklyGoal'").get()).toEqual({ value: '7' });
     db.close();
     expect(readdirSync(dir)).toContain('suivi.db.v2.bak');
   });
@@ -225,7 +226,7 @@ describe('base de données', () => {
       throw new Error('annulée');
     };
     expect(() => transaction(db, insert)).toThrow('annulée');
-    expect(db.prepare('SELECT count(*) AS n FROM settings').get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT count(*) AS n FROM settings WHERE key = 'x'").get()).toEqual({ n: 0 });
     db.close();
   });
 });

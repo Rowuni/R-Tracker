@@ -11,14 +11,17 @@ import {
   copyOriginSchema,
   type AutoBackupConfig,
   type AutoBackupStatus,
+  type AutoBackupUpdate,
   type BackupFile,
   type CopyOrigin,
   type FolderSuggestion,
   type SyncOffer,
 } from '../../shared/system';
-import { NotFoundError, RuleError } from '../errors';
+import { HttpError, NotFoundError, RuleError } from '../errors';
+import { PRIVATE_FILE, PRIVATE_FOLDER, restrict } from '../permissions';
 import type { SettingsRepo } from '../repos/settings-repo';
 import type { BackupService } from './backup-service';
+import { isNetworkPath } from './network-path';
 
 const CONFIG_KEY = 'autoBackup';
 const SYNC_KEY = 'sync';
@@ -52,6 +55,7 @@ export interface AutoBackupDeps {
   suggestions?: () => FolderSuggestion[];
   deviceName?: () => string;
   maxFileBytes?: number;
+  isNetwork?: (path: string) => boolean;
 }
 
 /** Ignore la date d'export, l'ordinateur et la recherche ouverte. */
@@ -82,7 +86,7 @@ function readRaw(path: string): Record<string, unknown> | null {
 
 export function ensureFolder(dir: string): void {
   try {
-    mkdirSync(dir, { recursive: true });
+    mkdirSync(dir, { recursive: true, mode: PRIVATE_FOLDER });
   } catch {
     throw new RuleError('Impossible d’écrire dans ce dossier. Vérifiez le chemin et vos droits d’accès.');
   }
@@ -101,7 +105,7 @@ function ensureWritable(dir: string): void {
 
 /** Seuls les fichiers de l'application sont touchés : le dossier peut être partagé. */
 export function createAutoBackup({
-  backup, settings, defaultDir, now, suggestions = () => [], deviceName = hostname, maxFileBytes = MAX_FILE_BYTES,
+  backup, settings, defaultDir, now, suggestions = () => [], deviceName = hostname, maxFileBytes = MAX_FILE_BYTES, isNetwork = isNetworkPath,
 }: AutoBackupDeps) {
   let lastError: string | null = null;
   const known = new Map<string, FileInfo>();
@@ -200,12 +204,12 @@ export function createAutoBackup({
 
   /** Fichier temporaire d'abord : une copie interrompue n'écrase pas la précédente. */
   function write(dir: string, name: string, content: Backup): BackupFile {
-    mkdirSync(dir, { recursive: true });
+    mkdirSync(dir, { recursive: true, mode: PRIVATE_FOLDER });
     const path = join(dir, name);
     const temp = `${path}.tmp`;
     const { device, base } = sync();
     const origin: CopyOrigin = { id: device, name: deviceName(), basedOn: base };
-    writeFileSync(temp, JSON.stringify({ ...content, device: origin }, null, 2));
+    writeFileSync(temp, JSON.stringify({ ...content, device: origin }, null, 2), { mode: PRIVATE_FILE });
     renameSync(temp, path);
     const { mtime, size } = statSync(path);
     const file = { name, savedAt: mtime.toISOString(), size, applications: content.applications.length, device: null };
@@ -308,6 +312,12 @@ export function createAutoBackup({
       return dir === null ? [] : files(dir).filter((file) => isOwn(file.name)).map((file) => join(dir, file.name));
     },
 
+    /** Copies écrites par une version précédente. Le dossier choisi par la personne garde ses droits. */
+    restrictExisting(): void {
+      if (defaultDir !== null) restrict(defaultDir, PRIVATE_FOLDER);
+      for (const path of this.ownFiles()) restrict(path);
+    },
+
     /** `savedAt` est la version vue : réécrite depuis, elle reste proposée. */
     dismiss(name: string, savedAt?: string): void {
       const dir = folder();
@@ -318,11 +328,16 @@ export function createAutoBackup({
       markSeen(origin, shown !== null && shown < exportedAt ? shown : exportedAt);
     },
 
-    configure(patch: Partial<AutoBackupConfig>): AutoBackupStatus {
-      const next = autoBackupConfigSchema.parse({ ...config(), ...patch });
+    configure({ allowNetwork = false, ...patch }: AutoBackupUpdate): AutoBackupStatus {
+      const current = config();
+      const next = autoBackupConfigSchema.parse({ ...current, ...patch });
       if (next.dir !== null) {
         if (!isAbsolute(next.dir)) throw new RuleError('Indiquez le chemin complet du dossier.');
         next.dir = resolve(next.dir);
+        // Avant tout accès : se connecter au partage transmet déjà l'identité de la personne.
+        if (next.dir !== current.dir && !allowNetwork && isNetwork(next.dir)) {
+          throw new HttpError(428, 'Ce dossier est sur le réseau : toutes vos données y seraient copiées à chaque sauvegarde. Confirmez pour l’utiliser.');
+        }
         ensureWritable(next.dir);
       }
       settings.setLocal(CONFIG_KEY, next);

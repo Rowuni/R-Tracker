@@ -16,12 +16,26 @@ Seule la dernière version publiée reçoit des correctifs de sécurité. L'appl
 
 ## Modèle
 
-R-Tracker est prévu pour une personne, sur sa machine.
+R-Tracker est prévu pour une personne, sur sa machine. Ce qu'il protège : les autres sites ouverts dans le navigateur, les autres comptes et les programmes isolés de l'ordinateur, les autres extensions, et les pages piégées lues par une IA. Ce qu'il ne protège pas : un programme lancé sous votre compte, qui peut lire la base directement.
 
-- Le serveur n'écoute que sur `127.0.0.1` et n'a pas d'authentification. Tout programme lancé sur la machine peut lui parler.
-- L'API refuse les requêtes dont l'en-tête `Host` n'est pas local, celles qui viennent d'un autre site (`Origin`), et celles sans l'en-tête `X-R-Tracker`, qu'un autre site ou un agent lisant le web ne peut pas ajouter.
-- L'extension de navigateur a sa propre entrée, `/api/extension` : seules les origines `chrome-extension://` (ou équivalentes) y sont admises, avec l'en-tête `X-R-Tracker`, et elle ne permet que de savoir si une offre est déjà suivie et d'en ajouter une à trier. Une page web ne peut pas se faire passer pour une extension. Une autre extension installée, elle, le pourrait : comme tout programme de la machine, elle peut déjà parler au serveur.
-- La vérification des mises à jour ne fait qu'une requête `GET` vers l'API de GitHub, sans aucune donnée du suivi. La réponse sert uniquement à afficher un numéro de version et un lien vers la page de la version.
+### Qui peut parler à l'API
+
+- Le serveur n'écoute que sur cet ordinateur (`127.0.0.1` et `::1`, les deux adresses de `localhost`), et ne démarre pas si un autre programme occupe l'une d'elles. Il refuse les requêtes dont l'en-tête `Host` n'est pas local, celles dont l'origine (`Origin`) n'est pas exactement la sienne, et celles sans l'en-tête `X-R-Tracker`, qu'un autre site ne peut pas ajouter.
+- Chaque requête doit en plus prouver qui l'envoie :
+  - **application de bureau** : un jeton tiré au hasard à chaque lancement, ajouté par le processus principal. Le code de la page ne le connaît pas. Un navigateur n'obtient ni l'interface (403) ni de session, même relié auparavant.
+  - **navigateur** (code source) : un lien à usage unique, valable une heure. La page l'échange contre un jeton gardé dans le stockage de cette adresse, que le navigateur n'envoie jamais de lui-même. Ce jeton reste valable tant qu'on ne le révoque pas, avec `npm run serve -- --disconnect`. Le secret qui le signe est dans la base.
+  - **extension** : un code d'appairage, révocable dans les paramètres. Son entrée, `/api/extension`, permet seulement de savoir si une offre est déjà suivie, d'en ajouter une à trier, de la marquer « Postulée » et d'ouvrir la fenêtre. L'extension envoie son code à l'adresse locale configurée.
+- Un programme qui occuperait le port **pendant que R-Tracker est arrêté** pourrait recevoir le code de l'extension, ou servir une page à l'adresse de l'interface et y lire le jeton d'un navigateur relié.
 - Les entrées sont validées par des schémas, les requêtes SQL sont paramétrées et les liens limités à `http` et `https`.
-- La recherche intégrée lance Claude Code avec la recherche et la lecture web, plus deux outils MCP : lire le profil et ajouter des offres. Il ne peut pas ouvrir d'adresse locale ni ajouter plus de 50 offres. Une page malveillante pourrait quand même lui faire ajouter une offre trompeuse, ou lui faire divulguer ce qu'il connaît : votre profil et les noms des entreprises et postes suivis. N'écrivez rien de confidentiel dans le profil, et vérifiez une annonce avant d'y répondre.
-- Une IA que vous connectez vous-même en MCP voit tout votre suivi. Si elle lit aussi le web dans la même conversation, une page malveillante pourrait tenter de lui faire divulguer ces données : gardez la validation manuelle des outils. Le texte des offres ajoutées par une IA est conservé, et peut donc contenir des instructions piégées longtemps après ; les prompts demandent de les ignorer, sans garantie.
+
+### IA
+
+- Une IA qui cherche des offres lit des pages écrites par des inconnus. Une page piégée pourrait lui faire proposer une offre trompeuse, ou lui faire divulguer votre profil. N'écrivez rien de confidentiel dans le profil, et vérifiez une annonce avant d'y répondre.
+- Une IA que vous connectez vous-même en MCP lit tout votre suivi. Elle ne peut modifier l'existant que si vous l'y autorisez. Le texte des offres ajoutées par une IA est conservé, et peut donc contenir des instructions piégées longtemps après : il est signalé comme une donnée, sans garantie que l'IA en tienne compte. Gardez la validation manuelle des outils.
+
+### Données, mises à jour et publication
+
+- La base, les sauvegardes et le journal sont en clair, lisibles par votre seul compte. Activez le chiffrement du disque. Un dossier de sauvegarde synchronisé confie une copie de tout au service choisi.
+- Sous Windows et macOS, l'application vérifie l'intégrité de son code (`app.asar`). `ELECTRON_RUN_AS_NODE` reste permis, pour le serveur MCP.
+- **Les versions publiées ne sont pas signées.** La mise à jour vérifie une empreinte publiée au même endroit que le programme : elle repose sur la sécurité du dépôt GitHub. Chaque fichier porte une attestation de provenance, à vérifier avec `gh attestation verify <fichier> --repo Rowuni/R-Tracker`.
+- La vérification des mises à jour ne fait qu'une requête `GET` vers GitHub, sans aucune donnée du suivi.

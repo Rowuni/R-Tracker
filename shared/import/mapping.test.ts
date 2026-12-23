@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { PIPELINE } from '../../test/fixtures';
-import { duplicateKey } from '../text';
 import { IMPORT_FIELD_LABELS, IMPORT_FIELDS, detectMapping, isEmptyRow, mapRows } from './mapping';
 
 describe('detectMapping', () => {
@@ -125,9 +124,44 @@ describe('mapRows', () => {
         { Entreprise: 'Globex', Poste: 'Data' },
       ],
       mapping,
-      { pipeline: PIPELINE, defaultStatus: 'idea', existingKeys: new Set([duplicateKey('Globex', 'Data')]) },
+      { pipeline: PIPELINE, defaultStatus: 'idea', existing: [{ company: 'Globex', position: 'Data' }] },
     );
     expect(rows.map((r) => r.duplicate)).toEqual([false, true, true]);
+  });
+
+  it('garde le même poste proposé dans une autre ville', () => {
+    const rows = mapRows(
+      [
+        { Entreprise: 'Acme', Poste: 'Dev', Ville: 'Lyon' },
+        { Entreprise: 'Acme', Poste: 'Dev', Ville: 'Paris' },
+        { Entreprise: 'Acme', Poste: 'Dev', Ville: 'Lyon (69)' },
+      ],
+      { Entreprise: 'company', Poste: 'position', Ville: 'location' },
+      { pipeline: PIPELINE, defaultStatus: 'idea' },
+    );
+    expect(rows.map((r) => r.duplicate)).toEqual([false, false, true]);
+  });
+
+  it('sans lieu d’un côté, compare le lien de l’annonce', () => {
+    const rows = mapRows(
+      [
+        { Entreprise: 'Acme', Poste: 'Dev', Lien: 'https://acme.example/jobs/1' },
+        { Entreprise: 'Acme', Poste: 'Dev', Lien: 'https://acme.example/jobs/2' },
+      ],
+      { Entreprise: 'company', Poste: 'position', Lien: 'url' },
+      { pipeline: PIPELINE, defaultStatus: 'idea', existing: [{ company: 'Acme', position: 'Dev', location: 'Lyon', url: 'https://acme.example/jobs/1' }] },
+    );
+    expect(rows.map((r) => r.duplicate)).toEqual([true, false]);
+  });
+
+  it('ne réimporte pas une annonce dont le lieu a été corrigé', () => {
+    const url = 'https://acme.example/jobs/1';
+    const rows = mapRows(
+      [{ Entreprise: 'Acme', Poste: 'Dev', Ville: 'Lyon', Lien: url }],
+      { Entreprise: 'company', Poste: 'position', Ville: 'location', Lien: 'url' },
+      { pipeline: PIPELINE, defaultStatus: 'idea', existing: [{ company: 'Acme', position: 'Dev', location: 'Villeurbanne', url }] },
+    );
+    expect(rows.map((r) => r.duplicate)).toEqual([true]);
   });
 
   it('identifie les lignes vides', () => {

@@ -17,7 +17,7 @@ import {
   type EventType,
 } from '../../shared/schema';
 import { createPipeline, type Phase, type Pipeline } from '../../shared/pipeline';
-import { duplicateKey, offerUrlKey } from '../../shared/text';
+import { offerUrlKey } from '../../shared/text';
 import { transaction, type Db } from '../db';
 import { NotFoundError, RuleError } from '../errors';
 import type { ApplicationsRepo } from '../repos/applications-repo';
@@ -137,17 +137,15 @@ export function createApplicationsService(deps: ServiceDeps) {
     bulkCreate(inputs: readonly ApplicationCreateInput[], skipDuplicates: boolean): BulkCreateResult {
       return transaction(db, () => {
         const pipeline = loadPipeline();
-        const { keys } = applications.duplicateKeys();
+        const { offers } = applications.duplicateIndex();
         let created = 0;
         let skipped = 0;
         for (const input of inputs) {
           const data = withApplicationDefaults(input, pipeline.defaultColumn.id);
-          const key = duplicateKey(data.company, data.position);
-          if (skipDuplicates && keys.has(key)) {
+          if (!offers.add(data) && skipDuplicates) {
             skipped += 1;
             continue;
           }
-          keys.add(key);
           insertApplication(data, 'Importée', pipeline);
           created += 1;
         }
@@ -158,17 +156,15 @@ export function createApplicationsService(deps: ServiceDeps) {
     addOffers(inputs: readonly Omit<ApplicationCreateInput, 'status'>[], origin: string): AddOffersResult {
       return transaction(db, () => {
         const pipeline = loadPipeline();
-        const { keys, urls } = applications.duplicateKeys();
+        const { offers, urls } = applications.duplicateIndex();
         const result: AddOffersResult = { created: [], duplicates: [] };
         for (const input of inputs) {
           const data = withApplicationDefaults({ ...input, status: pipeline.inbox.id }, pipeline.inbox.id);
-          const key = duplicateKey(data.company, data.position);
           const url = offerUrlKey(data.url);
-          if (keys.has(key) || (url !== '' && urls.has(url))) {
+          if ((url !== '' && urls.has(url)) || !offers.add(data)) {
             result.duplicates.push(input);
             continue;
           }
-          keys.add(key);
           if (url !== '') urls.add(url);
           result.created.push(insertApplication(data, origin, pipeline));
         }

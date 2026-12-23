@@ -1,13 +1,15 @@
 import { existsSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import express, { type Express } from 'express';
-import { createSearchRunner, type SearchRunner } from './agent/search-runner';
+import { createAuth } from './auth';
 import { mcpLaunch } from './config';
 import { inertDesktop, type Desktop } from './desktop';
-import { appClientOnly, errorHandler, localhostOnly, notFoundApi, sameOriginOnly, securityHeaders } from './http';
+import { appClientOnly, appWindowOnly, authenticated, errorHandler, localhostOnly, notFoundApi, sameOriginOnly, securityHeaders, signIn } from './http';
+import { rateLimit } from './rate-limit';
 import { applicationsRouter } from './routes/applications';
 import { assistantRouter } from './routes/assistant';
 import { extensionRouter } from './routes/extension';
+import { newsRouter } from './routes/news';
 import { pipelineRouter } from './routes/pipeline';
 import { searchesRouter } from './routes/searches';
 import { backupRouter, eventsRouter, profileRouter, settingsRouter, systemRouter } from './routes/system';
@@ -16,48 +18,60 @@ import { createServices, type Services, type ServicesOptions } from './services'
 export interface AppOptions extends ServicesOptions {
   staticDir?: string;
   dbFile?: string;
-  runner?: SearchRunner;
   services?: Services;
+  /** Jeton attendu de la fenêtre de l'application ; tiré au hasard sinon. */
+  apiToken?: string;
   desktop?: (services: Services) => Desktop;
-}
-
-export function createAppRunner(dbFile: string): SearchRunner {
-  const launch = mcpLaunch(dbFile);
-  return createSearchRunner({
-    mcp: dbFile === ':memory:' ? null : { ...launch, args: [...launch.args, '--search-only'] },
-  });
+  /** Application de bureau : un navigateur n'obtient ni l'interface ni de session. */
+  windowOnly?: boolean;
 }
 
 export function createApp(options: AppOptions): Express {
-  const { db, staticDir, now, dbFile = ':memory:', runner = createAppRunner(dbFile) } = options;
+  const { db, staticDir, now, dbFile = ':memory:' } = options;
   const services = options.services ?? createServices({ db, now });
   const desktop = options.desktop?.(services) ?? inertDesktop(services, dbFile);
 
+  const auth = createAuth({ settings: services.settings, appToken: options.apiToken, now: services.now, browsers: !options.windowOnly });
+
   const app = express();
+  app.locals.apiToken = auth.appToken;
   app.disable('x-powered-by');
   app.use(localhostOnly);
   app.use(securityHeaders);
 
   // L'extension a sa propre entrée, limitée à l'ajout d'offres.
-  app.use('/api/extension', extensionRouter(services));
+  app.use('/api/extension', extensionRouter(services, auth, desktop));
   app.use('/api', sameOriginOnly);
-  app.get('/api/health', (_req, res) => {
-    res.json({ success: true, data: { status: 'ok' } });
+  app.get('/api/health', (req, res) => {
+    // Défi d'un second lancement, avant qu'il n'ouvre un lien (server/start.ts).
+    const { nonce } = req.query;
+    const proof = typeof nonce === 'string' && nonce.length <= 100 ? auth.proof(nonce) : undefined;
+    res.json({ success: true, data: { status: 'ok', ...(proof && { proof }) } });
   });
   app.use('/api', appClientOnly);
+  app.post('/api/session', rateLimit(30), express.json({ limit: '1kb' }), signIn(auth));
+  app.use('/api', authenticated(auth));
   // Seuls l'import et la restauration reçoivent de gros volumes.
   app.use(['/api/applications/bulk', '/api/backup/restore'], express.json({ limit: '20mb' }));
   app.use('/api', express.json({ limit: '1mb' }));
+  // Restauration et remise à zéro font une copie de sécurité ; les autres agissent hors de la base.
+  app.post(['/api/backup/restore', '/api/backup/reset'], rateLimit(120));
+  for (const path of ['/api/system/quit', '/api/system/uninstall', '/api/system/updates/install', '/api/system/updates/check']) {
+    app.post(path, rateLimit(30));
+  }
   app.use('/api/applications', applicationsRouter(services.applications));
   app.use('/api/events', eventsRouter(services.events, services.applications));
   app.use('/api/settings', settingsRouter(services.settings));
   app.use('/api/pipeline', pipelineRouter(services.pipeline));
   app.use('/api/profile', profileRouter(services.profile));
   app.use('/api/searches', searchesRouter(services.searches, desktop));
-  app.use('/api/assistant', assistantRouter({ services, runner, mcp: mcpLaunch(dbFile), desktop }));
+  app.use('/api/assistant', assistantRouter(services, mcpLaunch(dbFile)));
+  app.use('/api/news', newsRouter(services.news));
   app.use('/api/backup', backupRouter(services.backup, services.settings, desktop));
-  app.use('/api/system', systemRouter(desktop, services));
+  app.use('/api/system', systemRouter(desktop, services, auth));
   app.use('/api', notFoundApi);
+
+  if (options.windowOnly) app.use(appWindowOnly(auth, () => services.settings.get().language));
 
   if (staticDir && existsSync(join(staticDir, 'index.html'))) {
     // assets/ est haché, donc immuable ; le reste est revalidé à chaque fois.

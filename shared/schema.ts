@@ -54,6 +54,14 @@ export const applicationCreateSchema = applicationFieldsSchema
   .extend({ company: applicationFieldsSchema.shape.company });
 export type ApplicationCreateInput = z.infer<typeof applicationCreateSchema>;
 
+/**
+ * Saisie d'une fiche : l'e-mail du contact doit en être un. Les imports et les sauvegardes gardent
+ * la règle large, pour qu'une ancienne donnée ne bloque pas une restauration.
+ */
+const typedEmail = text(200).refine((v) => v === '' || z.email().safeParse(v).success, { message: 'Adresse e-mail invalide' });
+export const applicationCreateInputSchema = applicationCreateSchema.extend({ contactEmail: typedEmail.optional() });
+export const applicationPatchInputSchema = applicationPatchSchema.extend({ contactEmail: typedEmail.optional() });
+
 export const APPLICATION_DEFAULTS: Readonly<Omit<ApplicationData, 'company' | 'status'>> = {
   position: '',
   location: '',

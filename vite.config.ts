@@ -17,7 +17,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     proxy: {
-      '/api': `http://127.0.0.1:${API_PORT}`,
+      // En-tête Host conservé : l'API n'admet que la sienne comme origine (server/http.ts).
+      '/api': { target: `http://127.0.0.1:${API_PORT}`, changeOrigin: false },
     },
   },
   build: {

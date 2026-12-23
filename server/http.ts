@@ -1,7 +1,8 @@
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express';
-import { ZodError } from 'zod';
+import { ZodError, z } from 'zod';
 import { CLIENT_HEADER } from '../shared/http';
-import type { Text } from '../shared/i18n';
+import type { Auth } from './auth';
+import { translate, type Language, type Text } from '../shared/i18n';
 import type { ApiResponse } from '../shared/schema';
 import { HttpError } from './errors';
 
@@ -41,8 +42,9 @@ export const localhostOnly: RequestHandler = (req, res, next) => {
 
 /** Sans cela, n'importe quelle page pourrait écrire via un formulaire vers localhost. */
 export const sameOriginOnly: RequestHandler = (req, res, next) => {
-  const { origin } = req.headers;
-  if (origin !== undefined && !(URL.canParse(origin) && LOCAL_HOSTNAMES.has(new URL(origin).hostname))) {
+  // Origine exacte : un autre serveur local, sur un autre port, n'est pas l'interface.
+  const { origin, host } = req.headers;
+  if (origin !== undefined && origin !== `http://${host}`) {
     sendError(res, 403, 'Requête refusée : origine non autorisée');
     return;
   }
@@ -57,11 +59,53 @@ export const appClientOnly: RequestHandler = (req, res, next) => {
   next();
 };
 
+export const clientHeader = (req: Request): string | undefined => param(req.headers[CLIENT_HEADER]);
+
+/** L'en-tête ci-dessus arrête les sites web ; ceci identifie l'appelant (autre compte, autre programme). */
+export function authenticated(auth: Auth): RequestHandler {
+  return (req, res, next) => {
+    if (!auth.isApp(clientHeader(req))) {
+      sendError(res, 401, 'Accès non autorisé : ouvrez R-Tracker depuis le lien affiché à son démarrage.');
+      return;
+    }
+    next();
+  };
+}
+
+/** Application de bureau : ses pages ne sont servies qu'à sa fenêtre, qui signe chaque requête. */
+export function appWindowOnly(auth: Auth, language: () => Language): RequestHandler {
+  return (req, res, next) => {
+    if (auth.isApp(clientHeader(req))) return next();
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(403).type('text/plain').send(translate(language(), 'R-Tracker s’utilise dans sa fenêtre : ouvrez-le depuis son icône.'));
+  };
+}
+
+const signInSchema = z.object({ code: z.string().max(200) });
+
+/**
+ * La page échange le code de son lien contre un jeton qu'elle garde. Pas de cookie : le navigateur
+ * l'enverrait à tous les serveurs de localhost, quel que soit leur port.
+ */
+export function signIn(auth: Auth): RequestHandler {
+  return (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const parsed = signInSchema.safeParse(req.body);
+    const token = parsed.success ? auth.signIn(parsed.data.code) : null;
+    if (token === null) {
+      sendError(res, 401, 'Ce lien a déjà servi ou a expiré : relancez R-Tracker pour en obtenir un nouveau.');
+      return;
+    }
+    sendData(res, { token });
+  };
+}
+
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self' data:",
+  "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'none'",
   "form-action 'self'",
@@ -71,6 +115,9 @@ export const securityHeaders: RequestHandler = (_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   next();
 };
 

@@ -21,7 +21,7 @@ R-Tracker suit vos candidatures (stage, alternance, CDI) de l'offre repérée à
 
 - **Local** : ni compte, ni serveur distant, ni publicité. Vos données tiennent dans un fichier SQLite chez vous.
 - **Une vraie application** : à installer sur Windows, macOS et Linux, avec sa fenêtre et son icône près de l'horloge.
-- **Assisté par IA, si vous le souhaitez** : prompts prêts à copier, recherche intégrée avec Claude Code, ou serveur MCP.
+- **Assisté par IA, si vous le souhaitez** : prompts prêts à copier pour ChatGPT, Claude, Gemini et d'autres, ou serveur MCP.
 - **Bilingue** : interface en français et en anglais.
 
 | Pipeline | Tri des offres |
@@ -43,7 +43,7 @@ R-Tracker suit vos candidatures (stage, alternance, CDI) de l'offre repérée à
 
 R-Tracker s'ouvre dans sa propre fenêtre. Les liens vers les offres s'ouvrent dans votre navigateur habituel.
 
-**Fermer la fenêtre ne l'arrête pas** : R-Tracker reste près de l'horloge (dans la barre des menus sous macOS) pour vos rappels et vos recherches programmées. Cliquez sur son icône pour rouvrir la fenêtre. Pour l'arrêter, choisissez **Quitter** dans le menu de l'icône. Pour que fermer la fenêtre quitte R-Tracker, décochez **Garder R-Tracker ouvert quand sa fenêtre est fermée** dans les **Paramètres**.
+**Fermer la fenêtre ne l'arrête pas** : R-Tracker reste près de l'horloge (dans la barre des menus sous macOS) pour vos rappels. Cliquez sur son icône pour rouvrir la fenêtre. Pour l'arrêter, choisissez **Quitter** dans le menu de l'icône. Pour que fermer la fenêtre quitte R-Tracker, décochez **Garder R-Tracker ouvert quand sa fenêtre est fermée** dans les **Paramètres**.
 
 Chaque [version publiée](https://github.com/Rowuni/R-Tracker/releases) fournit un fichier `SHA256SUMS.txt` pour vérifier votre téléchargement.
 
@@ -107,7 +107,7 @@ Dans tous les cas, **les données ne sont jamais supprimées en silence** : pour
 
 ### Essayer avant de se lancer
 
-Sur un suivi vide, le tableau de bord propose **Essayer avec des données d'exemple** : une vingtaine de candidatures fictives. Un bandeau les signale, et un clic les efface.
+La **visite guidée** affiche une vingtaine de candidatures fictives quand le suivi est vide, et les retire quand on la quitte : ce que vous avez saisi ou réglé reste.
 
 ## Fonctionnalités
 
@@ -118,7 +118,7 @@ Sur un suivi vide, le tableau de bord propose **Essayer avec des données d'exem
 | **Relances** | Après quelques semaines sans nouvelles (4 par défaut), proposition d'une dernière relance ou du classement en **Sans réponse**. |
 | **Statistiques** | Entonnoir jusqu'à l'offre, délai de réponse, taux de réponse et d'entretien par source, étiquette et mode de travail. |
 | **Plusieurs recherches** | « Stage M2 », puis « CDI » : candidatures, statistiques et profil séparés. Une recherche terminée s'archive. |
-| **Fiche** | Lien, contact, notes, intérêt, date limite et historique des échanges. Les doublons entreprise et poste sont signalés. |
+| **Fiche** | Lien, contact, notes, intérêt, date limite et historique des échanges. Les doublons (même entreprise, poste et lieu) sont signalés. |
 | **Idées** | Les entreprises et pistes à creuser, avant d'en faire des candidatures. |
 | **Agenda** | Entretiens et appels vers Google Agenda, Outlook ou Apple Calendrier, ou en fichier `.ics`. |
 | **Import et export** | Import Excel, OpenDocument, CSV, JSON ou texte collé, validé par vous avant ajout. Export Excel, CSV ou JSON, et sauvegarde complète. |
@@ -130,7 +130,7 @@ Les notifications arrivent tant que l'application tourne, même fenêtre fermée
 
 ## Trouver des offres avec une IA
 
-Décrivez votre recherche une fois dans **Recherche IA** (métier, sujets, lieu, télétravail, dates, rémunération, importance de chaque critère). Ce profil sert aux trois façons de chercher.
+Décrivez votre recherche une fois dans **Recherche IA** (métier, types de contrat, secteur, votre ville et le trajet accepté, télétravail, dates, rémunération, importance de chaque critère). Ce profil sert aux deux façons de chercher.
 
 <div align="center">
 <img src="docs/profil.png" width="720" alt="Profil de recherche, avec l'importance de chaque critère">
@@ -138,15 +138,12 @@ Décrivez votre recherche une fois dans **Recherche IA** (métier, sujets, lieu,
 
 | Méthode | Ce qu'il faut | Comment les offres arrivent |
 |---|---|---|
-| **Copier un prompt** | Une IA qui cherche sur le web (ChatGPT, Claude, Gemini…) | L'IA rend un fichier Excel ou du texte, que vous importez |
-| **Chercher depuis l'application** | [Claude Code](https://code.claude.com/docs/en/setup) installé et connecté | Directement dans **Offres à trier** |
+| **Copier un prompt** | Une IA qui cherche sur le web (ChatGPT, Claude, Gemini, Mistral, Perplexity, Copilot…) | L'IA rend un fichier Excel ou du texte, que vous importez |
 | **Connecter son IA (MCP)** | Claude Code, Claude Desktop ou Codex | L'IA lit et met à jour votre suivi pendant la conversation |
 
 Dans **Offres à trier**, vous décidez de chaque offre avec les flèches du clavier, la notez de 1 à 5 (`1` à `5`), l'ouvrez avec `O` et annulez avec `Z`. Un objectif hebdomadaire aide à garder le rythme.
 
-Avec Claude Code, la **recherche automatique** cherche seule les jours et à l'heure choisis, puis vous prévient. L'application doit tourner à ce moment-là ; un créneau manqué est rattrapé au démarrage suivant.
-
-D'autres prompts sont prêts : cibler des entreprises, trier des offres, convertir un ancien tableau, écrire une candidature, relancer, préparer un entretien.
+D'autres demandes sont déjà rédigées dans **Prompts prêts à l'emploi** : cibler des entreprises, trier des offres, convertir un ancien tableau, écrire une candidature, relancer, préparer un entretien.
 
 <details>
 <summary><strong>Connecter une IA en MCP : les outils exposés</strong></summary>
@@ -155,14 +152,14 @@ La page **Recherche IA**, **Connecter une IA**, affiche la configuration à copi
 
 | Outil | Rôle |
 |---|---|
-| `get_search_brief` | Lire votre profil et les offres déjà suivies |
+| `get_search_brief` | Lire votre profil et vos critères |
 | `add_offers` | Ajouter des offres à trier, sans doublon |
 | `get_overview` | Faire le point : relances, entretiens, chiffres |
 | `find_applications`, `get_application` | Chercher et lire une candidature |
-| `update_application` | Changer un statut ou compléter une fiche |
-| `log_event` | Noter une relance, un entretien, un appel |
+| `update_application` | Changer un statut ou compléter une fiche (à autoriser) |
+| `log_event` | Noter une relance, un entretien, un appel (à autoriser) |
 
-Aucun outil ne supprime de données. ChatGPT et Claude dans le navigateur ne peuvent pas joindre un serveur local : utilisez le prompt à copier.
+Aucun outil ne supprime de données. Modifier l'existant est refusé tant que vous n'avez pas coché **Autoriser l'IA connectée à modifier le suivi** (même page). ChatGPT et Claude dans le navigateur ne peuvent pas joindre un serveur local : utilisez le prompt à copier.
 
 </details>
 
@@ -180,6 +177,7 @@ Elle fonctionne avec Chrome, Edge, Brave et Opera. En attendant sa publication d
 1. Téléchargez [r-tracker-extension.zip](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-extension.zip) (ou **Paramètres**, **Extension de navigateur**), et décompressez-le dans un dossier que vous garderez.
 2. Ouvrez `chrome://extensions` (ou `edge://extensions`) et activez le **mode développeur**.
 3. Cliquez sur **Charger l'extension non empaquetée** et choisissez ce dossier.
+4. Au premier clic sur l'extension, collez le **code d'appairage** affiché dans R-Tracker, **Paramètres**, **Extension de navigateur**.
 
 Après une mise à jour, remplacez le contenu du dossier puis cliquez sur **Actualiser** sous l'extension.
 
@@ -193,15 +191,16 @@ Aucune de vos données tant que vous n'utilisez pas d'IA ni de dossier synchroni
 
 | Si vous… | Sont transmis |
 |---|---|
-| copiez un prompt | votre profil et, si la case reste cochée, les noms des entreprises et postes suivis |
-| cherchez depuis l'application | les mêmes éléments, à Anthropic, avec votre compte Claude Code |
+| copiez un prompt | votre profil et, si la case reste cochée, les entreprises, postes et lieux suivis |
 | connectez une IA en MCP | tout ce qu'elle lit dans votre suivi, notes et contacts compris |
 | choisissez un dossier synchronisé | une copie de toutes vos données, au service de synchronisation |
 
 Le détail est dans la [politique de confidentialité](PRIVACY.md).
 
 > [!IMPORTANT]
-> L'application n'a pas d'authentification : elle n'écoute que sur `127.0.0.1`. Ne l'exposez pas sur un réseau.
+> L'application n'écoute que sur `127.0.0.1` : ne l'exposez pas sur un réseau. Seuls sa fenêtre et l'extension appairée peuvent lui parler : un navigateur n'obtient pas l'interface de l'application installée. Depuis le code source, ouvrez le lien à usage unique affiché dans le terminal (`npm run app` le fait pour vous). `npm run serve -- --disconnect` déconnecte les navigateurs déjà reliés.
+>
+> Vos données ne sont pas chiffrées : activez le chiffrement du disque (BitLocker, FileVault ou LUKS), surtout sur un ordinateur portable.
 
 ### Où sont les données
 
@@ -212,7 +211,7 @@ Le détail est dans la [politique de confidentialité](PRIVACY.md).
 | Application, macOS | `~/Library/Application Support/R-Tracker` |
 | Application, Linux | `$XDG_DATA_HOME/r-tracker`, sinon `~/.local/share/r-tracker` |
 
-- Une copie `.bak` est faite avant chaque changement de format.
+- Une copie `.bak` est faite avant chaque changement de format, puis effacée au bout de 30 jours.
 - Avec l'application, le sous-dossier `electron/` garde les réglages de la fenêtre : taille, langue, thème.
 - Les erreurs sont notées dans `r-tracker.log` : **À propos**, **Ouvrir le journal des erreurs**.
 - **Sauvegardes automatiques** : une copie chaque jour où les données changent, et avant chaque restauration ou suppression. Les 7 plus récentes sont gardées et se restaurent depuis les **Paramètres**.
@@ -229,7 +228,6 @@ Le détail est dans la [politique de confidentialité](PRIVACY.md).
 | `STAGE_DATA_DIR` | Dossier des données de l'application | voir le tableau ci-dessus |
 | `STAGE_WEB_DIR` | Dossier de l'interface construite | `dist/` |
 | `STAGE_NOTIFICATIONS` | `off` pour couper les notifications du système | activées |
-| `STAGE_CLAUDE_BIN` | Chemin de Claude Code s'il n'est pas détecté | cherché dans le `PATH` |
 
 </details>
 

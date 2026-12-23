@@ -21,7 +21,7 @@ R-Tracker follows your applications (internships, apprenticeships, full-time rol
 
 - **Local**: no account, no remote server, no advertising. Your data lives in a SQLite file on your machine.
 - **A real app**: installs on Windows, macOS and Linux, with its own window and an icon near the clock.
-- **AI-assisted, if you want it**: ready-to-copy prompts, built-in search with Claude Code, or an MCP server.
+- **AI-assisted, if you want it**: ready-to-copy prompts for ChatGPT, Claude, Gemini and others, or an MCP server.
 - **Bilingual**: English and French interface. It follows your browser language, and you can change it in **Settings**.
 
 | Pipeline | Offer sorting |
@@ -43,7 +43,7 @@ R-Tracker follows your applications (internships, apprenticeships, full-time rol
 
 R-Tracker opens in its own window. Links to job offers open in your usual browser.
 
-**Closing the window does not stop it**: R-Tracker stays near the clock (in the menu bar on macOS) for your reminders and scheduled searches. Click its icon to reopen the window. To stop it, choose **Quit** from the icon menu. To make closing the window quit R-Tracker, untick **Keep R-Tracker running when its window is closed** in **Settings**.
+**Closing the window does not stop it**: R-Tracker stays near the clock (in the menu bar on macOS) for your reminders. Click its icon to reopen the window. To stop it, choose **Quit** from the icon menu. To make closing the window quit R-Tracker, untick **Keep R-Tracker running when its window is closed** in **Settings**.
 
 Every [release](https://github.com/Rowuni/R-Tracker/releases) includes a `SHA256SUMS.txt` file to check your download.
 
@@ -107,7 +107,7 @@ In every case, **data is never deleted silently**: to erase it without using the
 
 ### Try it first
 
-On an empty tracker, the dashboard offers **Try it with sample data**: about twenty fictitious applications. A banner flags them, and one click removes them.
+On an empty tracker, the **guided tour** shows about twenty fictitious applications and removes them when you leave it: what you typed or set stays.
 
 ## Features
 
@@ -118,7 +118,7 @@ On an empty tracker, the dashboard offers **Try it with sample data**: about twe
 | **Follow-ups** | After a few weeks without news (4 by default), suggests a last follow-up or moving the application to **No answer**. |
 | **Statistics** | Funnel up to the offer, response time, response and interview rates by source, tag and work mode. |
 | **Several searches** | "Internship", then "Full-time": separate applications, statistics and profile. A finished search can be archived. |
-| **Application details** | Link, contact, notes, interest, deadline and history. Company and position duplicates are flagged. |
+| **Application details** | Link, contact, notes, interest, deadline and history. Duplicates (same company, position and location) are flagged. |
 | **Ideas** | Companies and leads to look into, before they become applications. |
 | **Calendar** | Interviews and calls to Google Calendar, Outlook or Apple Calendar, or as an `.ics` file. |
 | **Import and export** | Import Excel, OpenDocument, CSV, JSON or pasted text, reviewed by you before anything is added. Export Excel, CSV or JSON, plus full backups. |
@@ -130,7 +130,7 @@ Notifications arrive while the app is running, even with its window closed. Chec
 
 ## Find offers with an AI
 
-Describe your search once in **AI search** (role, topics, location, remote work, dates, pay, and how much each criterion matters). This profile drives the three ways to search.
+Describe your search once in **AI search** (role, contract types, industry, your city and the travel time you accept, remote work, dates, pay, and how much each criterion matters). This profile drives both ways to search.
 
 <div align="center">
 <img src="docs/en/profil.png" width="720" alt="Search profile, with the weight of each criterion">
@@ -138,15 +138,12 @@ Describe your search once in **AI search** (role, topics, location, remote work,
 
 | Method | What you need | How offers arrive |
 |---|---|---|
-| **Copy a prompt** | An AI that searches the web (ChatGPT, Claude, Gemini…) | The AI returns an Excel file or text, which you import |
-| **Search from the app** | [Claude Code](https://code.claude.com/docs/en/setup) installed and signed in | Straight into **Offers to sort** |
+| **Copy a prompt** | An AI that searches the web (ChatGPT, Claude, Gemini, Mistral, Perplexity, Copilot…) | The AI returns an Excel file or text, which you import |
 | **Connect your AI (MCP)** | Claude Code, Claude Desktop or Codex | The AI reads and updates your tracker during the conversation |
 
 In **Offers to sort**, you decide on each offer with the arrow keys, rate it (`1` to `5`), open it with `O` and undo with `Z`. A weekly goal helps you keep the pace.
 
-With Claude Code, **scheduled search** searches on its own on the days and at the time you choose, then notifies you. The app must be running then; a missed slot is caught up at the next start.
-
-More prompts are ready: target companies, sort offers, convert an old spreadsheet, write an application, follow up, prepare an interview.
+More requests are already written in **Ready-made prompts**: target companies, sort offers, convert an old spreadsheet, write an application, follow up, prepare an interview.
 
 <details>
 <summary><strong>Connect an AI over MCP: the tools it gets</strong></summary>
@@ -155,14 +152,14 @@ The **AI search**, **Connect an AI** page shows the configuration to copy, with 
 
 | Tool | Purpose |
 |---|---|
-| `get_search_brief` | Read your profile and the offers already tracked |
+| `get_search_brief` | Read your profile and criteria |
 | `add_offers` | Add offers to sort, without duplicates |
 | `get_overview` | Take stock: follow-ups, interviews, figures |
 | `find_applications`, `get_application` | Search and read an application |
-| `update_application` | Change a status or complete an application |
-| `log_event` | Log a follow-up, an interview, a call |
+| `update_application` | Change a status or complete an application (needs your permission) |
+| `log_event` | Log a follow-up, an interview, a call (needs your permission) |
 
-No tool deletes data. ChatGPT and Claude in the browser cannot reach a local server: use the prompt to copy.
+No tool deletes data. Changing what is already there is refused until you turn on **Let the connected AI change the tracker** (same page). ChatGPT and Claude in the browser cannot reach a local server: use the prompt to copy.
 
 </details>
 
@@ -180,6 +177,7 @@ It works with Chrome, Edge, Brave and Opera. Until it is published in the extens
 1. Download [r-tracker-extension.zip](https://github.com/Rowuni/R-Tracker/releases/latest/download/r-tracker-extension.zip) (or **Settings**, **Browser extension**), and unpack it into a folder you will keep.
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and pick that folder.
+4. The first time you click the extension, paste the **pairing code** shown in R-Tracker, **Settings**, **Browser extension**.
 
 After an update, replace the folder's content, then click **Reload** under the extension.
 
@@ -193,15 +191,16 @@ None of your data as long as you use neither an AI nor a synced folder. The week
 
 | If you… | What is sent |
 |---|---|
-| copy a prompt | your profile and, if the box stays checked, the names of tracked companies and positions |
-| search from the app | the same, to Anthropic, with your Claude Code account |
+| copy a prompt | your profile and, if the box stays checked, the tracked companies, positions and locations |
 | connect an AI over MCP | everything it reads in your tracker, notes and contacts included |
 | pick a synced folder | a copy of all your data, to the sync service |
 
 The details are in the [privacy policy](PRIVACY.md#privacy-policy).
 
 > [!IMPORTANT]
-> The app has no authentication: it only listens on `127.0.0.1`. Do not expose it on a network.
+> The app only listens on `127.0.0.1`: do not expose it on a network. Only its window and the paired extension can talk to it: a browser does not get the installed app's interface. From source, open the one-time link shown in the terminal (`npm run app` does it for you). `npm run serve -- --disconnect` disconnects the browsers already linked.
+>
+> Your data is not encrypted: turn on disk encryption (BitLocker, FileVault or LUKS), especially on a laptop.
 
 ### Where the data is
 
@@ -212,7 +211,7 @@ The details are in the [privacy policy](PRIVACY.md#privacy-policy).
 | App, macOS | `~/Library/Application Support/R-Tracker` |
 | App, Linux | `$XDG_DATA_HOME/r-tracker`, otherwise `~/.local/share/r-tracker` |
 
-- A `.bak` copy is made before each format change.
+- A `.bak` copy is made before each format change, then deleted after 30 days.
 - With the app, the `electron/` subfolder keeps the window's settings: size, language, theme.
 - Errors are written to `r-tracker.log`: **About**, **Open the error log**.
 - **Automatic backups**: a copy every day the data changes, and before each restore or deletion. The 7 most recent are kept and can be restored from **Settings**.
@@ -229,7 +228,6 @@ The details are in the [privacy policy](PRIVACY.md#privacy-policy).
 | `STAGE_DATA_DIR` | App data folder | see the table above |
 | `STAGE_WEB_DIR` | Built interface folder | `dist/` |
 | `STAGE_NOTIFICATIONS` | `off` to turn system notifications off | on |
-| `STAGE_CLAUDE_BIN` | Path to Claude Code if it is not found | looked up in `PATH` |
 
 </details>
 

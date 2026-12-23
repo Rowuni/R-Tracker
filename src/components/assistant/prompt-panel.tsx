@@ -1,12 +1,11 @@
 import { ChevronDown, Copy, ExternalLink, Info, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { toast } from 'sonner';
 import { todayISO } from '@shared/dates';
 import type { SearchProfile } from '@shared/profile';
 import type { OutputFormat, PromptDefinition } from '@shared/prompts';
 import type { Application } from '@shared/schema';
-import { CHAT_TARGETS, chatUrl, type ChatTarget } from '@/lib/ai-links';
+import { chatUrl, type ChatTarget } from '@/lib/ai-links';
 import { cn } from '@/lib/cn';
 import { copyText } from '@/lib/clipboard';
 import { useApplications, usePipeline } from '@/lib/queries';
@@ -18,13 +17,16 @@ import { t } from '@/lib/i18n';
 interface PromptPanelProps {
   prompt: PromptDefinition;
   profile: SearchProfile;
+  /** null : une IA que R-Tracker ne sait pas ouvrir. */
+  target: ChatTarget | null;
   application?: Application;
 }
 
-export function PromptPanel({ prompt, profile, application }: PromptPanelProps) {
+export function PromptPanel({ prompt, profile, target, application }: PromptPanelProps) {
   const { data: applications = [] } = useApplications();
   const pipeline = usePipeline();
-  const [format, setFormat] = useState<OutputFormat>('xlsx');
+  const [chosenFormat, setFormat] = useState<OutputFormat | null>(null);
+  const format = chosenFormat ?? (target?.excel ? 'xlsx' : 'json');
   const [includeKnown, setIncludeKnown] = useState(true);
   const [open, setOpen] = useState(false);
   const today = todayISO();
@@ -41,57 +43,53 @@ export function PromptPanel({ prompt, profile, application }: PromptPanelProps) 
     );
   }
 
-  const openIn = async (target: ChatTarget) => {
-    const { url, prefilled } = chatUrl(target, text);
+  const link = target && chatUrl(target, text);
+  const copy = () => copyText(text, t('Prompt copié'));
+  const copyAndOpen = (url: string) => {
     // Ouvrir avant la copie, sinon le navigateur bloque la fenêtre.
     window.open(url, '_blank', 'noopener,noreferrer');
-    if (await copyText(text, prefilled ? t('Prompt transmis à {0}', target.label) : t('Prompt copié'))) {
-      if (!prefilled) toast.info(t('Collez-le dans {0} : il est trop long pour être prérempli.', target.label));
-    }
+    void copy();
   };
 
   return (
     <Steps>
-      <Step n={1} title={t('Copiez le prompt')}>
-        {prompt.importable && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-fg">
-            <div className="flex items-center gap-2">
-              {t('Réponse attendue')}
-              <Segmented<OutputFormat>
-                label={t('Format de la réponse')}
-                value={format}
-                onChange={setFormat}
-                options={[{ value: 'xlsx', label: t('Fichier Excel') }, { value: 'json', label: t('Texte à coller') }]}
-              />
-            </div>
-            {prompt.scope === 'search' && applications.length > 0 && (
-              <label className="flex items-center gap-2" title={t('Les noms des entreprises et des postes que vous suivez sont ajoutés au prompt')}>
-                <input type="checkbox" checked={includeKnown} onChange={(e) => setIncludeKnown(e.target.checked)} className="size-4 accent-[var(--accent)]" />
-                {t('Joindre mes offres déjà suivies, pour éviter les doublons')}
-              </label>
-            )}
-          </div>
+      <Step n={1} title={target ? t('Copiez le prompt et ouvrez {0}', target.label) : t('Copiez le prompt')}>
+        {prompt.importable && prompt.scope === 'search' && applications.length > 0 && (
+          <label className="flex items-center gap-2" title={t('Les entreprises, postes et lieux suivis depuis moins de 90 jours sont ajoutés au prompt')}>
+            <input type="checkbox" checked={includeKnown} onChange={(e) => setIncludeKnown(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+            {t('Joindre mes offres déjà suivies, pour éviter les doublons')}
+          </label>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => void copyText(text, t('Prompt copié'))}><Copy /> {t('Copier le prompt')}</Button>
-          {CHAT_TARGETS.map((target) => (
-            <Button key={target.id} onClick={() => void openIn(target)}><ExternalLink /> {t('Ouvrir dans {0}', target.label)}</Button>
-          ))}
+          {target && link && <Button variant="primary" onClick={() => copyAndOpen(link.url)}><ExternalLink /> {t('Copier et ouvrir {0}', target.label)}</Button>}
+          <Button variant={target ? 'secondary' : 'primary'} onClick={() => void copy()}><Copy /> {t('Copier le prompt')}</Button>
         </div>
         <button
           type="button" onClick={() => setOpen(!open)} aria-expanded={open}
           className="inline-flex items-center gap-1 font-medium text-muted hover:text-fg"
         >
-          <ChevronDown className={cn('size-4 transition-transform', !open && '-rotate-90')} /> {t('{0} le prompt', open ? t('Masquer') : t('Lire'))}
+          <ChevronDown className={cn('size-4 transition-transform', !open && '-rotate-90')} /> {prompt.importable ? t('Lire ou régler le prompt') : t('Lire le prompt')}
         </button>
+        {open && prompt.importable && (
+          <div className="flex flex-wrap items-center gap-2 text-fg">
+            {t('Réponse attendue')}
+            <Segmented<OutputFormat>
+              label={t('Format de la réponse')}
+              value={format}
+              onChange={setFormat}
+              options={[{ value: 'xlsx', label: t('Fichier Excel') }, { value: 'json', label: t('Texte à coller') }]}
+            />
+          </div>
+        )}
         {open && (
           <pre data-testid="prompt-text" tabIndex={0} className="max-h-96 overflow-auto rounded-xl bg-subtle p-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-fg">
             {text}
           </pre>
         )}
       </Step>
-      <Step n={2} title={t('Envoyez-le à votre IA')}>
-        <p>{t('Collez-le dans une nouvelle conversation (ChatGPT, Claude, Gemini…) et envoyez. Les boutons « Ouvrir dans » le mettent déjà dans la conversation. Choisissez une IA qui peut chercher sur le web.')}</p>
+      <Step n={2} title={link?.prefilled ? t('Envoyez-le') : t('Collez-le et envoyez')}>
+        {link?.prefilled && <p>{t('Il est normalement déjà écrit dans la conversation. Sinon, collez-le.')}</p>}
+        {prompt.scope === 'search' && <p>{t('Vérifiez que la recherche web est activée : sans elle, l’IA ne peut pas trouver de vraies offres.')}</p>}
       </Step>
       {prompt.importable ? (
         <Step n={3} title={t('Importez sa réponse')}>

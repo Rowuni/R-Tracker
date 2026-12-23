@@ -3,15 +3,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { addDays, toLocalISODate } from '../shared/dates';
+import { CLIENT_HEADER } from '../shared/http';
 import { column, createApplication, resetData, test } from './helpers';
 
 test.beforeEach(async ({ request }) => {
   await resetData(request);
 });
 
-test('les données d’exemple se chargent depuis l’accueil puis s’effacent en un clic', async ({ page }) => {
+test('les données d’exemple déjà chargées sont signalées puis s’effacent en un clic', async ({ page, request }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Essayer avec des données d’exemple' }).click();
+  await request.post('/api/backup/sample');
+  await page.reload();
   const banner = page.getByRole('status').filter({ hasText: 'Données d’exemple.' });
   await expect(banner).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
@@ -105,7 +107,8 @@ test('l’extension de navigateur se télécharge, ajoute des offres à trier et
   expect(archive.ok()).toBeTruthy();
   expect((await archive.body()).subarray(0, 2).toString()).toBe('PK');
 
-  const extension = { Origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' };
+  const { pairingCode } = (await (await request.get('/api/system/extension')).json()).data as { pairingCode: string };
+  const extension = { Origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop', [CLIENT_HEADER]: pairingCode };
   const res = await request.post('/api/extension/offers', { headers: extension, data: { offer: { company: 'Ondine Eau', position: 'Stage Data', source: 'LinkedIn' } } });
   expect(res.status()).toBe(201);
 

@@ -2,15 +2,12 @@ import { existsSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { z } from 'zod';
 import { DELETE_DATA_CONFIRMATION, type FolderSuggestion, type SystemStatus, type UninstallMethod, type UninstallRequest, type UninstallStarted, type UninstallStatus } from '../shared/system';
-import type { SearchRunner } from './agent/search-runner';
-import { startProfileSearch } from './agent/start-search';
 import { createAutostart, type Autostart } from './autostart';
 import { RuleError } from './errors';
 import type { SendNotification } from './notify';
 import type { Services } from './services';
 import { createAutoBackup, ensureFolder } from './services/auto-backup';
 import { createNotifier } from './services/notifier';
-import { createScheduledSearch } from './services/scheduled-search';
 import { createUpdateChecker, type UpdateChecker } from './services/updates';
 import { removalPlan, type RemovalPlan } from './uninstall';
 import { REPOSITORY, VERSION } from './version';
@@ -30,11 +27,12 @@ export interface DesktopOptions {
   /** Application de bureau : la fenêtre peut se fermer sans arrêter R-Tracker. */
   windowed?: boolean;
   quit?: () => void;
+  /** Application de bureau : ouvre sa fenêtre sur une page de l'interface. */
+  show?: (path: string) => void;
   updates: UpdateChecker;
   installer?: Installer | null;
   restart?: () => void;
   uninstaller?: Uninstaller | null;
-  runner?: SearchRunner | null;
 }
 
 /** Télécharge et prépare une nouvelle version ; restart() l'installe. */
@@ -55,7 +53,6 @@ const KEEP_RUNNING_KEY = 'keepRunning';
 
 const BACKUP_EVERY_MS = 5 * 60_000;
 const NOTIFY_EVERY_MS = 60_000;
-const SCHEDULE_EVERY_MS = 60_000;
 const UPDATES_EVERY_MS = 6 * 60 * 60_000;
 
 /** Une erreur est journalisée au lieu d'arrêter le serveur. */
@@ -69,7 +66,7 @@ export function every(label: string, task: () => unknown, first: number, period:
 }
 
 export function createDesktop(options: DesktopOptions) {
-  const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, restart, installer = null, runner = null, errorLog = null, windowed = false, uninstaller = null } = options;
+  const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, restart, installer = null, errorLog = null, windowed = false, uninstaller = null, show } = options;
   const keepRunning = (): boolean => windowed && services.settings.local(KEEP_RUNNING_KEY, z.boolean(), true);
   const autoBackup = createAutoBackup({ backup: services.backup, settings: services.settings, defaultDir: backupDir, now: services.now, suggestions });
   /** Les données vont être supprimées : plus aucune copie ne doit être écrite, elle resterait après coup. */
@@ -87,21 +84,10 @@ export function createDesktop(options: DesktopOptions) {
     return { available: true, method: uninstaller.method, command: uninstaller.command, dataFolder, backupFolder, backupCopies: backupFolder === null ? 0 : autoBackup.ownFiles().length };
   }
   const notifier = createNotifier({ services, send, url, supported: notificationsSupported });
-  const schedule = createScheduledSearch({
-    services,
-    runner,
-    start: () => {
-      if (runner === null) throw new RuleError('Recherche impossible ici');
-      return startProfileSearch(services, runner);
-    },
-    notify: async (notification) => (notificationsSupported && notifier.status().enabled ? send(notification) : false),
-    url,
-  });
 
   return {
     autoBackup,
     notifier,
-    schedule,
     updates,
 
     status(): SystemStatus {
@@ -164,6 +150,12 @@ export function createDesktop(options: DesktopOptions) {
 
     quit,
 
+    /** Faux sans fenêtre : l'appelant ouvre alors la page dans le navigateur. */
+    show(path: string): boolean {
+      show?.(path);
+      return show !== undefined;
+    },
+
     async installUpdate(): Promise<{ version: string }> {
       if (installer === null || !installer.supported || restart === undefined) {
         throw new RuleError('L’installation automatique n’est possible qu’avec l’exécutable : téléchargez la nouvelle version.');
@@ -181,11 +173,11 @@ export function createDesktop(options: DesktopOptions) {
       } catch {
         // réécrite au prochain changement de réglage
       }
+      autoBackup.restrictExisting();
       const timers = [
         every('sauvegarde automatique', saveCopy, 5_000, BACKUP_EVERY_MS),
         every('notifications', () => notifier.tick(), 10_000, NOTIFY_EVERY_MS),
         every('mises à jour', () => updates.check(), 20_000, UPDATES_EVERY_MS),
-        every('recherche programmée', () => schedule.tick(), 30_000, SCHEDULE_EVERY_MS),
       ].flat();
       return () => {
         for (const timer of timers) clearTimeout(timer);
@@ -199,7 +191,6 @@ export type Desktop = ReturnType<typeof createDesktop>;
 
 export function inertDesktop(services: Services, dataFile = ':memory:'): Desktop {
   return createDesktop({
-    runner: null,
     services,
     dataFile,
     backupDir: null,

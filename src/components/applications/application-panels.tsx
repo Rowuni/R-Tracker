@@ -6,6 +6,7 @@ import { timestampToLocalDate } from '@shared/dates';
 import { findDuplicates, type DuplicateReason } from '@shared/duplicates';
 import { APPLICATION_DEFAULTS, type Application, type ApplicationData, type ApplicationPatch } from '@shared/schema';
 import { collectTags, diffData, sameData, toApplicationData, validateApplication } from '@/lib/application-data';
+import { useTourApplicationIds, useTutorialOpen } from '@/lib/dialogs';
 import { formatRelative, hostname } from '@/lib/format';
 import {
   useApplication,
@@ -60,15 +61,16 @@ function Scroll({ children }: { children: ReactNode }) {
 
 const DUPLICATE_REASONS: Readonly<Record<DuplicateReason, string>> = {
   url: t('Même annonce'),
-  offer: t('Même entreprise et même poste'),
+  offer: t('Même entreprise, même poste et même lieu'),
   company: t('Même entreprise'),
 };
 
 function DuplicateWarning({ draft, apps, onOpen }: { draft: ApplicationData; apps: readonly Application[]; onOpen: (id: string) => void }) {
   const company = useDeferredValue(draft.company);
   const position = useDeferredValue(draft.position);
+  const location = useDeferredValue(draft.location);
   const url = useDeferredValue(draft.url);
-  const matches = useMemo(() => findDuplicates({ company, position, url }, apps), [company, position, url, apps]);
+  const matches = useMemo(() => findDuplicates({ company, position, location, url }, apps), [company, position, location, url, apps]);
   if (matches.length === 0) return null;
   const sure = matches[0].reason !== 'company';
   return (
@@ -99,11 +101,12 @@ interface NewPanelProps {
   onDirtyChange: (dirty: boolean) => void;
   onCreated: (id: string) => void;
   onOpen: (id: string) => void;
+  statusLocked?: boolean;
 }
 
 const NO_APPS: readonly Application[] = [];
 
-export function NewApplicationPanel({ defaultStatus, onDirtyChange, onCreated, onOpen }: NewPanelProps) {
+export function NewApplicationPanel({ defaultStatus, statusLocked, onDirtyChange, onCreated, onOpen }: NewPanelProps) {
   const initial = useMemo<ApplicationData>(() => ({ ...APPLICATION_DEFAULTS, company: '', status: defaultStatus }), [defaultStatus]);
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -134,7 +137,7 @@ export function NewApplicationPanel({ defaultStatus, onDirtyChange, onCreated, o
       </header>
       <Scroll>
         <DuplicateWarning draft={draft} apps={apps} onOpen={onOpen} />
-        <ApplicationForm value={draft} onChange={setDraft} errors={errors} tagSuggestions={collectTags(apps)} autoFocus />
+        <ApplicationForm value={draft} onChange={setDraft} errors={errors} tagSuggestions={collectTags(apps)} autoFocus statusLocked={statusLocked} />
       </Scroll>
       <SaveFooter dirty={dirty} saving={create.isPending} onCancel={() => setDraft(initial)} onSave={save} saveLabel={t('Créer')} />
     </>
@@ -156,6 +159,8 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
   const remove = useDeleteApplication();
   const confirm = useConfirm();
   const pipeline = usePipeline();
+  const touring = useTutorialOpen();
+  const tourIds = useTourApplicationIds();
   const [tab, setTab] = useState<Tab>('details');
   // Seuls les champs modifiés, pour ne pas écraser un changement fait ailleurs.
   const [edits, setEdits] = useState<ApplicationPatch>({});
@@ -226,6 +231,9 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
     );
   }
 
+  // La candidature de la visite attend d'être triée.
+  const held = touring && app.status === pipeline.inbox.id && tourIds.includes(app.id);
+  const moving = update.isPending || held;
   const phase = pipeline.phaseOf(app.status);
   const rejected = pipeline.first('rejected');
   // Sans « Abandonnée », « Refusée » reçoit déjà les offres écartées.
@@ -235,22 +243,23 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
     <>
       <header className="border-b border-line px-6 pt-5 pb-3">
         <div className="flex flex-wrap items-center gap-2 pr-8">
-          <StatusMenu value={app.status} onChange={moveTo} disabled={update.isPending} />
+          <StatusMenu value={app.status} onChange={moveTo} disabled={moving} />
           <span className="text-xs text-muted">{t('Modifiée {0}', formatRelative(timestampToLocalDate(app.updatedAt)))}</span>
         </div>
         <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-fg">{app.company}</h2>
         {app.position && <p className="text-sm text-muted">{app.position}</p>}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-4">
           <Segmented<Tab>
+            size="lg"
             label={t('Sections')}
             value={tab}
             onChange={setTab}
             options={[
               { value: 'details', label: t('Détails'), icon: <PenLine /> },
-              { value: 'history', label: t('Suivi ({0})', app.events.length), icon: <History /> },
+              { value: 'history', label: t('Suivi ({0})', app.events.length), icon: <History />, tour: 'tab-history' },
             ]}
           />
-          <div className="flex flex-wrap gap-1">
+          <div className="mt-2 flex flex-wrap justify-end gap-1">
             {app.url && (
               <a href={app.url} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost', 'sm')} title={app.url}>
                 <ExternalLink /> {hostname(app.url)}
@@ -261,7 +270,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
                 variant="ghost"
                 size="sm"
                 title={t('Offre qui ne m’intéresse finalement plus')}
-                disabled={update.isPending}
+                disabled={moving}
                 onClick={() => moveTo(withdrawn.id)}
               >
                 <Ban /> {withdrawn.label}
@@ -273,7 +282,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
                 size="sm"
                 className="hover:text-rose-600"
                 title={withdrawn ? t('Réponse négative de l’entreprise') : t('Refus de l’entreprise, ou offre qui ne vous intéresse plus')}
-                disabled={update.isPending}
+                disabled={moving}
                 onClick={() => moveTo(rejected.id)}
               >
                 <CircleX /> {rejected.label}
@@ -288,9 +297,9 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
 
       <Scroll>
         {tab === 'details' ? (
-          <ApplicationForm value={value} onChange={onFormChange} errors={errors} tagSuggestions={collectTags(apps)} />
+          <ApplicationForm value={value} onChange={onFormChange} errors={errors} tagSuggestions={collectTags(apps)} statusLocked={held} />
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-5" data-tour="history">
             <AddEventForm applicationId={app.id} />
             <Timeline events={app.events} application={app} />
           </div>

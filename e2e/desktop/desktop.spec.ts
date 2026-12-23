@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -10,7 +11,9 @@ import type { SystemStatus } from '../../shared/system';
 
 /** R_TRACKER_EXE : l'exécutable empaqueté (release/win-unpacked/R-Tracker.exe…), sinon build/desktop lancé par Electron. */
 const EXE = process.env.R_TRACKER_EXE ? resolve(process.env.R_TRACKER_EXE) : undefined;
-const APP_DIR = EXE ? join(dirname(EXE), process.platform === 'darwin' ? '../Resources/app' : 'resources/app') : resolve('build', 'desktop');
+const RESOURCES = EXE ? join(dirname(EXE), process.platform === 'darwin' ? '../Resources' : 'resources') : '';
+/** Dossier de mcp.cjs : un relais vers app.asar dans le paquet. */
+const APP_DIR = EXE ? join(RESOURCES, 'app') : resolve('build', 'desktop');
 const PORT = 3299;
 const URL_ = `http://localhost:${PORT}`;
 
@@ -29,11 +32,53 @@ async function launch(...args: string[]): Promise<ElectronApplication> {
   return app;
 }
 
-async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${URL_}${path}`, { ...init, headers: { [CLIENT_HEADER]: '1', 'content-type': 'application/json' } });
+/** Seule la fenêtre de l'application reçoit le jeton : les appels partent de sa page. */
+async function api<T>(path: string, init: { method?: string; body?: string } = {}): Promise<T> {
+  const page = await app!.firstWindow();
+  await page.waitForURL(`${URL_}/**`);
+  const res = await page.evaluate(async ({ path, init, header }) => {
+    const response = await fetch(path, { ...init, headers: { [header]: '1', 'content-type': 'application/json' } });
+    return { ok: response.ok, body: (await response.json()) as { data: unknown } };
+  }, { path, init, header: CLIENT_HEADER });
   expect(res.ok).toBe(true);
-  return ((await res.json()) as { data: T }).data;
+  return res.body.data as T;
 }
+
+/** Sans fenêtre au lancement : on l'ouvre comme en cliquant sur l'icône. */
+async function openWindow(electronApp: ElectronApplication): Promise<void> {
+  await electronApp.evaluate(({ app }) => void app.emit('activate'));
+  await electronApp.firstWindow();
+}
+
+/**
+ * Comme un clic sur la croix. Sous Windows, la demande doit venir du système : BrowserWindow.close()
+ * suit un autre chemin dans Electron, qui cachait un processus resté en vie (#55).
+ */
+async function clickClose(electronApp: ElectronApplication): Promise<void> {
+  if (process.platform === 'win32') {
+    const pid = await electronApp.evaluate(() => process.pid);
+    execFileSync('powershell', ['-NoProfile', '-Command', `if (-not (Get-Process -Id ${pid}).CloseMainWindow()) { exit 1 }`]);
+    return;
+  }
+  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+}
+
+/** La boîte de dialogue du système échappe à Playwright : on répond à sa place, et on compte les questions. */
+async function answerDialogs(electronApp: ElectronApplication, response: number): Promise<void> {
+  await electronApp.evaluate(({ dialog }, answer) => {
+    const asked = globalThis as { questions?: number };
+    asked.questions = 0;
+    dialog.showMessageBox = () => {
+      asked.questions = (asked.questions ?? 0) + 1;
+      return Promise.resolve({ response: answer, checkboxChecked: false });
+    };
+  }, response);
+}
+
+const questions = (electronApp: ElectronApplication) => electronApp.evaluate(() => (globalThis as { questions?: number }).questions);
+
+const DISCARD = 0;
+const CANCEL = 1;
 
 async function healthy(): Promise<boolean> {
   try {
@@ -44,7 +89,7 @@ async function healthy(): Promise<boolean> {
 }
 
 test.beforeAll(() => {
-  test.skip(!existsSync(join(APP_DIR, 'main.cjs')), 'Lancez d’abord : node scripts/build-desktop.mjs');
+  test.skip(!existsSync(EXE ? join(RESOURCES, 'app.asar') : join(APP_DIR, 'main.cjs')), 'Lancez d’abord : node scripts/build-desktop.mjs');
 });
 
 test.beforeEach(() => {
@@ -122,6 +167,24 @@ test('dessine sa barre de titre, assortie au thème de l’interface', async () 
   await expect.poll(() => electronApp.evaluate(() => (globalThis as { overlay?: unknown[] }).overlay?.at(-1))).toEqual({ color: '#0f1114', symbolColor: '#e4e4e7', height: 36 });
 });
 
+test('pendant la visite, laisse la barre de titre intacte et place la bulle sous la recherche', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await page.getByRole('button', { name: 'Tutoriel' }).click();
+  const card = page.locator('[data-tour-card]');
+  await expect(page.locator('[data-tour-veil]')).toHaveCSS('clip-path', 'inset(36px 0px 0px)');
+
+  // Jusqu'à l'étape qui montre la recherche, dans la barre de titre.
+  const title = card.getByRole('heading');
+  for (let i = 0; i < 30 && (await title.textContent()) !== 'Tout retrouver'; i += 1) {
+    const current = (await title.textContent()) ?? '';
+    await card.locator('button', { hasText: /Commencer|Suivant|Passer cette étape/ }).click();
+    await expect(title).not.toHaveText(current);
+  }
+  const search = (await page.locator('header [data-tour="command"]').boundingBox())!;
+  await expect.poll(async () => (await card.boundingBox())!.y).toBeGreaterThanOrEqual(search.y + search.height);
+});
+
 test('ouvre les liens externes dans le navigateur, jamais dans l’application', async () => {
   const electronApp = await launch();
   const page = await electronApp.firstWindow();
@@ -165,7 +228,7 @@ test('fermer la fenêtre garde R-Tracker en marche ; Arrêter R-Tracker le quitt
   expect(await healthy()).toBe(false);
 });
 
-test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker', async () => {
+test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker, qui se relance normalement', async () => {
   const electronApp = await launch();
   const page = await electronApp.firstWindow();
   await page.goto(`${URL_}/parametres`);
@@ -175,10 +238,61 @@ test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker', 
   await expect(option).not.toBeChecked();
 
   const exited = new Promise((done) => electronApp.process().once('exit', done));
-  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+  await clickClose(electronApp);
   await exited;
   app = null;
   expect(await healthy()).toBe(false);
+
+  // Un processus resté en vie garderait le verrou : la relance n'ouvrirait qu'une fenêtre blanche (#55).
+  const again = await (await launch()).firstWindow();
+  await expect(again.getByRole('heading', { name: 'Par où commencer ?' })).toBeVisible();
+});
+
+test('quitter avec une fiche non enregistrée demande confirmation, puis arrête vraiment R-Tracker', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await page.goto(`${URL_}/candidatures?app=new`);
+  const company = page.getByRole('dialog').getByRole('textbox').first();
+  await company.fill('Entreprise non enregistrée');
+  const quit = () => electronApp.evaluate(({ app }) => {
+    setTimeout(() => app.quit(), 0);
+  });
+
+  await answerDialogs(electronApp, CANCEL);
+  await quit();
+  await expect.poll(() => questions(electronApp)).toBe(1);
+  // Annuler ne change rien : la saisie est là, et R-Tracker répond toujours.
+  await expect(company).toHaveValue('Entreprise non enregistrée');
+  expect(await healthy()).toBe(true);
+
+  // Annuler ne désactive ni la question suivante, ni la fermeture vers l'horloge.
+  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+  const visible = () => electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isVisible());
+  await expect.poll(visible).toBe(false);
+  await quit();
+  await expect.poll(() => questions(electronApp)).toBe(2);
+  expect(await visible()).toBe(true);
+
+  await answerDialogs(electronApp, DISCARD);
+  const exited = new Promise((done) => electronApp.process().once('exit', done));
+  await quit();
+  await exited;
+  app = null;
+  expect(await healthy()).toBe(false);
+});
+
+test('refuse l’API aux autres programmes de l’ordinateur', async () => {
+  const electronApp = await launch();
+  await electronApp.firstWindow();
+  await expect.poll(healthy, { timeout: 20_000 }).toBe(true);
+  expect((await fetch(`${URL_}/api/backup`, { headers: { [CLIENT_HEADER]: '1' } })).status).toBe(401);
+});
+
+test('ne sert pas son interface à un navigateur', async () => {
+  const electronApp = await launch();
+  await electronApp.firstWindow();
+  await expect.poll(healthy, { timeout: 20_000 }).toBe(true);
+  expect((await fetch(`${URL_}/`)).status).toBe(403);
 });
 
 test('lancé à l’ouverture de session, tourne sans fenêtre', async () => {
@@ -190,6 +304,7 @@ test('lancé à l’ouverture de session, tourne sans fenêtre', async () => {
 test('le serveur MCP de l’application répond avec le moteur Node d’Electron', async () => {
   const electronApp = await launch('--background');
   await expect.poll(healthy, { timeout: 20_000 }).toBe(true);
+  await openWindow(electronApp);
   const { mcp } = await api<AssistantState>('/api/assistant');
   expect(mcp.command).toBe(EXE ?? mcp.command);
   expect(mcp.args).toEqual([resolve(APP_DIR, 'mcp.cjs')]);

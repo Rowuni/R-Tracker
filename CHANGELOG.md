@@ -6,6 +6,51 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+## [3.1.0] - 2026-12-23
+
+### Sécurité
+Application d'un audit de sécurité ([#45](https://github.com/Rowuni/R-Tracker/issues/45)). **À faire après la mise à jour** : remettre à jour l'extension de navigateur puis y coller le code d'appairage, et, si une IA connectée en MCP doit modifier le suivi, l'autoriser.
+
+- **L'API locale demande un jeton.** Un autre programme ou un autre compte de l'ordinateur ne peut plus lire ni effacer vos données. Rien à faire avec l'application de bureau. Depuis le code source, l'interface s'ouvre par le lien à usage unique affiché au démarrage.
+- **L'extension s'appaire** avec un code affiché dans **Paramètres › Extension de navigateur**. Une extension non mise à jour annonce que R-Tracker n'est pas lancé. **Ouvrir R-Tracker** affiche désormais la fenêtre de l'application.
+- **IA connectée en MCP en lecture seule par défaut** : elle lit le suivi et ajoute des offres ; changer un statut ou compléter l'historique demande de cocher **Autoriser l'IA connectée à modifier le suivi**. Les textes lus sont signalés comme des données, pas des consignes.
+- **Dossier de sauvegarde sur le réseau** : il demande une confirmation.
+- Données, sauvegardes et journal lisibles par leur seul propriétaire (macOS, Linux). Les copies faites avant un changement de format sont effacées après 30 jours. Le journal masque les adresses e-mail et le nom d'utilisateur.
+- Application empaquetée : code dans une archive vérifiée (Windows et macOS), option `--inspect` fermée.
+- Import : une feuille de plus de 20 000 lignes est refusée, et la lecture d'un classeur ne fige plus la fenêtre.
+- L'adresse e-mail d'un contact saisie dans une fiche doit être valide.
+- En-têtes HTTP durcis, origine exacte exigée, actions répétées en boucle freinées.
+- Publication : actions GitHub épinglées, attestation de provenance des fichiers publiés, outils d'envoi aux boutiques verrouillés.
+
+### Ajouté
+- **Profil de recherche : plusieurs types de contrat** ([#32](https://github.com/Rowuni/R-Tracker/issues/32)), par exemple CDI et CDD. Sans choix, tous les types sont acceptés. L'IA indique alors le type de contrat de chaque offre dans ses notes.
+- **Recherche IA : Gemini, Mistral, Perplexity et Copilot** ([#34](https://github.com/Rowuni/R-Tracker/issues/34)) rejoignent ChatGPT et Claude. Un bouton copie le prompt et ouvre l'IA choisie.
+- **Badges « Nouveau » après une mise à jour**, sur **Recherche IA** et ses onglets qui ont changé. Chacun disparaît une fois l'onglet ouvert. Une nouvelle installation n'en affiche pas.
+
+### Modifié
+- **Chercher des offres : page refaite** ([#35](https://github.com/Rowuni/R-Tracker/issues/35)). Vous choisissez votre IA, et seules ses étapes s'affichent. L'IA choisie est retenue. Le format de la réponse se règle dans **Lire ou régler le prompt**.
+- **Recherche IA : menu et prompts prêts à l'emploi mieux mis en avant.** Les quatre pages ont la même place dans le menu. Les prompts pour une candidature (écrire, préparer un entretien, relancer) viennent en premier.
+- **Profil de recherche : votre ville au lieu d'une liste de lieux** ([#40](https://github.com/Rowuni/R-Tracker/issues/40)), avec les moyens de transport et le temps de trajet maximum. L'IA cherche aussi dans les communes accessibles et estime le trajet. Les profils existants et les anciennes sauvegardes sont convertis : le premier lieu devient votre ville, les autres passent dans **Autre chose que l'IA devrait savoir**. Vérifiez que la ville est bien la vôtre.
+- **Recherche IA moins stricte** ([#37](https://github.com/Rowuni/R-Tracker/issues/37)) : une offre qui ne remplit qu'une partie des critères est proposée avec une note plus basse au lieu d'être écartée. Sont laissées de côté celles d'un tout autre métier ou contrat, celles qui contredisent clairement un critère obligatoire, et celles qui contiennent un élément à écarter.
+- **Profil de recherche : le métier est séparé des critères** ([#37](https://github.com/Rowuni/R-Tracker/issues/37)). Il est requis et sert de point de départ : le secteur ne peut plus prendre sa place. **Sujets et compétences** disparaît : son contenu passe dans **Autre chose que l'IA devrait savoir**, ou dans le métier s'il était vide.
+- **Importance des critères : un niveau de plus**, **Souhaité**, entre **Un plus** et **Important**. **Indispensable** devient **Obligatoire**, et aucun critère ne l'est par défaut. Vos réglages gardent leur sens.
+- **Prompts de recherche** : la durée ne s'oppose plus à un CDI, plusieurs secteurs se lisent « au moins un parmi », une date de début vague va dans les notes, l'IA doit dire si elle n'a pas accès au web et ne doit ni postuler ni créer de compte. Un métier saisi aussi comme secteur n'est cherché que comme secteur. Les offres déjà suivies jointes au prompt se limitent aux 90 derniers jours et aux contrats recherchés, groupées par entreprise.
+- **Visite guidée** : trois étapes de plus, sur le suivi d'une candidature ([#44](https://github.com/Rowuni/R-Tracker/issues/44)) et sur les barres d'importance du profil ([#33](https://github.com/Rowuni/R-Tracker/issues/33)). En la quittant, elle demande s'il faut garder ou supprimer les candidatures créées pendant la visite ([#36](https://github.com/Rowuni/R-Tracker/issues/36)).
+- **Visite guidée** : sur un suivi vide, des candidatures d'exemple sont affichées à partir du tableau de bord puis retirées à la fin, sans toucher à vos colonnes, profil et réglages. Le bouton **Essayer avec des données d'exemple** de l'accueil disparaît ; des exemples chargés avec une version précédente s'effacent toujours par leur bandeau.
+- **Visite guidée** : quand une étape demande un clic ou une saisie, le reste de la page ne répond plus, et la candidature reste dans **À trier** jusqu'à son tri. La visite s'efface le temps qu'une fenêtre ou un menu est ouvert. Le changement de recherche est bloqué pendant toute la visite.
+- Fiche d'une candidature : les onglets **Détails** et **Suivi** sont plus grands, sur toute la largeur ([#44](https://github.com/Rowuni/R-Tracker/issues/44)).
+
+### Supprimé
+- **Recherche lancée depuis l'application avec Claude Code**, et la recherche automatique programmée qui en dépendait, avec la variable `STAGE_CLAUDE_BIN`. Utilisez le prompt avec l'IA de votre choix. Claude Code peut toujours se connecter en MCP.
+
+### Corrigé
+- **Écran blanc en relançant R-Tracker** ([#55](https://github.com/Rowuni/R-Tracker/issues/55)) : avec **Garder R-Tracker ouvert quand sa fenêtre est fermée** décoché, fermer la fenêtre laissait R-Tracker tourner sans pouvoir répondre. Même blocage en choisissant **Quitter** avec une fiche non enregistrée ouverte : R-Tracker demande maintenant s'il faut abandonner les modifications.
+- L'application de bureau n'est plus accessible depuis un navigateur : à l'adresse `localhost`, seule sa fenêtre obtient l'interface ([#42](https://github.com/Rowuni/R-Tracker/issues/42)). Depuis le code source, rien ne change.
+- Extension de navigateur : **Ouvrir R-Tracker** ouvre la fenêtre de l'application au lieu d'un onglet, et n'ouvre plus d'onglet si R-Tracker ne répond pas ([#41](https://github.com/Rowuni/R-Tracker/issues/41)).
+- Visite guidée, dans l'application de bureau : les boutons de la fenêtre ne ressortent plus en surbrillance ([#28](https://github.com/Rowuni/R-Tracker/issues/28)), la bulle de la recherche (**Ctrl K**) s'affiche sous elle et non dans un coin ([#31](https://github.com/Rowuni/R-Tracker/issues/31)), elle ne passe plus par le centre après le tri d'une offre ([#29](https://github.com/Rowuni/R-Tracker/issues/29)), et les réglages d'apparence ne parlent plus de navigateur ([#30](https://github.com/Rowuni/R-Tracker/issues/30)).
+- Visite guidée : en revenant sur une étape sans rien à montrer, la bulle ne reste plus collée à l'emplacement précédent.
+- Le même poste d'une même entreprise dans une autre ville n'est plus pris pour un doublon ([#38](https://github.com/Rowuni/R-Tracker/issues/38)) : il s'importe, s'ajoute depuis le navigateur et par la recherche IA, et compte comme une offre à part dans l'objectif de tri. Les lieux sont comparés par leur ville : « Paris », « 75008 Paris », « Paris 8e Arrondissement » et « Paris, Île-de-France » désignent le même lieu, « Lyon » et « Sainte-Foy-lès-Lyon » non. Avec le même lien d'annonce, le même poste reste un doublon quel que soit le lieu, y compris à l'import Excel. Les lieux des offres suivies sont désormais joints aux prompts, avec les entreprises et les postes. Extension de navigateur : la mettre à jour pour que son avertissement tienne compte du lieu.
+
 ## [3.0.0] - 2026-12-20
 
 ### Ajouté
@@ -74,7 +119,8 @@ Première version publique, sous le nom R-Tracker. Elle reprend d'elle-même la 
 - Interface en français et en anglais (heures au format 12 heures en anglais), thème clair ou sombre, dix palettes de couleurs.
 - Licence [CC BY-NC-SA 4.0](LICENSE) : gratuit, modifiable et partageable, sans usage commercial. Contact : contactrowuni@gmail.com.
 
-[Non publié]: https://github.com/Rowuni/R-Tracker/compare/v3.0.0...HEAD
+[Non publié]: https://github.com/Rowuni/R-Tracker/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/Rowuni/R-Tracker/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/Rowuni/R-Tracker/compare/v2.2.0...v3.0.0
 [2.2.0]: https://github.com/Rowuni/R-Tracker/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Rowuni/R-Tracker/compare/v2.0.0...v2.1.0

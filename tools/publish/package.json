@@ -1,0 +1,10 @@
+{
+  "name": "r-tracker-publish-tools",
+  "private": true,
+  "description": "Outils d'envoi de l'extension aux boutiques, installés à part : leurs versions sont verrouillées.",
+  "license": "CC-BY-NC-SA-4.0",
+  "devDependencies": {
+    "chrome-webstore-upload-cli": "4.0.2",
+    "web-ext": "10.10.0"
+  }
+}

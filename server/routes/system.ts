@@ -2,8 +2,9 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { searchProfileSchema } from '../../shared/profile';
 import { backupSchema, settingsSchema } from '../../shared/schema';
-import { autoBackupConfigSchema, notificationConfigSchema, uninstallRequestSchema, updateConfigSchema, type ExtensionStatus } from '../../shared/system';
+import { autoBackupUpdateSchema, notificationConfigSchema, uninstallRequestSchema, updateConfigSchema, type ExtensionStatus } from '../../shared/system';
 import { demoBackup } from '../demo';
+import type { Auth } from '../auth';
 import type { Desktop } from '../desktop';
 import { RuleError } from '../errors';
 import { idOf, respond, sendData } from '../http';
@@ -60,7 +61,7 @@ export function backupRouter(backup: BackupService, settings: SettingsRepo, desk
     return { reset: true };
   }));
   router.get('/auto', respond(() => autoBackup.status()));
-  router.put('/auto', respond((req) => autoBackup.configure(autoBackupConfigSchema.partial().parse(req.body))));
+  router.put('/auto', respond((req) => autoBackup.configure(autoBackupUpdateSchema.parse(req.body))));
   router.post('/auto/run', respond(() => ({ unchanged: autoBackup.saveNow().unchanged, status: autoBackup.status() })));
   router.post('/auto/restore', respond((req) => autoBackup.restoreFile(restoreFileSchema.parse(req.body).name)));
   router.get('/auto/sync', respond(() => ({ offer: autoBackup.offer() })));
@@ -75,6 +76,8 @@ export function backupRouter(backup: BackupService, settings: SettingsRepo, desk
   }));
   router.get('/sample', respond(() => ({ active: backup.sampleActive() })));
   router.post('/sample', respond(() => backup.loadSample(demoBackup(new Date(), settings.get().language))));
+  router.post('/sample/tour', respond(() => backup.loadTourSample(demoBackup(new Date(), settings.get().language))));
+  router.delete('/sample/tour', respond(() => ({ removed: backup.removeTourSample() })));
   router.delete('/sample', respond(() => {
     backup.clearSample();
     return { active: false };
@@ -86,7 +89,7 @@ const enabledSchema = z.object({ enabled: z.boolean() });
 
 const EXTENSION_ARCHIVE = 'r-tracker-extension.zip';
 
-export function systemRouter(desktop: Desktop, services: Services): Router {
+export function systemRouter(desktop: Desktop, services: Services, auth: Auth): Router {
   const router = Router();
   router.get('/updates', respond(() => desktop.updates.status()));
   router.put('/updates', respond((req) => desktop.updates.configure(updateConfigSchema.partial().parse(req.body))));
@@ -96,7 +99,12 @@ export function systemRouter(desktop: Desktop, services: Services): Router {
     sendData(res, await desktop.installUpdate());
     res.on('finish', () => setTimeout(() => desktop.restart?.(), 100));
   });
-  router.get('/extension', respond((): ExtensionStatus => ({ lastSeenAt: extensionLastSeen(services), downloadUrl: `/${EXTENSION_ARCHIVE}` })));
+  const extension = (): ExtensionStatus => ({ lastSeenAt: extensionLastSeen(services), downloadUrl: `/${EXTENSION_ARCHIVE}`, pairingCode: auth.pairingCode() });
+  router.get('/extension', respond(extension));
+  router.post('/extension/pairing', respond(() => {
+    auth.renewPairingCode();
+    return extension();
+  }));
   router.get('/', respond(() => desktop.status()));
   router.put('/notifications', respond((req) => {
     desktop.notifier.configure(notificationConfigSchema.partial().parse(req.body));

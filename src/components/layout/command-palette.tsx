@@ -6,7 +6,7 @@ import { matchesSearch, offerTitle } from '@shared/text';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { useActivateSearch, useApplications } from '@/lib/queries';
 import { StatusBadge } from '../applications/status-badge';
-import { openNewSearch, openTutorial } from '@/lib/dialogs';
+import { openNewSearch, openTutorial, useTutorialOpen } from '@/lib/dialogs';
 import { searchLabel, useActiveSearch } from '../searches';
 import { Palette } from '../ui/dialog';
 import { Kbd } from '../ui/misc';
@@ -30,6 +30,7 @@ function useCommands(query: string, close: () => void): Command[] {
   const sheet = useSheetActions();
   const { active, searches } = useActiveSearch();
   const { mutate: activateSearch } = useActivateSearch();
+  const touring = useTutorialOpen();
 
   return useMemo(() => {
     const go = (fn: () => void) => () => {
@@ -52,16 +53,19 @@ function useCommands(query: string, close: () => void): Command[] {
       { id: 'search', group: t('Actions'), label: t('Chercher des offres avec une IA'), icon: <Sparkles className="size-4" />, run: go(() => navigate('/assistant')) },
       { id: 'triage', group: t('Actions'), label: t('Trier les offres reçues'), icon: <Inbox className="size-4" />, run: go(() => navigate('/tri')) },
       { id: 'tutorial', group: t('Actions'), label: t('Tutoriel : comment utiliser l’application'), icon: <GraduationCap className="size-4" />, run: go(openTutorial) },
-      { id: 'new-search', group: t('Recherches'), label: t('Nouvelle recherche…'), icon: <FolderPlus className="size-4" />, run: go(openNewSearch) },
-      ...searches
-        .filter((s) => s.id !== active?.id)
-        .map<Command>((s) => ({
-          id: `search-${s.id}`,
-          group: t('Recherches'),
-          label: t('Ouvrir la recherche « {0} »', searchLabel(s)),
-          icon: <FolderOpen className="size-4" />,
-          run: go(() => activateSearch(s.id)),
-        })),
+      // Pas de changement de recherche pendant la visite.
+      ...(touring ? [] : [
+        { id: 'new-search', group: t('Recherches'), label: t('Nouvelle recherche…'), icon: <FolderPlus className="size-4" />, run: go(openNewSearch) },
+        ...searches
+          .filter((s) => s.id !== active?.id)
+          .map<Command>((s) => ({
+            id: `search-${s.id}`,
+            group: t('Recherches'),
+            label: t('Ouvrir la recherche « {0} »', searchLabel(s)),
+            icon: <FolderOpen className="size-4" />,
+            run: go(() => activateSearch(s.id)),
+          })),
+      ]),
     ];
     const pages: Command[] = NAV_ITEMS.map((item) => ({
       id: `nav-${item.to}`,
@@ -73,7 +77,7 @@ function useCommands(query: string, close: () => void): Command[] {
     }));
     const others = [...actions, ...pages].filter((c) => matchesSearch([c.label], query));
     return [...matching, ...others];
-  }, [apps, query, close, navigate, sheet, searches, active, activateSearch]);
+  }, [apps, query, close, navigate, sheet, searches, active, activateSearch, touring]);
 }
 
 interface PaletteProps {

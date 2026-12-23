@@ -12,15 +12,23 @@ directories:
 # Tout est déjà dans main.cjs et mcp.cjs : aucune dépendance à recopier ni recompiler.
 files: ['**/*', '!node_modules{,/**/*}']
 npmRebuild: false
-# Fichiers à plat : le serveur MCP (mcp.cjs) est lancé par d'autres programmes.
-asar: false
+# Code dans app.asar, dont l'intégrité est vérifiée (Windows et macOS).
+asar: true
+# Les icônes restent des fichiers : Windows les charge lui-même.
+asarUnpack: ['icons/**']
+# Le serveur MCP est lancé par d'autres programmes depuis resources/app/mcp.cjs : un relais vers app.asar.
+extraResources:
+  - { from: build/relays, to: app }
 electronLanguages: [en-US, en-GB, fr]
-# Fusibles : ELECTRON_RUN_AS_NODE reste permis (serveur MCP), NODE_OPTIONS ne peut pas injecter
-# de code dans le programme installé. --inspect reste permis : Playwright s'en sert pour tester
-# l'application empaquetée (release.yml).
+# Fusibles : ELECTRON_RUN_AS_NODE reste permis (serveur MCP), ni NODE_OPTIONS ni --inspect ne peuvent
+# injecter de code dans le programme installé, et seul app.asar est chargé. Playwright a besoin de
+# --inspect : release.yml construit d'abord un paquet de test qui le permet.
 electronFuses:
   runAsNode: true
   enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
   grantFileProtocolExtraPrivileges: false
 # La mise à jour automatique lit latest.yml sur la page Releases.
 publish:

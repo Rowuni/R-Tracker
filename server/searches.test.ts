@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_PROFILE } from '../shared/profile';
-import type { Application, Backup } from '../shared/schema';
+import { backupSchema, type Application, type Backup } from '../shared/schema';
 import { DEFAULT_SEARCH_ID, type SearchesState } from '../shared/searches';
 import { apiClient } from '../test/api-client';
 import { createApp } from './app';
@@ -204,25 +204,25 @@ describe('migration vers les recherches', () => {
   });
 });
 
-describe('recherche fixée pour une recherche lancée par l’application', () => {
-  it('range les offres dans la recherche de départ, même si l’utilisateur en ouvre une autre', async () => {
-    const db = openDatabase(':memory:');
-    const ui = createServices({ db, now: () => NOW });
-    const pinned = createServices({ db, now: () => NOW, searchId: DEFAULT_SEARCH_ID });
-    ui.profile.set({ ...DEFAULT_PROFILE, roles: ['Data'] });
-    ui.searches.create({ name: 'CDI 2027', copyProfile: false });
+describe('profil enregistré par la 3.0.0', () => {
+  const { contracts: _contracts, city: _city, transports: _transports, maxTravelMinutes: _max, ...rest } = DEFAULT_PROFILE;
+  const legacy = { ...rest, contract: 'permanent', locations: ['Lyon'], roles: ['Data'], topics: ['SQL'], weights: { roles: 3, topics: 2, locations: 2 } };
 
-    pinned.applications.create({ company: 'Acme', status: 'to_sort' });
-    expect(pinned.profile.get().roles).toEqual(['Data']);
-    expect(ui.applications.list()).toEqual([]);
-    ui.searches.activate(DEFAULT_SEARCH_ID);
-    expect(ui.applications.list().map((a) => a.company)).toEqual(['Acme']);
+  it('se relit dans la base sans revenir au profil vide', () => {
+    const db = openDatabase(':memory:');
+    const services = createServices({ db, now: () => NOW });
+    db.prepare('UPDATE searches SET profile = ?').run(JSON.stringify(legacy));
+    expect(services.profile.get()).toMatchObject({ contracts: ['permanent'], city: 'Lyon', roles: ['Data'], weights: { city: 3 } });
+    services.settings.set({ language: 'en' });
+    expect(services.profile.get().extra).toBe('Topics and skills: SQL');
   });
 
-  it('revient à la recherche ouverte si la recherche fixée a disparu', () => {
-    const db = openDatabase(':memory:');
-    const services = createServices({ db, now: () => NOW, searchId: 'supprimée' });
-    services.applications.create({ company: 'Acme', status: 'to_sort' });
-    expect(services.applications.list()).toHaveLength(1);
+  it('se restaure depuis une sauvegarde', () => {
+    const services = createServices({ db: openDatabase(':memory:'), now: () => NOW });
+    const full = { ...legacy, weights: { ...DEFAULT_PROFILE.weights, city: undefined, locations: 2 } };
+    const exported = services.backup.export();
+    const search = { id: 'default', name: 'A', createdAt: 'x', archivedAt: null };
+    services.backup.restore(backupSchema.parse({ ...exported, searches: [{ ...search, profile: full }, { ...search, id: 'b' }] }));
+    expect(services.profile.get()).toMatchObject({ contracts: ['permanent'], city: 'Lyon', weights: { city: 3 } });
   });
 });

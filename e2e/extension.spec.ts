@@ -4,6 +4,12 @@ import { resolve } from 'node:path';
 import { chromium, expect, type BrowserContext, type Page, type Worker } from '@playwright/test';
 import { resetData, statusOf, test } from './helpers';
 
+/** L'API de l'extension, dans les fonctions exécutées par le navigateur. */
+declare const chrome: {
+  tabs: { query: (filter?: { url: string }) => Promise<{ id?: number; url?: string }[]> };
+  storage: { local: { set: (items: Record<string, string | undefined>) => Promise<void> } };
+};
+
 /** L'extension construite, dans Chromium (Edge sous Windows). */
 const EXTENSION = resolve('build', 'extension');
 
@@ -33,7 +39,7 @@ test.beforeAll(async ({ baseURL }) => {
   });
   worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   // Le serveur de test n'est pas sur le port par défaut.
-  await worker.evaluate(`chrome.storage.local.set({ base: ${JSON.stringify(baseURL)} })`);
+  await worker.evaluate((base) => chrome.storage.local.set({ base }), baseURL);
 });
 
 test.afterAll(async () => {
@@ -43,15 +49,23 @@ test.afterAll(async () => {
 
 test.beforeEach(async ({ request }) => {
   await resetData(request);
+  const { pairingCode } = (await (await request.get('/api/system/extension')).json()).data as { pairingCode: string };
+  await worker.evaluate((token) => chrome.storage.local.set({ token }), pairingCode);
 });
 
 async function openPopup(): Promise<Page> {
   const offer = await context.newPage();
   await offer.goto(offerUrl);
-  const tabId = await worker.evaluate(`chrome.tabs.query({ url: ${JSON.stringify(offerUrl)} }).then(([tab]) => tab.id)`);
+  const tabId = await worker.evaluate(async (url) => (await chrome.tabs.query({ url }))[0].id, offerUrl);
   const popup = await context.newPage();
   // Ouverte dans un onglet, la fenêtre doit viser celui de l'offre.
-  await popup.addInitScript({ content: `chrome.tabs.query = async () => [{ id: ${Number(tabId)}, url: ${JSON.stringify(offerUrl)} }];` });
+  // Les valeurs passent en argument : aucun code n'est construit à partir d'elles.
+  await popup.addInitScript(
+    (tab) => {
+      chrome.tabs.query = async () => [tab];
+    },
+    { id: Number(tabId), url: offerUrl },
+  );
   await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
   return popup;
 }
@@ -74,6 +88,43 @@ test('l’extension lit l’offre, l’ajoute à trier, puis la fait passer à �
   await again.getByRole('button', { name: 'J’ai postulé' }).click();
   await expect(again.getByText('Candidature passée dans « Postulée »')).toBeVisible();
   await expect.poll(() => statusOf(request, apps[0].id)).toBe('applied');
+});
+
+test('R-Tracker fermé avant « Ouvrir » : l’extension le dit, sans ouvrir d’onglet', async () => {
+  const popup = await openPopup();
+  await popup.getByRole('button', { name: 'Ajouter à « À trier »' }).click();
+  await popup.route('**/api/extension/**', (route) => route.abort());
+  const tabs = context.pages().length;
+  await popup.getByRole('button', { name: 'Ouvrir R-Tracker' }).click();
+  await expect(popup.getByRole('button', { name: 'Réessayer' })).toBeVisible();
+  expect(context.pages()).toHaveLength(tabs);
+});
+
+test('application trop ancienne pour « Ouvrir » : l’extension ouvre un onglet', async () => {
+  const popup = await openPopup();
+  await popup.getByRole('button', { name: 'Ajouter à « À trier »' }).click();
+  await popup.route('**/api/extension/open', (route) =>
+    route.fulfill({ status: 404, json: { success: false, error: { message: 'Route inconnue' } } }),
+  );
+  const tab = context.waitForEvent('page');
+  await popup.getByRole('button', { name: 'Ouvrir R-Tracker' }).click();
+  await expect(await tab).toHaveURL(/\/pipeline\?app=/);
+});
+
+test('non appairée, l’extension demande le code affiché dans les paramètres', async ({ page, request }) => {
+  await worker.evaluate(`chrome.storage.local.remove('token')`);
+  const popup = await openPopup();
+  await expect(popup.getByText('Reliez l’extension à R-Tracker')).toBeVisible();
+  await popup.getByLabel('Code d’appairage').fill('mauvais-code');
+  await popup.getByRole('button', { name: 'Relier' }).click();
+  await expect(popup.getByRole('alert')).toHaveText('Code refusé : copiez de nouveau celui affiché dans R-Tracker.');
+
+  await page.goto('/parametres');
+  const code = (await page.getByTestId('pairing-code').textContent())!;
+  await popup.getByLabel('Code d’appairage').fill(code);
+  await popup.getByRole('button', { name: 'Relier' }).click();
+  await expect(popup.getByLabel('Entreprise *')).toHaveValue('Nébuleuse');
+  expect((await (await request.get('/api/applications')).json()).data).toEqual([]);
 });
 
 test('application arrêtée : l’extension le dit et propose de saisir son adresse', async () => {

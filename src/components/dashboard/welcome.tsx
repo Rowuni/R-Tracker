@@ -2,7 +2,6 @@ import { GraduationCap, Plus, Sparkles, Upload } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button, buttonClasses } from '../ui/button';
-import { TrySampleButton } from '../sample-data';
 import { openTutorial } from '@/lib/dialogs';
 import { Card } from '../ui/card';
 import { t } from '@/lib/i18n';
@@ -33,7 +32,6 @@ export function Welcome({ onNew }: { onNew: () => void }) {
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Button variant="primary" onClick={openTutorial}><GraduationCap /> {t('Visite guidée (5 minutes)')}</Button>
-          <TrySampleButton />
         </div>
       </div>
       <div className="grid grid-cols-1 gap-px border-t border-line bg-line md:grid-cols-3">

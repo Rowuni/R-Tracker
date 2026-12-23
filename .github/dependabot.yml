@@ -17,6 +17,14 @@ updates:
       # Les types suivent la plus ancienne version de Node prise en charge (22).
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+  # Outils d'envoi aux boutiques : à part, ils manipulent les secrets de publication.
+  - package-ecosystem: npm
+    directory: /tools/publish
+    schedule:
+      interval: monthly
+    groups:
+      publish:
+        patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
     schedule:
