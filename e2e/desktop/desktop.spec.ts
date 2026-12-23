@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -47,6 +48,19 @@ async function api<T>(path: string, init: { method?: string; body?: string } = {
 async function openWindow(electronApp: ElectronApplication): Promise<void> {
   await electronApp.evaluate(({ app }) => void app.emit('activate'));
   await electronApp.firstWindow();
+}
+
+/**
+ * Comme un clic sur la croix. Sous Windows, la demande doit venir du système : BrowserWindow.close()
+ * suit un autre chemin dans Electron, qui cachait un processus resté en vie (#55).
+ */
+async function clickClose(electronApp: ElectronApplication): Promise<void> {
+  if (process.platform === 'win32') {
+    const pid = await electronApp.evaluate(() => process.pid);
+    execFileSync('powershell', ['-NoProfile', '-Command', `if (-not (Get-Process -Id ${pid}).CloseMainWindow()) { exit 1 }`]);
+    return;
+  }
+  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
 }
 
 async function healthy(): Promise<boolean> {
@@ -197,7 +211,7 @@ test('fermer la fenêtre garde R-Tracker en marche ; Arrêter R-Tracker le quitt
   expect(await healthy()).toBe(false);
 });
 
-test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker', async () => {
+test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker, qui se relance normalement', async () => {
   const electronApp = await launch();
   const page = await electronApp.firstWindow();
   await page.goto(`${URL_}/parametres`);
@@ -207,7 +221,26 @@ test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker', 
   await expect(option).not.toBeChecked();
 
   const exited = new Promise((done) => electronApp.process().once('exit', done));
-  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+  await clickClose(electronApp);
+  await exited;
+  app = null;
+  expect(await healthy()).toBe(false);
+
+  // Un processus resté en vie garderait le verrou : la relance n'ouvrirait qu'une fenêtre blanche (#55).
+  const again = await (await launch()).firstWindow();
+  await expect(again.getByRole('heading', { name: 'Par où commencer ?' })).toBeVisible();
+});
+
+test('quitter avec une fiche non enregistrée arrête vraiment R-Tracker', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await page.goto(`${URL_}/candidatures?app=new`);
+  await page.getByRole('dialog').getByRole('textbox').first().fill('Entreprise non enregistrée');
+
+  const exited = new Promise((done) => electronApp.process().once('exit', done));
+  await electronApp.evaluate(({ app }) => {
+    setTimeout(() => app.quit(), 0);
+  });
   await exited;
   app = null;
   expect(await healthy()).toBe(false);

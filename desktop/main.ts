@@ -149,6 +149,8 @@ function load(win: BrowserWindow, target: string): void {
 }
 
 function showWindow(target: string = URL_): void {
+  // Le serveur s'arrête : une fenêtre ouverte maintenant resterait blanche.
+  if (quitting) return;
   if (server === null) {
     windowWanted = true;
     return;
@@ -203,10 +205,22 @@ function quit(): void {
   app.quit();
 }
 
+/**
+ * Le serveur est arrêté : la fenêtre ne doit plus pouvoir retenir l'application. Un simple close() le
+ * permettrait (fiche non enregistrée, fermeture annulée plus tôt), et R-Tracker resterait en vie sans
+ * serveur : le relancer n'ouvrirait qu'une fenêtre blanche (#55).
+ */
+function closeForGood(): void {
+  if (window === null || window.isDestroyed()) return;
+  saveBounds(window);
+  window.destroy();
+}
+
 /** Le serveur s'arrête avant l'application : la base est refermée proprement. */
 app.on('before-quit', (event) => {
   quitting = true;
   if (stopped || server === null) {
+    closeForGood();
     tray?.destroy();
     return;
   }
