@@ -7,6 +7,7 @@ import { createSearchesRepo } from '../repos/searches-repo';
 import { createSettingsRepo } from '../repos/settings-repo';
 import { createApplicationsService } from './applications-service';
 import { createBackupService } from './backup-service';
+import { createNewsService } from './news';
 import { createPipelineService } from './pipeline-service';
 import { createSearchesService } from './searches-service';
 
@@ -31,6 +32,7 @@ export function createServices({ db, now = () => new Date() }: ServicesOptions) 
     events,
     settings,
     profile,
+    news: createNewsService(settings),
     searches: createSearchesService({ db, searches: searchesRepo, sampleData: () => settings.sampleData() && !settings.tourSample(), now }),
     pipeline: createPipelineService({ db, columns, applications: applicationsRepo, service: applications }),
     backup: createBackupService({ db, applications: applicationsRepo, events, settings, columns, searches: searchesRepo, now }),

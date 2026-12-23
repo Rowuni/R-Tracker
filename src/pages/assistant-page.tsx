@@ -1,6 +1,7 @@
 import { ArrowRight, Inbox, UserRound } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { isNewsId, type NewsId } from '@shared/news';
 import { isProfileReady, type SearchProfile } from '@shared/profile';
 import { AiPicker, chatTarget, useChosenAi } from '@/components/assistant/ai-picker';
 import { ConnectPanel } from '@/components/assistant/connect-panel';
@@ -16,7 +17,7 @@ import { errorMessage } from '@/lib/api';
 import { pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { getPrompt } from '@/lib/labels';
-import { useApplications, useAssistant, usePipeline, useProfile } from '@/lib/queries';
+import { useApplications, useAssistant, useMarkNewsSeen, useNews, usePipeline, useProfile } from '@/lib/queries';
 
 function InboxLink() {
   const { data: apps = [] } = useApplications();
@@ -60,6 +61,33 @@ function ConnectView() {
   return state ? <ConnectPanel mcp={state.mcp} canWrite={state.mcpWrite} /> : <Spinner />;
 }
 
+const newsOf = (view: View): NewsId | null => {
+  const id = `assistant:${view}`;
+  return isNewsId(id) ? id : null;
+};
+
+/** Ouvrir un onglet suffit à le marquer comme vu. */
+function useViewNews(view: View | null) {
+  const { data: news } = useNews();
+  const { mutate: markSeen } = useMarkNewsSeen();
+  // L'onglet affiché à l'arrivée garde son badge le temps de la visite, sinon personne ne le verrait.
+  const [landing, setLanding] = useState<View | null | undefined>(undefined);
+  if (news && view && landing === undefined) setLanding(isPending(news, view) ? view : null);
+
+  useEffect(() => {
+    if (!news || !view) return;
+    const shown = news.filter((id) => id === 'assistant' || id === newsOf(view));
+    if (shown.length > 0) markSeen(shown);
+  }, [news, view, markSeen]);
+
+  return {
+    isNew: (tab: View) => tab === landing || (news !== undefined && isPending(news, tab)),
+    clearLanding: () => setLanding(null),
+  };
+}
+
+const isPending = (news: readonly NewsId[], view: View) => news.some((id) => id === newsOf(view));
+
 export function AssistantPage() {
   const { data: profile, error } = useProfile();
   const [params, setParams] = useSearchParams();
@@ -67,12 +95,17 @@ export function AssistantPage() {
   const [initial, setInitial] = useState<View | null>(null);
   if (profile && initial === null) setInitial(isProfileReady(profile) ? 'recherche' : 'profil');
 
-  if (error) return <p className="p-8 text-sm text-fg">{errorMessage(error)}</p>;
-  if (!profile || initial === null) return <PageLoader />;
-
   const requested = params.get('vue');
   const view = isView(requested) ? requested : initial;
-  const go = (next: View) => setParams({ vue: next });
+  const { isNew, clearLanding } = useViewNews(view);
+
+  if (error) return <p className="p-8 text-sm text-fg">{errorMessage(error)}</p>;
+  if (!profile || view === null) return <PageLoader />;
+
+  const go = (next: View) => {
+    clearLanding();
+    setParams({ vue: next });
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
@@ -80,7 +113,7 @@ export function AssistantPage() {
         title={t('Recherche IA')}
         description={t('Décrivez une fois ce que vous cherchez : une IA trouve les offres, vous n’avez plus qu’à les trier.')}
       />
-      <ViewTabs value={view} onChange={go} />
+      <ViewTabs value={view} onChange={go} isNew={isNew} />
       {view === 'profil' && <ProfileForm saved={profile} onDone={() => go('recherche')} />}
       {view === 'recherche' && <SearchView profile={profile} onProfile={() => go('profil')} />}
       {view === 'prompts' && <PromptsView profile={profile} />}

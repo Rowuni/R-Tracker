@@ -1124,6 +1124,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Vous avez la dernière version.': 'You have the latest version.',
   'Impossible de vérifier pour le moment : êtes-vous connecté à Internet ?': 'Cannot check right now: are you connected to the Internet?',
   'Mise à jour disponible': 'Update available',
+  'Nouveau': 'New',
   // Date limite de candidature
   'Classer la candidature comme envoyée': 'Mark the application as sent',
   'Date limite': 'Deadline',

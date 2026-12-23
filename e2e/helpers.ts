@@ -1,5 +1,6 @@
 import { test as base, expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { CLIENT_HEADER } from '../shared/http';
+import { NEWS } from '../shared/news';
 import { DEFAULT_COLUMNS } from '../shared/pipeline';
 import { DEFAULT_PROFILE, type SearchProfile } from '../shared/profile';
 import { DEFAULT_SETTINGS } from '../shared/schema';
@@ -25,6 +26,9 @@ export async function resetData(request: APIRequestContext): Promise<void> {
   };
   const res = await request.post('/api/backup/restore', { data: empty });
   expect(res.ok(), await res.text()).toBeTruthy();
+  // La base des tests peut dater d'une version précédente.
+  const seen = await request.post('/api/news/seen', { data: { ids: NEWS.map((item) => item.id) } });
+  expect(seen.ok()).toBeTruthy();
 }
 
 export async function createApplication(request: APIRequestContext, data: Record<string, unknown>): Promise<string> {

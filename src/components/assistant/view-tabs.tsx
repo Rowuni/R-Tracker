@@ -13,7 +13,13 @@ const TABS: Readonly<Record<View, { label: string; detail: string; icon: LucideI
   connexion: { label: t('Connecter une IA'), detail: t('Facultatif, avancé'), icon: Cable },
 };
 
-export function ViewTabs({ value, onChange }: { value: View; onChange: (view: View) => void }) {
+interface ViewTabsProps {
+  value: View;
+  onChange: (view: View) => void;
+  isNew: (view: View) => boolean;
+}
+
+export function ViewTabs({ value, onChange, isNew }: ViewTabsProps) {
   return (
     <div role="tablist" data-tour="assistant-tabs" aria-label={t('Vue')} className="mb-6 grid grid-cols-2 gap-1 rounded-2xl bg-subtle p-1 lg:grid-cols-4">
       {VIEWS.map((view) => {
@@ -27,7 +33,7 @@ export function ViewTabs({ value, onChange }: { value: View; onChange: (view: Vi
             aria-selected={selected}
             onClick={() => onChange(view)}
             className={cn(
-              'flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
+              'relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
               selected ? 'bg-surface shadow-sm ring-1 ring-line' : 'hover:bg-surface/60',
             )}
           >
@@ -38,6 +44,9 @@ export function ViewTabs({ value, onChange }: { value: View; onChange: (view: Vi
               <span className={cn('block text-sm font-medium', selected ? 'text-fg' : 'text-muted')}>{label}</span>
               <span className="hidden text-xs text-muted sm:block">{detail}</span>
             </span>
+            {isNew(view) && (
+              <span className="absolute -top-2 right-2 rounded-full bg-accent px-1.5 text-[0.6875rem]/4.5 font-semibold text-accent-fg">{t('Nouveau')}</span>
+            )}
           </button>
         );
       })}

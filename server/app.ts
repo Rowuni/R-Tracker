@@ -9,6 +9,7 @@ import { rateLimit } from './rate-limit';
 import { applicationsRouter } from './routes/applications';
 import { assistantRouter } from './routes/assistant';
 import { extensionRouter } from './routes/extension';
+import { newsRouter } from './routes/news';
 import { pipelineRouter } from './routes/pipeline';
 import { searchesRouter } from './routes/searches';
 import { backupRouter, eventsRouter, profileRouter, settingsRouter, systemRouter } from './routes/system';
@@ -65,6 +66,7 @@ export function createApp(options: AppOptions): Express {
   app.use('/api/profile', profileRouter(services.profile));
   app.use('/api/searches', searchesRouter(services.searches, desktop));
   app.use('/api/assistant', assistantRouter(services, mcpLaunch(dbFile)));
+  app.use('/api/news', newsRouter(services.news));
   app.use('/api/backup', backupRouter(services.backup, services.settings, desktop));
   app.use('/api/system', systemRouter(desktop, services, auth));
   app.use('/api', notFoundApi);

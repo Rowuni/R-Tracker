@@ -17,6 +17,7 @@ const queryKeys = {
   profile: ['profile'] as const,
   searches: ['searches'] as const,
   assistant: ['assistant'] as const,
+  news: ['news'] as const,
   sample: ['sample'] as const,
   autoBackup: ['auto-backup'] as const,
   syncOffer: ['sync-offer'] as const,
@@ -196,6 +197,11 @@ export function useReorderColumns() {
 export const useUpdateProfile = () => useCachingMutation(queryKeys.profile, api.updateProfile, 'profile');
 
 export const useSetMcpAccess = () => useCachingMutation(queryKeys.assistant, api.setMcpAccess);
+
+export function useNews() {
+  return useQuery({ queryKey: queryKeys.news, queryFn: api.getNews });
+}
+export const useMarkNewsSeen = () => useCachingMutation(queryKeys.news, api.markNewsSeen, 'news');
 
 export const useRestoreBackup = () => useResettingMutation(api.restoreBackup);
 

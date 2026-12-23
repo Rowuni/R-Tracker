@@ -2,7 +2,7 @@ import { PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { useReminders } from '@/hooks/use-reminders';
 import { cn } from '@/lib/cn';
-import { useApplications, usePipeline, useUpdates } from '@/lib/queries';
+import { useApplications, useNews, usePipeline, useUpdates } from '@/lib/queries';
 import { Button } from '../ui/button';
 import { Kbd } from '../ui/misc';
 import { SearchSwitcher } from '../searches';
@@ -37,9 +37,11 @@ function useBadges(): Record<string, Badge> {
   const { dueCount } = useReminders();
   const { inbox } = usePipeline();
   const { data: updates } = useUpdates();
+  const { data: news } = useNews();
   return {
     '/': { count: dueCount, title: t('Actions à mener'), urgent: true },
     '/tri': { count: apps.filter((a) => a.status === inbox.id).length, title: t('Offres à trier') },
+    '/assistant': { count: news?.includes('assistant') ? 1 : 0, title: t('Nouveau'), dot: true },
     [ABOUT_ITEM.to]: { count: updates?.available ? 1 : 0, title: t('Mise à jour disponible'), dot: true },
   };
 }

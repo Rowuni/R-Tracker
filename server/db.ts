@@ -4,8 +4,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_COLUMNS, LEGACY_COLUMNS, type PipelineColumn } from '../shared/pipeline';
 import { DEFAULT_SEARCH_ID, DEFAULT_SEARCH_NAME } from '../shared/searches';
 import { PRIVATE_FILE, PRIVATE_FOLDER, restrict } from './permissions';
+import { VERSION } from './version';
 
 export type Db = DatabaseSync;
+
+/** Réglage : version de R-Tracker qui a créé la base. Absent jusqu'à la 3.0.0. */
+export const CREATED_WITH_KEY = 'createdWith';
 
 type Migration = string | ((db: Db) => void);
 
@@ -181,12 +185,14 @@ function prepareFile(file: string): void {
 function migrate(db: Db): void {
   if (schemaVersion(db) >= MIGRATIONS.length) return;
   transaction(db, () => {
+    const created = schemaVersion(db) === 0;
     for (let version = schemaVersion(db); version < MIGRATIONS.length; version += 1) {
       const migration = MIGRATIONS[version];
       if (typeof migration === 'string') db.exec(migration);
       else migration(db);
       db.exec(`PRAGMA user_version = ${version + 1}`);
     }
+    if (created) db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(CREATED_WITH_KEY, JSON.stringify(VERSION));
   });
 }
 

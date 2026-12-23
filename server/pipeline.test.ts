@@ -172,7 +172,7 @@ describe('base de données', () => {
 
     const db = openDatabase(file);
     expect(db.prepare('SELECT count(*) AS n FROM pipeline_columns').get()).toEqual({ n: DEFAULT_COLUMNS.length });
-    expect(db.prepare('SELECT value FROM settings').get()).toEqual({ value: '7' });
+    expect(db.prepare("SELECT value FROM settings WHERE key = 'weeklyGoal'").get()).toEqual({ value: '7' });
     db.close();
     expect(readdirSync(dir)).toContain('suivi.db.v2.bak');
   });
@@ -226,7 +226,7 @@ describe('base de données', () => {
       throw new Error('annulée');
     };
     expect(() => transaction(db, insert)).toThrow('annulée');
-    expect(db.prepare('SELECT count(*) AS n FROM settings').get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT count(*) AS n FROM settings WHERE key = 'x'").get()).toEqual({ n: 0 });
     db.close();
   });
 });

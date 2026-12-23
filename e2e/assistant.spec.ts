@@ -147,3 +147,32 @@ test('le profil restauré ailleurs n’est pas écrasé par une version périmé
   await page.getByLabel('Formation, expérience et compétences').fill('Licence');
   await expect.poll(async () => (await (await request.get('/api/profile')).json()).data).toMatchObject({ roles: ['Nouveau métier'], background: 'Licence' });
 });
+
+test('après une mise à jour, chaque badge « Nouveau » disparaît une fois l’onglet ouvert', async ({ page }) => {
+  let pending = ['assistant', 'assistant:profil', 'assistant:recherche', 'assistant:prompts'];
+  await page.route('**/api/news**', async (route) => {
+    if (route.request().method() === 'POST') {
+      const { ids } = route.request().postDataJSON() as { ids: string[] };
+      pending = pending.filter((id) => !ids.includes(id));
+    }
+    await route.fulfill({ json: { success: true, data: pending } });
+  });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Recherche IA (Nouveau)' }).click();
+  await expect(page.getByRole('link', { name: 'Recherche IA', exact: true })).toBeVisible();
+
+  const profile = page.getByRole('tab', { name: 'Mon profil' });
+  const search = page.getByRole('tab', { name: 'Chercher des offres' });
+  const prompts = page.getByRole('tab', { name: 'Prompts prêts à l’emploi' });
+  for (const tab of [profile, search, prompts]) await expect(tab).toContainText('Nouveau');
+  await expect(page.getByRole('tab', { name: 'Connecter une IA' })).not.toContainText('Nouveau');
+
+  await prompts.click();
+  await expect(prompts).not.toContainText('Nouveau');
+  await expect(profile).not.toContainText('Nouveau');
+  await expect(search).toContainText('Nouveau');
+
+  await page.reload();
+  await expect(search).toContainText('Nouveau');
+  await expect(prompts).not.toContainText('Nouveau');
+});

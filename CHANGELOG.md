@@ -25,6 +25,7 @@ Application d'un audit de sécurité ([#45](https://github.com/Rowuni/R-Tracker/
 ### Ajouté
 - **Profil de recherche : plusieurs types de contrat** ([#32](https://github.com/Rowuni/R-Tracker/issues/32)), par exemple CDI et CDD. Sans choix, tous les types sont acceptés. L'IA indique alors le type de contrat de chaque offre dans ses notes.
 - **Recherche IA : Gemini, Mistral, Perplexity et Copilot** ([#34](https://github.com/Rowuni/R-Tracker/issues/34)) rejoignent ChatGPT et Claude. Un bouton copie le prompt et ouvre l'IA choisie.
+- **Badges « Nouveau » après une mise à jour**, sur **Recherche IA** et ses onglets qui ont changé. Chacun disparaît une fois l'onglet ouvert. Une nouvelle installation n'en affiche pas.
 
 ### Modifié
 - **Chercher des offres : page refaite** ([#35](https://github.com/Rowuni/R-Tracker/issues/35)). Vous choisissez votre IA, et seules ses étapes s'affichent. L'IA choisie est retenue. Le format de la réponse et les offres déjà suivies se règlent dans **Lire ou régler le prompt**.
