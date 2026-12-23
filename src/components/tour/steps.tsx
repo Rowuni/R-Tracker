@@ -211,6 +211,7 @@ export const STEPS: readonly TourStep[] = [
       <>
         <p>{tx('Dans {0}, décrivez une fois ce que vous cherchez : métier, ville, dates, et l’importance de chaque critère.', strong(t('Mon profil')))}</p>
         <p>{tx('Puis, dans {0}, faites chercher des offres par l’IA de votre choix : il suffit de copier un prompt et d’importer la réponse.', strong(t('Chercher des offres')))}</p>
+        <p>{tx('{0} aident aussi à écrire une candidature, préparer un entretien ou relancer.', strong(t('Prompts prêts à l’emploi')))}</p>
       </>
     ),
   },

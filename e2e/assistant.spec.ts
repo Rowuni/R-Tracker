@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { column, createApplication, resetData, setProfile, statusOf, test } from './helpers';
+import { createApplication, resetData, setProfile, statusOf, test } from './helpers';
 
 test.beforeEach(async ({ request }) => {
   await resetData(request);
@@ -27,7 +27,7 @@ test('le questionnaire est conservé et donne un prompt personnalisé', async ({
   await page.keyboard.press('Enter');
   await next.click();
 
-  await page.getByRole('button', { name: 'Lire le prompt' }).click();
+  await page.getByRole('button', { name: 'Lire ou régler le prompt' }).click();
   const prompt = page.getByTestId('prompt-text');
   await expect(prompt).toContainText('Métier recherché : Cartographe');
   await expect(prompt).toContainText('Contrat recherché : Stage ou CDI');
@@ -53,16 +53,33 @@ test('une saisie est enregistrée même en quittant aussitôt la page', async ({
   await expect.poll(async () => (await (await request.get('/api/profile')).json()).data.background).toBe('Licence de géographie');
 });
 
-test('une recherche lancée depuis l’application dépose les offres à trier', async ({ page, request }) => {
+test('l’IA choisie est retenue, et Gemini s’ouvre avec le prompt copié', async ({ page, request, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await context.route('https://gemini.google.com/**', (route) => route.fulfill({ body: 'Gemini' }));
   await setProfile(request, { roles: ['Data engineer'] });
   await page.goto('/assistant');
-  await page.getByRole('button', { name: 'Lancer la recherche' }).click();
-  await expect(page.getByText('Recherche terminée : 2 offres ajoutées')).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: /^Gemini/ }).click();
+  const popup = context.waitForEvent('page');
+  await page.getByRole('button', { name: 'Copier et ouvrir Gemini' }).click();
+  await expect(await popup).toHaveURL('https://gemini.google.com/app');
+  await page.bringToFront();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Métier recherché : Data engineer');
 
-  await page.getByRole('link', { name: 'Trier les offres' }).click();
-  await expect(page.getByRole('heading', { name: 'Acme' })).toBeVisible();
-  await page.goto('/pipeline');
-  await expect(column(page, 'À trier').getByText('Globex', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Gemini/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/assistant?vue=prompts');
+  await expect(page.getByRole('button', { name: 'Gemini', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('un prompt prêt à l’emploi se prépare pour une candidature', async ({ page, request }) => {
+  await createApplication(request, { company: 'Acme', position: 'Data engineer' });
+  await page.goto('/assistant');
+  await page.getByRole('tab', { name: /^Prompts prêts/ }).click();
+  await page.getByRole('button', { name: /^Préparer un entretien/ }).click();
+  await expect(page.getByText('Choisissez d’abord la candidature concernée.')).toBeVisible();
+  await page.getByLabel('Candidature concernée').selectOption({ label: 'Acme · Data engineer' });
+  await page.getByRole('button', { name: 'Lire le prompt' }).click();
+  await expect(page.getByTestId('prompt-text')).toContainText('Acme');
 });
 
 test('la réponse d’une IA collée telle quelle s’importe', async ({ page, request }) => {

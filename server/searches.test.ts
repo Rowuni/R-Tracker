@@ -224,26 +224,3 @@ describe('profil enregistré par la 3.0.0', () => {
     expect(services.profile.get()).toMatchObject({ contracts: ['permanent'], city: 'Lyon', weights: { city: 3 } });
   });
 });
-
-describe('recherche fixée pour une recherche lancée par l’application', () => {
-  it('range les offres dans la recherche de départ, même si l’utilisateur en ouvre une autre', async () => {
-    const db = openDatabase(':memory:');
-    const ui = createServices({ db, now: () => NOW });
-    const pinned = createServices({ db, now: () => NOW, searchId: DEFAULT_SEARCH_ID });
-    ui.profile.set({ ...DEFAULT_PROFILE, roles: ['Data'] });
-    ui.searches.create({ name: 'CDI 2027', copyProfile: false });
-
-    pinned.applications.create({ company: 'Acme', status: 'to_sort' });
-    expect(pinned.profile.get().roles).toEqual(['Data']);
-    expect(ui.applications.list()).toEqual([]);
-    ui.searches.activate(DEFAULT_SEARCH_ID);
-    expect(ui.applications.list().map((a) => a.company)).toEqual(['Acme']);
-  });
-
-  it('revient à la recherche ouverte si la recherche fixée a disparu', () => {
-    const db = openDatabase(':memory:');
-    const services = createServices({ db, now: () => NOW, searchId: 'supprimée' });
-    services.applications.create({ company: 'Acme', status: 'to_sort' });
-    expect(services.applications.list()).toHaveLength(1);
-  });
-});

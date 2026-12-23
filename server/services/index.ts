@@ -13,14 +13,12 @@ import { createSearchesService } from './searches-service';
 export interface ServicesOptions {
   db: Db;
   now?: () => Date;
-  /** Recherche lancée par l'application : ses offres y restent même si l'utilisateur en change. */
-  searchId?: string;
 }
 
-export function createServices({ db, now = () => new Date(), searchId }: ServicesOptions) {
+export function createServices({ db, now = () => new Date() }: ServicesOptions) {
   const settings = createSettingsRepo(db);
   const searchesRepo = createSearchesRepo(db, settings);
-  const activeSearch = () => (searchId !== undefined && searchesRepo.findById(searchId) ? searchId : searchesRepo.activeId());
+  const activeSearch = () => searchesRepo.activeId();
   const applicationsRepo = createApplicationsRepo(db, activeSearch);
   const events = createEventsRepo(db, activeSearch);
   const columns = createColumnsRepo(db);

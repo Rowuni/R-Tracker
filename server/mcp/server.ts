@@ -3,9 +3,8 @@ import { z } from 'zod';
 import { toLocalISODate, toLocalISODateTime } from '../../shared/dates';
 import { parseStatus } from '../../shared/import/normalizers';
 import { PHASE_META, type Pipeline } from '../../shared/pipeline';
-import { buildMcpSearchPrompt, getPrompt } from '../../shared/prompts';
-import { promptContext } from '../agent/start-search';
-import { MAX_OFFERS, isProfileReady } from '../../shared/profile';
+import { buildMcpSearchPrompt, getPrompt, type PromptContext } from '../../shared/prompts';
+import { isProfileReady } from '../../shared/profile';
 import { computeReminders } from '../../shared/rules';
 import { MANUAL_EVENT_TYPES, applicationFieldsSchema, eventInputSchema, type Application } from '../../shared/schema';
 import { computeStats } from '../../shared/stats';
@@ -16,9 +15,6 @@ import type { Services } from '../services';
 import { VERSION } from '../version';
 import { mcpWriteAllowed } from './access';
 import { MAX_OFFERS_PER_CALL, normalizeOffers, offerInputSchema } from './offers';
-
-/** search : l'IA lit des pages non fiables, donc ni notes, ni contacts, ni modification. */
-export type McpMode = 'full' | 'search';
 
 const ORIGIN = 'Ajoutée par une IA';
 /** Joint à tout ce que l'IA lit du suivi : une offre enregistrée peut contenir des instructions piégées. */
@@ -64,13 +60,18 @@ function summarize(app: Application, pipeline: Pipeline) {
 function createReaders(services: Services) {
   const pipeline = () => services.pipeline.current();
   const today = () => toLocalISODate(services.now());
-  const context = () => promptContext(services);
+  const context = (): PromptContext => ({
+    profile: services.profile.get(),
+    applications: services.applications.list(),
+    pipeline: pipeline(),
+    today: today(),
+    lang: services.settings.get().language,
+  });
   return { pipeline, today, context };
 }
 type Readers = ReturnType<typeof createReaders>;
 
-function registerSearchTools(server: McpServer, services: Services, read: Readers, limit: number): void {
-  let added = 0;
+function registerSearchTools(server: McpServer, services: Services, read: Readers): void {
   server.registerTool(
     'get_search_brief',
     {
@@ -102,9 +103,7 @@ function registerSearchTools(server: McpServer, services: Services, read: Reader
       attempt(() => {
         const rows = normalizeOffers(offers, read.pipeline());
         const valid = rows.flatMap((r) => (r.data ? [r.data] : []));
-        if (added + valid.length > limit) throw new RuleError(`Limite atteinte : ${limit} offres par recherche, ${added} déjà ajoutées`);
         const { created, duplicates } = services.applications.addOffers(valid, ORIGIN);
-        added += created.length;
         return {
           created: created.length,
           duplicates: duplicates.map(offerTitle),
@@ -273,7 +272,7 @@ function registerPrompts(server: McpServer, read: Readers): void {
   );
 }
 
-export function createMcpServer(services: Services, mode: McpMode = 'full'): McpServer {
+export function createMcpServer(services: Services): McpServer {
   const server = new McpServer(
     { name: 'r-tracker', version: VERSION },
     {
@@ -282,12 +281,9 @@ export function createMcpServer(services: Services, mode: McpMode = 'full'): Mcp
     },
   );
   const read = createReaders(services);
-  // Une page piégée ne doit pas pouvoir remplir le pipeline sans fin.
-  registerSearchTools(server, services, read, mode === 'search' ? MAX_OFFERS : Number.POSITIVE_INFINITY);
-  if (mode === 'full') {
-    registerReadTools(server, services, read);
-    registerWriteTools(server, services, read);
-    registerPrompts(server, read);
-  }
+  registerSearchTools(server, services, read);
+  registerReadTools(server, services, read);
+  registerWriteTools(server, services, read);
+  registerPrompts(server, read);
   return server;
 }

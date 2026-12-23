@@ -128,7 +128,7 @@ describe('API candidatures', () => {
     const stranger = request(createApp({ db: openDatabase(':memory:') }));
     await stranger.get('/api/backup').expect(403);
     await stranger.get('/api/applications').expect(403);
-    await stranger.post('/api/assistant/search').expect(403);
+    await stranger.put('/api/assistant/mcp-access').expect(403);
     await stranger.get('/api/health').expect(200);
   });
 

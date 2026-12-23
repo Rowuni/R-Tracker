@@ -21,7 +21,6 @@ import { CLIENT_HEADER } from '@shared/http';
 import { sessionToken } from './session';
 import type { PipelineColumn } from '@shared/pipeline';
 import type { SearchProfile } from '@shared/profile';
-import type { ScheduleConfig, ScheduleStatus } from '@shared/schedule';
 import type { SearchCreate, SearchPatch, SearchesState } from '@shared/searches';
 import { t, tl, tt } from '@/lib/i18n';
 
@@ -101,10 +100,6 @@ export const api = {
   deleteSearch: (searchId: string) => request<SearchesState>('DELETE', `/searches/${id(searchId)}`, { confirm: 'SUPPRIMER' }),
   getAssistant: () => request<AssistantState>('GET', '/assistant'),
   setMcpAccess: (write: boolean) => request<AssistantState>('PUT', '/assistant/mcp-access', { write }),
-  startSearch: () => request<AssistantState>('POST', '/assistant/search'),
-  cancelSearch: () => request<AssistantState>('POST', '/assistant/search/cancel'),
-  getSchedule: () => request<ScheduleStatus>('GET', '/assistant/schedule'),
-  updateSchedule: (config: Partial<ScheduleConfig>) => request<ScheduleStatus>('PUT', '/assistant/schedule', config),
   getBackup: () => request<Backup>('GET', '/backup'),
   restoreBackup: (backup: unknown) => request<RestoreResult>('POST', '/backup/restore', backup),
   resetData: () => request<{ reset: boolean }>('POST', '/backup/reset', { confirm: 'SUPPRIMER' }),

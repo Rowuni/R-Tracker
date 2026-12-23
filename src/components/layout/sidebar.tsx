@@ -2,9 +2,9 @@ import { PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { useReminders } from '@/hooks/use-reminders';
 import { cn } from '@/lib/cn';
-import { useApplications, useAssistant, usePipeline, useUpdates } from '@/lib/queries';
+import { useApplications, usePipeline, useUpdates } from '@/lib/queries';
 import { Button } from '../ui/button';
-import { Kbd, Spinner } from '../ui/misc';
+import { Kbd } from '../ui/misc';
 import { SearchSwitcher } from '../searches';
 import { ABOUT_ITEM, NAV_SECTIONS, SETTINGS_ITEM, type NavItem } from './nav';
 import { t, tx } from '@/lib/i18n';
@@ -47,12 +47,11 @@ function useBadges(): Record<string, Badge> {
 interface NavEntryProps {
   item: NavItem;
   badge?: Badge;
-  busy?: boolean;
   compact?: boolean;
   onNavigate?: () => void;
 }
 
-function NavEntry({ item: { to, label, icon: Icon }, badge, busy, compact, onNavigate }: NavEntryProps) {
+function NavEntry({ item: { to, label, icon: Icon }, badge, compact, onNavigate }: NavEntryProps) {
   const visible = badge !== undefined && badge.count > 0;
   return (
     <NavLink
@@ -71,7 +70,6 @@ function NavEntry({ item: { to, label, icon: Icon }, badge, busy, compact, onNav
     >
       <Icon className="size-4.5 shrink-0" />
       {!compact && label}
-      {busy && <Spinner className={cn('text-accent', compact ? 'absolute top-0.5 right-0.5 size-3' : 'ml-auto')} />}
       {visible && badge.dot && !compact && <span title={badge.title} className="ml-auto size-2 rounded-full bg-accent" aria-hidden />}
       {visible && compact && (
         <span className={cn('absolute top-1 right-2 size-2 rounded-full', badge.urgent ? 'bg-amber-500' : 'bg-accent')} aria-hidden />
@@ -93,7 +91,6 @@ function NavEntry({ item: { to, label, icon: Icon }, badge, busy, compact, onNav
 
 export function Sidebar({ onNew, onSearch, brand = true, onNavigate, compact = false, onToggleCompact }: SidebarProps) {
   const badges = useBadges();
-  const searching = useAssistant().data?.run?.status === 'running';
 
   return (
     <div className={cn('flex h-full flex-col gap-5 overflow-y-auto py-4', compact ? 'px-2' : 'px-3')}>
@@ -126,7 +123,7 @@ export function Sidebar({ onNew, onSearch, brand = true, onNavigate, compact = f
           <div key={section.label} className="space-y-0.5">
             {!compact && <p className="px-2.5 pb-1 text-xs text-muted">{section.label}</p>}
             {section.items.map((item) => (
-              <NavEntry key={item.to} item={item} badge={badges[item.to]} busy={item.to === '/assistant' && searching} compact={compact} onNavigate={onNavigate} />
+              <NavEntry key={item.to} item={item} badge={badges[item.to]} compact={compact} onNavigate={onNavigate} />
             ))}
           </div>
         ))}

@@ -168,7 +168,7 @@ function explainTray(): void {
   if (existsSync(trayHintFile()) || !Notification.isSupported()) return;
   const t = texts();
   // Gardée en mémoire : sinon elle peut disparaître avant de s'afficher.
-  hint = new Notification({ title: t('R-Tracker reste ouvert'), body: t('Vos rappels et recherches programmées continuent. Pour l’arrêter, choisissez Quitter dans le menu de son icône, près de l’horloge.') });
+  hint = new Notification({ title: t('R-Tracker reste ouvert'), body: t('Vos rappels continuent. Pour l’arrêter, choisissez Quitter dans le menu de son icône, près de l’horloge.') });
   hint.show();
   try {
     mkdirSync(dirname(trayHintFile()), { recursive: true });
