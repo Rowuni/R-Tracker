@@ -63,6 +63,23 @@ async function clickClose(electronApp: ElectronApplication): Promise<void> {
   await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
 }
 
+/** La boîte de dialogue du système échappe à Playwright : on répond à sa place, et on compte les questions. */
+async function answerDialogs(electronApp: ElectronApplication, response: number): Promise<void> {
+  await electronApp.evaluate(({ dialog }, answer) => {
+    const asked = globalThis as { questions?: number };
+    asked.questions = 0;
+    dialog.showMessageBox = () => {
+      asked.questions = (asked.questions ?? 0) + 1;
+      return Promise.resolve({ response: answer, checkboxChecked: false });
+    };
+  }, response);
+}
+
+const questions = (electronApp: ElectronApplication) => electronApp.evaluate(() => (globalThis as { questions?: number }).questions);
+
+const DISCARD = 0;
+const CANCEL = 1;
+
 async function healthy(): Promise<boolean> {
   try {
     return (await fetch(`${URL_}/api/health`)).ok;
@@ -231,16 +248,34 @@ test('sans « Garder R-Tracker ouvert », fermer la fenêtre quitte R-Tracker, q
   await expect(again.getByRole('heading', { name: 'Par où commencer ?' })).toBeVisible();
 });
 
-test('quitter avec une fiche non enregistrée arrête vraiment R-Tracker', async () => {
+test('quitter avec une fiche non enregistrée demande confirmation, puis arrête vraiment R-Tracker', async () => {
   const electronApp = await launch();
   const page = await electronApp.firstWindow();
   await page.goto(`${URL_}/candidatures?app=new`);
-  await page.getByRole('dialog').getByRole('textbox').first().fill('Entreprise non enregistrée');
-
-  const exited = new Promise((done) => electronApp.process().once('exit', done));
-  await electronApp.evaluate(({ app }) => {
+  const company = page.getByRole('dialog').getByRole('textbox').first();
+  await company.fill('Entreprise non enregistrée');
+  const quit = () => electronApp.evaluate(({ app }) => {
     setTimeout(() => app.quit(), 0);
   });
+
+  await answerDialogs(electronApp, CANCEL);
+  await quit();
+  await expect.poll(() => questions(electronApp)).toBe(1);
+  // Annuler ne change rien : la saisie est là, et R-Tracker répond toujours.
+  await expect(company).toHaveValue('Entreprise non enregistrée');
+  expect(await healthy()).toBe(true);
+
+  // Annuler ne désactive ni la question suivante, ni la fermeture vers l'horloge.
+  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+  const visible = () => electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isVisible());
+  await expect.poll(visible).toBe(false);
+  await quit();
+  await expect.poll(() => questions(electronApp)).toBe(2);
+  expect(await visible()).toBe(true);
+
+  await answerDialogs(electronApp, DISCARD);
+  const exited = new Promise((done) => electronApp.process().once('exit', done));
+  await quit();
   await exited;
   app = null;
   expect(await healthy()).toBe(false);
