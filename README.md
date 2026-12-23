@@ -21,7 +21,7 @@ R-Tracker suit vos candidatures (stage, alternance, CDI) de l'offre repérée à
 
 - **Local** : ni compte, ni serveur distant, ni publicité. Vos données tiennent dans un fichier SQLite chez vous.
 - **Une vraie application** : à installer sur Windows, macOS et Linux, avec sa fenêtre et son icône près de l'horloge.
-- **Assisté par IA, si vous le souhaitez** : prompts prêts à copier, recherche intégrée avec Claude Code, ou serveur MCP.
+- **Assisté par IA, si vous le souhaitez** : prompts prêts à copier pour ChatGPT, Claude, Gemini et d'autres, ou serveur MCP.
 - **Bilingue** : interface en français et en anglais.
 
 | Pipeline | Tri des offres |
@@ -43,7 +43,7 @@ R-Tracker suit vos candidatures (stage, alternance, CDI) de l'offre repérée à
 
 R-Tracker s'ouvre dans sa propre fenêtre. Les liens vers les offres s'ouvrent dans votre navigateur habituel.
 
-**Fermer la fenêtre ne l'arrête pas** : R-Tracker reste près de l'horloge (dans la barre des menus sous macOS) pour vos rappels et vos recherches programmées. Cliquez sur son icône pour rouvrir la fenêtre. Pour l'arrêter, choisissez **Quitter** dans le menu de l'icône. Pour que fermer la fenêtre quitte R-Tracker, décochez **Garder R-Tracker ouvert quand sa fenêtre est fermée** dans les **Paramètres**.
+**Fermer la fenêtre ne l'arrête pas** : R-Tracker reste près de l'horloge (dans la barre des menus sous macOS) pour vos rappels. Cliquez sur son icône pour rouvrir la fenêtre. Pour l'arrêter, choisissez **Quitter** dans le menu de l'icône. Pour que fermer la fenêtre quitte R-Tracker, décochez **Garder R-Tracker ouvert quand sa fenêtre est fermée** dans les **Paramètres**.
 
 Chaque [version publiée](https://github.com/Rowuni/R-Tracker/releases) fournit un fichier `SHA256SUMS.txt` pour vérifier votre téléchargement.
 
@@ -130,7 +130,7 @@ Les notifications arrivent tant que l'application tourne, même fenêtre fermée
 
 ## Trouver des offres avec une IA
 
-Décrivez votre recherche une fois dans **Recherche IA** (métier, types de contrat, secteur, votre ville et le trajet accepté, télétravail, dates, rémunération, importance de chaque critère). Ce profil sert aux trois façons de chercher.
+Décrivez votre recherche une fois dans **Recherche IA** (métier, types de contrat, secteur, votre ville et le trajet accepté, télétravail, dates, rémunération, importance de chaque critère). Ce profil sert aux deux façons de chercher.
 
 <div align="center">
 <img src="docs/profil.png" width="720" alt="Profil de recherche, avec l'importance de chaque critère">
@@ -138,15 +138,12 @@ Décrivez votre recherche une fois dans **Recherche IA** (métier, types de cont
 
 | Méthode | Ce qu'il faut | Comment les offres arrivent |
 |---|---|---|
-| **Copier un prompt** | Une IA qui cherche sur le web (ChatGPT, Claude, Gemini…) | L'IA rend un fichier Excel ou du texte, que vous importez |
-| **Chercher depuis l'application** | [Claude Code](https://code.claude.com/docs/en/setup) installé et connecté | Directement dans **Offres à trier** |
+| **Copier un prompt** | Une IA qui cherche sur le web (ChatGPT, Claude, Gemini, Mistral, Perplexity, Copilot…) | L'IA rend un fichier Excel ou du texte, que vous importez |
 | **Connecter son IA (MCP)** | Claude Code, Claude Desktop ou Codex | L'IA lit et met à jour votre suivi pendant la conversation |
 
 Dans **Offres à trier**, vous décidez de chaque offre avec les flèches du clavier, la notez de 1 à 5 (`1` à `5`), l'ouvrez avec `O` et annulez avec `Z`. Un objectif hebdomadaire aide à garder le rythme.
 
-Avec Claude Code, la **recherche automatique** cherche seule les jours et à l'heure choisis, puis vous prévient. L'application doit tourner à ce moment-là ; un créneau manqué est rattrapé au démarrage suivant.
-
-D'autres prompts sont prêts : cibler des entreprises, trier des offres, convertir un ancien tableau, écrire une candidature, relancer, préparer un entretien.
+D'autres demandes sont déjà rédigées dans **Prompts prêts à l'emploi** : cibler des entreprises, trier des offres, convertir un ancien tableau, écrire une candidature, relancer, préparer un entretien.
 
 <details>
 <summary><strong>Connecter une IA en MCP : les outils exposés</strong></summary>
@@ -195,7 +192,6 @@ Aucune de vos données tant que vous n'utilisez pas d'IA ni de dossier synchroni
 | Si vous… | Sont transmis |
 |---|---|
 | copiez un prompt | votre profil et, si la case reste cochée, les entreprises, postes et lieux suivis |
-| cherchez depuis l'application | votre profil, à Anthropic, avec votre compte Claude Code |
 | connectez une IA en MCP | tout ce qu'elle lit dans votre suivi, notes et contacts compris |
 | choisissez un dossier synchronisé | une copie de toutes vos données, au service de synchronisation |
 
@@ -232,7 +228,6 @@ Le détail est dans la [politique de confidentialité](PRIVACY.md).
 | `STAGE_DATA_DIR` | Dossier des données de l'application | voir le tableau ci-dessus |
 | `STAGE_WEB_DIR` | Dossier de l'interface construite | `dist/` |
 | `STAGE_NOTIFICATIONS` | `off` pour couper les notifications du système | activées |
-| `STAGE_CLAUDE_BIN` | Chemin de Claude Code s'il n'est pas détecté | cherché dans le `PATH` |
 
 </details>
 

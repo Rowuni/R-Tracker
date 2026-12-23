@@ -33,7 +33,7 @@ npm run e2e:desktop      # l'application de bureau (Electron), si vous touchez �
 
 La CI refait ces vérifications, les tests unitaires sur Windows, macOS et Linux.
 
-Sous Windows, les tests E2E utilisent Microsoft Edge. Ailleurs, lancez une fois `npx playwright install chromium`. Ils tournent sur une base jetable et un faux Claude Code : ni vos données ni votre quota ne sont touchés.
+Sous Windows, les tests E2E utilisent Microsoft Edge. Ailleurs, lancez une fois `npx playwright install chromium`. Ils tournent sur une base jetable : vos données ne sont pas touchées.
 
 ## Où se trouve quoi
 
@@ -41,7 +41,6 @@ Sous Windows, les tests E2E utilisent Microsoft Edge. Ailleurs, lancez une fois 
 shared/   Logique pure, partagée : colonnes, profil, prompts, règles de relance, statistiques, import
 server/   API Express et SQLite (node:sqlite) : repos, services, routes
 server/mcp/     Serveur MCP, sur les mêmes services que l'API
-server/agent/   Lancement de Claude Code pour la recherche intégrée
 desktop/            Application de bureau (Electron) : fenêtre, icône près de l'horloge, notifications, mises à jour
 extension/          Extension de navigateur : src/ (TypeScript), static/ (manifeste, fenêtre)
 src/      Interface React, Tailwind CSS, TanStack Query
@@ -52,7 +51,7 @@ e2e/      Parcours Playwright
 
 - **Les colonnes sont des données.** Aucune règle ne doit tester l'identifiant ou le nom d'une colonne : utilisez sa `phase` (`prospect`, `sent`, `interview`…), définie dans `shared/pipeline.ts`.
 - **Une migration ne se modifie plus** une fois publiée : ajoutez-en une nouvelle à la fin de la liste dans `server/db.ts`.
-- **Les offres viennent du web, donc de sources non fiables.** L'agent de recherche n'a que deux outils MCP. Ne lui en ajoutez pas qui lisent les notes ou les contacts.
+- **Les offres viennent du web, donc de sources non fiables.** Les outils MCP signalent les textes lus comme des données. Aucun ne doit supprimer, et ceux qui modifient l'existant passent par `requireWrite`.
 - **`xlsx` vient du site de SheetJS**, pas de npm : `npm audit` et Dependabot ne le surveillent pas. Une fois par mois, comparez avec les versions et les avis de [git.sheetjs.com](https://git.sheetjs.com/sheetjs/sheetjs). En montant de version, reportez la nouvelle empreinte dans `scripts/xlsx-lock.test.mjs`.
 - **L'API demande un jeton** (`server/auth.ts`). Une nouvelle route passe après ce contrôle dans `server/app.ts`. Dans les tests, `apiClient` l'envoie ; les tests de bout en bout l'imposent avec `STAGE_API_TOKEN`, lu seulement depuis le code source.
 - **Les outils d'envoi aux boutiques** ont leur propre verrou, dans `tools/publish/`.

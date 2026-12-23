@@ -28,10 +28,9 @@ R-Tracker est prévu pour une personne, sur sa machine. Ce qu'il protège : les 
 - Un programme qui occuperait le port **pendant que R-Tracker est arrêté** pourrait recevoir le code de l'extension, ou servir une page à l'adresse de l'interface et y lire le jeton d'un navigateur relié.
 - Les entrées sont validées par des schémas, les requêtes SQL sont paramétrées et les liens limités à `http` et `https`.
 
-### Agent de recherche et IA connectée
+### IA
 
-- La recherche intégrée lance Claude Code avec la recherche et la lecture web, plus deux outils MCP : lire le profil et ajouter des offres (50 au plus). Il ne reçoit ni le suivi ni les jetons présents dans l'environnement, et les adresses de cet ordinateur et du réseau local lui sont refusées. Ce refus porte sur le nom écrit dans l'adresse : un nom public qui pointe vers une adresse privée n'est pas couvert. Il demande Claude Code 2.1.172 ou plus récent : les versions antérieures ignorent les jokers.
-- Une page piégée pourrait quand même lui faire ajouter une offre trompeuse, ou lui faire divulguer votre profil. N'écrivez rien de confidentiel dans le profil, et vérifiez une annonce avant d'y répondre.
+- Une IA qui cherche des offres lit des pages écrites par des inconnus. Une page piégée pourrait lui faire proposer une offre trompeuse, ou lui faire divulguer votre profil. N'écrivez rien de confidentiel dans le profil, et vérifiez une annonce avant d'y répondre.
 - Une IA que vous connectez vous-même en MCP lit tout votre suivi. Elle ne peut modifier l'existant que si vous l'y autorisez. Le texte des offres ajoutées par une IA est conservé, et peut donc contenir des instructions piégées longtemps après : il est signalé comme une donnée, sans garantie que l'IA en tienne compte. Gardez la validation manuelle des outils.
 
 ### Données, mises à jour et publication
