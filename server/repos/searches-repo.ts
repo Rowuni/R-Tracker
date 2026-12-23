@@ -1,4 +1,4 @@
-import { DEFAULT_PROFILE, searchProfileSchema, type SearchProfile } from '../../shared/profile';
+import { DEFAULT_PROFILE, localizeLegacyNotes, searchProfileSchema, upgradeProfile, type SearchProfile } from '../../shared/profile';
 import { DEFAULT_SEARCH_ID, type Search, type SearchSummary, type StoredSearch } from '../../shared/searches';
 import { z } from 'zod';
 import type { Db } from '../db';
@@ -20,7 +20,7 @@ function fromRow(row: SearchRow): Search {
 function parseProfile(raw: string | null): SearchProfile {
   if (raw === null) return DEFAULT_PROFILE;
   try {
-    const stored = JSON.parse(raw) as Partial<SearchProfile>;
+    const stored = upgradeProfile(JSON.parse(raw)) as Partial<SearchProfile>;
     const parsed = searchProfileSchema.safeParse({
       ...DEFAULT_PROFILE,
       ...stored,
@@ -92,7 +92,7 @@ export function createSearchesRepo(db: Db, settings: SettingsRepo): SearchesRepo
     },
     profile(id) {
       const row = profileStmt.get(id) as { profile: string | null } | undefined;
-      return parseProfile(row?.profile ?? null);
+      return localizeLegacyNotes(parseProfile(row?.profile ?? null), settings.get().language);
     },
     setProfile(id, profile) {
       setProfileStmt.run(JSON.stringify(profile), id);

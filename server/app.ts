@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import express, { type Express } from 'express';
-import { createSearchRunner, type SearchRunner } from './agent/search-runner';
 import { createAuth } from './auth';
 import { mcpLaunch } from './config';
 import { inertDesktop, type Desktop } from './desktop';
@@ -10,6 +9,7 @@ import { rateLimit } from './rate-limit';
 import { applicationsRouter } from './routes/applications';
 import { assistantRouter } from './routes/assistant';
 import { extensionRouter } from './routes/extension';
+import { newsRouter } from './routes/news';
 import { pipelineRouter } from './routes/pipeline';
 import { searchesRouter } from './routes/searches';
 import { backupRouter, eventsRouter, profileRouter, settingsRouter, systemRouter } from './routes/system';
@@ -18,7 +18,6 @@ import { createServices, type Services, type ServicesOptions } from './services'
 export interface AppOptions extends ServicesOptions {
   staticDir?: string;
   dbFile?: string;
-  runner?: SearchRunner;
   services?: Services;
   /** Jeton attendu de la fenêtre de l'application ; tiré au hasard sinon. */
   apiToken?: string;
@@ -27,15 +26,8 @@ export interface AppOptions extends ServicesOptions {
   windowOnly?: boolean;
 }
 
-export function createAppRunner(dbFile: string): SearchRunner {
-  const launch = mcpLaunch(dbFile);
-  return createSearchRunner({
-    mcp: dbFile === ':memory:' ? null : { ...launch, args: [...launch.args, '--search-only'] },
-  });
-}
-
 export function createApp(options: AppOptions): Express {
-  const { db, staticDir, now, dbFile = ':memory:', runner = createAppRunner(dbFile) } = options;
+  const { db, staticDir, now, dbFile = ':memory:' } = options;
   const services = options.services ?? createServices({ db, now });
   const desktop = options.desktop?.(services) ?? inertDesktop(services, dbFile);
 
@@ -64,7 +56,7 @@ export function createApp(options: AppOptions): Express {
   app.use('/api', express.json({ limit: '1mb' }));
   // Restauration et remise à zéro font une copie de sécurité ; les autres agissent hors de la base.
   app.post(['/api/backup/restore', '/api/backup/reset'], rateLimit(120));
-  for (const path of ['/api/system/quit', '/api/system/uninstall', '/api/system/updates/install', '/api/system/updates/check', '/api/assistant/search']) {
+  for (const path of ['/api/system/quit', '/api/system/uninstall', '/api/system/updates/install', '/api/system/updates/check']) {
     app.post(path, rateLimit(30));
   }
   app.use('/api/applications', applicationsRouter(services.applications));
@@ -73,7 +65,8 @@ export function createApp(options: AppOptions): Express {
   app.use('/api/pipeline', pipelineRouter(services.pipeline));
   app.use('/api/profile', profileRouter(services.profile));
   app.use('/api/searches', searchesRouter(services.searches, desktop));
-  app.use('/api/assistant', assistantRouter({ services, runner, mcp: mcpLaunch(dbFile), desktop }));
+  app.use('/api/assistant', assistantRouter(services, mcpLaunch(dbFile)));
+  app.use('/api/news', newsRouter(services.news));
   app.use('/api/backup', backupRouter(services.backup, services.settings, desktop));
   app.use('/api/system', systemRouter(desktop, services, auth));
   app.use('/api', notFoundApi);

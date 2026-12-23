@@ -17,6 +17,7 @@ export const IMPORT_FIELD_LABELS = localize(mapping.IMPORT_FIELD_LABELS);
 export const GROUP_LABELS = localize(pipeline.GROUP_LABELS);
 export const TONE_LABELS = localize(pipeline.TONE_LABELS);
 export const CONTRACT_LABELS = localize(profile.CONTRACT_LABELS);
+export const TRANSPORT_LABELS = localize(profile.TRANSPORT_LABELS);
 export const COMPANY_TYPE_LABELS = localize(profile.COMPANY_TYPE_LABELS);
 export const CRITERION_LABELS = localize(profile.CRITERION_LABELS);
 export const IMPORTANCE_LABELS = localize(profile.IMPORTANCE_LABELS);

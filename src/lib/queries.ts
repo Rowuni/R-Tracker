@@ -4,7 +4,6 @@ import { DEFAULT_COLUMNS, createPipeline, type Pipeline, type PipelineColumn } f
 import type { SearchPatch, SearchesState } from '@shared/searches';
 import type { Application, ApplicationCreateInput, ApplicationPatch, ColumnPatch, EventInput, Settings } from '@shared/schema';
 import { DEFAULT_SETTINGS } from '@shared/schema';
-import type { AssistantState } from '@shared/assistant';
 import { api } from './api';
 import { localColumn } from './labels';
 import { LANG } from './i18n';
@@ -17,8 +16,8 @@ const queryKeys = {
   columns: ['columns'] as const,
   profile: ['profile'] as const,
   searches: ['searches'] as const,
-  schedule: ['schedule'] as const,
   assistant: ['assistant'] as const,
+  news: ['news'] as const,
   sample: ['sample'] as const,
   autoBackup: ['auto-backup'] as const,
   syncOffer: ['sync-offer'] as const,
@@ -92,21 +91,8 @@ export function useProfile() {
   return useQuery({ queryKey: queryKeys.profile, queryFn: api.getProfile });
 }
 
-const RUN_POLL_MS = 1500;
-
 export function useAssistant() {
-  const qc = useQueryClient();
-  return useQuery({
-    queryKey: queryKeys.assistant,
-    queryFn: async () => {
-      const previous = qc.getQueryData<AssistantState>(queryKeys.assistant);
-      const next = await api.getAssistant();
-      // Les offres viennent d'un autre processus : recharger quand le compteur bouge.
-      if (previous && next.run && next.run.added !== (previous.run?.id === next.run.id ? previous.run.added : 0)) void invalidateApps(qc);
-      return next;
-    },
-    refetchInterval: (query) => (query.state.data?.run?.status === 'running' ? RUN_POLL_MS : false),
-  });
+  return useQuery({ queryKey: queryKeys.assistant, queryFn: api.getAssistant });
 }
 
 function useInvalidatingMutation<V, R>(mutationFn: (vars: V) => Promise<R>, reload = invalidateApps) {
@@ -210,16 +196,12 @@ export function useReorderColumns() {
 /** `scope` garantit l'ordre : la dernière saisie l'emporte. */
 export const useUpdateProfile = () => useCachingMutation(queryKeys.profile, api.updateProfile, 'profile');
 
-export const useStartSearch = () => useCachingMutation(queryKeys.assistant, api.startSearch);
 export const useSetMcpAccess = () => useCachingMutation(queryKeys.assistant, api.setMcpAccess);
-export const useCancelSearch = () => useCachingMutation(queryKeys.assistant, api.cancelSearch);
 
-export function useSchedule() {
-  return useQuery({ queryKey: queryKeys.schedule, queryFn: api.getSchedule });
+export function useNews() {
+  return useQuery({ queryKey: queryKeys.news, queryFn: api.getNews });
 }
-
-export const useUpdateSchedule = () =>
-  useCachingMutation(queryKeys.schedule, api.updateSchedule, 'schedule');
+export const useMarkNewsSeen = () => useCachingMutation(queryKeys.news, api.markNewsSeen, 'news');
 
 export const useRestoreBackup = () => useResettingMutation(api.restoreBackup);
 

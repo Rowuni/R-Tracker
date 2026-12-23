@@ -21,7 +21,7 @@ R-Tracker follows your applications (internships, apprenticeships, full-time rol
 
 - **Local**: no account, no remote server, no advertising. Your data lives in a SQLite file on your machine.
 - **A real app**: installs on Windows, macOS and Linux, with its own window and an icon near the clock.
-- **AI-assisted, if you want it**: ready-to-copy prompts, built-in search with Claude Code, or an MCP server.
+- **AI-assisted, if you want it**: ready-to-copy prompts for ChatGPT, Claude, Gemini and others, or an MCP server.
 - **Bilingual**: English and French interface. It follows your browser language, and you can change it in **Settings**.
 
 | Pipeline | Offer sorting |
@@ -43,7 +43,7 @@ R-Tracker follows your applications (internships, apprenticeships, full-time rol
 
 R-Tracker opens in its own window. Links to job offers open in your usual browser.
 
-**Closing the window does not stop it**: R-Tracker stays near the clock (in the menu bar on macOS) for your reminders and scheduled searches. Click its icon to reopen the window. To stop it, choose **Quit** from the icon menu. To make closing the window quit R-Tracker, untick **Keep R-Tracker running when its window is closed** in **Settings**.
+**Closing the window does not stop it**: R-Tracker stays near the clock (in the menu bar on macOS) for your reminders. Click its icon to reopen the window. To stop it, choose **Quit** from the icon menu. To make closing the window quit R-Tracker, untick **Keep R-Tracker running when its window is closed** in **Settings**.
 
 Every [release](https://github.com/Rowuni/R-Tracker/releases) includes a `SHA256SUMS.txt` file to check your download.
 
@@ -130,7 +130,7 @@ Notifications arrive while the app is running, even with its window closed. Chec
 
 ## Find offers with an AI
 
-Describe your search once in **AI search** (role, topics, location, remote work, dates, pay, and how much each criterion matters). This profile drives the three ways to search.
+Describe your search once in **AI search** (role, contract types, industry, your city and the travel time you accept, remote work, dates, pay, and how much each criterion matters). This profile drives both ways to search.
 
 <div align="center">
 <img src="docs/en/profil.png" width="720" alt="Search profile, with the weight of each criterion">
@@ -138,15 +138,12 @@ Describe your search once in **AI search** (role, topics, location, remote work,
 
 | Method | What you need | How offers arrive |
 |---|---|---|
-| **Copy a prompt** | An AI that searches the web (ChatGPT, Claude, Gemini…) | The AI returns an Excel file or text, which you import |
-| **Search from the app** | [Claude Code](https://code.claude.com/docs/en/setup) installed and signed in | Straight into **Offers to sort** |
+| **Copy a prompt** | An AI that searches the web (ChatGPT, Claude, Gemini, Mistral, Perplexity, Copilot…) | The AI returns an Excel file or text, which you import |
 | **Connect your AI (MCP)** | Claude Code, Claude Desktop or Codex | The AI reads and updates your tracker during the conversation |
 
 In **Offers to sort**, you decide on each offer with the arrow keys, rate it (`1` to `5`), open it with `O` and undo with `Z`. A weekly goal helps you keep the pace.
 
-With Claude Code, **scheduled search** searches on its own on the days and at the time you choose, then notifies you. The app must be running then; a missed slot is caught up at the next start.
-
-More prompts are ready: target companies, sort offers, convert an old spreadsheet, write an application, follow up, prepare an interview.
+More requests are already written in **Ready-made prompts**: target companies, sort offers, convert an old spreadsheet, write an application, follow up, prepare an interview.
 
 <details>
 <summary><strong>Connect an AI over MCP: the tools it gets</strong></summary>
@@ -195,7 +192,6 @@ None of your data as long as you use neither an AI nor a synced folder. The week
 | If you… | What is sent |
 |---|---|
 | copy a prompt | your profile and, if the box stays checked, the tracked companies, positions and locations |
-| search from the app | your profile, to Anthropic, with your Claude Code account |
 | connect an AI over MCP | everything it reads in your tracker, notes and contacts included |
 | pick a synced folder | a copy of all your data, to the sync service |
 
@@ -232,7 +228,6 @@ The details are in the [privacy policy](PRIVACY.md#privacy-policy).
 | `STAGE_DATA_DIR` | App data folder | see the table above |
 | `STAGE_WEB_DIR` | Built interface folder | `dist/` |
 | `STAGE_NOTIFICATIONS` | `off` to turn system notifications off | on |
-| `STAGE_CLAUDE_BIN` | Path to Claude Code if it is not found | looked up in `PATH` |
 
 </details>
 

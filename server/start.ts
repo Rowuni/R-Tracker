@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { createApp, createAppRunner } from './app';
+import { createApp } from './app';
 import { createAuth } from './auth';
 import { createAutostart, type Autostart } from './autostart';
 import { openFolder } from './browser';
@@ -148,7 +148,6 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
   if (realData && isDefaultDatabase(dataFile)) restrict(dirname(dataFile), PRIVATE_FOLDER);
   const services = createServices({ db });
   if (demoDir) services.backup.restore(demoBackup(new Date()));
-  const runner = createAppRunner(dataFile);
   const desktop = !realData
     ? inertDesktop(services, dataFile)
     : createDesktop({
@@ -178,11 +177,10 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
           fetch: globalThis.fetch,
           now: services.now,
         }),
-        runner,
       });
   const auth = createAuth({ settings: services.settings, appToken: options.apiToken, now: services.now });
   if (options.disconnect) auth.disconnectBrowsers();
-  const app = createApp({ db, services, desktop: () => desktop, staticDir: webDir, dbFile: dataFile, runner, apiToken: auth.appToken, windowOnly: options.windowed });
+  const app = createApp({ db, services, desktop: () => desktop, staticDir: webDir, dbFile: dataFile, apiToken: auth.appToken, windowOnly: options.windowed });
 
   const release = () => {
     db.close();
@@ -193,7 +191,6 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
   try {
     servers = await listenLocally(app, port);
   } catch (error) {
-    await runner.dispose();
     release();
     throw error;
   }
@@ -211,7 +208,6 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
     shutdown() {
       closing ??= (async () => {
         stopTasks();
-        await runner.dispose();
         await Promise.all(servers.map(close));
         release();
       })();

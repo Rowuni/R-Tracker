@@ -5,9 +5,13 @@ import {
   CONTRACTS,
   MAX_OFFERS,
   MIN_OFFERS,
+  hasDuration,
   isProfileReady,
+  rolesReadAsSectors,
   PROFILE_LIST_LIMITS,
-  type Contract,
+  TRANSPORTS,
+  TRAVEL_TIMES,
+  formatTravelTime,
   type Criterion,
   type SearchProfile,
 } from '@shared/profile';
@@ -18,8 +22,9 @@ import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { Field, Input, Select, Textarea } from '../ui/field';
 import { Chips, ImportancePicker } from './choice-pickers';
+import { cn } from '@/lib/cn';
 import { t } from '@/lib/i18n';
-import { COMPANY_TYPE_LABELS, CONTRACT_LABELS, CRITERION_LABELS, WORK_MODE_LABELS } from '@/lib/labels';
+import { COMPANY_TYPE_LABELS, CONTRACT_LABELS, CRITERION_LABELS, TRANSPORT_LABELS, WORK_MODE_LABELS } from '@/lib/labels';
 function ListInput(props: TagInputProps) {
   return <TagInput {...props} limits={PROFILE_LIST_LIMITS} />;
 }
@@ -38,6 +43,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const ROW = 'grid gap-x-6 gap-y-2 border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-[10rem_minmax(0,1fr)_auto] md:items-center';
+
 interface CriterionRowProps extends SectionProps {
   criterion: Criterion;
   htmlFor?: string;
@@ -49,7 +56,7 @@ interface CriterionRowProps extends SectionProps {
 function CriterionRow({ criterion, profile, patch, htmlFor, tour, children }: CriterionRowProps) {
   const label = CRITERION_LABELS[criterion];
   return (
-    <div className="grid gap-x-6 gap-y-2 border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-[10rem_minmax(0,1fr)_auto] md:items-center">
+    <div className={ROW}>
       {htmlFor
         ? <label htmlFor={htmlFor} className="text-sm font-medium text-fg">{label}</label>
         : <span className="text-sm font-medium text-fg">{label}</span>}
@@ -66,15 +73,20 @@ function CriterionRow({ criterion, profile, patch, htmlFor, tour, children }: Cr
 }
 
 function SituationSection({ profile, patch }: SectionProps) {
+  const repeated = rolesReadAsSectors(profile);
   return (
     <Section title={t('Votre situation')}>
-      <div className="grid gap-4 md:grid-cols-[12rem_1fr]">
-        <Field label={t('Je cherche un contrat de type')} htmlFor="p-contract">
-          <Select id="p-contract" value={profile.contract} onChange={(e) => patch({ contract: e.target.value as Contract })}>
-            {CONTRACTS.map((c) => <option key={c} value={c}>{CONTRACT_LABELS[c]}</option>)}
-          </Select>
+      <div className="grid gap-4">
+        <Field label={t('Métier recherché')} htmlFor="p-roles" note={t('Un métier, pas un secteur : « Comptable » plutôt que « Finance ».')}>
+          <ListInput id="p-roles" value={profile.roles} onChange={(roles) => patch({ roles })} placeholder={t('Ex. Chargé de communication, Assistant RH, Data analyst')} />
+          {repeated.length > 0 && <p role="status" className="text-xs font-medium text-fg">{t('{0} : déjà dans vos secteurs, donc l’IA ne le cherchera pas comme métier.', repeated.join(', '))}</p>}
         </Field>
-        <Field label={t('Formation et expérience')} htmlFor="p-background">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-muted">{t('Types de contrat recherchés')}</span>
+          <Chips label={t('Types de contrat recherchés')} options={CONTRACTS} labels={CONTRACT_LABELS} value={profile.contracts} onChange={(contracts) => patch({ contracts })} />
+          {profile.contracts.length === 0 && <p className="text-xs text-muted">{t('Aucun choix : tous les types de contrat sont acceptés.')}</p>}
+        </div>
+        <Field label={t('Formation, expérience et compétences')} htmlFor="p-background">
           <Input id="p-background" value={profile.background} maxLength={500} onChange={(e) => patch({ background: e.target.value })}
             placeholder={t('Ex. Licence de biologie, un an d’alternance en laboratoire')} />
         </Field>
@@ -83,26 +95,46 @@ function SituationSection({ profile, patch }: SectionProps) {
   );
 }
 
+/** Le trajet part de la ville : il partage son importance, et reste grisé sans elle. */
+function TravelRow({ profile, patch }: SectionProps) {
+  const disabled = profile.city.trim() === '';
+  return (
+    <fieldset disabled={disabled} aria-label={t('Trajet')} className={cn(ROW, disabled && '*:opacity-50 [&_*]:cursor-not-allowed')}>
+      <span className="text-sm font-medium text-fg">{t('Trajet')}</span>
+      <div className="flex min-w-0 flex-wrap gap-2 md:col-span-2">
+        <Chips label={t('Moyens de transport')} options={TRANSPORTS} labels={TRANSPORT_LABELS} value={profile.transports} onChange={(transports) => patch({ transports })} />
+        <Select
+          aria-label={t('Temps de trajet maximum')}
+          className="w-auto disabled:opacity-100"
+          value={profile.maxTravelMinutes ?? ''}
+          onChange={(e) => patch({ maxTravelMinutes: TRAVEL_TIMES.find((minutes) => String(minutes) === e.target.value) ?? null })}
+        >
+          <option value="">{t('Sans limite de temps')}</option>
+          {TRAVEL_TIMES.map((minutes) => <option key={minutes} value={minutes}>{t('{0} maximum par aller', formatTravelTime(minutes))}</option>)}
+        </Select>
+      </div>
+    </fieldset>
+  );
+}
+
 function CriteriaSection({ profile, patch }: SectionProps) {
   const row = { profile, patch };
   return (
     <Section title={t('Ce que vous cherchez')}>
-      <CriterionRow {...row} criterion="roles" htmlFor="p-roles" tour="importance">
-        <ListInput id="p-roles" value={profile.roles} onChange={(roles) => patch({ roles })} placeholder={t('Ex. Chargé de communication, Assistant RH, Data analyst')} />
+      <CriterionRow {...row} criterion="sectors" htmlFor="p-sectors" tour="importance">
+        <ListInput id="p-sectors" value={profile.sectors} onChange={(sectors) => patch({ sectors })} placeholder={t('Ex. Santé, Énergie, Jeux vidéo')} />
       </CriterionRow>
-      <CriterionRow {...row} criterion="topics" htmlFor="p-topics">
-        <ListInput id="p-topics" value={profile.topics} onChange={(topics) => patch({ topics })} placeholder={t('Ex. Marketing digital, Biotechnologies, Finance durable')} />
+      <CriterionRow {...row} criterion="city" htmlFor="p-city">
+        <Input id="p-city" value={profile.city} maxLength={80} onChange={(e) => patch({ city: e.target.value })} placeholder={t('Ex. Lyon')} />
       </CriterionRow>
-      <CriterionRow {...row} criterion="locations" htmlFor="p-locations">
-        <ListInput id="p-locations" value={profile.locations} onChange={(locations) => patch({ locations })} placeholder={t('Ex. Lyon, Bruxelles')} />
-      </CriterionRow>
+      <TravelRow {...row} />
       <CriterionRow {...row} criterion="workMode">
         <Chips label={t('Mode de travail')} options={WORK_MODES} labels={WORK_MODE_LABELS} value={profile.workModes} onChange={(workModes) => patch({ workModes })} />
       </CriterionRow>
       <CriterionRow {...row} criterion="dates">
-        <div className="grid grid-cols-2 gap-2">
+        <div className={cn('grid gap-2', hasDuration(profile) && 'grid-cols-2')}>
           <Input aria-label={t('Date de début')} value={profile.startDate} maxLength={80} onChange={(e) => patch({ startDate: e.target.value })} placeholder={t('Début : ex. septembre, dès que possible')} />
-          <Input aria-label={t('Durée')} value={profile.duration} maxLength={80} onChange={(e) => patch({ duration: e.target.value })} placeholder={t('Durée : ex. 2 mois, 1 an')} />
+          {hasDuration(profile) && <Input aria-label={t('Durée')} value={profile.duration} maxLength={80} onChange={(e) => patch({ duration: e.target.value })} placeholder={t('Durée : ex. 2 mois, 1 an')} />}
         </div>
       </CriterionRow>
       <CriterionRow {...row} criterion="salary" htmlFor="p-salary">
@@ -110,9 +142,6 @@ function CriteriaSection({ profile, patch }: SectionProps) {
       </CriterionRow>
       <CriterionRow {...row} criterion="companyTypes">
         <Chips label={t('Type d’entreprise')} options={COMPANY_TYPES} labels={COMPANY_TYPE_LABELS} value={profile.companyTypes} onChange={(companyTypes) => patch({ companyTypes })} />
-      </CriterionRow>
-      <CriterionRow {...row} criterion="sectors" htmlFor="p-sectors">
-        <ListInput id="p-sectors" value={profile.sectors} onChange={(sectors) => patch({ sectors })} placeholder={t('Ex. Santé, Énergie, Jeux vidéo')} />
       </CriterionRow>
     </Section>
   );
@@ -159,7 +188,7 @@ export function ProfileForm({ saved, onDone }: ProfileFormProps) {
       <CriteriaSection profile={draft} patch={patch} />
       <DetailsSection profile={draft} patch={patch} />
       <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-4 bg-canvas py-3">
-        <p className="text-sm text-muted" role="status">{ready ? STATUS_TEXT[status] : t('Indiquez au moins un métier ou un sujet.')}</p>
+        <p className="text-sm text-muted" role="status">{ready ? STATUS_TEXT[status] : t('Indiquez au moins un métier.')}</p>
         <Button variant="primary" disabled={!ready} onClick={onDone}>{t('Passer à la recherche')} <ArrowRight /></Button>
       </div>
     </form>

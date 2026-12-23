@@ -52,18 +52,25 @@ export function Select({ className, children, ...props }: SelectProps) {
 interface FieldProps {
   label: string;
   htmlFor?: string;
+  /** Précision courte, sur la ligne du libellé. */
+  note?: ReactNode;
   hint?: ReactNode;
   error?: string;
   className?: string;
   children: ReactNode;
 }
 
-export function Field({ label, htmlFor, hint, error, className, children }: FieldProps) {
+export function Field({ label, htmlFor, note, hint, error, className, children }: FieldProps) {
+  const heading = (
+    <label htmlFor={htmlFor} className="text-xs font-medium text-muted">
+      {label}
+    </label>
+  );
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={htmlFor} className="text-xs font-medium text-muted">
-        {label}
-      </label>
+      {note
+        ? <div className="flex flex-wrap items-baseline gap-x-2">{heading}<span className="text-xs text-muted">{note}</span></div>
+        : heading}
       {children}
       {error ? (
         <p className="text-xs text-rose-600 dark:text-rose-400">{tl(error)}</p>
