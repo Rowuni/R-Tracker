@@ -12,7 +12,7 @@ import { StatusBadge } from '../applications/status-badge';
 import { Button } from '../ui/button';
 import { Card, CardHeader } from '../ui/card';
 
-const MAX_REMINDERS = 6;
+export const MAX_REMINDERS = 6;
 const MAX_UNANSWERED = 4;
 
 interface RowProps {

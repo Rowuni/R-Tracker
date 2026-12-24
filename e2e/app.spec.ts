@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import * as XLSX from 'xlsx';
+import { addDays, todayISO } from '../shared/dates';
 import { column, createApplication, resetData, statusOf, test } from './helpers';
 
 function xlsxBuffer(rows: unknown[][]): Buffer {
@@ -234,6 +235,34 @@ test('envoie une candidature depuis le tableau de bord', async ({ page, request 
   await card.getByRole('button', { name: 'Postulé' }).click();
   await expect(card).toHaveCount(0);
   await expect(page.getByText('Gekko : candidature envoyée')).toBeVisible();
+});
+
+test('garde visible une offre urgente quand « À faire » est plein', async ({ page, request }) => {
+  const today = todayISO();
+  for (let i = 1; i <= 6; i++) {
+    await createApplication(request, { company: `Relance ${i}`, status: 'applied', appliedAt: addDays(today, -15 - i) });
+  }
+  await createApplication(request, { company: 'Gekko', status: 'to_apply', interest: 5 });
+  await createApplication(request, { company: 'Vandelay', status: 'to_apply', interest: 1, deadline: addDays(today, 1) });
+
+  await page.goto('/');
+  const offers = page.getByRole('region', { name: 'À envoyer' }).getByRole('listitem');
+  await expect(offers).toHaveCount(2);
+  await expect(offers.first()).toContainText('Vandelay');
+});
+
+test('un double-clic sur « Postulé » n’envoie qu’une candidature', async ({ page, request }) => {
+  const first = await createApplication(request, { company: 'Stark Industries', status: 'to_apply', interest: 5 });
+  const second = await createApplication(request, { company: 'Gekko', status: 'to_apply', interest: 2 });
+
+  await page.goto('/');
+  const card = page.getByRole('region', { name: 'À envoyer' });
+  // Le délai laisse la ligne suivante prendre la place de la première.
+  await card.getByRole('button', { name: 'Postulé' }).first().dblclick({ delay: 100 });
+  await expect(page.getByText('Stark Industries : candidature envoyée')).toBeVisible();
+  await expect.poll(() => statusOf(request, first)).toBe('applied');
+  await expect(card.getByText('Gekko')).toBeVisible();
+  expect(await statusOf(request, second)).toBe('to_apply');
 });
 
 test('fait revenir une idée oubliée : la reporter, puis l’abandonner', async ({ page, request }) => {

@@ -1,4 +1,5 @@
 import { ArrowRight, Ban, CalendarClock, SendHorizontal } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { toast } from 'sonner';
 import { addDays, daysBetween, timestampToLocalDate, todayISO } from '@shared/dates';
 import type { Application, ApplicationPatch } from '@shared/schema';
@@ -26,6 +27,13 @@ function usePatchWithToast() {
   };
 }
 
+/** Au second clic d'un double-clic, la ligne suivante a déjà pris la place : elle ne doit pas être classée. */
+function ignoreSecondClick(action: () => void) {
+  return (event: MouseEvent) => {
+    if (event.detail < 2) action();
+  };
+}
+
 function deadlineLabel(deadline: string): string {
   return daysBetween(todayISO(), deadline) < 0 ? t('Date limite passée') : t('Date limite : {0}', formatDate(deadline));
 }
@@ -46,7 +54,7 @@ function Offers({ offers }: { offers: readonly Application[] }) {
             title={<><span className="truncate">{app.company}</span><Stars value={app.interest} size="xs" className="shrink-0" /></>}
             detail={[app.position || t('Poste non précisé'), app.deadline && deadlineLabel(app.deadline)].filter(Boolean).join(' · ')}
           >
-            <Button size="sm" onClick={() => markApplied(app)} title={t('Classer la candidature comme envoyée')}>
+            <Button size="sm" onClick={ignoreSecondClick(() => markApplied(app))} title={t('Classer la candidature comme envoyée')}>
               <SendHorizontal /> {t('Postulé')}
             </Button>
           </Row>
@@ -85,9 +93,9 @@ function IdleIdea({ app, divided }: { app: Application; divided: boolean }) {
           {app.notes && <span className="mt-1.5 line-clamp-2 text-sm break-words text-fg/80">{app.notes}</span>}
         </button>
         <div className="flex shrink-0 flex-wrap gap-1.5">
-          <Button size="sm" onClick={() => move(pipeline.ready.id)}><ArrowRight /> {pipeline.ready.label}</Button>
-          <Button size="sm" variant="ghost" onClick={postpone} title={t('La revoir dans un mois')}><CalendarClock /> {t('Dans un mois')}</Button>
-          <Button size="sm" variant="ghost" onClick={() => move(pipeline.discard.id)} title={t('Classer dans « {0} »', pipeline.discard.label)}>
+          <Button size="sm" onClick={ignoreSecondClick(() => move(pipeline.ready.id))}><ArrowRight /> {pipeline.ready.label}</Button>
+          <Button size="sm" variant="ghost" onClick={ignoreSecondClick(postpone)} title={t('La revoir dans un mois')}><CalendarClock /> {t('Dans un mois')}</Button>
+          <Button size="sm" variant="ghost" onClick={ignoreSecondClick(() => move(pipeline.discard.id))} title={t('Classer dans « {0} »', pipeline.discard.label)}>
             <Ban /> {t('Abandonner')}
           </Button>
         </div>

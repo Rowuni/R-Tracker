@@ -8,7 +8,7 @@ import { RecentActivityCard, UpcomingCard } from '@/components/dashboard/agenda-
 import { KeyFigures } from '@/components/dashboard/key-figures';
 import { ColumnsCard, JourneyCard } from '@/components/dashboard/overview-cards';
 import { ToSendCard } from '@/components/dashboard/to-send-card';
-import { TodoCard } from '@/components/dashboard/todo-card';
+import { MAX_REMINDERS, TodoCard } from '@/components/dashboard/todo-card';
 import { WeeklyChart } from '@/components/dashboard/weekly-chart';
 import { Welcome } from '@/components/dashboard/welcome';
 import { Button } from '@/components/ui/button';
@@ -51,7 +51,7 @@ export function DashboardPage() {
   const { weeklyGoal, weeklyTriageGoal, noAnswerWeeks } = useSettings();
   const pipeline = usePipeline();
   const sheet = useSheetActions();
-  const { list: reminders, byId: reminded } = useReminders();
+  const { list: reminders } = useReminders();
   const today = todayISO();
   const stats = useMemo(() => computeStats(apps, events, today, pipeline), [apps, events, today, pipeline]);
   const unanswered = useMemo(
@@ -62,7 +62,10 @@ export function DashboardPage() {
     const silent = new Set(unanswered.map((u) => u.application.id));
     return reminders.filter((r) => r.kind !== 'follow_up' || !silent.has(r.application.id));
   }, [reminders, unanswered]);
-  const toSend = useMemo(() => findToSend(apps, today, new Set(reminded.keys()), pipeline), [apps, today, reminded, pipeline]);
+  const toSend = useMemo(
+    () => findToSend(apps, events, today, { shown: todo.slice(0, MAX_REMINDERS), hidden: todo.slice(MAX_REMINDERS) }, pipeline),
+    [apps, events, today, todo, pipeline],
+  );
 
   if (isLoading) return <PageLoader />;
   const empty = apps.length === 0;
