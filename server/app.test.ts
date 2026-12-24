@@ -287,6 +287,22 @@ describe('API paramètres et sauvegarde', () => {
     expect(triage.body.data).toEqual({ ...DEFAULT_SETTINGS, followUpDays: 14, weeklyGoal: 8, weeklyTriageGoal: 40, language: 'en' });
   });
 
+  it('la progression est désactivée au départ, et son réglage s’enregistre', async () => {
+    expect((await api.get('/api/settings')).body.data.progress).toBe(false);
+    await api.put('/api/settings').send({ progress: 'oui' }).expect(400);
+    expect((await api.put('/api/settings').send({ progress: true }).expect(200)).body.data.progress).toBe(true);
+  });
+
+  it('la progression réunit toutes les recherches', async () => {
+    await createApp_(api, { company: 'Acme', status: 'applied' });
+    await api.post('/api/searches').send({ name: 'CDI' }).expect(201);
+    await createApp_(api, { company: 'Globex', status: 'applied' });
+    expect((await api.get('/api/applications')).body.data).toHaveLength(1);
+    const { data } = (await api.get('/api/progress').expect(200)).body;
+    expect(data).toMatchObject({ xp: 20, level: 1 });
+    expect(data.achievements.find((a: { id: string }) => a.id === 'sent-10')).toMatchObject({ count: 2, goal: 10 });
+  });
+
   it('exporte puis restaure une sauvegarde complète', async () => {
     const app = await createApp_(api, { company: 'Acme', status: 'applied', tags: ['data'] });
     await api.post(`/api/applications/${app.id}/events`).send({ type: 'note', date: '2026-11-12', title: 'Appel' });
