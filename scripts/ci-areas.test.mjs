@@ -12,6 +12,11 @@ describe('checksFor', () => {
     expect(checks('README.md', 'docs/en/tri.png', 'LICENSE', '.github/ISSUE_TEMPLATE/bug.yml', '.github/workflows/release.yml')).toEqual(NOTHING);
   });
 
+  it('skills : rien pour un texte, ESLint pour un script', () => {
+    expect(checks('.claude/skills/rtracker-visuel/SKILL.md')).toEqual(NOTHING);
+    expect(checks('.claude/skills/rtracker-visuel/captures.mjs')).toEqual({ ...NOTHING, lint: true });
+  });
+
   it('interface : parcours et application de bureau, tests unitaires sur un seul système', () => {
     expect(checks('src/pages/about-page.tsx')).toEqual({ lint: true, extension: false, unit: LINUX, e2e: 'all', desktop: true });
   });
