@@ -115,6 +115,7 @@ On an empty tracker, the **guided tour** shows about twenty fictitious applicati
 |---|---|
 | **Pipeline** | Drag, rename, recolor, add or delete columns. Defaults: To sort, Idea, To apply, Applied, Interview, Accepted, Rejected, Withdrawn. Each column has a meaning (sent, interview, rejection…), which keeps follow-ups and statistics right. |
 | **Dashboard** | Weekly goals, follow-ups to do, deadlines, upcoming interviews, response rate and week-by-week pace. |
+| **Level and achievements** | Optional: XP for every step reached, and sixteen achievements to unlock. Turn it on in **Settings**. |
 | **Follow-ups** | After a few weeks without news (4 by default), suggests a last follow-up or moving the application to **No answer**. |
 | **Statistics** | Funnel up to the offer, response time, response and interview rates by source, tag and work mode. |
 | **Several searches** | "Internship", then "Full-time": separate applications, statistics and profile. A finished search can be archived. |

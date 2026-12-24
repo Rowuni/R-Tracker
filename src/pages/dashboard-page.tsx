@@ -6,6 +6,7 @@ import { computeStats, type DashboardStats } from '@shared/stats';
 import { RecentActivityCard, UpcomingCard } from '@/components/dashboard/agenda-card';
 import { KeyFigures } from '@/components/dashboard/key-figures';
 import { ColumnsCard, JourneyCard } from '@/components/dashboard/overview-cards';
+import { ProgressCard } from '@/components/dashboard/progress-card';
 import { TodoCard } from '@/components/dashboard/todo-card';
 import { WeeklyChart } from '@/components/dashboard/weekly-chart';
 import { Welcome } from '@/components/dashboard/welcome';
@@ -75,6 +76,7 @@ export function DashboardPage() {
           </>
         }
       />
+      <ProgressCard />
       {empty ? (
         <Welcome onNew={() => sheet.openNew()} />
       ) : (

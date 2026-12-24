@@ -3,11 +3,12 @@ import { useMemo } from 'react';
 import { todayISO } from '@shared/dates';
 import type { Settings } from '@shared/schema';
 import { computeStats } from '@shared/stats';
+import { Switch } from '@/components/ui/misc';
 import { t } from '@/lib/i18n';
 import { useApplications, useEvents, usePipeline, useSettings, useUpdateSettings } from '@/lib/queries';
 import { InlineSelect, Panel } from './panel';
 
-type NumberKey = Exclude<keyof Settings, 'language'>;
+type NumberKey = Exclude<keyof Settings, 'language' | 'progress'>;
 
 const upTo = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const CHOICES: Readonly<Record<NumberKey, readonly number[]>> = {
@@ -77,6 +78,18 @@ function DelayRow({ id, label }: { id: 'followUpDays' | 'noAnswerWeeks'; label: 
   );
 }
 
+function ProgressSwitch() {
+  const { progress } = useSettings();
+  const update = useUpdateSettings();
+  return (
+    <Switch
+      className="mt-4" checked={update.isPending ? (update.variables.progress ?? progress) : progress} disabled={update.isPending}
+      onChange={(enabled) => update.mutate({ progress: enabled })}
+      label={t('Afficher mon niveau et mes succès sur le tableau de bord')}
+    />
+  );
+}
+
 /** Le tableau de bord en petit : les objectifs et les délais se règlent dedans. */
 export function TrackingCard() {
   const { data: apps } = useApplications();
@@ -102,6 +115,7 @@ export function TrackingCard() {
           </div>
         </div>
       </div>
+      <ProgressSwitch />
     </Panel>
   );
 }

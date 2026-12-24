@@ -169,6 +169,8 @@ export const settingsSchema = z.object({
   weeklyGoal: z.number().int().min(0).max(100),
   /** Offres à trier par semaine (sorties de « À trier »), 0 pour désactiver. */
   weeklyTriageGoal: z.number().int().min(0).max(500),
+  /** Niveau, XP et succès sur le tableau de bord. */
+  progress: z.boolean(),
   language: z.enum(LANGUAGES),
 });
 export type Settings = z.infer<typeof settingsSchema>;
@@ -178,6 +180,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   noAnswerWeeks: 4,
   weeklyGoal: 5,
   weeklyTriageGoal: 20,
+  progress: false,
   language: 'fr',
 };
 

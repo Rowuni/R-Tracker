@@ -11,6 +11,7 @@ import { assistantRouter } from './routes/assistant';
 import { extensionRouter } from './routes/extension';
 import { newsRouter } from './routes/news';
 import { pipelineRouter } from './routes/pipeline';
+import { progressRouter } from './routes/progress';
 import { searchesRouter } from './routes/searches';
 import { backupRouter, eventsRouter, profileRouter, settingsRouter, systemRouter } from './routes/system';
 import { createServices, type Services, type ServicesOptions } from './services';
@@ -67,6 +68,7 @@ export function createApp(options: AppOptions): Express {
   app.use('/api/searches', searchesRouter(services.searches, desktop));
   app.use('/api/assistant', assistantRouter(services, mcpLaunch(dbFile)));
   app.use('/api/news', newsRouter(services.news));
+  app.use('/api/progress', progressRouter(services.progress));
   app.use('/api/backup', backupRouter(services.backup, services.settings, desktop));
   app.use('/api/system', systemRouter(desktop, services, auth));
   app.use('/api', notFoundApi);
