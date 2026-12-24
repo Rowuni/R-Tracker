@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { ERROR_LOG_NAME } from './error-log';
-import { isBackupFileName } from './services/auto-backup';
+import { WRITE_TEST, isBackupFileName } from './services/backup-files';
 
 /** Ce qu'il reste à supprimer une fois R-Tracker arrêté. */
 export interface RemovalPlan {
@@ -33,9 +33,7 @@ function listNames(dir: string): string[] {
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Scripts que l'AppImage recopie dans le dossier « mcp » (desktop/main.ts). */
-const MCP_SCRIPTS = ['mcp.cjs', 'cleanup.cjs'];
-/** Écrit puis supprimé à chaque essai du dossier de sauvegarde. */
-const WRITE_TEST = '.r-tracker-write-test';
+export const MCP_SCRIPTS = ['mcp.cjs', 'cleanup.cjs'];
 
 /**
  * Jamais un dossier entier, sauf le profil de la fenêtre, que R-Tracker crée lui-même : STAGE_DB ou
