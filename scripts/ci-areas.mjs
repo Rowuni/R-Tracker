@@ -66,7 +66,9 @@ export function checksFor(files, exists = existsSync) {
     const rule = RULES.find(([pattern]) => pattern.test(file));
     if (!rule) return ALL;
     const isSpec = /^e2e\/[^/]+\.spec\.ts$/.test(file);
-    return isSpec && exists(file) ? { ...rule[1], e2e: [file] } : rule[1];
+    if (!isSpec) return rule[1];
+    // Supprimé ou renommé : les tests unitaires vérifient qu'aucune règle ne le nomme encore.
+    return exists(file) ? { ...rule[1], e2e: [file] } : { ...rule[1], unit: LINUX };
   });
   return {
     lint: needs.some((n) => n.lint),

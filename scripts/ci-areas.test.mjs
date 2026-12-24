@@ -29,9 +29,9 @@ describe('checksFor', () => {
     expect(checks('e2e/desktop/desktop.spec.ts')).toEqual({ ...NOTHING, lint: true, desktop: true });
   });
 
-  it('parcours modifié : lui seul, sauf s’il est supprimé', () => {
+  it('parcours modifié : lui seul ; supprimé : les tests unitaires, qui vérifient les règles', () => {
     expect(checks('e2e/app.spec.ts')).toEqual({ ...NOTHING, lint: true, e2e: ['e2e/app.spec.ts'] });
-    expect(checksFor(['e2e/app.spec.ts'], () => false)).toEqual({ ...NOTHING, lint: true });
+    expect(checksFor(['e2e/app.spec.ts'], () => false)).toEqual({ ...NOTHING, lint: true, unit: LINUX });
   });
 
   it('réunit les zones, sans doublon', () => {
