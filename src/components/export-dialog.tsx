@@ -1,10 +1,11 @@
-import { FileJson, FileSpreadsheet, FileText } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ClipboardList, FileJson, FileSpreadsheet, FileText } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import type { Application } from '@shared/schema';
 import { downloadBlob, downloadJson, timestampForFile } from '@/lib/download';
 import { pluralize } from '@/lib/format';
 import { usePipeline } from '@/lib/queries';
+import { SearchReportForm } from './search-report-form';
 import { Modal } from './ui/dialog';
 import { t } from '@/lib/i18n';
 
@@ -32,7 +33,7 @@ function Option({ icon, title, description, onClick }: OptionProps) {
       onClick={onClick}
       className="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-line transition hover:bg-subtle hover:ring-accent/40"
     >
-      <span className="flex size-10 items-center justify-center rounded-lg bg-accent/10 text-accent [&_svg]:size-5">{icon}</span>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent [&_svg]:size-5">{icon}</span>
       <span>
         <span className="block text-sm font-medium text-fg">{title}</span>
         <span className="block text-xs text-muted">{description}</span>
@@ -43,21 +44,36 @@ function Option({ icon, title, description, onClick }: OptionProps) {
 
 export function ExportDialog({ open, onOpenChange, applications, scope }: ExportDialogProps) {
   const pipeline = usePipeline();
+  const [reporting, setReporting] = useState(false);
+  const change = (next: boolean) => {
+    if (!next) setReporting(false);
+    onOpenChange(next);
+  };
   const base = `candidatures_${timestampForFile()}`;
   const done = (format: string) => {
     toast.success(t('{0} exportée(s) en {1}', pluralize(applications.length, 'candidature'), format));
-    onOpenChange(false);
+    change(false);
   };
   const run = (task: () => Promise<void>) => {
     task().catch(() => toast.error(t('L’export a échoué. Rechargez la page et réessayez.')));
   };
 
+  const selection = `${scope ? `${scope} : ` : ''}${pluralize(applications.length, 'candidature')}`;
+
+  if (reporting) {
+    return (
+      <Modal open={open} onOpenChange={change} title={t('Relevé pour France Travail')} description={`${selection}.`}>
+        <SearchReportForm applications={applications} onBack={() => setReporting(false)} onDone={() => change(false)} />
+      </Modal>
+    );
+  }
+
   return (
     <Modal
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={change}
       title={t('Exporter')}
-      description={t('{0}{1}. Les fichiers peuvent être réimportés tels quels.', scope ? `${scope} : ` : '', pluralize(applications.length, 'candidature'))}
+      description={t('{0}. Les fichiers Excel, CSV et JSON peuvent être réimportés tels quels.', selection)}
     >
       <div className="space-y-2">
         <Option
@@ -88,6 +104,12 @@ export function ExportDialog({ open, onOpenChange, applications, scope }: Export
             downloadJson(applications, `${base}.json`);
             done('JSON');
           }}
+        />
+        <Option
+          icon={<ClipboardList />}
+          title={t('Relevé pour France Travail (.pdf)')}
+          description={t('Vos démarches datées, pour justifier votre recherche d’emploi')}
+          onClick={() => setReporting(true)}
         />
       </div>
     </Modal>

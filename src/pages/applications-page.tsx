@@ -181,6 +181,7 @@ export function ApplicationsPage() {
         open={exportOpen}
         onOpenChange={setExportOpen}
         applications={selectedIds.length > 0 ? rows.filter((a) => selected.has(a.id)) : rows}
+        scope={selectedIds.length > 0 ? t('Candidatures sélectionnées') : rows.length < apps.length ? t('Candidatures affichées (filtres appliqués)') : undefined}
       />
     </div>
   );

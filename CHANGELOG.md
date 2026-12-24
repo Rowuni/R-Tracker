@@ -6,6 +6,9 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Ajouté
+- **Relevé pour France Travail** ([#64](https://github.com/Rowuni/R-Tracker/issues/64)) : **Exporter** crée un PDF des démarches faites sur la période choisie (candidatures, relances, échanges, entretiens). Vos notes et vos contacts n'y figurent pas. Il récapitule vos démarches, mais ne remplace pas les justificatifs à joindre.
+
 ### Modifié
 - **Page Paramètres refaite** ([#27](https://github.com/Rowuni/R-Tracker/issues/27)) : tous les réglages sur une seule page, avec moins de texte. Les objectifs et les délais se règlent dans un tableau de bord miniature et s'enregistrent aussitôt, les thèmes se choisissent sur un aperçu, et un calendrier montre les jours sauvegardés.
 - **Dix couleurs de plus** dans **Paramètres › Apparence** : Nuit, Sauge, Olive, Ciel, Lavande, Fuchsia, Rose, Bordeaux, Soleil et Cacao.
