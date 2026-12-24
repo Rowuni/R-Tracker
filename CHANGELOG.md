@@ -6,6 +6,14 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Modifié
+- **Page Paramètres refaite** ([#27](https://github.com/Rowuni/R-Tracker/issues/27)) : tous les réglages sur une seule page, avec moins de texte. Les objectifs et les délais se règlent dans un tableau de bord miniature et s'enregistrent aussitôt, les thèmes se choisissent sur un aperçu, et un calendrier montre les jours sauvegardés.
+- **Dix couleurs de plus** dans **Paramètres › Apparence** : Nuit, Sauge, Olive, Ciel, Lavande, Fuchsia, Rose, Bordeaux, Soleil et Cacao.
+
+### Corrigé
+- Paramètres : la catégorie mise en avant dans le menu n'était pas toujours la bonne ; ce menu disparaît ([#27](https://github.com/Rowuni/R-Tracker/issues/27)).
+- Visite guidée : le fond assombri changeait légèrement de teinte à la dernière étape.
+
 ## [3.1.0] - 2026-12-23
 
 ### Sécurité

@@ -62,26 +62,33 @@ test('les sauvegardes automatiques se font dans le dossier choisi et se restaure
   try {
     await createApplication(request, { company: 'Acme', status: 'applied' });
     await page.goto('/parametres');
-    const card = page.locator('section, div')
-      .filter({ has: page.getByRole('heading', { name: 'Sauvegardes automatiques' }) })
-      .filter({ has: page.getByRole('switch', { name: 'Sauvegarder automatiquement' }) })
-      .last();
+    const card = page.locator('#sauvegardes');
     await expect(card.getByRole('switch', { name: 'Sauvegarder automatiquement' })).toHaveAttribute('aria-checked', 'true');
 
-    await card.getByRole('button', { name: 'Changer' }).click();
-    await card.getByLabel('Chemin du dossier').fill(folder);
-    await card.getByRole('button', { name: 'Enregistrer' }).click();
-    await expect(card.locator('code')).toHaveText(folder);
-    const list = card.getByRole('list', { name: 'Sauvegardes disponibles' });
+    const options = page.getByRole('dialog', { name: 'Dossier et export' });
+    await card.getByRole('button', { name: 'Dossier et export…' }).click();
+    await options.getByRole('button', { name: 'Changer' }).click();
+    await options.getByLabel('Chemin du dossier').fill(folder);
+    await options.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(options.locator('code')).toHaveText(folder);
+    await options.getByRole('button', { name: 'Fermer' }).click();
+    await expect(options).toBeHidden();
+
+    const openList = () => card.getByRole('button', { name: 'Restaurer…' }).click();
+    const copies = page.getByRole('dialog', { name: 'Sauvegardes disponibles' });
+    const list = copies.getByRole('list', { name: 'Sauvegardes disponibles' });
+    await openList();
     await expect(list.getByRole('listitem')).toHaveCount(1);
     await expect(list).toContainText('1 candidature');
     expect((await readdir(folder)).filter((f) => f.startsWith('r-tracker-'))).toHaveLength(1);
+    await copies.getByRole('button', { name: 'Fermer' }).click();
 
     await card.getByRole('button', { name: 'Sauvegarder maintenant' }).click();
     await expect(page.getByText('Rien n’a changé depuis la dernière sauvegarde.')).toBeVisible();
 
     await createApplication(request, { company: 'Bêta', status: 'applied' });
     await page.reload();
+    await openList();
     await list.getByRole('button', { name: 'Restaurer' }).first().click();
     const dialog = page.getByRole('dialog', { name: /Restaurer la sauvegarde du/ });
     await expect(dialog).toContainText('2 candidatures');
@@ -98,7 +105,7 @@ test('les sauvegardes automatiques se font dans le dossier choisi et se restaure
 test('les notifications et le dossier des données apparaissent dans les paramètres', async ({ page }) => {
   await page.goto('/parametres');
   await expect(page.getByText('Les notifications ne sont pas disponibles sur ce système.')).toBeVisible();
-  await expect(page.getByText('Les notifications arrivent tant que R-Tracker est lancé.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Dossier et export…' }).click();
   await expect(page.getByText('Fichier des données :')).toContainText('e2e.db');
 });
 

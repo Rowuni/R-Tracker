@@ -282,7 +282,7 @@ export const STEPS: readonly TourStep[] = [
     target: '#suivi',
     body: (
       <>
-        <p>{tx('{0} : après combien de jours sans réponse une candidature est à relancer.', strong(t('Délai avant relance')))}</p>
+        <p>{tx('{0} : après combien de jours sans réponse une candidature est à relancer.', strong(t('Rappel de relance')))}</p>
         <p>{tx('{0} : combien de candidatures envoyer et d’offres trier chaque semaine. Le tableau de bord suit votre avancée ; 0 désactive un objectif.', strong(t('Objectifs')))}</p>
       </>
     ),
@@ -292,7 +292,7 @@ export const STEPS: readonly TourStep[] = [
     title: t('Paramètres : apparence'),
     route: '/parametres',
     target: '#apparence',
-    body: <p>{t('Dix couleurs, un thème clair ou sombre, et la langue de l’interface (français ou anglais). Ces choix sont propres à cet ordinateur.')}</p>,
+    body: <p>{t('Vingt couleurs, un thème clair ou sombre, et la langue de l’interface (français ou anglais). Ces choix sont propres à cet ordinateur.')}</p>,
   },
   {
     id: 'settings-date-format',

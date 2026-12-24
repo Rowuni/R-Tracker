@@ -3,7 +3,10 @@ import { t } from '@/lib/i18n';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
-export const PALETTES = ['ardoise', 'foret', 'ocean', 'lagon', 'indigo', 'amethyste', 'framboise', 'corail', 'ambre', 'graphite'] as const;
+export const PALETTES = [
+  'ardoise', 'foret', 'ocean', 'lagon', 'indigo', 'amethyste', 'framboise', 'corail', 'ambre', 'graphite',
+  'nuit', 'sauge', 'olive', 'ciel', 'lavande', 'fuchsia', 'rose', 'bordeaux', 'soleil', 'cacao',
+] as const;
 export type Palette = (typeof PALETTES)[number];
 
 export interface PaletteMeta {
@@ -23,6 +26,16 @@ export const PALETTE_META: Readonly<Record<Palette, PaletteMeta>> = {
   corail: { label: t('Corail'), swatch: { light: '#c0392b', dark: '#f27a6e' } },
   ambre: { label: t('Ambre'), swatch: { light: '#a14a08', dark: '#f0953a' } },
   graphite: { label: t('Graphite'), swatch: { light: '#18181b', dark: '#e4e4e7' } },
+  nuit: { label: t('Nuit'), swatch: { light: '#1e3a6e', dark: '#7f9fd6' } },
+  sauge: { label: t('Sauge'), swatch: { light: '#4f6b55', dark: '#a9c4ab' } },
+  olive: { label: t('Olive'), swatch: { light: '#626318', dark: '#bfc058' } },
+  ciel: { label: t('Ciel'), swatch: { light: '#0369a1', dark: '#38bdf8' } },
+  lavande: { label: t('Lavande'), swatch: { light: '#6660a8', dark: '#c4b5fd' } },
+  fuchsia: { label: t('Fuchsia'), swatch: { light: '#a21caf', dark: '#e879f9' } },
+  rose: { label: t('Rose'), swatch: { light: '#a84f6e', dark: '#f3aec4' } },
+  bordeaux: { label: t('Bordeaux'), swatch: { light: '#7d1d3a', dark: '#cf6480' } },
+  soleil: { label: t('Soleil'), swatch: { light: '#856200', dark: '#facc15' } },
+  cacao: { label: t('Cacao'), swatch: { light: '#74462a', dark: '#c99a76' } },
 };
 
 const THEME_KEY = 'r-tracker:theme';

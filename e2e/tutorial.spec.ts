@@ -136,7 +136,7 @@ test('dans l’application de bureau, laisse la barre de titre intacte et se pla
     const box = (await card(page).boundingBox())!;
     return { sous: box.y >= search.y + search.height, ecart: Math.round(Math.abs(box.x + box.width / 2 - (search.x + search.width / 2))) };
   }).toEqual({ sous: true, ecart: 0 });
-  await expect(page.getByText('Dix couleurs')).toHaveCount(0);
+  await expect(page.getByText('Vingt couleurs')).toHaveCount(0);
 });
 
 test('parle de cet ordinateur, pas d’un navigateur', async ({ page }) => {
@@ -442,4 +442,13 @@ test('propose toutes les candidatures créées pendant la visite', async ({ page
   await button(page, 'Les supprimer').click();
   await expect(card(page)).toHaveCount(0);
   await expect.poll(() => companies(request)).toEqual([]);
+});
+
+test('le fond assombri garde la même teinte jusqu’à la dernière étape', async ({ page }) => {
+  await startTour(page);
+  const veil = page.locator('[data-tour-veil] > div');
+  await skipTo(page, 'Tout retrouver');
+  await expect(veil).toHaveCSS('box-shadow', /^rgba\(10, 12, 16, 0\.5\)/);
+  await skipTo(page, 'C’est à vous');
+  await expect(veil).toHaveCSS('background-color', 'rgba(10, 12, 16, 0.5)');
 });
