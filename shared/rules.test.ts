@@ -33,6 +33,24 @@ describe('applyStatusRules', () => {
     const applied = { ...base, status: 'applied' as const };
     expect(applyStatusRules(applied, { ...applied, notes: 'x' }, TODAY, PIPELINE).appliedAt).toBeNull();
   });
+
+  it('efface le report d’une idée quand elle change de colonne : la relance normale revient', () => {
+    for (const nextAction of ['Reprendre cette idée ?', 'Revisit this idea?']) {
+      const postponed = makeApp({ status: 'idea', nextActionAt: '2026-12-01', nextAction });
+      expect(applyStatusRules(postponed, { ...postponed, status: 'to_apply' }, TODAY, PIPELINE)).toMatchObject({ nextActionAt: null, nextAction: '' });
+      const sent = { ...postponed, ...applyStatusRules(postponed, { ...postponed, status: 'applied' }, TODAY, PIPELINE) };
+      expect(sent).toMatchObject({ appliedAt: TODAY, nextActionAt: null, nextAction: '' });
+      expect(computeReminders([sent], '2026-11-25', 10, [], PIPELINE).map((r) => r.kind)).toEqual(['follow_up']);
+    }
+  });
+
+  it('garde le report sans changement de colonne, et toute action choisie par l’utilisateur', () => {
+    const postponed = makeApp({ status: 'idea', nextActionAt: '2026-12-01', nextAction: 'Reprendre cette idée ?' });
+    expect(applyStatusRules(postponed, { ...postponed, notes: 'x' }, TODAY, PIPELINE).nextActionAt).toBe('2026-12-01');
+    expect(applyStatusRules(postponed, { ...postponed, status: 'applied', nextActionAt: '2026-11-20' }, TODAY, PIPELINE).nextActionAt).toBe('2026-11-20');
+    const planned = { ...postponed, nextAction: 'Appeler Camille' };
+    expect(applyStatusRules(planned, { ...planned, status: 'applied' }, TODAY, PIPELINE)).toMatchObject({ nextActionAt: '2026-12-01', nextAction: 'Appeler Camille' });
+  });
 });
 
 describe('withApplicationDefaults', () => {

@@ -1,9 +1,19 @@
-import { translator, type Language } from './i18n';
+import { LANGUAGES, translate, translator, type Language, type Text } from './i18n';
 import type { Application, ApplicationData, ApplicationEvent } from './schema';
 import { addDays, daysBetween, timestampToLocalDate } from './dates';
 import { SENT_PHASES, type Pipeline } from './pipeline';
 
-/** Une offre « Refusée » avant l'envoi ne reçoit pas de date de candidature. */
+/** Action écrite par « Dans un mois » (carte « À envoyer »), dans la langue de l'interface. */
+export const RESUME_IDEA: Text = { key: 'Reprendre cette idée ?', args: [] };
+
+function isPostponedIdea(app: ApplicationData): boolean {
+  return app.nextActionAt !== null && LANGUAGES.some((lang) => app.nextAction === translate(lang, RESUME_IDEA.key));
+}
+
+/**
+ * Une offre « Refusée » avant l'envoi ne reçoit pas de date de candidature.
+ * Une idée reportée qui change de colonne perd son rappel, qui bloquerait la relance.
+ */
 export function applyStatusRules(
   previous: ApplicationData | null,
   next: ApplicationData,
@@ -11,10 +21,13 @@ export function applyStatusRules(
   pipeline: Pipeline,
 ): ApplicationData {
   const statusChanged = previous === null || previous.status !== next.status;
-  if (!statusChanged || next.appliedAt !== null) return next;
-  const phase = pipeline.phaseOf(next.status);
-  if (phase === 'rejected' && previous !== null && pipeline.phaseOf(previous.status) === 'prospect') return next;
-  return SENT_PHASES.includes(phase) ? { ...next, appliedAt: today } : next;
+  if (!statusChanged) return next;
+  const resumed = previous !== null && isPostponedIdea(next) && next.nextActionAt === previous.nextActionAt;
+  const result = resumed ? { ...next, nextActionAt: null, nextAction: '' } : next;
+  if (result.appliedAt !== null) return result;
+  const phase = pipeline.phaseOf(result.status);
+  if (phase === 'rejected' && previous !== null && pipeline.phaseOf(previous.status) === 'prospect') return result;
+  return SENT_PHASES.includes(phase) ? { ...result, appliedAt: today } : result;
 }
 
 export type ReminderKind = 'scheduled' | 'follow_up' | 'deadline';

@@ -2,6 +2,7 @@ import { ArrowRight, Ban, CalendarClock, SendHorizontal } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { toast } from 'sonner';
 import { addDays, daysBetween, timestampToLocalDate, todayISO } from '@shared/dates';
+import { RESUME_IDEA } from '@shared/rules';
 import type { Application, ApplicationPatch } from '@shared/schema';
 import type { ToSend } from '@shared/to-send';
 import { useSheetActions } from '@/hooks/use-sheet';
@@ -76,7 +77,7 @@ function IdleIdea({ app, divided }: { app: Application; divided: boolean }) {
     const date = addDays(todayISO(), POSTPONE_DAYS);
     patchApp(
       app.id,
-      { nextActionAt: date, nextAction: app.nextAction || t('Reprendre cette idée ?') },
+      { nextActionAt: date, nextAction: app.nextAction || t(RESUME_IDEA.key) },
       t('{0} : rappel le {1}', app.company, formatDate(date)),
     );
   };

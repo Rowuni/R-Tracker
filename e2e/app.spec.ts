@@ -290,6 +290,12 @@ test('fait revenir une idée oubliée : la reporter, puis l’abandonner', async
   await page.clock.setFixedTime(Date.now() + 55 * day);
   await page.reload();
   await expect(page.getByText('Reprendre cette idée ?')).toBeVisible();
+
+  // Envoyée depuis une autre page : le rappel de l'idée ne la suit pas.
+  expect((await request.patch(`/api/applications/${postponed}`, { data: { status: 'applied' } })).ok()).toBeTruthy();
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Restées sans réponse' }).getByText('Initrode')).toBeVisible();
+  await expect(page.getByText('Reprendre cette idée ?')).toHaveCount(0);
 });
 
 test('reprend une idée oubliée : elle passe dans les candidatures à envoyer', async ({ page, request }) => {
