@@ -1,17 +1,18 @@
 # Politique de confidentialité
 
-*Dernière mise à jour : 21 décembre 2026* · [English below](#privacy-policy)
+*Dernière mise à jour : 24 décembre 2026* · [English below](#privacy-policy)
 
 R-Tracker est un logiciel gratuit, au code ouvert, qui tourne sur votre ordinateur. Il n'a ni compte, ni serveur distant, ni mesure d'audience, ni publicité. Ses auteurs ne reçoivent aucune de vos données.
 
 ## L'extension « Ajouter à R-Tracker »
 
 - **Ce qu'elle lit**
-  - La page ouverte, seulement quand vous cliquez sur l'extension ou appuyez sur `Alt+Maj+S` : entreprise, poste, lieu, lien, description et date limite de l'offre.
+  - La page ouverte, seulement quand vous cliquez sur l'extension ou appuyez sur `Alt+Maj+S` : entreprise, poste, lieu, mode de travail, salaire, lien, description et date limite de l'offre, ainsi que le texte que vous avez sélectionné dans la page.
   - Si vous activez les badges « Suivie », les liens des annonces affichées sur LinkedIn, Indeed et Welcome to the Jungle. Cet accès n'est demandé qu'au moment de l'activation, et vous pouvez le retirer depuis la fenêtre de l'extension.
 - **À qui elle l'envoie** : uniquement à l'application R-Tracker, sur votre ordinateur (`localhost`). Elle ne contacte aucun autre serveur.
 - **Ce qu'elle garde** : le code d'appairage copié depuis R-Tracker, et l'adresse de l'application si vous l'avez changée. Rien d'autre n'est stocké dans le navigateur.
 - **Ce qu'elle peut faire dans l'application** : ajouter une offre à trier, et faire passer une offre que vous suivez déjà dans « Postulée ». Elle ne peut ni lire vos notes et contacts, ni rien modifier d'autre, ni supprimer.
+- **Utilisation limitée** : l'utilisation des informations lues par l'extension respecte les règles du Chrome Web Store relatives aux données utilisateur, y compris les exigences d'utilisation limitée (*Limited Use*). Elles ne servent qu'à ajouter et à repérer des offres dans votre suivi. L'extension ne les vend pas, ne les transmet à aucun tiers et ne les utilise ni pour la publicité, ni pour évaluer votre solvabilité.
 
 ## L'application
 
@@ -38,18 +39,19 @@ Pour toute question : [contactrowuni@gmail.com](mailto:contactrowuni@gmail.com),
 
 # Privacy policy
 
-*Last updated: December 21, 2026*
+*Last updated: December 24, 2026*
 
 R-Tracker is free, source-available software that runs on your computer. It has no account, no remote server, no analytics and no advertising. Its authors receive none of your data.
 
 ## The "Add to R-Tracker" extension
 
 - **What it reads**
-  - The open page, only when you click the extension or press `Alt+Shift+S`: the offer's company, position, location, link, description and deadline.
+  - The open page, only when you click the extension or press `Alt+Shift+S`: the offer's company, position, location, work mode, salary, link, description and deadline, and any text you have selected on the page.
   - If you turn on the "Tracked" badges, the links of the job ads shown on LinkedIn, Indeed and Welcome to the Jungle. This access is requested only when you turn the option on, and you can remove it from the extension's window.
 - **Where it sends it**: only to the R-Tracker application, on your computer (`localhost`). It contacts no other server.
 - **What it stores**: the pairing code copied from R-Tracker, and the application's address if you changed it. Nothing else is stored in the browser.
 - **What it can do in the application**: add an offer to sort, and move an offer you already track to "Applied". It can neither read your notes and contacts, nor change anything else, nor delete.
+- **Limited use**: the use of information read by the extension adheres to the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. It is used only to add and recognize offers in your tracker. The extension does not sell it, transfer it to third parties, or use it for advertising or to assess creditworthiness.
 
 ## The application
 
