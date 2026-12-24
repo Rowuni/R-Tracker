@@ -267,7 +267,7 @@ test('un double-clic sur « Postulé » n’envoie qu’une candidature', async 
 
 test('fait revenir une idée oubliée : la reporter, puis l’abandonner', async ({ page, request }) => {
   const day = 86_400_000;
-  const postponed = await createApplication(request, { company: 'Initrode', status: 'idea', notes: 'Croisés au forum' });
+  const postponed = await createApplication(request, { company: 'Initrode', status: 'idea', notes: 'Croisés au forum', nextAction: 'Appeler Camille' });
   const dropped = await createApplication(request, { company: 'Umbrella', status: 'idea' });
   const card = page.getByRole('region', { name: 'À envoyer' });
 
@@ -289,10 +289,11 @@ test('fait revenir une idée oubliée : la reporter, puis l’abandonner', async
   // Un mois plus tard, l'idée reportée est dans « À faire ».
   await page.clock.setFixedTime(Date.now() + 55 * day);
   await page.reload();
-  await expect(page.getByText('Reprendre cette idée ?')).toBeVisible();
+  await expect(page.getByText('Reprendre cette idée ? Appeler Camille')).toBeVisible();
 
   // Envoyée depuis une autre page : le rappel de l'idée ne la suit pas.
-  expect((await request.patch(`/api/applications/${postponed}`, { data: { status: 'applied' } })).ok()).toBeTruthy();
+  const sent = await request.patch(`/api/applications/${postponed}`, { data: { status: 'applied' } });
+  expect((await sent.json()).data).toMatchObject({ nextActionAt: null, nextAction: 'Appeler Camille' });
   await page.reload();
   await expect(page.getByRole('region', { name: 'Restées sans réponse' }).getByText('Initrode')).toBeVisible();
   await expect(page.getByText('Reprendre cette idée ?')).toHaveCount(0);

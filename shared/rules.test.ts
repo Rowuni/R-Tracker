@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PIPELINE, makeApp, makeColumn, makeEvent } from '../test/fixtures';
 import { DEFAULT_COLUMNS, createPipeline } from './pipeline';
-import { applyStatusRules, computeReminders, findUnanswered } from './rules';
-import { APPLICATION_DEFAULTS, withApplicationDefaults } from './schema';
+import { applyStatusRules, computeReminders, findUnanswered, postponedAction } from './rules';
+import { APPLICATION_DEFAULTS, NEXT_ACTION_MAX, withApplicationDefaults } from './schema';
 
 const TODAY = '2026-11-12';
 
@@ -50,6 +50,34 @@ describe('applyStatusRules', () => {
     expect(applyStatusRules(postponed, { ...postponed, status: 'applied', nextActionAt: '2026-11-20' }, TODAY, PIPELINE).nextActionAt).toBe('2026-11-20');
     const planned = { ...postponed, nextAction: 'Appeler Camille' };
     expect(applyStatusRules(planned, { ...planned, status: 'applied' }, TODAY, PIPELINE)).toMatchObject({ nextActionAt: '2026-12-01', nextAction: 'Appeler Camille' });
+  });
+
+  it('rend son texte à une idée reportée qui avait déjà une action, sans la date du report', () => {
+    for (const lang of ['fr', 'en'] as const) {
+      const postponed = makeApp({ status: 'idea', nextActionAt: '2026-12-01', nextAction: postponedAction('Appeler Camille', lang) });
+      const sent = { ...postponed, ...applyStatusRules(postponed, { ...postponed, status: 'applied' }, TODAY, PIPELINE) };
+      expect(sent).toMatchObject({ nextActionAt: null, nextAction: 'Appeler Camille' });
+      expect(computeReminders([sent], '2026-11-25', 10, [], PIPELINE).map((r) => r.kind)).toEqual(['follow_up']);
+    }
+  });
+});
+
+describe('postponedAction', () => {
+  it('annonce le report devant le texte de l’utilisateur', () => {
+    expect(postponedAction('', 'fr')).toBe('Reprendre cette idée ?');
+    expect(postponedAction('', 'en')).toBe('Revisit this idea?');
+    expect(postponedAction('Appeler Camille', 'fr')).toBe('Reprendre cette idée ? Appeler Camille');
+  });
+
+  it('ne se répète pas au report suivant, même après un changement de langue', () => {
+    const once = postponedAction('Appeler Camille', 'fr');
+    expect(postponedAction(once, 'fr')).toBe(once);
+    expect(postponedAction(once, 'en')).toBe(once);
+  });
+
+  it('garde seul un texte trop long pour être précédé du report', () => {
+    const long = 'x'.repeat(NEXT_ACTION_MAX);
+    expect(postponedAction(long, 'fr')).toBe(long);
   });
 });
 

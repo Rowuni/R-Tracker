@@ -2,13 +2,13 @@ import { ArrowRight, Ban, CalendarClock, SendHorizontal } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { toast } from 'sonner';
 import { addDays, daysBetween, timestampToLocalDate, todayISO } from '@shared/dates';
-import { RESUME_IDEA } from '@shared/rules';
+import { postponedAction } from '@shared/rules';
 import type { Application, ApplicationPatch } from '@shared/schema';
 import type { ToSend } from '@shared/to-send';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { cn } from '@/lib/cn';
 import { formatDate, formatRelative, pluralize } from '@/lib/format';
-import { t } from '@/lib/i18n';
+import { LANG, t } from '@/lib/i18n';
 import { usePipeline, useUpdateApplication } from '@/lib/queries';
 import { Button } from '../ui/button';
 import { Card, CardHeader } from '../ui/card';
@@ -77,7 +77,7 @@ function IdleIdea({ app, divided }: { app: Application; divided: boolean }) {
     const date = addDays(todayISO(), POSTPONE_DAYS);
     patchApp(
       app.id,
-      { nextActionAt: date, nextAction: app.nextAction || t(RESUME_IDEA.key) },
+      { nextActionAt: date, nextAction: postponedAction(app.nextAction, LANG) },
       t('{0} : rappel le {1}', app.company, formatDate(date)),
     );
   };

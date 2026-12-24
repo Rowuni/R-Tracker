@@ -6,6 +6,8 @@ import { searchProfileSchema } from './profile';
 import { MAX_SEARCHES, storedSearchSchema } from './searches';
 import { WORK_MODES } from './work';
 
+export const NEXT_ACTION_MAX = 300;
+
 const text = (max: number) => z.string().trim().max(max, `${max} caractères maximum`);
 
 const isoDate = z
@@ -38,7 +40,7 @@ export const applicationFieldsSchema = z.object({
   appliedAt: isoDate.nullable(),
   deadline: isoDate.nullable(),
   nextActionAt: isoDate.nullable(),
-  nextAction: text(300),
+  nextAction: text(NEXT_ACTION_MAX),
   interest: z.number().min(1).max(5).multipleOf(0.5),
   tags: z.array(text(40).min(1)).max(20),
   notes: text(10_000),
