@@ -36,6 +36,7 @@ function PairingCode({ code }: { code: string }) {
         <Button size="sm" variant="ghost" onClick={() => void copyText(code, t('Code copié'))}><Copy /> {t('Copier le code')}</Button>
         <Button size="icon-sm" variant="ghost" aria-label={t('Nouveau code')} title={t('Nouveau code : déconnecte les navigateurs déjà reliés')} onClick={newCode} disabled={renew.isPending}><RefreshCw /></Button>
       </div>
+      <p className="mt-2 text-xs text-muted">{t('Gardez-le pour vous : il permet d’ajouter des offres et de savoir lesquelles vous suivez.')}</p>
     </div>
   );
 }

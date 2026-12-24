@@ -74,6 +74,8 @@ test('les sauvegardes automatiques se font dans le dossier choisi et se restaure
     await options.getByRole('button', { name: 'Fermer' }).click();
     await expect(options).toBeHidden();
 
+    await expect(card.getByRole('img', { name: '1 jour sauvegardé sur les quatre dernières semaines' })).toBeVisible();
+
     const openList = () => card.getByRole('button', { name: 'Restaurer…' }).click();
     const copies = page.getByRole('dialog', { name: 'Sauvegardes disponibles' });
     const list = copies.getByRole('list', { name: 'Sauvegardes disponibles' });

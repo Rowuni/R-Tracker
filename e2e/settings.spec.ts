@@ -89,6 +89,7 @@ test('le menu des recherches mène à leur carte, même hors de l’écran', asy
 
 test('la marche à suivre de l’extension s’ouvre à la demande', async ({ page }) => {
   await page.goto('/parametres');
+  await expect(page.locator('#extension').getByText('Gardez-le pour vous', { exact: false })).toBeVisible();
   const step = page.getByText('Activez le mode développeur', { exact: false });
   await expect(step).toBeHidden();
   await page.getByText('Comment installer l’extension').click();

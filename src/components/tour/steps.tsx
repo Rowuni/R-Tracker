@@ -283,7 +283,7 @@ export const STEPS: readonly TourStep[] = [
     body: (
       <>
         <p>{tx('{0} : après combien de jours sans réponse une candidature est à relancer.', strong(t('Rappel de relance')))}</p>
-        <p>{tx('{0} : combien de candidatures envoyer et d’offres trier chaque semaine. Le tableau de bord suit votre avancée ; 0 désactive un objectif.', strong(t('Objectifs')))}</p>
+        <p>{tx('{0} : combien de candidatures envoyer et d’offres trier chaque semaine. Le tableau de bord suit votre avancée ; « Aucun objectif » en désactive un.', strong(t('Objectifs')))}</p>
       </>
     ),
   },

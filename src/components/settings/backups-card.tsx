@@ -1,7 +1,7 @@
 import { Cloud, FolderOpen, Pencil, RotateCcw, Save, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { timestampToLocalDate, todayISO } from '@shared/dates';
+import { lastDays, timestampToLocalDate, todayISO } from '@shared/dates';
 import type { AutoBackupStatus, BackupFile } from '@shared/system';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
@@ -128,18 +128,14 @@ function BackupList({ files }: { files: BackupFile[] }) {
   );
 }
 
-/** Les 28 derniers jours, du plus ancien à aujourd'hui. */
-function lastDays(today: string): string[] {
-  const [y = 0, m = 1, d = 1] = today.split('-').map(Number);
-  return Array.from({ length: 28 }, (_, i) => new Date(Date.UTC(y, m - 1, d - 27 + i)).toISOString().slice(0, 10));
-}
-
 function BackupCalendar({ files }: { files: readonly BackupFile[] }) {
   const today = todayISO();
+  const days = lastDays(today, 28);
   const saved = new Set(files.map((f) => timestampToLocalDate(f.savedAt)));
+  const count = days.filter((day) => saved.has(day)).length;
   return (
-    <div className="grid w-fit grid-cols-7 gap-1.5" role="img" aria-label={t('Jours sauvegardés sur les quatre dernières semaines')}>
-      {lastDays(today).map((day) => (
+    <div className="grid w-fit grid-cols-7 gap-1.5" role="img" aria-label={t('{0} sur les quatre dernières semaines', pluralize(count, 'jour sauvegardé', 'jours sauvegardés'))}>
+      {days.map((day) => (
         <span
           key={day} title={new Date(`${day}T12:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}
           className={cn(
