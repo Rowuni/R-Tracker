@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { DEFAULT_COLUMNS, createPipeline, type Pipeline, type PipelineColumn } from '@shared/pipeline';
+import type { Progress } from '@shared/progress';
 import type { SearchPatch, SearchesState } from '@shared/searches';
 import type { Application, ApplicationCreateInput, ApplicationPatch, ColumnPatch, EventInput, Settings } from '@shared/schema';
 import { DEFAULT_SETTINGS } from '@shared/schema';
@@ -13,6 +14,7 @@ const queryKeys = {
   application: (id: string) => ['applications', id] as const,
   events: ['events'] as const,
   settings: ['settings'] as const,
+  progress: ['progress'] as const,
   columns: ['columns'] as const,
   profile: ['profile'] as const,
   searches: ['searches'] as const,
@@ -29,10 +31,10 @@ const queryKeys = {
 const invalidate = (qc: QueryClient, keys: readonly (readonly string[])[]): Promise<void> =>
   Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey }))).then(() => undefined);
 
-const invalidateApps = (qc: QueryClient) => invalidate(qc, [queryKeys.applications, queryKeys.events, queryKeys.searches]);
+const invalidateApps = (qc: QueryClient) => invalidate(qc, [queryKeys.applications, queryKeys.events, queryKeys.searches, queryKeys.progress]);
 
 const invalidateData = (qc: QueryClient) =>
-  invalidate(qc, [queryKeys.applications, queryKeys.events, queryKeys.searches, queryKeys.columns]);
+  invalidate(qc, [queryKeys.applications, queryKeys.events, queryKeys.searches, queryKeys.progress, queryKeys.columns]);
 
 export function useApplications() {
   return useQuery({ queryKey: queryKeys.applications, queryFn: api.listApplications });
@@ -64,6 +66,13 @@ export function useLanguageSync(): void {
 export function useSettings(): Settings {
   const { data } = useQuery({ queryKey: queryKeys.settings, queryFn: api.getSettings });
   return data ?? DEFAULT_SETTINGS;
+}
+
+/** null tant que l'option est désactivée, ou que le calcul n'est pas arrivé. */
+export function useProgress(): Progress | null {
+  const { progress: enabled } = useSettings();
+  const { data } = useQuery({ queryKey: queryKeys.progress, queryFn: api.getProgress, enabled });
+  return (enabled && data) || null;
 }
 
 const FALLBACK_PIPELINE = createPipeline(DEFAULT_COLUMNS.map(localColumn));
@@ -107,7 +116,14 @@ function useCachingMutation<V, R>(queryKey: readonly string[], mutationFn: (vars
 
 function useResettingMutation<V, R>(mutationFn: (vars: V) => Promise<R>) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: () => qc.invalidateQueries() });
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      // Oubliée, pas seulement relue : les succès des données remplacées ne sont pas à annoncer.
+      void qc.resetQueries({ queryKey: queryKeys.progress });
+      return qc.invalidateQueries();
+    },
+  });
 }
 
 export const useCreateApplication = () => useInvalidatingMutation(api.createApplication);
@@ -165,7 +181,17 @@ export const useAddEvent = () =>
   useInvalidatingMutation(({ applicationId, input }: { applicationId: string; input: EventInput }) => api.addEvent(applicationId, input));
 export const useDeleteEvent = () => useInvalidatingMutation(api.deleteEvent);
 
-export const useUpdateSettings = () => useCachingMutation(queryKeys.settings, api.updateSettings);
+export function useUpdateSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.updateSettings,
+    onSuccess: (settings) => {
+      qc.setQueryData(queryKeys.settings, settings);
+      // Sans cela, réactiver l'option annoncerait ce qui a été obtenu entre-temps.
+      if (!settings.progress) qc.removeQueries({ queryKey: queryKeys.progress });
+    },
+  });
+}
 
 export const useCreateColumn = () => useInvalidatingMutation(api.createColumn, invalidateData);
 export const useUpdateColumn = () =>
@@ -189,7 +215,11 @@ export function useReorderColumns() {
     onError: (_error, _ids, context) => {
       if (context?.previous) qc.setQueryData(queryKeys.columns, context.previous);
     },
-    onSuccess: (columns) => qc.setQueryData<PipelineColumn[]>(queryKeys.columns, columns),
+    onSuccess: (columns) => {
+      qc.setQueryData<PipelineColumn[]>(queryKeys.columns, columns);
+      // La première colonne est celle des offres à trier.
+      void invalidate(qc, [queryKeys.progress]);
+    },
   });
 }
 
@@ -217,6 +247,7 @@ function useSearchesMutation<V>(mutationFn: (variables: V) => Promise<SearchesSt
     onSuccess: async (state) => {
       const previous = qc.getQueryData<SearchesState>(queryKeys.searches);
       qc.setQueryData(queryKeys.searches, state);
+      void invalidate(qc, [queryKeys.progress]);
       if (previous?.active !== state.active) {
         const scoped = new Set<unknown>([queryKeys.applications[0], queryKeys.events[0], queryKeys.profile[0]]);
         await qc.resetQueries({ predicate: (query) => scoped.has(query.queryKey[0]) });

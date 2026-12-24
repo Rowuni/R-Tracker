@@ -1,6 +1,7 @@
 import { Menu, Plus, ServerCrash, X } from 'lucide-react';
 import { Suspense, lazy, useState, useEffect } from 'react';
 import { Outlet } from 'react-router';
+import { useAchievementToasts } from '@/hooks/use-achievement-toasts';
 import { useGlobalHotkeys } from '@/hooks/use-hotkeys';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { isBoolean, useStoredState } from '@/hooks/use-stored-state';
@@ -56,6 +57,7 @@ function Shell() {
   // Application de bureau : la barre de titre porte la recherche et, en fenêtre étroite, le menu.
   const framed = useWindowControls();
   useLanguageSync();
+  useAchievementToasts(tutorialOpen);
 
   const onNew = () => openNew(); // Sans l'événement du clic, qui serait pris pour une colonne.
   const onPalette = () => setPaletteOpen(true);

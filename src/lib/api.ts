@@ -18,6 +18,7 @@ import type {
 import type { AssistantState } from '@shared/assistant';
 import type { AutoBackupStatus, AutoBackupUpdate, ExtensionStatus, NotificationConfig, SyncOffer, SystemStatus, UninstallRequest, UninstallStarted, UpdateConfig, UpdateStatus } from '@shared/system';
 import type { NewsId } from '@shared/news';
+import type { Progress } from '@shared/progress';
 import { CLIENT_HEADER } from '@shared/http';
 import { sessionToken } from './session';
 import type { PipelineColumn } from '@shared/pipeline';
@@ -83,6 +84,7 @@ export const api = {
   listEvents: () => request<EventWithApplication[]>('GET', '/events'),
   getSettings: () => request<Settings>('GET', '/settings'),
   updateSettings: (settings: Partial<Settings>) => request<Settings>('PUT', '/settings', settings),
+  getProgress: () => request<Progress>('GET', '/progress'),
   listColumns: () => request<PipelineColumn[]>('GET', '/pipeline/columns'),
   createColumn: (input: ColumnCreateInput) => request<PipelineColumn>('POST', '/pipeline/columns', input),
   updateColumn: (columnId: string, patch: ColumnPatch) =>
