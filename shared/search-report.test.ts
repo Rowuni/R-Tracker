@@ -1,9 +1,11 @@
+import type { Content } from 'pdfmake/interfaces';
 import { describe, expect, it } from 'vitest';
 import { PIPELINE, makeApp, makeEvent } from '../test/fixtures';
 import type { Application, ApplicationEvent } from './schema';
 import { buildSearchReport, periodProblem, searchReportDocument, type ReportPeriod } from './search-report';
 
 const TODAY = '2026-11-12';
+const A4_WIDTH = 595.28;
 const PERIOD: ReportPeriod = { from: '2026-08-14', to: TODAY };
 
 const report = (apps: Application[], events: ApplicationEvent[] = [], period = PERIOD) =>
@@ -134,6 +136,34 @@ describe('searchReportDocument', () => {
     ];
     const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: '', identifier: '' }, TODAY));
     expect(text).toContain('Sans poste');
+    expect(text).toContain('"text":"Voir l’offre","link":"https://example.com/lien"');
+  });
+
+  it('donne à chaque colonne une largeur fixe, dans les limites de la page', () => {
+    const { content: blocks, pageMargins } = searchReportDocument(report([app]), PERIOD, { name: '', identifier: '' }, TODAY);
+    const table = (blocks as Content[]).flatMap((block) => (typeof block === 'object' && 'table' in block ? [block.table] : []))[0];
+    const widths = table?.widths as number[];
+    const [left, , right] = pageMargins as number[];
+    // pdfmake élargit une colonne « * » ou « auto » jusqu'à son mot le plus long.
+    expect(widths.every((width) => typeof width === 'number')).toBe(true);
+    const cellPadding = 8;
+    expect(widths.reduce((sum, width) => sum + width + cellPadding, 0)).toBeLessThanOrEqual(A4_WIDTH - left - right);
+  });
+
+  it('retire les emojis, absents de la police du PDF, et garde le reste du texte', () => {
+    const apps = [makeApp({
+      company: '🚀 Acme™ 👩🏽‍💻', position: 'Dev ✨ C++ n°1 ❤️ 🇫🇷', source: 'Salon 1️⃣', location: 'Lyon\u202f3', status: 'applied', appliedAt: '2026-10-01',
+    })];
+    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: 'Camille 🙂 Exemple', identifier: '' }, TODAY));
+    expect(text).toContain('"text":"Acme™"');
+    expect(text).toContain('"Dev C++ n°1"');
+    expect(text).toContain('"Salon 1\\nLyon\u00a03"');
+    expect(text).toContain('Nom : Camille Exemple');
+  });
+
+  it('garde le lien d’une offre dont le poste ne contient que des emojis', () => {
+    const apps = [makeApp({ company: 'Acme', position: '🚀', status: 'applied', appliedAt: '2026-10-01', url: 'https://example.com/lien' })];
+    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: '', identifier: '' }, TODAY));
     expect(text).toContain('"text":"Voir l’offre","link":"https://example.com/lien"');
   });
 });

@@ -130,12 +130,19 @@ export function buildSearchReport(
 const frenchDate = (date: string) => formatDateInput(date, 'dmy');
 const joined = (...parts: string[]) => parts.filter((part) => part !== '').join('\n');
 
+/** Emojis avec leurs variantes, drapeaux et touches. La police du PDF n'a que ©, ®, ™ et ‼. */
+const EMOJI = /(?![©®™‼])\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200d|\ufe0e|\ufe0f|\u20e3/gu;
+
+/** Sans les caractères que la police du PDF remplacerait par un carré vide. */
+const printable = (text: string) => text.replace(EMOJI, '').replaceAll('\u202f', '\u00a0').replace(/ {2,}/g, ' ').trim();
+
 function offerCell(line: ReportLine): TableCell {
-  const position = line.position || (line.url ? 'Voir l’offre' : '');
-  if (position === '') return { text: line.company, bold: true };
+  const company = printable(line.company);
+  const position = printable(line.position) || (line.url ? 'Voir l’offre' : '');
+  if (position === '') return { text: company, bold: true };
   return {
     stack: [
-      { text: line.company, bold: true },
+      { text: company, bold: true },
       line.url ? { text: position, link: line.url, decoration: 'underline' } : position,
     ],
   };
@@ -148,8 +155,8 @@ export function searchReportDocument(
   today: string,
 ): TDocumentDefinitions {
   const { counts } = report;
-  const name = identity.name.trim();
-  const identifier = identity.identifier.trim();
+  const name = printable(identity.name);
+  const identifier = printable(identity.identifier);
   // Pas de « Entretiens : 0 » à côté d'une situation « Entretien » dont la date n'a pas été notée.
   const summary: [string, number][] = [
     ['Candidatures envoyées', counts.applications],
@@ -168,11 +175,12 @@ export function searchReportDocument(
       table: {
         headerRows: 1,
         dontBreakRows: true,
-        widths: [52, 95, '*', 105, 90],
+        // Pas de « * » : un mot très long élargirait la colonne et pousserait les suivantes hors de la page.
+        widths: [52, 95, 141, 105, 90],
         body: [
           header.map((text): TableCell => ({ text, bold: true, fillColor: '#eeeeee' })),
           ...report.lines.map((line): TableCell[] => [
-            frenchDate(line.date), line.action, offerCell(line), joined(line.source, line.location), line.outcome,
+            frenchDate(line.date), line.action, offerCell(line), joined(printable(line.source), printable(line.location)), line.outcome,
           ]),
         ],
       },
