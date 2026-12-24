@@ -1450,7 +1450,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Succès obtenu : {0}': 'Achievement unlocked: {0}',
   '{0} succès obtenus': '{0} achievements unlocked',
   'Obtenu': 'Unlocked',
-  'Ajoutez la colonne « {0} » au pipeline': 'Add the “{0}” column to the pipeline',
+  'Plus simple avec une colonne « {0} »': 'Easier with an “{0}” column',
   'Obtenu le {0}': 'Unlocked on {0}',
   'Première candidature': 'First application',
   '{0} candidatures': '{0} applications',

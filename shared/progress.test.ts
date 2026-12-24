@@ -101,6 +101,13 @@ describe('succès', () => {
     expect(find(progress, 'declined-1')).toMatchObject({ count: 1, date: '2026-10-22' });
   });
 
+  it('sans colonne pour les propositions, une offre acceptée puis refusée obtient les deux succès', () => {
+    const app = makeApp({ status: 'withdrawn', appliedAt: '2026-10-01' });
+    const progress = progressOf([app], [moved(app, 'accepted', '2026-10-20'), moved(app, 'withdrawn', '2026-10-22')], createPipeline(DEFAULT_COLUMNS));
+    expect(find(progress, 'offered-1')).toMatchObject({ count: 1, date: '2026-10-20' });
+    expect(find(progress, 'declined-1')).toMatchObject({ count: 1, date: '2026-10-22' });
+  });
+
   it('propose les trois plus proches, un seul par sujet, sans pousser au refus', () => {
     expect(nextAchievements(progressOf(sentApps(9))).map((a) => a.id)).toEqual(['sent-10', 'triaged-10', 'responded-1']);
   });

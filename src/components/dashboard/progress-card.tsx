@@ -32,13 +32,13 @@ function NextAchievement({ achievement: { id, count, goal } }: { achievement: Ac
   );
 }
 
-/** Sans colonne pour les propositions, comme au départ, ces succès resteraient hors d'atteinte sans explication. */
-const NEEDS_OFFER_COLUMN: readonly AchievementId[] = ['offered-1', 'declined-1'];
+/** Sans colonne pour les propositions, comme au départ, ces succès ne s'obtiennent qu'en passant par une offre acceptée. */
+const EASIER_WITH_OFFER_COLUMN: readonly AchievementId[] = ['offered-1', 'declined-1'];
 const OFFER_COLUMN = SUGGESTED_COLUMNS.find((c) => c.phase === 'offer')?.label ?? '';
 
 function achievementDetail({ id, goal, count, date }: Achievement, unlocked: boolean, offerColumn: boolean): string {
   if (unlocked) return date === null ? t('Obtenu') : t('Obtenu le {0}', formatDate(date));
-  if (!offerColumn && NEEDS_OFFER_COLUMN.includes(id)) return t('Ajoutez la colonne « {0} » au pipeline', OFFER_COLUMN);
+  if (!offerColumn && EASIER_WITH_OFFER_COLUMN.includes(id)) return t('Plus simple avec une colonne « {0} »', OFFER_COLUMN);
   return goal === 1 ? t('À venir') : t('{0} sur {1}', count, goal);
 }
 
@@ -51,7 +51,7 @@ function AchievementItem({ achievement }: { achievement: Achievement }) {
         {unlocked && <Check className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden />}
         {ACHIEVEMENT_LABELS[achievement.id]}
       </span>
-      <span className="text-xs">{achievementDetail(achievement, unlocked, offerColumn)}</span>
+      <span className="block text-xs text-balance">{achievementDetail(achievement, unlocked, offerColumn)}</span>
     </li>
   );
 }

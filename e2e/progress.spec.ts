@@ -43,7 +43,7 @@ test('la progression s’active dans les paramètres, annonce un succès et se d
   const all = page.getByRole('dialog', { name: 'Succès' });
   await expect(all.getByRole('region', { name: 'Candidatures envoyées' })).toContainText('10 sur 25');
   // Les colonnes de départ n'en ont pas pour les propositions.
-  await expect(all.getByRole('region', { name: 'Persévérance' })).toContainText('Ajoutez la colonne « Offre reçue » au pipeline');
+  await expect(all.getByRole('region', { name: 'Persévérance' })).toContainText('Plus simple avec une colonne « Offre reçue »');
   await expect(all.getByRole('region', { name: 'Gagner de l’XP' })).toContainText('200 XP');
   await page.keyboard.press('Escape');
 
