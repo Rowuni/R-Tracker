@@ -4,14 +4,19 @@
 /* global document, getComputedStyle, Node */
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const PAGES = ['accueil', 'pipeline', 'candidatures', 'statistiques', 'assistant', 'tri', 'idees', 'import', 'parametres', 'a-propos'];
+/** PALETTES, src/lib/theme.tsx. */
+const PALETTES = ['ardoise', 'foret', 'ocean', 'lagon', 'indigo', 'amethyste', 'framboise', 'corail', 'ambre', 'graphite'];
+const DEFAULT_OUTPUT = join(ROOT, 'test-results', 'visuel');
 const SIZES = {
   grand: { width: 1440, height: 900 },
   // Taille minimale de la fenêtre de bureau (MIN_SIZE, desktop/window.ts).
@@ -35,13 +40,23 @@ if (targets.length === 0 || unknown.length > 0) {
   console.error(`Indiquez au moins une page parmi : ${PAGES.join(', ')} (« page:2 » pour son deuxième onglet).`);
   process.exit(2);
 }
+// Une option sans valeur est refusée : « --sortie= » désignerait la racine du dépôt.
+const badOption = args.find((arg) => arg.startsWith('--') && !/^--(tout|palette=.+|sortie=.+)$/.test(arg));
+if (badOption) {
+  console.error(`Option inconnue ou sans valeur : ${badOption}. Options : --tout, --palette=<nom>, --sortie=<dossier>.`);
+  process.exit(2);
+}
+const palette = option('palette');
+if (palette && !PALETTES.includes(palette)) {
+  console.error(`Palette inconnue : ${palette}. Palettes : ${PALETTES.join(', ')}.`);
+  process.exit(2);
+}
 if (!existsSync(join(ROOT, 'dist', 'index.html'))) {
   console.error('dist/ est absent : lancez d’abord « npm run build ».');
   process.exit(2);
 }
 const chosen = option('sortie');
-const output = resolve(ROOT, chosen ?? 'test-results/visuel');
-const palette = option('palette');
+const output = chosen ? resolve(ROOT, chosen) : DEFAULT_OUTPUT;
 
 /** Port libre : plusieurs contrôles peuvent tourner en parallèle. */
 function freePort() {
@@ -133,9 +148,11 @@ function inspect(minContrast) {
 const port = await freePort();
 const base = `http://localhost:${port}`;
 const token = randomBytes(32).toString('hex');
+/** Dossier temporaire du serveur : sous Windows, il est arrêté sans pouvoir supprimer sa base de démonstration. */
+const serverTemp = mkdtempSync(join(tmpdir(), 'r-tracker-visuel-'));
 const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', '--import', 'tsx', 'server/index.ts', '--demo'], {
   cwd: ROOT,
-  env: { ...process.env, PORT: String(port), STAGE_NOTIFICATIONS: 'off', STAGE_API_TOKEN: token },
+  env: { ...process.env, PORT: String(port), STAGE_NOTIFICATIONS: 'off', STAGE_API_TOKEN: token, TEMP: serverTemp, TMP: serverTemp, TMPDIR: serverTemp },
   stdio: ['ignore', 'ignore', 'inherit'],
 });
 
@@ -193,7 +210,7 @@ async function capture(variant) {
 try {
   await waitForServer();
   // Seul le dossier par défaut est vidé : un dossier choisi peut contenir autre chose.
-  if (!chosen) rmSync(output, { recursive: true, force: true });
+  if (!chosen) rmSync(DEFAULT_OUTPUT, { recursive: true, force: true });
   mkdirSync(output, { recursive: true });
   browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : undefined });
   const variants = args.includes('--tout') ? EVERY : USUAL;
@@ -210,5 +227,10 @@ try {
   console.info(found === 0 ? 'Aucun problème détecté automatiquement. Regardez les captures.' : `${found} point(s) à vérifier.`);
 } finally {
   await browser?.close();
-  server.kill();
+  if (server.exitCode === null && server.signalCode === null) {
+    const stopped = once(server, 'exit');
+    server.kill();
+    await stopped;
+  }
+  rmSync(serverTemp, { recursive: true, force: true, maxRetries: 5 });
 }
