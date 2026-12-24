@@ -108,7 +108,7 @@ export const STEPS: readonly TourStep[] = [
     body: (
       <>
         <p>{tx('{0} : le tableau de bord, le pipeline de vos candidatures, leur liste et vos statistiques.', strong(t('Suivre')))}</p>
-        <p>{tx('{0} : faire chercher des offres par une IA, trier celles reçues, noter des idées d’entreprises, importer un ancien suivi.', strong(t('Trouver')))}</p>
+        <p>{tx('{0} : faire chercher des offres par une IA, trier celles reçues, importer un ancien suivi.', strong(t('Trouver')))}</p>
       </>
     ),
   },

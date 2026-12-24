@@ -6,7 +6,11 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Ajouté
+- **Tableau de bord : carte « À envoyer »** ([#43](https://github.com/Rowuni/R-Tracker/issues/43)). Elle montre les candidatures à envoyer, la plus urgente d'abord, et propose de reprendre une idée laissée de côté depuis trois semaines : la passer à postuler, la revoir dans un mois ou l'abandonner.
+
 ### Modifié
+- **La page Idées disparaît** ([#43](https://github.com/Rowuni/R-Tracker/issues/43)) : elle répétait le pipeline. La colonne **Idée** et vos idées ne changent pas. Pour en noter une : touche `N`, ou **+** en haut de la colonne.
 - **Page Paramètres refaite** ([#27](https://github.com/Rowuni/R-Tracker/issues/27)) : tous les réglages sur une seule page, avec moins de texte. Les objectifs et les délais se règlent dans un tableau de bord miniature et s'enregistrent aussitôt, les thèmes se choisissent sur un aperçu, et un calendrier montre les jours sauvegardés.
 - **Dix couleurs de plus** dans **Paramètres › Apparence** : Nuit, Sauge, Olive, Ciel, Lavande, Fuchsia, Rose, Bordeaux, Soleil et Cacao.
 
