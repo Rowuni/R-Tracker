@@ -12,12 +12,12 @@ import { SearchReportForm } from './search-report-form';
 
 /** Toutes les recherches, et pas seulement celle qui est ouverte. */
 function BackupCard() {
-  const settings = <Link to="/parametres#sauvegardes" className="font-medium underline">{t('Paramètres')}</Link>;
+  const settings = <Link to="/parametres#sauvegardes" className="font-medium underline">{t('Paramètres → Dossier et copie complète')}</Link>;
   return (
     <Card>
       <CardHeader
         title={t('Sauvegarde complète')}
-        description={tx('Toutes vos recherches et leur historique. Pour restaurer : {0}, « Dossier et copie complète ».', settings)}
+        description={tx('Toutes vos recherches et leur historique. Pour restaurer : {0}.', settings)}
         action={<Button size="sm" onClick={() => void downloadBackup()}><Download /> {t('Télécharger')}</Button>}
         className="pb-4"
       />

@@ -228,7 +228,7 @@ test('la page Importer / Exporter donne le relevé et les fichiers, sans perdre 
   await expect(page.getByLabel('Nom et prénom')).toHaveValue('Camille Exemple');
   const [backup] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger', exact: true }).click()]);
   expect(backup.suggestedFilename()).toMatch(/^sauvegarde_r-tracker_.*\.json$/);
-  await page.getByRole('main').getByRole('link', { name: 'Paramètres' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Paramètres → Dossier et copie complète' }).click();
   await expect(page.getByRole('heading', { name: 'Sauvegardes' })).toBeInViewport();
 });
 
