@@ -9,8 +9,8 @@ description: Traite les dépendances et alertes de sécurité de R-Tracker (pull
 
 ```bash
 gh pr list --author app/dependabot --state open
-gh api repos/{owner}/{repo}/dependabot/alerts --jq '.[]|select(.state=="open")|"\(.number) \(.security_advisory.severity) \(.dependency.package.name) \(.dependency.manifest_path)"'
-gh api repos/{owner}/{repo}/code-scanning/alerts --jq '.[]|select(.state=="open")|"\(.number) \(.rule.severity) \(.rule.description) \(.most_recent_instance.location.path)"'
+gh api --paginate 'repos/{owner}/{repo}/dependabot/alerts?state=open&per_page=100' --jq '.[]|"\(.number) \(.security_advisory.severity) \(.dependency.package.name) \(.dependency.manifest_path)"'
+gh api --paginate 'repos/{owner}/{repo}/code-scanning/alerts?state=open&per_page=100' --jq '.[]|"\(.number) \(.rule.severity) \(.rule.description) \(.most_recent_instance.location.path)"'
 gh run list --limit 100 --json databaseId,name,conclusion --jq '.[]|select(.conclusion=="failure")|"\(.databaseId) \(.name)"'
 ```
 

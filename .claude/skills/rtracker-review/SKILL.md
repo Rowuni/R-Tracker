@@ -29,7 +29,7 @@ Répondre dans la langue de l'utilisateur.
 Selon la demande :
 
 - **Une PR** (numéro ou URL) : `gh pr view <n>` pour la description et l'issue liée, `gh pr diff <n>` pour le diff.
-- **Une branche** : `git diff development...<branche>`.
+- **Une branche** : `git fetch origin`, puis `git diff origin/development...<branche>`.
 - **Le travail en cours** : `git diff` et `git diff --staged`, plus `git status` pour repérer les fichiers non suivis, à lire eux aussi.
 
 Si la cible est ambiguë, poser la question avant de commencer.
@@ -46,7 +46,7 @@ Si la cible est ambiguë, poser la question avant de commencer.
 - Aucun fichier sans rapport avec la tâche.
 
 **Correction**
-- Cas limites : vide, `None`/`null`, très grand volume, entrée invalide.
+- Cas limites : vide, `null`/`undefined`, très grand volume, entrée invalide.
 - Gestion d'erreur : pas d'exception avalée, pas de stack trace exposée dans une réponse API.
 - Cohérence avec les appelants existants.
 
@@ -54,10 +54,10 @@ Si la cible est ambiguë, poser la question avant de commencer.
 - Un bug corrigé a un test qui échouait avant le correctif.
 - Une fonctionnalité nouvelle a des tests nominaux et au moins un cas d'erreur.
 - Aucun test supprimé ou affaibli pour faire passer la CI.
-- Les tests n'ont besoin ni de Docker ni d'un serveur externe.
+- Les tests n'ont besoin d'aucun service externe.
 
 **Conventions**
-- Pas de `console.log` / `print` de debug, pas de code commenté.
+- Pas de `console.log` de debug, pas de code commenté.
 - Pas de caractère « — » dans le code ou les commentaires.
 - Imports en haut du fichier.
 - Messages de commit au format Conventional Commits.
