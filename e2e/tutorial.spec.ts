@@ -380,6 +380,7 @@ test('laisse déplacer la candidature une fois triée', async ({ page, request }
   await startTour(page);
   await createInTour(page, 'Triée SA');
   await skipTo(page, 'Triez votre offre');
+  await expect(page.getByRole('heading', { name: 'Triée SA' })).toBeVisible();
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => statusOf(request, 'Triée SA')).not.toBe('to_sort');
   const sorted = await statusOf(request, 'Triée SA');
