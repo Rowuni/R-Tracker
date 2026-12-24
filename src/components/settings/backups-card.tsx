@@ -12,7 +12,7 @@ import { cn } from '@/lib/cn';
 import { formatDateTime, formatSize, pluralize } from '@/lib/format';
 import { LOCALE, t } from '@/lib/i18n';
 import { useApplications, useAutoBackup, useRestoreAutoBackup, useRunAutoBackup, useUpdateAutoBackup } from '@/lib/queries';
-import { ExportRows } from './export-rows';
+import { ManualBackupRows } from './manual-backup-rows';
 import { DialogButton, InlineSelect, Panel } from './panel';
 import { SettingRow } from './setting-row';
 
@@ -179,7 +179,7 @@ function FolderRow({ status }: { status: AutoBackupStatus }) {
 }
 
 /** Ce qu'on change rarement : dans une fenêtre, pour alléger la page. */
-function FolderAndExport({ status }: { status: AutoBackupStatus }) {
+function FolderAndCopy({ status }: { status: AutoBackupStatus }) {
   const update = useUpdateAutoBackup();
   return (
     <div className="space-y-5">
@@ -189,7 +189,7 @@ function FolderAndExport({ status }: { status: AutoBackupStatus }) {
           {[...new Set([...KEEP_CHOICES, status.keep])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n}</option>)}
         </InlineSelect>
       </SettingRow>
-      <ExportRows />
+      <ManualBackupRows />
     </div>
   );
 }
@@ -225,7 +225,7 @@ function Backups({ status }: { status: AutoBackupStatus }) {
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="primary" onClick={saveNow} disabled={run.isPending || status.folder === null}><Save /> {t('Sauvegarder maintenant')}</Button>
         {status.files.length > 0 && <DialogButton label={t('Restaurer…')} title={t('Sauvegardes disponibles')}><BackupList files={status.files} /></DialogButton>}
-        <DialogButton label={t('Dossier et export…')} title={t('Dossier et export')}><FolderAndExport status={status} /></DialogButton>
+        <DialogButton label={t('Dossier et copie complète…')} title={t('Dossier et copie complète')}><FolderAndCopy status={status} /></DialogButton>
       </div>
     </div>
   );

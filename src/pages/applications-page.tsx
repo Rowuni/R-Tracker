@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { ApplicationsTable } from '@/components/applications/applications-table';
 import { StatusOptions } from '@/components/applications/status-badge';
-import { ExportDialog } from '@/components/export-dialog';
+import { ExportDialog } from '@/components/export/export-dialog';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { Input, Select } from '@/components/ui/field';

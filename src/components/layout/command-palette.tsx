@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn';
-import { CornerDownLeft, FolderOpen, FolderPlus, GraduationCap, Inbox, Plus, Search, Sparkles } from 'lucide-react';
+import { ClipboardList, CornerDownLeft, FolderOpen, FolderPlus, GraduationCap, Inbox, Plus, Search, Sparkles } from 'lucide-react';
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { matchesSearch, offerTitle } from '@shared/text';
@@ -52,6 +52,7 @@ function useCommands(query: string, close: () => void): Command[] {
       { id: 'new', group: t('Actions'), label: t('Nouvelle candidature'), icon: <Plus className="size-4" />, run: go(() => sheet.openNew()) },
       { id: 'search', group: t('Actions'), label: t('Chercher des offres avec une IA'), icon: <Sparkles className="size-4" />, run: go(() => navigate('/assistant')) },
       { id: 'triage', group: t('Actions'), label: t('Trier les offres reçues'), icon: <Inbox className="size-4" />, run: go(() => navigate('/tri')) },
+      { id: 'report', group: t('Actions'), label: t('Relevé pour France Travail'), icon: <ClipboardList className="size-4" />, run: go(() => navigate('/import?vue=export')) },
       { id: 'tutorial', group: t('Actions'), label: t('Tutoriel : comment utiliser l’application'), icon: <GraduationCap className="size-4" />, run: go(openTutorial) },
       // Pas de changement de recherche pendant la visite.
       ...(touring ? [] : [

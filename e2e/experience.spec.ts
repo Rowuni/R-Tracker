@@ -194,6 +194,44 @@ test('le relevé pour France Travail se télécharge en PDF, sans les candidatur
   await expect(dialog).toBeHidden();
 });
 
+test('la page Importer / Exporter donne le relevé et les fichiers, sans perdre l’import en cours', async ({ page, request }) => {
+  await page.goto('/import');
+  await page.getByRole('tab', { name: 'Exporter' }).click();
+  await expect(page.getByText('Aucune candidature à exporter')).toBeVisible();
+  // Elle contient toutes les recherches : proposée même quand celle qui est ouverte est vide.
+  await expect(page.getByRole('button', { name: 'Télécharger', exact: true })).toBeVisible();
+
+  await createApplication(request, { company: 'Initrode', status: 'applied' });
+  await page.goto('/import');
+  await page.getByLabel('Texte à importer').fill('Entreprise\tPoste\nAcme\tStage Data');
+  await page.getByRole('tab', { name: 'Exporter' }).click();
+  await page.getByRole('tab', { name: 'Importer' }).click();
+  await page.getByRole('button', { name: 'Analyser le texte collé' }).click();
+  await expect(page.getByRole('button', { name: 'Importer 1' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Exporter' }).click();
+  await expect(page.getByRole('button', { name: 'Changer de fichier' })).toBeHidden();
+
+  // Le relevé reste ouvert après un téléchargement : on peut en refaire un.
+  await expect(page.getByRole('status').filter({ hasText: '1 candidature envoyée' })).toBeVisible();
+  const submit = page.getByRole('button', { name: 'Télécharger le PDF' });
+  for (let i = 0; i < 2; i++) {
+    const [pdf] = await Promise.all([page.waitForEvent('download'), submit.click()]);
+    expect(pdf.suggestedFilename()).toMatch(/^releve-recherche-emploi_.*\.pdf$/);
+  }
+  const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV (.csv)' }).click()]);
+  expect(readFileSync(await csv.path(), 'utf8')).toContain('Initrode');
+
+  await page.getByLabel('Nom et prénom').fill('Camille Exemple');
+  await page.getByRole('tab', { name: 'Importer' }).click();
+  await expect(page.getByRole('button', { name: 'Importer 1' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Exporter' }).click();
+  await expect(page.getByLabel('Nom et prénom')).toHaveValue('Camille Exemple');
+  const [backup] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger', exact: true }).click()]);
+  expect(backup.suggestedFilename()).toMatch(/^sauvegarde_r-tracker_.*\.json$/);
+  await page.getByRole('main').getByRole('link', { name: 'Paramètres' }).click();
+  await expect(page.getByRole('heading', { name: 'Sauvegardes' })).toBeInViewport();
+});
+
 test('désinstaller : annuler efface la confirmation tapée, la boîte se rouvre désarmée', async ({ page }) => {
   // La carte n'existe qu'avec l'application installée : l'état du système est simulé, et rien n'est envoyé.
   await page.route('**/api/system', async (route) => {
