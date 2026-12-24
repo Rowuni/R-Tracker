@@ -105,7 +105,7 @@ describe('searchReportDocument', () => {
 
   it('écrit la période et les démarches avec des dates françaises', () => {
     const text = content();
-    expect(text).toContain('Du 14/08/2026 au 12/11/2026');
+    expect(text).toContain('Du 14/08/2026 au 12/11/2026, établi le 12/11/2026');
     expect(text).toContain('01/10/2026');
     expect(text).toContain('Acme');
     expect(text).toContain('https://example.com/offre');
@@ -135,9 +135,5 @@ describe('searchReportDocument', () => {
     const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: '', identifier: '' }, TODAY));
     expect(text).toContain('Sans poste');
     expect(text).toContain('"text":"Voir l’offre","link":"https://example.com/lien"');
-  });
-
-  it('dit qu’il n’est pas un document officiel', () => {
-    expect(content()).toContain('n’est pas un document officiel de France Travail');
   });
 });

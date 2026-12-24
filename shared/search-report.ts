@@ -160,7 +160,7 @@ export function searchReportDocument(
   const header = ['Date', 'Démarche', 'Entreprise et poste', 'Moyen et lieu', 'Situation actuelle'];
   const content: Content[] = [
     { text: 'Relevé de démarches de recherche d’emploi', fontSize: 16, bold: true },
-    { text: `Du ${frenchDate(period.from)} au ${frenchDate(period.to)}`, fontSize: 11, margin: [0, 2, 0, 10] },
+    { text: `Du ${frenchDate(period.from)} au ${frenchDate(period.to)}, établi le ${frenchDate(today)}`, fontSize: 11, margin: [0, 2, 0, 10] },
     ...(name ? [{ text: `Nom : ${name}` }] : []),
     ...(identifier ? [{ text: `Identifiant France Travail : ${identifier}` }] : []),
     { text: summary.filter(([, count]) => count > 0).map(([label, count]) => `${label} : ${count}`).join('   |   '), margin: [0, 10, 0, 10] },
@@ -177,12 +177,6 @@ export function searchReportDocument(
         ],
       },
       layout: { hLineWidth: () => 0.5, vLineWidth: () => 0, hLineColor: () => '#bbbbbb', paddingTop: () => 4, paddingBottom: () => 4 },
-    },
-    {
-      text: `Relevé établi le ${frenchDate(today)} par le candidat, à partir de son suivi personnel dans R-Tracker. Il n’est pas un document officiel de France Travail.`,
-      margin: [0, 12, 0, 0],
-      fontSize: 7.5,
-      color: '#555555',
     },
   ];
   return {
