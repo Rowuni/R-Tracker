@@ -23,6 +23,8 @@ export const ALL = { lint: true, extension: true, unit: EVERY_OS, e2e: 'all', de
  * @type {[RegExp, Partial<Checks>][]}
  */
 export const RULES = [
+  // Un script de skill est vérifié par ESLint, comme le reste du code.
+  [/^\.claude\/.*\.mjs$/, { lint: true }],
   // Rien à tester.
   [/^(docs|archive|\.claude|\.github\/ISSUE_TEMPLATE)\//, {}],
   [/^([^/]+\.md|LICENSE|\.editorconfig|\.gitignore)$/, {}],
