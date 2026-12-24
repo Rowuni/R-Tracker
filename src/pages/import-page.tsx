@@ -165,7 +165,7 @@ export function ImportPage() {
             <div className="flex gap-3 rounded-xl bg-sky-500/10 p-4 text-sm text-sky-800 ring-1 ring-sky-500/20 dark:text-sky-200">
               <Info className="mt-0.5 size-4 shrink-0" />
               <p>
-                {tx('Ce fichier est une {0}. Pour tout restaurer avec l’historique, passez par {1}. Ici, seules les candidatures seront ajoutées.', <strong>{t('sauvegarde complète')}</strong>, <Link to="/parametres" className="font-medium underline">{t('Paramètres → Restaurer')}</Link>)}
+                {tx('Ce fichier est une {0}. Pour tout restaurer avec l’historique, passez par {1}. Ici, seules les candidatures seront ajoutées.', <strong>{t('sauvegarde complète')}</strong>, <Link to="/parametres#sauvegardes" className="font-medium underline">{t('Paramètres → Restaurer')}</Link>)}
               </p>
             </div>
           )}

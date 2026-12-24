@@ -1,9 +1,7 @@
-import { PackageX } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { DELETE_DATA_CONFIRMATION, type UninstallStatus } from '@shared/system';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Modal } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/field';
 import { Switch } from '@/components/ui/misc';
@@ -12,6 +10,7 @@ import { copyText } from '@/lib/clipboard';
 import { pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { useSystem, useUninstall } from '@/lib/queries';
+import { SettingRow } from './setting-row';
 
 function methodDescription(status: UninstallStatus): string {
   switch (status.method) {
@@ -117,22 +116,15 @@ function UninstallDialog({ status, open, onOpenChange }: { status: UninstallStat
 }
 
 /** Seulement avec l'application installée : lancée depuis le code source, il n'y a rien à retirer. */
-export function UninstallCard() {
+export function UninstallRow() {
   const { data: system } = useSystem();
   const [open, setOpen] = useState(false);
   const status = system?.uninstall;
   if (!status?.available) return null;
   return (
-    <Card>
-      <CardHeader
-        icon={<PackageX />}
-        title={t('Désinstaller R-Tracker')}
-        description={t('Retire R-Tracker de cet ordinateur. Vos données restent, sauf si vous choisissez de les supprimer.')}
-      />
-      <CardBody>
-        <Button onClick={() => setOpen(true)}>{t('Désinstaller…')}</Button>
-        <UninstallDialog status={status} open={open} onOpenChange={setOpen} />
-      </CardBody>
-    </Card>
+    <SettingRow label={t('Désinstaller R-Tracker')} hint={t('Vos données restent, sauf si vous choisissez de les supprimer.')}>
+      <Button onClick={() => setOpen(true)}>{t('Désinstaller…')}</Button>
+      <UninstallDialog status={status} open={open} onOpenChange={setOpen} />
+    </SettingRow>
   );
 }
