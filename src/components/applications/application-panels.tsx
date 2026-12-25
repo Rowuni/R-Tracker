@@ -1,4 +1,4 @@
-import { Ban, CircleAlert, CircleX, CopyCheck, ExternalLink, History, PenLine, Trash2 } from 'lucide-react';
+import { Ban, CircleAlert, CircleX, CopyCheck, ExternalLink, History, NotebookPen, PenLine, Trash2 } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useWindowKeydown } from '@/hooks/use-hotkeys';
@@ -12,6 +12,7 @@ import {
   useApplication,
   useApplications,
   useCreateApplication,
+  useDebriefs,
   useDeleteApplication,
   usePipeline,
   useUpdateApplication,
@@ -19,8 +20,11 @@ import {
 import { Button, buttonClasses } from '../ui/button';
 import { useConfirm } from '../ui/confirm';
 import { Kbd, PageLoader, Segmented } from '../ui/misc';
+import type { DebriefDraft } from '../notebook/debrief-form';
+import { DebriefPanel } from '../notebook/debrief-panel';
 import { AddEventForm } from './add-event-form';
 import { ApplicationForm, type FormErrors } from './application-form';
+import { ApplicationHints } from './application-hints';
 import { StatusBadge, StatusMenu } from './status-badge';
 import { Timeline } from './timeline';
 import { t } from '@/lib/i18n';
@@ -150,7 +154,7 @@ interface EditPanelProps {
   onDeleted: () => void;
 }
 
-type Tab = 'details' | 'history';
+type Tab = 'details' | 'history' | 'notebook';
 
 export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanelProps) {
   const { data: app, isLoading, error } = useApplication(id);
@@ -165,13 +169,16 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
   // Seuls les champs modifiés, pour ne pas écraser un changement fait ailleurs.
   const [edits, setEdits] = useState<ApplicationPatch>({});
   const [errors, setErrors] = useState<FormErrors>({});
+  const [debrief, setDebrief] = useState<DebriefDraft | null>(null);
+  const { data: debriefs = [] } = useDebriefs();
 
   const server = useMemo(() => (app ? toApplicationData(app) : null), [app]);
   const value = useMemo(() => (server ? { ...server, ...edits } : null), [server, edits]);
   const patch = useMemo(() => (server && value ? diffData(value, server) : {}), [server, value]);
   const dirty = Object.keys(patch).length > 0;
 
-  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  const unsaved = dirty || debrief !== null;
+  useEffect(() => onDirtyChange(unsaved), [unsaved, onDirtyChange]);
 
   const onFormChange = (next: ApplicationData) => {
     if (server) setEdits(diffData(next, server));
@@ -257,6 +264,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
             options={[
               { value: 'details', label: t('Détails'), icon: <PenLine /> },
               { value: 'history', label: t('Suivi ({0})', app.events.length), icon: <History />, tour: 'tab-history' },
+              { value: 'notebook', label: t('Carnet ({0})', debriefs.filter((d) => d.applicationId === app.id).length), icon: <NotebookPen /> },
             ]}
           />
           <div className="mt-2 flex flex-wrap justify-end gap-1">
@@ -296,9 +304,14 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
       </header>
 
       <Scroll>
-        {tab === 'details' ? (
-          <ApplicationForm value={value} onChange={onFormChange} errors={errors} tagSuggestions={collectTags(apps)} statusLocked={held} />
-        ) : (
+        {tab === 'details' && (
+          <>
+            {!touring && <ApplicationHints application={app} />}
+            <ApplicationForm value={value} onChange={onFormChange} errors={errors} tagSuggestions={collectTags(apps)} statusLocked={held} />
+          </>
+        )}
+        {tab === 'notebook' && <DebriefPanel application={app} draft={debrief} onDraftChange={setDebrief} />}
+        {tab === 'history' && (
           <div className="space-y-5" data-tour="history">
             <AddEventForm applicationId={app.id} />
             <Timeline events={app.events} application={app} />

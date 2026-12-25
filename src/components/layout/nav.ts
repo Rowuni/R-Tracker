@@ -1,4 +1,4 @@
-import { ChartColumn, Inbox, Info, LayoutDashboard, Lightbulb, List, Settings, Sparkles, SquareKanban, Upload } from 'lucide-react';
+import { ChartColumn, Inbox, Info, LayoutDashboard, Lightbulb, List, MessagesSquare, Settings, Sparkles, SquareKanban, Upload, Users } from 'lucide-react';
 import { t } from '@/lib/i18n';
 
 export interface NavItem {
@@ -21,6 +21,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { to: '/pipeline', label: t('Pipeline'), icon: SquareKanban, description: t('Vos candidatures, colonne par colonne') },
       { to: '/candidatures', label: t('Candidatures'), icon: List, description: t('Liste filtrable et actions groupées') },
       { to: '/statistiques', label: t('Statistiques'), icon: ChartColumn, description: t('Sources, délais de réponse, taux d’entretien') },
+    ],
+  },
+  {
+    label: t('Préparer'),
+    items: [
+      { to: '/contacts', label: t('Contacts'), icon: Users, description: t('Qui vous connaissez, et dans quelle entreprise') },
+      { to: '/preparation', label: t('Préparation'), icon: MessagesSquare, description: t('Réponses à copier et questions déjà posées') },
     ],
   },
   {

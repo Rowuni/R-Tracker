@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { BrowserWindow, Menu, Notification, Tray, app, dialog, nativeTheme, screen, session, shell } from 'electron';
+import { BrowserWindow, Menu, Notification, Tray, app, dialog, globalShortcut, nativeTheme, screen, session, shell } from 'electron';
 import electronUpdater from 'electron-updater';
 import { translator } from '../shared/i18n';
 import { BACKGROUND_FLAG, createAutostart } from '../server/autostart';
@@ -11,6 +11,7 @@ import { PACKAGED, appImageMcpDir, databaseFile, helperLaunch, userDataDir } fro
 import type { Uninstaller } from '../server/desktop';
 import { DEFAULT_PORT, portFrom, startServer, type RunningServer } from '../server/start';
 import type { RemovalPlan } from '../server/uninstall';
+import { CALL_PATH, createCallShortcut, openCallIn } from './call-shortcut';
 import { encodePlan, type CleanupPlan } from './cleanup';
 import { removeLegacyWeb } from './legacy';
 import { createElectronNotifier } from './notifications';
@@ -170,6 +171,12 @@ function showWindow(target: string = URL_): void {
   window.focus();
 }
 
+/** Quelqu'un appelle : la recherche de candidature s'affiche, même fenêtre fermée. */
+async function showCall(): Promise<void> {
+  const ready = window !== null && !window.isDestroyed() && (await openCallIn(window.webContents));
+  showWindow(ready ? URL_ : new URL(CALL_PATH, URL_).href);
+}
+
 /** La première fois seulement : sinon l'application semble avoir disparu. */
 function explainTray(): void {
   if (existsSync(trayHintFile()) || !Notification.isSupported()) return;
@@ -197,6 +204,7 @@ function createTray(): Tray {
   created.setContextMenu(
     Menu.buildFromTemplate([
       { label: t('Ouvrir R-Tracker'), click: () => showWindow() },
+      { label: t('On m’appelle'), click: () => void showCall() },
       { type: 'separator' },
       { label: t('Quitter'), click: () => quit() },
     ]),
@@ -446,6 +454,7 @@ async function main(): Promise<void> {
       uninstaller: removal === null ? null : createUninstaller(removal),
       quit,
       restart: () => void installAndRestart(() => updater.apply()),
+      callShortcut: createCallShortcut(globalShortcut, () => void showCall()),
       show: (path) => showWindow(new URL(path, URL_).href),
       apiToken: API_TOKEN,
     });

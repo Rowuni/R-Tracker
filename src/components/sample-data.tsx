@@ -16,7 +16,7 @@ export function SampleDataBanner() {
   const onClear = async () => {
     const ok = await confirm({
       title: t('Effacer les données d’exemple ?'),
-      description: t('Toutes les candidatures, y compris celles que vous avez ajoutées entre-temps, seront supprimées. Colonnes, profil et réglages reviennent à leur état d’origine.'),
+      description: t('Toutes les candidatures, y compris celles que vous avez ajoutées entre-temps, seront supprimées. Colonnes, profil et réglages reviennent à leur état d’origine. Vos contacts et vos réponses prêtes restent.'),
       confirmLabel: t('Tout effacer et commencer'),
       danger: true,
     });

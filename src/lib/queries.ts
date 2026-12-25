@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { useEffect } from 'react';
 import { DEFAULT_COLUMNS, createPipeline, type Pipeline, type PipelineColumn } from '@shared/pipeline';
 import type { SearchPatch, SearchesState } from '@shared/searches';
-import type { Application, ApplicationCreateInput, ApplicationPatch, ColumnPatch, EventInput, Settings } from '@shared/schema';
+import type { AnswerInput, Application, ApplicationCreateInput, ApplicationPatch, ColumnPatch, ContactInput, DebriefInput, EventInput, Settings } from '@shared/schema';
 import { DEFAULT_SETTINGS } from '@shared/schema';
 import { api } from './api';
 import { localColumn } from './labels';
@@ -12,6 +12,9 @@ const queryKeys = {
   applications: ['applications'] as const,
   application: (id: string) => ['applications', id] as const,
   events: ['events'] as const,
+  debriefs: ['debriefs'] as const,
+  contacts: ['contacts'] as const,
+  answers: ['answers'] as const,
   settings: ['settings'] as const,
   columns: ['columns'] as const,
   profile: ['profile'] as const,
@@ -29,7 +32,7 @@ const queryKeys = {
 const invalidate = (qc: QueryClient, keys: readonly (readonly string[])[]): Promise<void> =>
   Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey }))).then(() => undefined);
 
-const invalidateApps = (qc: QueryClient) => invalidate(qc, [queryKeys.applications, queryKeys.events, queryKeys.searches]);
+const invalidateApps = (qc: QueryClient) => invalidate(qc, [queryKeys.applications, queryKeys.events, queryKeys.searches, queryKeys.debriefs, queryKeys.contacts]);
 
 const invalidateData = (qc: QueryClient) =>
   invalidate(qc, [queryKeys.applications, queryKeys.events, queryKeys.searches, queryKeys.columns]);
@@ -165,6 +168,37 @@ export const useAddEvent = () =>
   useInvalidatingMutation(({ applicationId, input }: { applicationId: string; input: EventInput }) => api.addEvent(applicationId, input));
 export const useDeleteEvent = () => useInvalidatingMutation(api.deleteEvent);
 
+export function useDebriefs() {
+  return useQuery({ queryKey: queryKeys.debriefs, queryFn: api.listDebriefs });
+}
+
+/** Sans identifiant : une nouvelle note. La candidature et son historique peuvent changer aussi. */
+export const useSaveDebrief = () =>
+  useInvalidatingMutation(({ id, applicationId, input }: { id?: string; applicationId: string; input: DebriefInput }) =>
+    id === undefined ? api.createDebrief(applicationId, input) : api.updateDebrief(id, input));
+export const useDeleteDebrief = () => useInvalidatingMutation(api.deleteDebrief);
+
+const reloadContacts = (qc: QueryClient) => invalidate(qc, [queryKeys.contacts]);
+
+export function useContacts() {
+  return useQuery({ queryKey: queryKeys.contacts, queryFn: api.listContacts });
+}
+export const useSaveContact = () =>
+  useInvalidatingMutation(({ id, input }: { id?: string; input: ContactInput }) =>
+    id === undefined ? api.createContact(input) : api.updateContact(id, input), reloadContacts);
+export const useDeleteContact = () => useInvalidatingMutation(api.deleteContact, reloadContacts);
+export const useImportContacts = () => useInvalidatingMutation((_: void) => api.importContacts(), reloadContacts);
+
+const reloadAnswers = (qc: QueryClient) => invalidate(qc, [queryKeys.answers]);
+
+export function useAnswers() {
+  return useQuery({ queryKey: queryKeys.answers, queryFn: api.listAnswers });
+}
+export const useSaveAnswer = () =>
+  useInvalidatingMutation(({ id, input }: { id?: string; input: AnswerInput }) =>
+    id === undefined ? api.createAnswer(input) : api.updateAnswer(id, input), reloadAnswers);
+export const useDeleteAnswer = () => useInvalidatingMutation(api.deleteAnswer, reloadAnswers);
+
 export const useUpdateSettings = () => useCachingMutation(queryKeys.settings, api.updateSettings);
 
 export const useCreateColumn = () => useInvalidatingMutation(api.createColumn, invalidateData);
@@ -218,7 +252,7 @@ function useSearchesMutation<V>(mutationFn: (variables: V) => Promise<SearchesSt
       const previous = qc.getQueryData<SearchesState>(queryKeys.searches);
       qc.setQueryData(queryKeys.searches, state);
       if (previous?.active !== state.active) {
-        const scoped = new Set<unknown>([queryKeys.applications[0], queryKeys.events[0], queryKeys.profile[0]]);
+        const scoped = new Set<unknown>([queryKeys.applications[0], queryKeys.events[0], queryKeys.debriefs[0], queryKeys.profile[0]]);
         await qc.resetQueries({ predicate: (query) => scoped.has(query.queryKey[0]) });
       }
     },
@@ -279,6 +313,7 @@ export const useUpdateNotifications = () =>
   useCachingMutation(queryKeys.system, api.updateNotifications);
 export const useSetAutostart = () => useCachingMutation(queryKeys.system, api.setAutostart);
 export const useSetKeepRunning = () => useCachingMutation(queryKeys.system, api.setKeepRunning);
+export const useSetCallShortcut = () => useCachingMutation(queryKeys.system, api.setCallShortcut);
 /** L'application se ferme ensuite : rien à recharger. */
 export const useUninstall = () => useMutation({ mutationFn: api.uninstall });
 

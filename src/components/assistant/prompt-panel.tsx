@@ -2,13 +2,14 @@ import { ChevronDown, Copy, ExternalLink, Info, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { todayISO } from '@shared/dates';
+import { askedQuestions } from '@shared/questions';
 import type { SearchProfile } from '@shared/profile';
 import type { OutputFormat, PromptDefinition } from '@shared/prompts';
 import type { Application } from '@shared/schema';
 import { chatUrl, type ChatTarget } from '@/lib/ai-links';
 import { cn } from '@/lib/cn';
 import { copyText } from '@/lib/clipboard';
-import { useApplications, usePipeline } from '@/lib/queries';
+import { useApplications, useDebriefs, usePipeline } from '@/lib/queries';
 import { Button, buttonClasses } from '../ui/button';
 import { Segmented } from '../ui/misc';
 import { Step, Steps } from '../ui/steps';
@@ -30,7 +31,11 @@ export function PromptPanel({ prompt, profile, target, application }: PromptPane
   const [includeKnown, setIncludeKnown] = useState(true);
   const [open, setOpen] = useState(false);
   const today = todayISO();
-  const ctx = useMemo(() => ({ profile, applications, pipeline, today }), [profile, applications, pipeline, today]);
+  const { data: debriefs } = useDebriefs();
+  const ctx = useMemo(
+    () => ({ profile, applications, pipeline, today, askedQuestions: askedQuestions(debriefs ?? []).map((q) => q.question) }),
+    [profile, applications, pipeline, today, debriefs],
+  );
   const options = useMemo(() => ({ format, includeKnown, application }), [format, includeKnown, application]);
   const reason = prompt.unavailable?.(ctx, options) ?? null;
   const text = useMemo(() => (reason ? '' : prompt.build(ctx, options)), [prompt, ctx, options, reason]);

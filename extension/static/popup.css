@@ -144,3 +144,7 @@ button.secondary:disabled { opacity: 0.6; cursor: default; }
 }
 
 .badges strong { width: 100%; }
+
+.answers { margin-bottom: 12px; }
+.answers summary { cursor: pointer; font-weight: 600; }
+.answers button { width: 100%; margin-top: 6px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }

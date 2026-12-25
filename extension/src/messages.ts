@@ -40,6 +40,9 @@ const FR = {
   badgesEnable: 'Activer',
   badgesDisable: 'Désactiver',
   trackedBadge: 'Suivie · {0}',
+  answersTitle: 'Mes réponses prêtes',
+  copied: '{0} : copié',
+  copyRefused: 'Copie refusée par le navigateur',
   localOnly: 'Indiquez une adresse sur cet ordinateur, par exemple http://localhost:18742.',
 };
 
@@ -85,6 +88,9 @@ const EN: Messages = {
   badgesEnable: 'Turn on',
   badgesDisable: 'Turn off',
   trackedBadge: 'Tracked · {0}',
+  answersTitle: 'My ready-made answers',
+  copied: '{0}: copied',
+  copyRefused: 'The browser refused to copy',
   localOnly: 'Enter an address on this computer, for example http://localhost:18742.',
 };
 

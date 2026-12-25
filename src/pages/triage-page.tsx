@@ -5,8 +5,10 @@ import {
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { startOfWeek, todayISO } from '@shared/dates';
+import { activePause } from '@shared/pause';
 import type { Application } from '@shared/schema';
 import { triagedDates } from '@shared/stats';
+import { CautionNote } from '@/components/applications/application-hints';
 import { Button, buttonClasses, type ButtonVariant } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/field';
@@ -97,6 +99,8 @@ function OfferCard({ app, onEdit, onRate, className, style, onAnimationEnd, ghos
           ))}
         </ul>
       )}
+
+      {!ghost && <CautionNote application={app} className="mt-6" />}
 
       {app.notes && (
         <div className="mt-6 border-t border-line pt-5">
@@ -299,7 +303,8 @@ export function TriagePage() {
   const [order, setOrder] = useState<TriageOrder>('interest');
   const triage = useTriage(order);
   const sheet = useSheetActions();
-  const { weeklyTriageGoal } = useSettings();
+  const { weeklyTriageGoal, pauses } = useSettings();
+  const paused = activePause(pauses, todayISO()) !== null;
   const triagedThisWeek = useTriagedThisWeek();
   const { queue, current, decided, lastDecision, undo, rate } = triage;
   const choices = useChoices(triage);
@@ -323,7 +328,7 @@ export function TriagePage() {
           : t('Décidez en quelques secondes de chaque offre reçue.')}
         actions={
           <>
-            <WeeklyGoal done={triagedThisWeek} goal={weeklyTriageGoal} />
+            <WeeklyGoal done={triagedThisWeek} goal={paused ? 0 : weeklyTriageGoal} />
             {lastDecision && (
               <Button variant="ghost" onClick={undo} className="max-w-64">
                 <Undo2 /> <span className="truncate">{t('Annuler pour {0}', lastDecision.company)}</span> <Kbd>Z</Kbd>

@@ -1,11 +1,15 @@
-import { GraduationCap } from 'lucide-react';
+import { GraduationCap, Phone } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { dueContacts } from '@shared/contacts';
 import { todayISO } from '@shared/dates';
+import { activePause } from '@shared/pause';
 import { findUnanswered } from '@shared/rules';
+import { usualDelay } from '@shared/silence';
 import { computeStats, type DashboardStats } from '@shared/stats';
 import { RecentActivityCard, UpcomingCard } from '@/components/dashboard/agenda-card';
 import { KeyFigures } from '@/components/dashboard/key-figures';
 import { ColumnsCard, JourneyCard } from '@/components/dashboard/overview-cards';
+import { PauseBanner } from '@/components/dashboard/pause-banner';
 import { TodoCard } from '@/components/dashboard/todo-card';
 import { WeeklyChart } from '@/components/dashboard/weekly-chart';
 import { Welcome } from '@/components/dashboard/welcome';
@@ -14,10 +18,10 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { PageHeader, PageLoader, Segmented } from '@/components/ui/misc';
 import { useReminders } from '@/hooks/use-reminders';
 import { useSheetActions } from '@/hooks/use-sheet';
-import { openTutorial } from '@/lib/dialogs';
+import { openCall, openTutorial } from '@/lib/dialogs';
 import { formatLongDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import { useApplications, useEvents, usePipeline, useSettings } from '@/lib/queries';
+import { useApplications, useContacts, useEvents, usePipeline, useSettings } from '@/lib/queries';
 
 type Series = 'sent' | 'triaged';
 
@@ -46,16 +50,19 @@ function ActivityChart({ stats, sentGoal, triageGoal }: { stats: DashboardStats;
 export function DashboardPage() {
   const { data: apps = [], isLoading } = useApplications();
   const { data: events = [] } = useEvents();
-  const { weeklyGoal, weeklyTriageGoal, noAnswerWeeks } = useSettings();
+  const { data: contacts = [] } = useContacts();
+  const { weeklyGoal, weeklyTriageGoal, noAnswerWeeks, pauses } = useSettings();
   const pipeline = usePipeline();
   const sheet = useSheetActions();
   const { list: reminders } = useReminders();
   const today = todayISO();
+  const paused = activePause(pauses, today) !== null;
   const stats = useMemo(() => computeStats(apps, events, today, pipeline), [apps, events, today, pipeline]);
   const unanswered = useMemo(
-    () => findUnanswered(apps, events, today, noAnswerWeeks * 7, pipeline),
-    [apps, events, today, noAnswerWeeks, pipeline],
+    () => (paused ? [] : findUnanswered(apps, events, today, noAnswerWeeks * 7, pipeline)),
+    [apps, events, today, noAnswerWeeks, pipeline, paused],
   );
+  const usual = useMemo(() => usualDelay(apps, events, pipeline), [apps, events, pipeline]);
   const todo = useMemo(() => {
     const silent = new Set(unanswered.map((u) => u.application.id));
     return reminders.filter((r) => r.kind !== 'follow_up' || !silent.has(r.application.id));
@@ -71,6 +78,7 @@ export function DashboardPage() {
         description={formatLongDate(today)}
         actions={
           <>
+            {!empty && <Button onClick={openCall} title={t('Retrouver une candidature pendant un appel (Ctrl Alt R)')}><Phone /> {t('On m’appelle')}</Button>}
             <Button variant="ghost" onClick={openTutorial}><GraduationCap /> {t('Tutoriel')}</Button>
           </>
         }
@@ -79,12 +87,13 @@ export function DashboardPage() {
         <Welcome onNew={() => sheet.openNew()} />
       ) : (
         <div data-tour="dashboard" className="space-y-4">
+          <PauseBanner applications={apps} pipeline={pipeline} />
           <KeyFigures
-            stats={stats} sentGoal={weeklyGoal} triageGoal={weeklyTriageGoal}
+            stats={stats} sentGoal={weeklyGoal} triageGoal={weeklyTriageGoal} pauses={pauses}
             inboxCount={stats.byColumn.find((c) => c.id === pipeline.inbox.id)?.count ?? 0}
           />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <TodoCard reminders={todo} unanswered={unanswered} className="lg:col-span-2" />
+            <TodoCard reminders={todo} unanswered={unanswered} usual={usual} contacts={paused ? [] : dueContacts(contacts, today)} paused={paused} className="lg:col-span-2" />
             <UpcomingCard events={events} />
             <ActivityChart stats={stats} sentGoal={weeklyGoal} triageGoal={weeklyTriageGoal} />
             <JourneyCard stats={stats} />

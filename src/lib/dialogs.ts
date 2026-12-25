@@ -41,3 +41,7 @@ export const openNewSearch = (): void => newSearch.set(true);
 export const closeNewSearch = (): void => newSearch.set(false);
 export const useNewSearchOpen = newSearch.use;
 
+const call = createStore(false);
+export const openCall = (): void => call.set(true);
+export const closeCall = (): void => call.set(false);
+export const useCallOpen = call.use;

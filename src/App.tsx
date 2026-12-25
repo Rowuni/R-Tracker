@@ -14,6 +14,8 @@ const ImportPage = lazy(() => import('./pages/import-page').then((m) => ({ defau
 const SettingsPage = lazy(() => import('./pages/settings-page').then((m) => ({ default: m.SettingsPage })));
 const StatsPage = lazy(() => import('./pages/stats-page').then((m) => ({ default: m.StatsPage })));
 const AboutPage = lazy(() => import('./pages/about-page').then((m) => ({ default: m.AboutPage })));
+const ContactsPage = lazy(() => import('./pages/contacts-page').then((m) => ({ default: m.ContactsPage })));
+const PreparationPage = lazy(() => import('./pages/preparation-page').then((m) => ({ default: m.PreparationPage })));
 const AssistantPage = lazy(() => import('./pages/assistant-page').then((m) => ({ default: m.AssistantPage })));
 
 function Root() {
@@ -34,6 +36,8 @@ export const router = createBrowserRouter([
       { path: 'pipeline', element: <PipelinePage /> },
       { path: 'candidatures', element: <ApplicationsPage /> },
       { path: 'statistiques', element: <StatsPage /> },
+      { path: 'contacts', element: <ContactsPage /> },
+      { path: 'preparation', element: <PreparationPage /> },
       { path: 'assistant', element: <AssistantPage /> },
       { path: 'tri', element: <TriagePage /> },
       { path: 'idees', element: <IdeasPage /> },

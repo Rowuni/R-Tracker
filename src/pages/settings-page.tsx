@@ -10,7 +10,9 @@ import { backupSchema, type Settings } from '@shared/schema';
 import { ExportDialog } from '@/components/export-dialog';
 import { AutoBackupCard } from '@/components/settings/auto-backup-card';
 import { ExtensionCard } from '@/components/settings/extension-card';
+import { CallShortcutSwitch } from '@/components/settings/call-shortcut';
 import { NotificationsCard } from '@/components/settings/notifications-card';
+import { PauseCard } from '@/components/settings/pause-card';
 import { UninstallCard } from '@/components/settings/uninstall-card';
 import { SearchesCard } from '@/components/settings/searches-card';
 import { Button } from '@/components/ui/button';
@@ -63,7 +65,8 @@ function PreferencesCard() {
   const [base, setBase] = useState(settings);
   if (base !== settings) {
     setBase(settings);
-    setDraft(toDraft(settings));
+    // Une pause change aussi les réglages : la saisie en cours reste.
+    if (NUMBER_SETTINGS.some(({ key }) => base[key] !== settings[key])) setDraft(toDraft(settings));
   }
 
   const errors = Object.fromEntries(NUMBER_SETTINGS.map(({ key, min, max }) => [key, numberError(draft[key], min, max)]));
@@ -227,7 +230,7 @@ function DataCard() {
           <Button onClick={() => setExportOpen(true)} disabled={apps.length === 0}><FileSpreadsheet /> {t('Exporter les candidatures')}</Button>
         </div>
         <p className="text-xs text-muted">
-          {t('La sauvegarde complète inclut l’historique, vos colonnes, votre profil de recherche et les paramètres.')}
+          {t('La sauvegarde complète inclut l’historique, vos contacts, vos réponses prêtes, vos colonnes, votre profil de recherche et les paramètres.')}
         </p>
         {system && system.dataFile !== ':memory:' && (
           <p className="text-xs text-muted">
@@ -267,7 +270,7 @@ function DangerCard() {
   const [open, setOpen] = useState(false);
   return (
     <Card className="ring-rose-500/30">
-      <CardHeader icon={<Trash2 />} title={t('Zone de danger')} description={t('Supprime les candidatures de toutes les recherches, et leur historique. Vos colonnes, vos recherches et leurs profils sont conservés.')} />
+      <CardHeader icon={<Trash2 />} title={t('Zone de danger')} description={t('Supprime les candidatures de toutes les recherches, leur historique et vos contacts. Vos colonnes, vos recherches, leurs profils et vos réponses prêtes sont conservés.')} />
       <CardBody>
         <Button variant="danger" onClick={() => setOpen(true)}>{t('Tout supprimer')}</Button>
         <Modal open={open} onOpenChange={setOpen} title={t('Supprimer toutes les données ?')}
@@ -283,6 +286,7 @@ const SHORTCUTS: [string[], string][] = [
   [[t('Ctrl'), 'K'], t('Rechercher / palette de commandes')],
   [['/'], t('Rechercher')],
   [['N'], t('Nouvelle candidature')],
+  [[t('Ctrl'), t('Alt'), 'R'], t('On m’appelle : retrouver une candidature')],
   [[t('Ctrl'), 'S'], t('Enregistrer la fiche ouverte')],
   [[t('Échap')], t('Fermer le panneau')],
   [['←', '↓', '↑', '→'], t('Décider d’une offre (page Offres à trier)')],
@@ -303,13 +307,14 @@ function ShortcutsCard() {
             </li>
           ))}
         </ul>
+        <CallShortcutSwitch />
       </CardBody>
     </Card>
   );
 }
 
 const SECTIONS: readonly { id: string; label: string; icon: LucideIcon; render: () => ReactNode }[] = [
-  { id: 'suivi', label: t('Suivi et objectifs'), icon: Timer, render: () => <PreferencesCard /> },
+  { id: 'suivi', label: t('Suivi et objectifs'), icon: Timer, render: () => <div className="space-y-4"><PreferencesCard /><PauseCard /></div> },
   { id: 'recherches', label: t('Recherches'), icon: FolderOpen, render: () => <SearchesCard /> },
   { id: 'apparence', label: t('Apparence'), icon: Palette, render: () => <AppearanceCard /> },
   { id: 'notifications', label: t('Notifications'), icon: Bell, render: () => <NotificationsCard /> },

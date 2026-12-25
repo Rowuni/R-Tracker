@@ -1,12 +1,12 @@
 import { cn } from '@/lib/cn';
-import { CornerDownLeft, FolderOpen, FolderPlus, GraduationCap, Inbox, Plus, Search, Sparkles } from 'lucide-react';
+import { CornerDownLeft, FolderOpen, FolderPlus, GraduationCap, Inbox, Phone, Plus, Search, Sparkles } from 'lucide-react';
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { matchesSearch, offerTitle } from '@shared/text';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { useActivateSearch, useApplications } from '@/lib/queries';
 import { StatusBadge } from '../applications/status-badge';
-import { openNewSearch, openTutorial, useTutorialOpen } from '@/lib/dialogs';
+import { openCall, openNewSearch, openTutorial, useTutorialOpen } from '@/lib/dialogs';
 import { searchLabel, useActiveSearch } from '../searches';
 import { Palette } from '../ui/dialog';
 import { Kbd } from '../ui/misc';
@@ -50,6 +50,7 @@ function useCommands(query: string, close: () => void): Command[] {
       }));
     const actions: Command[] = [
       { id: 'new', group: t('Actions'), label: t('Nouvelle candidature'), icon: <Plus className="size-4" />, run: go(() => sheet.openNew()) },
+      { id: 'call', group: t('Actions'), label: t('On m’appelle : retrouver une candidature'), icon: <Phone className="size-4" />, run: go(openCall) },
       { id: 'search', group: t('Actions'), label: t('Chercher des offres avec une IA'), icon: <Sparkles className="size-4" />, run: go(() => navigate('/assistant')) },
       { id: 'triage', group: t('Actions'), label: t('Trier les offres reçues'), icon: <Inbox className="size-4" />, run: go(() => navigate('/tri')) },
       { id: 'tutorial', group: t('Actions'), label: t('Tutoriel : comment utiliser l’application'), icon: <GraduationCap className="size-4" />, run: go(openTutorial) },

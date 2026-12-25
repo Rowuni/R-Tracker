@@ -1,8 +1,10 @@
 import { ChartColumn } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { computeInsights, UNKNOWN_SOURCE, type BreakdownRow, type FunnelKey, type FunnelStep, type Insights } from '@shared/insights';
+import { usualDelay } from '@shared/silence';
 import type { WorkMode } from '@shared/work';
 import { BarList } from '@/components/dashboard/bar-list';
+import { RecapButton } from '@/components/dashboard/recap-dialog';
 import { StatTile } from '@/components/dashboard/stat-tile';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState, PageHeader, PageLoader, Segmented } from '@/components/ui/misc';
@@ -153,6 +155,7 @@ export function StatsPage() {
   const { data: apps = [], isLoading } = useApplications();
   const { data: events = [] } = useEvents();
   const pipeline = usePipeline();
+  const usual = useMemo(() => usualDelay(apps, events, pipeline), [apps, events, pipeline]);
   const insights = useMemo(() => computeInsights(apps, events, pipeline), [apps, events, pipeline]);
 
   if (isLoading) return <PageLoader />;
@@ -160,7 +163,7 @@ export function StatsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
-      <PageHeader title={t('Statistiques')} />
+      <PageHeader title={t('Statistiques')} actions={sent > 0 && <RecapButton applications={apps} events={events} pipeline={pipeline} />} />
       {sent === 0 ? (
         <EmptyState icon={<ChartColumn />} title={t('Pas encore de statistiques')} description={t('Elles apparaissent dès votre première candidature envoyée.')} />
       ) : (
@@ -177,6 +180,7 @@ export function StatsPage() {
                 {insights.responseTimes.count === 0
                   ? <p className="py-4 text-sm text-muted">{t('Les délais apparaîtront dès la première réponse.')}</p>
                   : <BarList caption={t('Délai de première réponse')} items={insights.responseTimes.buckets.map((b) => ({ key: b.key, label: BUCKET_LABELS[b.key] ?? b.key, value: b.count }))} />}
+                {usual && <p className="mt-4 text-sm text-fg">{t('9 de vos réponses sur 10 sont arrivées en {0} jours au plus.', usual.days)}</p>}
               </CardBody>
             </Card>
           </div>

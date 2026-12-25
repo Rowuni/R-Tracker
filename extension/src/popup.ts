@@ -89,6 +89,32 @@ function appliedButton(id: string, label: string, className = 'secondary'): HTML
   return button;
 }
 
+interface Answer {
+  label: string;
+  text: string;
+}
+
+/** Une candidature se remplit souvent sur le site de l'entreprise : les réponses se copient d'ici. */
+function answersSection(): HTMLElement {
+  const section = h('details', { className: 'answers', hidden: true });
+  // Application plus ancienne (404) ou aucune réponse : la section reste cachée.
+  void call<{ answers: Answer[] }>('GET', '/answers').then(({ answers }) => {
+    if (answers.length === 0) return;
+    section.replaceChildren(h('summary', { textContent: m('answersTitle') }), ...answers.map(({ label, text }) => {
+      const copy = h('button', { type: 'button', className: 'secondary', textContent: label, title: text });
+      copy.addEventListener('click', () => {
+        void navigator.clipboard.writeText(text).then(
+          () => { copy.textContent = m('copied', label); setTimeout(() => { copy.textContent = label; }, 1_500); },
+          () => { copy.textContent = m('copyRefused'); },
+        );
+      });
+      return copy;
+    }));
+    section.hidden = false;
+  }, () => undefined);
+  return section;
+}
+
 function badgesSection(): HTMLElement {
   const section = h('section', { className: 'badges' });
   const origins = [...JOB_BOARDS];
@@ -230,6 +256,7 @@ function renderForm(draft: OfferDraft, status: Status, readable: boolean): void 
   show(
     !readable && h('p', { className: 'muted', textContent: m('unreadable') }),
     readable && draft.source && h('p', { className: 'muted small', textContent: m('readFrom', draft.source) }),
+    answersSection(),
     form,
     badgesSection(),
   );

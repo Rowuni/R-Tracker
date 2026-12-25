@@ -1,6 +1,9 @@
 import { ArrowRight, Briefcase, Flame, Inbox, MessageSquareReply, Send, Settings2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { activePause, pausedWeek } from '@shared/pause';
+import { todayISO } from '@shared/dates';
+import type { Pause } from '@shared/schema';
 import type { DashboardStats, WeeklyPoint } from '@shared/stats';
 import { cn } from '@/lib/cn';
 import { formatNumber, formatPercent, pluralize } from '@/lib/format';
@@ -9,12 +12,14 @@ import { buttonClasses } from '../ui/button';
 import { Card } from '../ui/card';
 
 /** La semaine en cours ne compte que si l'objectif est déjà atteint. */
-function goalStreak(weekly: readonly WeeklyPoint[], goal: number): number {
+function goalStreak(weekly: readonly WeeklyPoint[], goal: number, pauses: readonly Pause[]): number {
   if (goal <= 0) return 0;
-  const weeks = weekly.map((w) => w.count >= goal);
-  if (!weeks.at(-1)) weeks.pop();
   let streak = 0;
-  for (let i = weeks.length - 1; i >= 0 && weeks[i]; i -= 1) streak += 1;
+  for (const [age, week] of [...weekly].reverse().entries()) {
+    if (week.count >= goal) streak += 1;
+    // Une semaine de pause ne casse pas la série.
+    else if (age > 0 && !pausedWeek(pauses, week.weekStart)) break;
+  }
   return streak;
 }
 
@@ -45,13 +50,16 @@ interface GoalProps {
   label: string;
   weekly: readonly WeeklyPoint[];
   goal: number;
+  pauses: readonly Pause[];
   noun: [string, string];
   footer?: ReactNode;
 }
 
-function Goal({ icon, label, weekly, goal, noun, footer }: GoalProps) {
+function Goal({ icon, label, weekly, goal: weeklyGoal, pauses, noun, footer }: GoalProps) {
+  const paused = activePause(pauses, todayISO()) !== null;
+  const goal = paused ? 0 : weeklyGoal;
   const done = weekly.at(-1)?.count ?? 0;
-  const streak = goalStreak(weekly, goal);
+  const streak = goalStreak(weekly, goal, pauses);
   const reached = goal > 0 && done >= goal;
   const badge = streak > 1 && (
     <span
@@ -71,7 +79,7 @@ function Goal({ icon, label, weekly, goal, noun, footer }: GoalProps) {
           <div className={cn('h-full rounded-full transition-[width] duration-500', reached ? 'bg-emerald-500' : 'bg-accent')} style={{ width: `${Math.min(done / goal, 1) * 100}%` }} />
         </div>
       )}
-      {footer ?? (goal <= 0 ? null : reached ? t('Objectif atteint, bravo !') : t('Encore {0}.', pluralize(goal - done, noun[0], noun[1])))}
+      {footer ?? (paused && weeklyGoal > 0 ? t('Objectif en pause') : goal <= 0 ? null : reached ? t('Objectif atteint, bravo !') : t('Encore {0}.', pluralize(goal - done, noun[0], noun[1])))}
     </Figure>
   );
 }
@@ -92,10 +100,11 @@ interface KeyFiguresProps {
   stats: DashboardStats;
   sentGoal: number;
   triageGoal: number;
+  pauses: readonly Pause[];
   inboxCount: number;
 }
 
-export function KeyFigures({ stats, sentGoal, triageGoal, inboxCount }: KeyFiguresProps) {
+export function KeyFigures({ stats, sentGoal, triageGoal, pauses, inboxCount }: KeyFiguresProps) {
   const inboxLink = inboxCount > 0 && (
     <Link to="/tri" className="group inline-flex items-center gap-1 font-medium text-accent hover:underline">
       {t('{0} à trier', pluralize(inboxCount, 'offre'))}
@@ -116,9 +125,9 @@ export function KeyFigures({ stats, sentGoal, triageGoal, inboxCount }: KeyFigur
   return (
     <Card className="grid grid-cols-1 divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
       <Group title={t('Cette semaine')} action={goalsLink}>
-        <Goal icon={<Send />} label={t('Candidatures envoyées')} weekly={stats.weekly} goal={sentGoal} noun={['candidature', 'candidatures']} />
+        <Goal icon={<Send />} label={t('Candidatures envoyées')} weekly={stats.weekly} goal={sentGoal} pauses={pauses} noun={['candidature', 'candidatures']} />
         <Goal
-          icon={<Inbox />} label={t('Offres triées')} weekly={stats.triageWeekly} goal={triageGoal} noun={[t('offre à trier'), t('offres à trier')]}
+          icon={<Inbox />} label={t('Offres triées')} weekly={stats.triageWeekly} goal={triageGoal} pauses={pauses} noun={[t('offre à trier'), t('offres à trier')]}
           footer={inboxLink || undefined}
         />
       </Group>

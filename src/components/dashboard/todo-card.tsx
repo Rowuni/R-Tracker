@@ -1,8 +1,12 @@
 import { Archive, Check, CircleCheck, Send, SendHorizontal } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { todayISO } from '@shared/dates';
 import type { Reminder, Unanswered } from '@shared/rules';
+import type { Contact } from '@shared/schema';
+import type { UsualDelay } from '@shared/silence';
+import { useCaughtUp } from '@/hooks/use-caught-up';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { cn } from '@/lib/cn';
 import { formatDue, pluralize } from '@/lib/format';
@@ -14,21 +18,24 @@ import { Card, CardHeader } from '../ui/card';
 
 const MAX_REMINDERS = 6;
 const MAX_UNANSWERED = 4;
+const MAX_CONTACTS = 3;
 
 interface RowProps {
   id: string;
   title: ReactNode;
   detail: ReactNode;
   marker?: ReactNode;
+  /** Ouvre la fiche par défaut. */
+  onOpen?: () => void;
   children: ReactNode;
 }
 
-function Row({ id, title, detail, marker, children }: RowProps) {
+function Row({ id, title, detail, marker, onOpen, children }: RowProps) {
   const sheet = useSheetActions();
   return (
     <li className="flex items-center gap-3 px-5 py-2.5">
       {marker}
-      <button type="button" onClick={() => sheet.open(id)} className="min-w-0 flex-1 text-left">
+      <button type="button" onClick={onOpen ?? (() => sheet.open(id))} className="min-w-0 flex-1 text-left">
         <span className="flex items-center gap-2 text-sm font-medium text-fg">{title}</span>
         <span className="block truncate text-xs text-muted">{detail}</span>
       </button>
@@ -98,7 +105,7 @@ function Reminders({ reminders }: { reminders: readonly Reminder[] }) {
   );
 }
 
-function NoAnswer({ unanswered }: { unanswered: readonly Unanswered[] }) {
+function NoAnswer({ unanswered, usual }: { unanswered: readonly Unanswered[]; usual: UsualDelay | null }) {
   const { noAnswerWeeks } = useSettings();
   const pipeline = usePipeline();
   const classify = useClassifyUnanswered();
@@ -116,6 +123,7 @@ function NoAnswer({ unanswered }: { unanswered: readonly Unanswered[] }) {
           <h3 id="no-answer-title" className="text-sm font-semibold text-fg">{t('Restées sans réponse')}</h3>
           <p className="mt-0.5 text-xs text-muted">
             {t('Aucune nouvelle depuis plus de {0}. Relancez une dernière fois, ou classez-les pour y voir plus clair.', pluralize(noAnswerWeeks, 'semaine'))}
+            {usual && ` ${t('9 de vos réponses sur 10 sont arrivées en {0} jours au plus.', usual.days)}`}
           </p>
         </div>
         {unanswered.length > 1 && (
@@ -146,13 +154,38 @@ function NoAnswer({ unanswered }: { unanswered: readonly Unanswered[] }) {
   );
 }
 
+function CatchUp({ contacts }: { contacts: readonly Contact[] }) {
+  const navigate = useNavigate();
+  const caughtUp = useCaughtUp();
+  return (
+    <section className="border-t border-line" aria-labelledby="catch-up-title">
+      <h3 id="catch-up-title" className="px-5 pt-4 pb-1 text-sm font-semibold text-fg">{t('Prendre des nouvelles')}</h3>
+      <ul className="divide-y divide-line">
+        {contacts.slice(0, MAX_CONTACTS).map((c) => (
+          <Row
+            key={c.id} id={c.id} onOpen={() => void navigate(`/contacts?contact=${encodeURIComponent(c.id)}`)}
+            title={<span className="truncate">{c.name}</span>}
+            detail={[c.role, c.company].filter(Boolean).join(' · ')}
+          >
+            <Button size="sm" onClick={() => caughtUp(c)} title={t('Noter un échange aujourd’hui')}><Check /> {t('Fait')}</Button>
+          </Row>
+        ))}
+      </ul>
+      <More count={contacts.length - MAX_CONTACTS} noun={['autre', 'autres']} />
+    </section>
+  );
+}
+
 interface TodoCardProps {
   reminders: readonly Reminder[];
   unanswered: readonly Unanswered[];
+  usual: UsualDelay | null;
+  contacts: readonly Contact[];
+  paused: boolean;
   className?: string;
 }
 
-export function TodoCard({ reminders, unanswered, className }: TodoCardProps) {
+export function TodoCard({ reminders, unanswered, usual, contacts, paused, className }: TodoCardProps) {
   const due = reminders.filter((r) => r.overdueDays >= 0).length;
   const empty = reminders.length === 0;
   return (
@@ -162,15 +195,16 @@ export function TodoCard({ reminders, unanswered, className }: TodoCardProps) {
         description={due > 0 ? t('{0} à mener maintenant', pluralize(due, 'action')) : undefined}
         className="pb-1"
       />
-      {empty && unanswered.length === 0 && (
+      {empty && unanswered.length === 0 && contacts.length === 0 && (
         <div className="flex flex-col items-center gap-2 px-5 py-8 text-center">
           <CircleCheck className="size-6 text-accent" />
-          <p className="text-sm text-muted">{t('Aucune relance en attente. Les candidatures sans réponse remonteront ici.')}</p>
+          <p className="text-sm text-muted">{paused ? t('Rien à faire avant votre retour.') : t('Aucune relance en attente. Les candidatures sans réponse remonteront ici.')}</p>
         </div>
       )}
-      {empty && unanswered.length > 0 && <p className="px-5 py-2 text-sm text-muted">{t('Aucune relance en attente.')}</p>}
+      {empty && unanswered.length + contacts.length > 0 && <p className="px-5 py-2 text-sm text-muted">{t('Aucune relance en attente.')}</p>}
       {!empty && <Reminders reminders={reminders} />}
-      {unanswered.length > 0 && <NoAnswer unanswered={unanswered} />}
+      {unanswered.length > 0 && <NoAnswer unanswered={unanswered} usual={usual} />}
+      {contacts.length > 0 && <CatchUp contacts={contacts} />}
     </Card>
   );
 }

@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn';
 import { useTutorialOpen } from '@/lib/dialogs';
 import { useColumns, useLanguageSync, useRemoveTourSample } from '@/lib/queries';
 import { ApplicationSheet } from '../applications/application-sheet';
+import { CallDialog } from '../call/call-dialog';
 import { SampleDataBanner } from '../sample-data';
 import { ArchivedSearchBanner, NewSearchDialog } from '../searches';
 import { SyncBanner } from '../sync-banner';
@@ -103,6 +104,7 @@ function Shell() {
         </div>
 
         <ApplicationSheet />
+        <CallDialog />
         <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
         <Suspense fallback={null}>
           {tutorialOpen && <TutorialDialog />}
