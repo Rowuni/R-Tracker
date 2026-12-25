@@ -53,7 +53,7 @@ export function SearchReportForm({ applications, onBack, onDone }: SearchReportF
       const { pdfBlob } = await loadPdf();
       // Relu maintenant : un entretien prévu a pu avoir lieu depuis l'affichage.
       const current = buildSearchReport(applications, events.data, pipeline, period, toLocalISODateTime(new Date()));
-      const blob = await pdfBlob(searchReportDocument(current, period, identity, todayISO()));
+      const blob = await pdfBlob((draw) => searchReportDocument(current, period, identity, todayISO(), draw));
       downloadBlob(blob, `releve-recherche-emploi_${period.from}_${period.to}.pdf`);
       toast.success(t('Relevé téléchargé'));
       onDone?.();

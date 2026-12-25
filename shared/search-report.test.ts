@@ -2,11 +2,14 @@ import type { Content } from 'pdfmake/interfaces';
 import { describe, expect, it } from 'vitest';
 import { PIPELINE, makeApp, makeEvent } from '../test/fixtures';
 import type { Application, ApplicationEvent } from './schema';
-import { buildSearchReport, periodProblem, searchReportDocument, type ReportPeriod } from './search-report';
+import { buildSearchReport, periodProblem, searchReportDocument, type DrawnText, type ReportPeriod } from './search-report';
 
 const TODAY = '2026-11-12';
 const A4_WIDTH = 595.28;
 const PERIOD: ReportPeriod = { from: '2026-08-14', to: TODAY };
+
+/** À la place du dessin, qui demande un navigateur. */
+const draw = ({ text, width, bold, link }: DrawnText) => ({ image: `dessin:${text}`, width, bold, link });
 
 const report = (apps: Application[], events: ApplicationEvent[] = [], period = PERIOD) =>
   buildSearchReport(apps, events, PIPELINE, period, `${TODAY}T12:00`);
@@ -103,7 +106,7 @@ describe('searchReportDocument', () => {
   });
   const event = makeEvent({ applicationId: app.id, type: 'call', date: '2026-10-02', title: 'TITRE PRIVÉ', description: 'DESCRIPTION PRIVÉE' });
   const content = (identity = { name: '', identifier: '' }) =>
-    JSON.stringify(searchReportDocument(report([app], [event]), PERIOD, identity, TODAY));
+    JSON.stringify(searchReportDocument(report([app], [event]), PERIOD, identity, TODAY, draw));
 
   it('écrit la période et les démarches avec des dates françaises', () => {
     const text = content();
@@ -134,13 +137,13 @@ describe('searchReportDocument', () => {
       makeApp({ company: 'Sans poste', status: 'applied', appliedAt: '2026-10-01' }),
       makeApp({ company: 'Avec lien', status: 'applied', appliedAt: '2026-10-02', url: 'https://example.com/lien' }),
     ];
-    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: '', identifier: '' }, TODAY));
+    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: '', identifier: '' }, TODAY, draw));
     expect(text).toContain('Sans poste');
     expect(text).toContain('"text":"Voir l’offre","link":"https://example.com/lien"');
   });
 
   it('donne à chaque colonne une largeur fixe, dans les limites de la page', () => {
-    const { content: blocks, pageMargins } = searchReportDocument(report([app]), PERIOD, { name: '', identifier: '' }, TODAY);
+    const { content: blocks, pageMargins } = searchReportDocument(report([app]), PERIOD, { name: '', identifier: '' }, TODAY, draw);
     const table = (blocks as Content[]).flatMap((block) => (typeof block === 'object' && 'table' in block ? [block.table] : []))[0];
     const widths = table?.widths as number[];
     const [left, , right] = pageMargins as number[];
@@ -154,16 +157,34 @@ describe('searchReportDocument', () => {
     const apps = [makeApp({
       company: '🚀 Acme™ 👩🏽‍💻', position: 'Dev ✨ C++ n°1 ❤️ 🇫🇷', source: 'Salon 1️⃣', location: 'Lyon\u202f3', status: 'applied', appliedAt: '2026-10-01',
     })];
-    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: 'Camille 🙂 Exemple', identifier: '' }, TODAY));
+    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: 'Camille 🙂 Exemple', identifier: '' }, TODAY, draw));
     expect(text).toContain('"text":"Acme™"');
-    expect(text).toContain('"Dev C++ n°1"');
-    expect(text).toContain('"Salon 1\\nLyon\u00a03"');
+    expect(text).toContain('"text":"Dev C++ n°1"');
+    expect(text).toContain('"stack":[{"text":"Salon 1"},{"text":"Lyon\u00a03"}]');
     expect(text).toContain('Nom : Camille Exemple');
   });
 
   it('garde le lien d’une offre dont le poste ne contient que des emojis', () => {
     const apps = [makeApp({ company: 'Acme', position: '🚀', status: 'applied', appliedAt: '2026-10-01', url: 'https://example.com/lien' })];
-    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: '', identifier: '' }, TODAY));
+    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: '', identifier: '' }, TODAY, draw));
     expect(text).toContain('"text":"Voir l’offre","link":"https://example.com/lien"');
+  });
+
+  it('dessine seulement les textes que la police du PDF ne sait pas écrire', () => {
+    const apps = [
+      makeApp({ company: '株式会社サンプル', position: 'Développeur·se « Œuvre » €', source: 'شركة مثال', location: 'Łódź', status: 'applied', appliedAt: '2026-10-01' }),
+      makeApp({ company: 'Globex', position: 'Junior → senior', status: 'applied', appliedAt: '2026-10-02', url: 'https://example.com/lien' }),
+    ];
+    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: '王小明', identifier: '' }, TODAY, draw));
+    expect(text.match(/dessin:[^"]*/g)).toEqual(['dessin:Nom : 王小明', 'dessin:株式会社サンプル', 'dessin:شركة مثال', 'dessin:Junior → senior']);
+    expect(text).toContain('"image":"dessin:株式会社サンプル","width":141,"bold":true');
+    expect(text).toContain('"image":"dessin:Junior → senior","width":141,"link":"https://example.com/lien"');
+  });
+
+  it('garde une flèche écrite comme un emoji, et recompose les accents', () => {
+    const apps = [makeApp({ company: 'Socie\u0301te\u0301', position: 'Paris ➡️ Lyon ↔ Nice', status: 'applied', appliedAt: '2026-10-01' })];
+    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: '', identifier: '' }, TODAY, draw));
+    expect(text).toContain('"text":"Société"');
+    expect(text).toContain('dessin:Paris ➡ Lyon ↔ Nice');
   });
 });

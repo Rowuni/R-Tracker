@@ -194,6 +194,19 @@ test('le relevé pour France Travail se télécharge en PDF, sans les candidatur
   await expect(dialog).toBeHidden();
 });
 
+test('le relevé dessine les textes absents de la police du PDF', async ({ page, request }) => {
+  await createApplication(request, { company: 'Initrode', status: 'applied' });
+  const imagesInReport = async () => {
+    await page.goto('/import?vue=export');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger le PDF' }).click()]);
+    return readFileSync(await download.path(), 'latin1').split('/Subtype /Image').length - 1;
+  };
+  expect(await imagesInReport()).toBe(0);
+  await createApplication(request, { company: '株式会社サンプル', position: 'Junior → senior', location: 'شركة مثال', source: '\u200b', status: 'applied' });
+  // Le PDF peut ranger la transparence d'une image dans une deuxième.
+  expect(await imagesInReport()).toBeGreaterThanOrEqual(3);
+});
+
 test('la page Importer / Exporter donne le relevé et les fichiers, sans perdre l’import en cours', async ({ page, request }) => {
   await page.goto('/import');
   await page.getByRole('tab', { name: 'Exporter' }).click();

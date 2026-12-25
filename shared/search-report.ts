@@ -128,24 +128,48 @@ export function buildSearchReport(
 }
 
 const frenchDate = (date: string) => formatDateInput(date, 'dmy');
-const joined = (...parts: string[]) => parts.filter((part) => part !== '').join('\n');
 
-/** Emojis avec leurs variantes, drapeaux et touches. La police du PDF n'a que ©, ®, ™ et ‼. */
-const EMOJI = /(?![©®™‼])\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200d|\ufe0e|\ufe0f|\u20e3/gu;
+export const REPORT_FONT_SIZE = 9;
+const PAGE_WIDTH = 523;
+const OFFER_WIDTH = 141;
+const MEANS_WIDTH = 105;
 
-/** Sans les caractères que la police du PDF remplacerait par un carré vide. */
-const printable = (text: string) => text.replace(EMOJI, '').replaceAll('\u202f', '\u00a0').replace(/ {2,}/g, ' ').trim();
+export interface DrawnText {
+  text: string;
+  /** Largeur maximale, en points. */
+  width: number;
+  bold?: boolean;
+  link?: string;
+}
 
-function offerCell(line: ReportLine): TableCell {
-  const company = printable(line.company);
-  const position = printable(line.position) || (line.url ? 'Voir l’offre' : '');
-  if (position === '') return { text: company, bold: true };
-  return {
-    stack: [
-      { text: company, bold: true },
-      line.url ? { text: position, link: line.url, decoration: 'underline' } : position,
-    ],
-  };
+/** Dessine un texte que la police du PDF ne sait pas écrire. Fourni par l'interface : il faut un navigateur. */
+export type DrawText = (drawn: DrawnText) => Content;
+
+/** Emojis et leurs variantes, drapeaux, touches. Les flèches et les signes ©, ®, ™ et ‼ restent. */
+const EMOJI = /(?![©®™‼\u2190-\u21ff\u2794-\u27be\u2b00-\u2b11])\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0f|\u200d)*|\p{Regional_Indicator}|\ufe0e|\ufe0f|\u20e3/gu;
+
+const printable = (text: string) =>
+  text.normalize('NFC').replace(EMOJI, '').replaceAll('\u202f', '\u00a0').replace(/ {2,}/g, ' ').trim();
+
+/** Ce que Roboto, la police de pdfmake, sait écrire : latin, grec, cyrillique et ponctuation courante. */
+const IN_FONT = /^[\n\x20-\x7e\u00a0-\u017f\u0218-\u021b\u03a3-\u03ce\u0400-\u0482\u048a-\u0513\u1ea0-\u1ef9\u2010\u2011\u2013-\u2015\u2018-\u201e\u2020-\u2022\u2026\u2030\u2039\u203a\u203c\u20ac\u2116\u2122\u2212\u2248\u2260\u2264\u2265]*$/;
+
+function textBlock(drawn: DrawnText, draw: DrawText): Content {
+  const { text, bold, link } = drawn;
+  if (!IN_FONT.test(text)) return draw(drawn);
+  return link ? { text, link, bold, decoration: 'underline' } : { text, bold };
+}
+
+function offerCell(line: ReportLine, draw: DrawText): TableCell {
+  const link = line.url || undefined;
+  const position = printable(line.position) || (link ? 'Voir l’offre' : '');
+  const company = textBlock({ text: printable(line.company), width: OFFER_WIDTH, bold: true }, draw);
+  return { stack: position === '' ? [company] : [company, textBlock({ text: position, width: OFFER_WIDTH, link }, draw)] };
+}
+
+function meansCell(line: ReportLine, draw: DrawText): TableCell {
+  const texts = [printable(line.source), printable(line.location)].filter((text) => text !== '');
+  return { stack: texts.map((text) => textBlock({ text, width: MEANS_WIDTH }, draw)) };
 }
 
 export function searchReportDocument(
@@ -153,6 +177,7 @@ export function searchReportDocument(
   period: ReportPeriod,
   identity: ReportIdentity,
   today: string,
+  draw: DrawText,
 ): TDocumentDefinitions {
   const { counts } = report;
   const name = printable(identity.name);
@@ -168,19 +193,19 @@ export function searchReportDocument(
   const content: Content[] = [
     { text: 'Relevé de démarches de recherche d’emploi', fontSize: 16, bold: true },
     { text: `Du ${frenchDate(period.from)} au ${frenchDate(period.to)}, établi le ${frenchDate(today)}`, fontSize: 11, margin: [0, 2, 0, 10] },
-    ...(name ? [{ text: `Nom : ${name}` }] : []),
-    ...(identifier ? [{ text: `Identifiant France Travail : ${identifier}` }] : []),
+    ...(name ? [textBlock({ text: `Nom : ${name}`, width: PAGE_WIDTH }, draw)] : []),
+    ...(identifier ? [textBlock({ text: `Identifiant France Travail : ${identifier}`, width: PAGE_WIDTH }, draw)] : []),
     { text: summary.filter(([, count]) => count > 0).map(([label, count]) => `${label} : ${count}`).join('   |   '), margin: [0, 10, 0, 10] },
     {
       table: {
         headerRows: 1,
         dontBreakRows: true,
         // Pas de « * » : un mot très long élargirait la colonne et pousserait les suivantes hors de la page.
-        widths: [52, 95, 141, 105, 90],
+        widths: [52, 95, OFFER_WIDTH, MEANS_WIDTH, 90],
         body: [
           header.map((text): TableCell => ({ text, bold: true, fillColor: '#eeeeee' })),
           ...report.lines.map((line): TableCell[] => [
-            frenchDate(line.date), line.action, offerCell(line), joined(printable(line.source), printable(line.location)), line.outcome,
+            frenchDate(line.date), line.action, offerCell(line, draw), meansCell(line, draw), line.outcome,
           ]),
         ],
       },
@@ -192,7 +217,7 @@ export function searchReportDocument(
     pageMargins: [36, 36, 36, 48],
     info: { title: 'Relevé de démarches de recherche d’emploi' },
     language: 'fr',
-    defaultStyle: { fontSize: 9 },
+    defaultStyle: { fontSize: REPORT_FONT_SIZE },
     content,
     footer: (page: number, pages: number): Content => ({ text: `${page} / ${pages}`, alignment: 'right', margin: [36, 12, 36, 0], fontSize: 7.5 }),
   };
