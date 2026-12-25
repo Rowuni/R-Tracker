@@ -301,6 +301,25 @@ test('lancé à l’ouverture de session, tourne sans fenêtre', async () => {
   expect(electronApp.windows()).toHaveLength(0);
 });
 
+test('« On m’appelle » : le raccourci est pris, ouvre la recherche sans recharger la page, et se coupe', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await page.waitForURL(`${URL_}/**`);
+  const registered = () => electronApp.evaluate(({ globalShortcut }) => globalShortcut.isRegistered('Control+Alt+R'));
+  const { callShortcut } = await api<SystemStatus>('/api/system');
+  expect(callShortcut).toMatchObject({ available: true, enabled: true });
+  // Un autre logiciel de l'ordinateur peut déjà l'utiliser : l'application le dit au lieu de se taire.
+  expect(await registered()).toBe(!callShortcut.busy);
+
+  await page.evaluate(() => { (globalThis as { kept?: boolean }).kept = true; });
+  await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.executeJavaScript("window.dispatchEvent(new Event('r-tracker:call'))"));
+  await expect(page.getByRole('dialog').getByRole('textbox')).toBeFocused();
+  expect(await page.evaluate(() => (globalThis as { kept?: boolean }).kept)).toBe(true);
+
+  await api('/api/system/call-shortcut', { method: 'PUT', body: JSON.stringify({ enabled: false }) });
+  expect(await registered()).toBe(false);
+});
+
 test('le serveur MCP de l’application répond avec le moteur Node d’Electron', async () => {
   const electronApp = await launch('--background');
   await expect.poll(healthy, { timeout: 20_000 }).toBe(true);

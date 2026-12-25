@@ -90,6 +90,18 @@ test('l’extension lit l’offre, l’ajoute à trier, puis la fait passer à �
   await expect.poll(() => statusOf(request, apps[0].id)).toBe('applied');
 });
 
+test('l’extension copie une réponse toute prête, et ne montre rien s’il n’y en a pas', async ({ request }) => {
+  const empty = await openPopup();
+  await expect(empty.getByLabel('Entreprise *')).toHaveValue('Nébuleuse');
+  await expect(empty.getByText('Mes réponses')).toBeHidden();
+
+  expect((await request.post('/api/answers', { data: { label: 'Disponibilité', text: 'Dès le 1er mars.' } })).ok()).toBeTruthy();
+  const popup = await openPopup();
+  await popup.getByText('Mes réponses').click();
+  await popup.getByRole('button', { name: 'Disponibilité' }).click();
+  await expect(popup.getByRole('button', { name: /copié/ })).toBeVisible();
+});
+
 test('R-Tracker fermé avant « Ouvrir » : l’extension le dit, sans ouvrir d’onglet', async () => {
   const popup = await openPopup();
   await popup.getByRole('button', { name: 'Ajouter à « À trier »' }).click();

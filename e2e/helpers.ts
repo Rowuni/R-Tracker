@@ -21,7 +21,7 @@ export const test = base.extend({
 
 export async function resetData(request: APIRequestContext): Promise<void> {
   const empty = {
-    version: 2, exportedAt: new Date().toISOString(), applications: [], events: [],
+    version: 2, exportedAt: new Date().toISOString(), applications: [], events: [], debriefs: [], contacts: [], answers: [],
     columns: DEFAULT_COLUMNS, profile: DEFAULT_PROFILE, settings: DEFAULT_SETTINGS,
   };
   const res = await request.post('/api/backup/restore', { data: empty });
