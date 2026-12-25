@@ -246,6 +246,10 @@ Contributions are welcome: fixes, features, translations, documentation.
 
 Never report a vulnerability in a public issue: follow the [security policy](SECURITY.md).
 
+## Support the project
+
+If R-Tracker helps you, you can [make a donation on Ko-fi](https://ko-fi.com/A-REMPLACER). It is optional, and a donation unlocks nothing: the app is the same for everyone.
+
 ## License
 
 R-Tracker is free, with no ads and no purchases, and its code is open, under the [CC BY-NC-SA 4.0](LICENSE) license:
