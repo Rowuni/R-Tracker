@@ -6,6 +6,19 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Ajouté
+- **On m'appelle** : `Ctrl+Alt+R`, même fenêtre fermée, ouvre la recherche d'une candidature par entreprise, poste ou contact, puis un champ pour noter l'appel. Le raccourci se coupe dans **Paramètres › Raccourcis**.
+- **Carnet d'entretien**, nouvel onglet de la fiche : questions posées, ressenti, salaire annoncé. Une date de réponse promise devient la prochaine action de la candidature.
+- **Préparation**, nouvelle page : vos réponses toutes prêtes, à copier d'un clic ici ou depuis l'extension, et les questions déjà posées en entretien. Le prompt de préparation d'entretien les reprend.
+- **Contacts**, nouvelle page : les personnes que vous connaissez, reliées à vos candidatures, avec un rappel pour prendre des nouvelles.
+- **« Vous pouvez tourner la page »** : à partir de dix réponses reçues, la fiche dit quand une candidature attend depuis plus longtemps que 9 réponses sur 10.
+- **À vérifier avant de postuler** : une offre à trier signale les indices d'une fausse annonce, une entreprise qui ne vous a jamais répondu ou un poste déjà proposé.
+- **Pause** : rappels et objectifs suspendus, sans retard au retour. Les entretiens prévus restent signalés.
+- **Bilan à partager**, dans **Statistiques** : une image de votre recherche en chiffres, sans nom d'entreprise, de poste ni date.
+
+### Modifié
+- Les sauvegardes contiennent aussi le carnet, les contacts et les réponses prêtes. **Tout supprimer** efface aussi les contacts, et garde les réponses prêtes.
+
 ## [3.1.0] - 2026-12-23
 
 ### Sécurité

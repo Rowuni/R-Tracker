@@ -24,7 +24,7 @@ R-Tracker est prévu pour une personne, sur sa machine. Ce qu'il protège : les 
 - Chaque requête doit en plus prouver qui l'envoie :
   - **application de bureau** : un jeton tiré au hasard à chaque lancement, ajouté par le processus principal. Le code de la page ne le connaît pas. Un navigateur n'obtient ni l'interface (403) ni de session, même relié auparavant.
   - **navigateur** (code source) : un lien à usage unique, valable une heure. La page l'échange contre un jeton gardé dans le stockage de cette adresse, que le navigateur n'envoie jamais de lui-même. Ce jeton reste valable tant qu'on ne le révoque pas, avec `npm run serve -- --disconnect`. Le secret qui le signe est dans la base.
-  - **extension** : un code d'appairage, révocable dans les paramètres. Son entrée, `/api/extension`, permet seulement de savoir si une offre est déjà suivie, d'en ajouter une à trier, de la marquer « Postulée » et d'ouvrir la fenêtre. L'extension envoie son code à l'adresse locale configurée.
+  - **extension** : un code d'appairage, révocable dans les paramètres. Son entrée, `/api/extension`, permet seulement de savoir si une offre est déjà suivie, d'en ajouter une à trier, de la marquer « Postulée », de lire les réponses prêtes et d'ouvrir la fenêtre. L'extension envoie son code à l'adresse locale configurée.
 - Un programme qui occuperait le port **pendant que R-Tracker est arrêté** pourrait recevoir le code de l'extension, ou servir une page à l'adresse de l'interface et y lire le jeton d'un navigateur relié.
 - Les entrées sont validées par des schémas, les requêtes SQL sont paramétrées et les liens limités à `http` et `https`.
 

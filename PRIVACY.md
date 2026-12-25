@@ -11,11 +11,11 @@ R-Tracker est un logiciel gratuit, au code ouvert, qui tourne sur votre ordinate
   - Si vous activez les badges « Suivie », les liens des annonces affichées sur LinkedIn, Indeed et Welcome to the Jungle. Cet accès n'est demandé qu'au moment de l'activation, et vous pouvez le retirer depuis la fenêtre de l'extension.
 - **À qui elle l'envoie** : uniquement à l'application R-Tracker, sur votre ordinateur (`localhost`). Elle ne contacte aucun autre serveur.
 - **Ce qu'elle garde** : le code d'appairage copié depuis R-Tracker, et l'adresse de l'application si vous l'avez changée. Rien d'autre n'est stocké dans le navigateur.
-- **Ce qu'elle peut faire dans l'application** : ajouter une offre à trier, et faire passer une offre que vous suivez déjà dans « Postulée ». Elle ne peut ni lire vos notes et contacts, ni rien modifier d'autre, ni supprimer.
+- **Ce qu'elle peut faire dans l'application** : ajouter une offre à trier, faire passer une offre que vous suivez déjà dans « Postulée », et lire vos réponses prêtes (page **Préparation**) pour les copier. Elle ne peut ni lire vos notes et contacts, ni rien modifier d'autre, ni supprimer.
 
 ## L'application
 
-Vos candidatures, notes, contacts et réglages sont enregistrés dans un fichier sur votre ordinateur. Ils n'en sortent que dans les cas suivants, tous choisis par vous :
+Vos candidatures, notes, contacts, réponses prêtes et réglages sont enregistrés dans un fichier sur votre ordinateur. Ils n'en sortent que dans les cas suivants, tous choisis par vous :
 
 | Cas | Ce qui est envoyé | À qui |
 |---|---|---|
@@ -49,11 +49,11 @@ R-Tracker is free, source-available software that runs on your computer. It has 
   - If you turn on the "Tracked" badges, the links of the job ads shown on LinkedIn, Indeed and Welcome to the Jungle. This access is requested only when you turn the option on, and you can remove it from the extension's window.
 - **Where it sends it**: only to the R-Tracker application, on your computer (`localhost`). It contacts no other server.
 - **What it stores**: the pairing code copied from R-Tracker, and the application's address if you changed it. Nothing else is stored in the browser.
-- **What it can do in the application**: add an offer to sort, and move an offer you already track to "Applied". It can neither read your notes and contacts, nor change anything else, nor delete.
+- **What it can do in the application**: add an offer to sort, move an offer you already track to "Applied", and read your ready-made answers (**Preparation** page) to copy them. It can neither read your notes and contacts, nor change anything else, nor delete.
 
 ## The application
 
-Your applications, notes, contacts and settings are saved in a file on your computer. They leave it only in the following cases, all chosen by you:
+Your applications, notes, contacts, ready-made answers and settings are saved in a file on your computer. They leave it only in the following cases, all chosen by you:
 
 | Case | What is sent | To whom |
 |---|---|---|

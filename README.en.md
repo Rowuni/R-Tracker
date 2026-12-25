@@ -117,6 +117,13 @@ On an empty tracker, the **guided tour** shows about twenty fictitious applicati
 | **Dashboard** | Weekly goals, follow-ups to do, deadlines, upcoming interviews, response rate and week-by-week pace. |
 | **Follow-ups** | After a few weeks without news (4 by default), suggests a last follow-up or moving the application to **No answer**. |
 | **Statistics** | Funnel up to the offer, response time, response and interview rates by source, tag and work mode. |
+| **Incoming call** | `Ctrl+Alt+R`, even with the window closed: three letters are enough to find the application and note the call. |
+| **Interview notebook** | Questions asked, how it went, salary mentioned and promised answer date, with its reminder. Questions already asked help you prepare the next interview. |
+| **Contacts** | Who you know in each company, and when to catch up. |
+| **Ready-made answers** | Availability, introduction, links: copied in one click, here or from the extension. |
+| **Offers to check** | When sorting, points out what deserves a look before applying: fees requested, contact through a private messaging app, a company that never answered. |
+| **Pause** | Reminders and goals suspended for a few days, with nothing overdue when you return. |
+| **Shareable summary** | A picture of your search in numbers, without any company, position or date. |
 | **Several searches** | "Internship", then "Full-time": separate applications, statistics and profile. A finished search can be archived. |
 | **Application details** | Link, contact, notes, interest, deadline and history. Duplicates (same company, position and location) are flagged. |
 | **Ideas** | Companies and leads to look into, before they become applications. |
@@ -124,7 +131,7 @@ On an empty tracker, the **guided tour** shows about twenty fictitious applicati
 | **Import and export** | Import Excel, OpenDocument, CSV, JSON or pasted text, reviewed by you before anything is added. Export Excel, CSV or JSON, plus full backups. |
 | **Notifications** | Morning summary, reminder an hour before an interview, deadlines, offers found. |
 | **Appearance** | Light or dark theme, ten palettes, date format of your choice. |
-| **Keyboard** | `Ctrl+K` search, `N` new application, `Ctrl+S` save. |
+| **Keyboard** | `Ctrl+K` search, `N` new application, `Ctrl+Alt+R` incoming call, `Ctrl+S` save. |
 
 Notifications arrive while the app is running, even with its window closed. Check **Start R-Tracker when I log in** in Settings: it then starts without a window, with its icon near the clock. A guided tour walks you through the app on first use.
 
@@ -181,7 +188,7 @@ It works with Chrome, Edge, Brave and Opera. Until it is published in the extens
 
 After an update, replace the folder's content, then click **Reload** under the extension.
 
-The extension only talks to R-Tracker, on your computer. It can add an offer and move an offer not yet sent to **Applied**: it does not read your notes, change anything else or delete anything.
+The extension only talks to R-Tracker, on your computer. It can add an offer and move an offer not yet sent to **Applied**: it reads your ready-made answers to copy them, but not your notes or contacts, and does not change anything else or delete anything.
 
 ## Data and privacy
 

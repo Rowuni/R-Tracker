@@ -117,6 +117,13 @@ La **visite guidée** affiche une vingtaine de candidatures fictives quand le su
 | **Tableau de bord** | Objectifs de la semaine, relances à faire, dates limites, entretiens à venir, taux de réponse et rythme semaine par semaine. |
 | **Relances** | Après quelques semaines sans nouvelles (4 par défaut), proposition d'une dernière relance ou du classement en **Sans réponse**. |
 | **Statistiques** | Entonnoir jusqu'à l'offre, délai de réponse, taux de réponse et d'entretien par source, étiquette et mode de travail. |
+| **On m'appelle** | `Ctrl+Alt+R`, même fenêtre fermée : trois lettres suffisent pour retrouver la candidature et noter l'appel. |
+| **Carnet d'entretien** | Questions posées, ressenti, salaire annoncé et date de réponse promise, avec son rappel. Les questions déjà posées servent à préparer l'entretien suivant. |
+| **Contacts** | Qui vous connaissez dans chaque entreprise, et quand reprendre des nouvelles. |
+| **Réponses prêtes** | Disponibilité, présentation, liens : à copier en un clic, ici ou depuis l'extension. |
+| **Offres à vérifier** | Au tri, signale ce qui mérite un coup d'œil avant de postuler : frais demandés, contact par messagerie privée, entreprise qui n'a jamais répondu. |
+| **Pause** | Rappels et objectifs suspendus quelques jours, sans retard au retour. |
+| **Bilan à partager** | Une image de votre recherche en chiffres, sans nom d'entreprise, de poste ni date. |
 | **Plusieurs recherches** | « Stage M2 », puis « CDI » : candidatures, statistiques et profil séparés. Une recherche terminée s'archive. |
 | **Fiche** | Lien, contact, notes, intérêt, date limite et historique des échanges. Les doublons (même entreprise, poste et lieu) sont signalés. |
 | **Idées** | Les entreprises et pistes à creuser, avant d'en faire des candidatures. |
@@ -124,7 +131,7 @@ La **visite guidée** affiche une vingtaine de candidatures fictives quand le su
 | **Import et export** | Import Excel, OpenDocument, CSV, JSON ou texte collé, validé par vous avant ajout. Export Excel, CSV ou JSON, et sauvegarde complète. |
 | **Notifications** | Résumé du matin, rappel une heure avant un entretien, dates limites, offres trouvées. |
 | **Apparence** | Thème clair ou sombre, dix palettes, format des dates au choix. |
-| **Clavier** | `Ctrl+K` chercher, `N` nouvelle candidature, `Ctrl+S` enregistrer. |
+| **Clavier** | `Ctrl+K` chercher, `N` nouvelle candidature, `Ctrl+Alt+R` on m'appelle, `Ctrl+S` enregistrer. |
 
 Les notifications arrivent tant que l'application tourne, même fenêtre fermée. Cochez **Lancer R-Tracker à l'ouverture de session** dans les paramètres : il démarre alors sans fenêtre, avec son icône près de l'horloge. Une visite guidée présente l'application au premier usage.
 
@@ -181,7 +188,7 @@ Elle fonctionne avec Chrome, Edge, Brave et Opera. En attendant sa publication d
 
 Après une mise à jour, remplacez le contenu du dossier puis cliquez sur **Actualiser** sous l'extension.
 
-L'extension ne parle qu'à R-Tracker, sur votre ordinateur. Elle peut ajouter une offre et faire passer une offre pas encore envoyée dans **Postulée** : elle ne lit pas vos notes, ne modifie rien d'autre et ne supprime rien.
+L'extension ne parle qu'à R-Tracker, sur votre ordinateur. Elle peut ajouter une offre et faire passer une offre pas encore envoyée dans **Postulée** : elle lit vos réponses prêtes pour les copier, mais pas vos notes ni vos contacts, ne modifie rien d'autre et ne supprime rien.
 
 ## Données et confidentialité
 
