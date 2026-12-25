@@ -114,7 +114,7 @@ La **visite guidée** affiche une vingtaine de candidatures fictives quand le su
 | | |
 |---|---|
 | **Pipeline** | Colonnes à glisser, renommer, colorer, ajouter ou supprimer. Par défaut : À trier, Idée, À postuler, Postulée, Entretien, Acceptée, Refusée, Abandonnée. Chaque colonne a une signification (envoyée, entretien, refus…), qui garde relances et statistiques justes. |
-| **Tableau de bord** | Objectifs de la semaine, relances à faire, dates limites, entretiens à venir, taux de réponse et rythme semaine par semaine. |
+| **Tableau de bord** | Objectifs de la semaine, relances à faire, dates limites, entretiens à venir et candidatures envoyées semaine par semaine. |
 | **Relances** | Après quelques semaines sans nouvelles (4 par défaut), proposition d'une dernière relance ou du classement en **Sans réponse**. |
 | **Statistiques** | Entonnoir jusqu'à l'offre, délai de réponse, taux de réponse et d'entretien par source, étiquette et mode de travail. |
 | **Plusieurs recherches** | « Stage M2 », puis « CDI » : candidatures, statistiques et profil séparés. Une recherche terminée s'archive. |
