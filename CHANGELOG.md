@@ -6,6 +6,9 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Ajouté
+- **Soutenir par un don** : un lien facultatif vers Ko-fi dans **À propos**, le README et le bouton « Sponsor » du dépôt. Un don ne débloque rien.
+
 ### Modifié
 - **Page Paramètres refaite** ([#27](https://github.com/Rowuni/R-Tracker/issues/27)) : tous les réglages sur une seule page, avec moins de texte. Les objectifs et les délais se règlent dans un tableau de bord miniature et s'enregistrent aussitôt, les thèmes se choisissent sur un aperçu, et un calendrier montre les jours sauvegardés.
 - **Dix couleurs de plus** dans **Paramètres › Apparence** : Nuit, Sauge, Olive, Ciel, Lavande, Fuchsia, Rose, Bordeaux, Soleil et Cacao.

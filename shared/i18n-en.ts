@@ -1395,6 +1395,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Politique de confidentialité': 'Privacy policy',
   'Relancer la visite guidée': 'Restart the guided tour',
   'Signaler un problème': 'Report a problem',
+  'Soutenir par un don': 'Support with a donation',
   'Toute utilisation commerciale est interdite.': 'Any commercial use is forbidden.',
   'Trier les offres maintenant': 'Sort the offers now',
   'Une IA n’y accède que si vous lui envoyez un prompt, ou si vous la connectez vous-même.': 'An AI only sees them if you send it a prompt, or connect it yourself.',
