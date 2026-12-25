@@ -59,9 +59,7 @@ const DIMENSIONS: Record<Dimension, { option: string; header: string; rows: (i: 
 };
 
 function Rate({ value, sample }: { value: number | null; sample: number }) {
-  if (value === null || sample < MIN_SAMPLE) {
-    return <span className="text-muted" title={t('Les taux s’affichent à partir de {0} candidatures envoyées.', MIN_SAMPLE)}>-</span>;
-  }
+  if (value === null || sample < MIN_SAMPLE) return <span className="text-muted">-</span>;
   return formatPercent(value);
 }
 
@@ -97,10 +95,12 @@ function BreakdownTable({ rows, dimension }: { rows: readonly BreakdownRow[]; di
 
 function Comparison({ insights }: { insights: Insights }) {
   const [dimension, setDimension] = useUrlChoice('par', DIMENSION_KEYS, 'source');
+  const rows = DIMENSIONS[dimension].rows(insights);
   return (
     <Card>
       <CardHeader
         title={t('Taux de réponse et d’entretien')}
+        hint={rows.some((row) => row.sent < MIN_SAMPLE) ? t('Les taux s’affichent à partir de {0} candidatures envoyées.', MIN_SAMPLE) : undefined}
         action={
           <Segmented<Dimension>
             label={t('Comparer par')} value={dimension} onChange={setDimension}
@@ -108,7 +108,7 @@ function Comparison({ insights }: { insights: Insights }) {
           />
         }
       />
-      <CardBody><BreakdownTable rows={DIMENSIONS[dimension].rows(insights)} dimension={dimension} /></CardBody>
+      <CardBody><BreakdownTable rows={rows} dimension={dimension} /></CardBody>
     </Card>
   );
 }

@@ -29,32 +29,46 @@ export function useUrlChoice<T extends string>(key: string, choices: readonly T[
 
 const TYPING_DELAY = 250;
 
-/** Texte gardé dans l'adresse, écrit une fois la frappe terminée : le champ n'attend jamais la navigation. */
-export function useUrlText(key: string): [string, (text: string) => void] {
+/**
+ * Texte gardé dans l'adresse, écrit une fois la frappe terminée : le champ n'attend jamais la navigation.
+ * La troisième valeur l'écrit tout de suite. À appeler quand le champ perd le focus : ouvrir une fiche ajoute
+ * une étape à l'historique, et « Retour » doit retrouver le filtre.
+ */
+export function useUrlText(key: string): [string, (text: string) => void, () => void] {
   const [params] = useSearchParams();
   const update = useUrlUpdate();
   const url = params.get(key) ?? '';
   const [state, setState] = useState({ text: url, seen: url, written: url });
   const timer = useRef<number | undefined>(undefined);
+  const pending = useRef<string | null>(null);
   const written = useRef(url);
   // L'adresse a changé sans passer par ce champ : lien du menu, retour en arrière.
   if (url !== state.seen) setState({ text: url === state.written ? state.text : url, seen: url, written: url });
 
   useEffect(() => {
     // Une frappe en attente ne réécrit pas un filtre qui vient d'être effacé ailleurs.
-    if (url !== written.current) window.clearTimeout(timer.current);
+    if (url !== written.current) {
+      window.clearTimeout(timer.current);
+      pending.current = null;
+    }
     written.current = url;
   }, [url]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  const flush = () => {
+    const text = pending.current;
+    if (text === null) return;
+    window.clearTimeout(timer.current);
+    pending.current = null;
+    written.current = text;
+    setState((prev) => ({ ...prev, written: text }));
+    update({ [key]: text === '' ? null : text }, { replace: true });
+  };
   const setText = (text: string) => {
     setState((prev) => ({ ...prev, text }));
+    pending.current = text;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      written.current = text;
-      setState((prev) => ({ ...prev, written: text }));
-      update({ [key]: text === '' ? null : text }, { replace: true });
-    }, TYPING_DELAY);
+    timer.current = window.setTimeout(flush, TYPING_DELAY);
   };
-  return [state.text, setText];
+  return [state.text, setText, flush];
 }

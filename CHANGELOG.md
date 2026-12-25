@@ -9,6 +9,7 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 ### Modifié
 - **Interface plus simple sur toutes les pages** ([#69](https://github.com/Rowuni/R-Tracker/issues/69)) : moins de texte, de cadres, de badges et de chiffres répétés.
   - **Tableau de bord** : les objectifs de la semaine, ce qui est à faire, les entretiens à venir et les candidatures envoyées par semaine. L'entonnoir et les taux restent dans **Statistiques**, le nombre de candidatures par colonne dans **Pipeline**. L'activité récente se lit dans le suivi de chaque fiche.
+  - **Retirés** : la série de semaines où l'objectif est atteint, le nombre de candidatures en cours, le graphique des offres triées par semaine et le délai moyen de réponse. Le délai médian reste dans **Statistiques**.
   - **Tableau de bord** : toute la ligne ouvre la fiche, et une longue liste se déplie avec « Afficher plus ». Dans **Candidatures**, une fiche s'ouvre aussi au clavier.
   - **Filtres et onglets**, ainsi que le tri de la liste des candidatures, sont gardés quand la page est rechargée.
   - « Tutoriel » s'appelle partout **Visite guidée**.

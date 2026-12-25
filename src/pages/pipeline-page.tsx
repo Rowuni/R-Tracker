@@ -44,16 +44,17 @@ function groupByColumn(apps: readonly Application[], sorts: ColumnSorts, pipelin
 interface BoardFiltersProps {
   query: string;
   onQuery: (value: string) => void;
+  onQueryBlur: () => void;
   minInterest: MinInterest;
   onMinInterest: (value: MinInterest) => void;
 }
 
-function BoardFilters({ query, onQuery, minInterest, onMinInterest }: BoardFiltersProps) {
+function BoardFilters({ query, onQuery, onQueryBlur, minInterest, onMinInterest }: BoardFiltersProps) {
   return (
     <>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-        <Input value={query} onChange={(e) => onQuery(e.target.value)} placeholder={t('Filtrer')} className="w-44 pl-9" aria-label={t('Filtrer')} />
+        <Input value={query} onChange={(e) => onQuery(e.target.value)} onBlur={onQueryBlur} placeholder={t('Filtrer')} className="w-44 pl-9" aria-label={t('Filtrer')} />
       </div>
       <Select value={minInterest} onChange={(e) => onMinInterest(e.target.value as MinInterest)} className="w-auto" aria-label={t('Intérêt minimum')}>
         {INTERESTS.map((n) => <option key={n} value={n}>{n === '0' ? t('Tout intérêt') : n === '5' ? t('5 étoiles') : t('{0} étoiles et plus', n)}</option>)}
@@ -153,7 +154,7 @@ export function PipelinePage() {
   const sensors = useBoardSensors();
   const touring = useTutorialOpen();
   const { byId: reminders } = useReminders();
-  const [query, setQuery] = useUrlText('q');
+  const [query, setQuery, flushQuery] = useUrlText('q');
   const [interest, setInterest] = useUrlChoice('interet', INTERESTS, '0');
   const minInterest = Number(interest);
   const [active, setActive] = useState<{ kind: DragKind; id: string } | null>(null);
@@ -215,7 +216,7 @@ export function PipelinePage() {
         title={t('Pipeline')}
         actions={
           <>
-            <BoardFilters query={query} onQuery={setQuery} minInterest={interest} onMinInterest={setInterest} />
+            <BoardFilters query={query} onQuery={setQuery} onQueryBlur={flushQuery} minInterest={interest} onMinInterest={setInterest} />
             <Button onClick={() => setExporting(true)} disabled={apps.length === 0} title={filtered ? t('Exporter les candidatures filtrées') : t('Exporter toutes les candidatures')}>
               <Download /> {t('Exporter')}
             </Button>

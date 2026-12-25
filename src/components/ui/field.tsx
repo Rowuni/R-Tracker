@@ -60,8 +60,8 @@ interface FieldProps {
   children: ReactNode;
 }
 
-/** Infobulle au survol, au clavier et au toucher ; elle prend la largeur du champ, pour ne jamais en sortir. */
-function Hint({ text }: { text: string }) {
+/** Infobulle au survol, au clavier et au toucher ; elle prend la largeur du parent « relative », pour ne jamais en sortir. */
+export function Hint({ text }: { text: string }) {
   const id = useId();
   return (
     <>

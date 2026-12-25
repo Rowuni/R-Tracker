@@ -306,3 +306,34 @@ test('au clavier, une fiche s’ouvre depuis la liste et l’aide d’un champ s
   await help.focus();
   await expect(sheet.getByRole('tooltip')).toBeVisible();
 });
+
+test('une frappe suivie aussitôt de l’ouverture d’une fiche se retrouve avec « Retour »', async ({ page, request }) => {
+  await createApplication(request, { company: 'Initech', status: 'applied' });
+  for (const [path, label] of [['/candidatures', 'Filtrer les candidatures'], ['/pipeline', 'Filtrer']] as const) {
+    await page.goto(path);
+    const filter = page.getByLabel(label, { exact: true });
+    await filter.fill('init');
+    await page.getByText('Initech', { exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Détail de la candidature' })).toBeVisible();
+    // Sans attendre, on reviendrait avant l'écriture différée du filtre.
+    await expect(page).toHaveURL(/q=init/);
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/q=init/);
+    await expect(filter).toHaveValue('init');
+  }
+});
+
+test('au clavier, les statistiques expliquent un taux absent, et seulement s’il en manque un', async ({ page, request }) => {
+  await createApplication(request, { company: 'Acme', status: 'applied', source: 'LinkedIn' });
+  await page.goto('/statistiques');
+  await page.getByRole('button', { name: 'Aide' }).focus();
+  await expect(page.getByRole('tooltip')).toHaveText('Les taux s’affichent à partir de 3 candidatures envoyées.');
+  await expect(page.getByRole('tooltip')).toBeVisible();
+
+  await createApplication(request, { company: 'Hooli', status: 'applied', source: 'LinkedIn' });
+  await createApplication(request, { company: 'Initech', status: 'applied', source: 'LinkedIn' });
+  await page.reload();
+  await expect(page.getByRole('row', { name: /LinkedIn/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Aide' })).toHaveCount(0);
+});

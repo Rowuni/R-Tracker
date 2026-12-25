@@ -32,7 +32,7 @@ function useFilters(sources: readonly string[], tags: readonly string[]) {
   const pipeline = usePipeline();
   const [params] = useSearchParams();
   const update = useUrlUpdate();
-  const [query, setQuery] = useUrlText('q');
+  const [query, setQuery, flushQuery] = useUrlText('q');
   const status = params.get('statut') ?? '';
   const source = params.get('source') ?? '';
   const tag = params.get('tag') ?? '';
@@ -56,18 +56,19 @@ function useFilters(sources: readonly string[], tags: readonly string[]) {
       tag: next.tag || null,
     }, { replace: true });
   };
-  return { filters, setFilters, sort, setSort: (next: typeof sort) => update({ tri: formatSort(next) }, { replace: true }) };
+  return { filters, setFilters, flushQuery, sort, setSort: (next: typeof sort) => update({ tri: formatSort(next) }, { replace: true }) };
 }
 
 interface FilterBarProps {
   filters: Filters;
   onChange: (filters: Filters) => void;
+  onQueryBlur: () => void;
   sources: readonly string[];
   tags: readonly string[];
   found: number;
 }
 
-function FilterBar({ filters, onChange, sources, tags, found }: FilterBarProps) {
+function FilterBar({ filters, onChange, onQueryBlur, sources, tags, found }: FilterBarProps) {
   const active = filters.query || filters.status !== 'all' || filters.source || filters.tag;
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -76,6 +77,7 @@ function FilterBar({ filters, onChange, sources, tags, found }: FilterBarProps) 
         <Input
           value={filters.query}
           onChange={(e) => onChange({ ...filters, query: e.target.value })}
+          onBlur={onQueryBlur}
           placeholder={t('Entreprise, poste, notes…')}
           className="pl-9"
           aria-label={t('Filtrer les candidatures')}
@@ -124,7 +126,7 @@ export function ApplicationsPage() {
 
   const sources = useMemo(() => distinctValues(apps, (a) => [a.source]), [apps]);
   const tags = useMemo(() => distinctValues(apps, (a) => a.tags), [apps]);
-  const { filters, setFilters, sort, setSort } = useFilters(sources, tags);
+  const { filters, setFilters, flushQuery, sort, setSort } = useFilters(sources, tags);
   const rows = useMemo(() => sortApplications(filterApplications(apps, filters, pipeline), sort, pipeline), [apps, filters, sort, pipeline]);
   const { byId: reminders } = useReminders();
   const selectedIds = rows.filter((a) => selected.has(a.id)).map((a) => a.id);
@@ -185,7 +187,7 @@ export function ApplicationsPage() {
         />
       ) : (
         <>
-          <FilterBar filters={filters} onChange={setFilters} sources={sources} tags={tags} found={rows.length} />
+          <FilterBar filters={filters} onChange={setFilters} onQueryBlur={flushQuery} sources={sources} tags={tags} found={rows.length} />
           {selectedIds.length > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-accent/8 px-3 py-2">
               <span className="text-sm font-medium text-fg">{pluralize(selectedIds.length, 'sélectionnée', 'sélectionnées')}</span>
