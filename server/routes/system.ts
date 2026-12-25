@@ -119,6 +119,10 @@ export function systemRouter(desktop: Desktop, services: Services, auth: Auth): 
     desktop.setKeepRunning(enabledSchema.parse(req.body).enabled);
     return desktop.status();
   }));
+  router.put('/call-shortcut', respond((req) => {
+    desktop.setCallShortcut(enabledSchema.parse(req.body).enabled);
+    return desktop.status();
+  }));
   router.post('/log/open', respond(() => {
     desktop.openErrorLog();
     return { opened: true };

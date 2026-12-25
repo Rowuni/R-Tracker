@@ -162,6 +162,12 @@ export interface EventWithApplication extends ApplicationEvent {
   position: string;
 }
 
+/** Le jour de reprise n'est plus en pause. */
+export const pauseSchema = z
+  .object({ from: isoDate, resumeOn: isoDate })
+  .refine((p) => p.from < p.resumeOn, { message: 'La reprise doit être après le début de la pause' });
+export type Pause = z.infer<typeof pauseSchema>;
+
 export const settingsSchema = z.object({
   followUpDays: z.number().int().min(1).max(90),
   /** Semaines sans nouvelles avant de proposer le classement « Sans réponse », 0 pour désactiver. */
@@ -169,6 +175,8 @@ export const settingsSchema = z.object({
   weeklyGoal: z.number().int().min(0).max(100),
   /** Offres à trier par semaine (sorties de « À trier »), 0 pour désactiver. */
   weeklyTriageGoal: z.number().int().min(0).max(500),
+  /** Les pauses finies sont gardées : leurs jours ne comptent jamais comme du retard. */
+  pauses: z.array(pauseSchema).max(100),
   language: z.enum(LANGUAGES),
 });
 export type Settings = z.infer<typeof settingsSchema>;
@@ -178,8 +186,68 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   noAnswerWeeks: 4,
   weeklyGoal: 5,
   weeklyTriageGoal: 20,
+  pauses: [],
   language: 'fr',
 };
+
+export const DEBRIEF_KINDS = ['interview', 'call'] as const;
+export type DebriefKind = (typeof DEBRIEF_KINDS)[number];
+
+const recordId = z.string().min(1).max(100);
+
+/** Ce qu'on note juste après un entretien ou un appel. */
+export const debriefInputSchema = z.object({
+  kind: z.enum(DEBRIEF_KINDS),
+  date: eventDate,
+  /** Une question par ligne. */
+  questions: text(5000).default(''),
+  salary: text(100).default(''),
+  feeling: z.number().int().min(1).max(5).nullable().default(null),
+  notes: text(5000).default(''),
+  /** Date de réponse annoncée : elle devient la prochaine action de la candidature. */
+  answerBy: isoDate.nullable().default(null),
+});
+export type DebriefInput = z.input<typeof debriefInputSchema>;
+export type DebriefData = z.output<typeof debriefInputSchema>;
+
+export const debriefCreateSchema = debriefInputSchema.extend({ applicationId: recordId });
+
+const storedDebriefSchema = debriefCreateSchema.extend({ id: recordId, createdAt: z.string().min(1) });
+export type Debrief = z.output<typeof storedDebriefSchema>;
+
+export interface DebriefWithApplication extends Debrief {
+  company: string;
+  position: string;
+}
+
+const contactFieldsSchema = z.object({
+  name: text(200).min(1, 'Le nom du contact est requis'),
+  role: text(200).default(''),
+  company: text(200).default(''),
+  email: text(200).default(''),
+  phone: text(50).default(''),
+  link: httpUrl.default(''),
+  notes: text(5000).default(''),
+  lastContactAt: isoDate.nullable().default(null),
+  /** Jour où prendre des nouvelles. */
+  nextContactAt: isoDate.nullable().default(null),
+  applicationIds: z.array(recordId).max(200).default([]),
+});
+export const contactInputSchema = contactFieldsSchema.extend({ email: typedEmail.default('') });
+export type ContactInput = z.input<typeof contactInputSchema>;
+export type ContactData = z.output<typeof contactFieldsSchema>;
+
+const storedContactSchema = contactFieldsSchema.extend({ id: recordId, createdAt: z.string().min(1) });
+export type Contact = z.output<typeof storedContactSchema>;
+
+export const answerInputSchema = z.object({
+  label: text(80).min(1, 'Le titre de la réponse est requis'),
+  text: text(3000).min(1, 'Le texte de la réponse est requis'),
+});
+export type AnswerInput = z.infer<typeof answerInputSchema>;
+
+const storedAnswerSchema = answerInputSchema.extend({ id: recordId });
+export type Answer = z.infer<typeof storedAnswerSchema>;
 
 const columnFieldsSchema = z.object({
   label: text(40).min(1, 'Le nom de la colonne est requis'),
@@ -260,6 +328,9 @@ export const backupSchema = z.object({
   profile: searchProfileSchema.optional(),
   searches: z.array(storedSearchSchema).min(1).max(MAX_SEARCHES).optional(),
   activeSearch: z.string().min(1).max(100).optional(),
+  debriefs: z.array(storedDebriefSchema).optional(),
+  contacts: z.array(storedContactSchema).optional(),
+  answers: z.array(storedAnswerSchema).optional(),
 });
 export type Backup = z.infer<typeof backupSchema>;
 

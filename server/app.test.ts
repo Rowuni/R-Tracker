@@ -460,6 +460,7 @@ describe('API sauvegardes automatiques et système', () => {
       notifications: { enabled: true, hour: 9, beforeInterview: true, supported: false },
       autostart: { available: false, enabled: false },
       keepRunning: { available: false, enabled: false },
+      callShortcut: { available: false, enabled: false, busy: false },
       uninstall: { available: false, method: null, command: null, dataFolder: '', backupFolder: null, backupCopies: 0 },
       canQuit: false,
       errorLog: false,
@@ -470,6 +471,7 @@ describe('API sauvegardes automatiques et système', () => {
     await api.post('/api/system/quit').expect(400);
     await api.put('/api/system/autostart').send({ enabled: true }).expect(400);
     await api.put('/api/system/keep-running').send({ enabled: true }).expect(400);
+    await api.put('/api/system/call-shortcut').send({ enabled: true }).expect(400);
     await api.post('/api/system/uninstall').send({ deleteData: false }).expect(400);
   });
 

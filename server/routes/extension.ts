@@ -64,7 +64,7 @@ const openSchema = z.object({ page: z.enum(['pipeline', 'tri']), app: z.string()
 
 const trackedSchema = z.object({ urls: z.array(z.string().max(2000)).max(500) });
 
-/** API volontairement limitée : ni lecture des notes, ni suppression. */
+/** API volontairement limitée : ni lecture des notes et contacts, ni suppression. */
 export function extensionRouter(services: Services, auth: Auth, desktop: Desktop): Router {
   const router = Router();
   router.use(extensionOnly, paired(auth));
@@ -119,6 +119,9 @@ export function extensionRouter(services: Services, auth: Auth, desktop: Desktop
     const { status } = services.applications.markApplied(id);
     return { id, status: pipeline().get(status).label };
   }));
+
+  // Écrites pour être collées dans un formulaire : c'est la seule donnée du suivi que l'extension lit.
+  router.get('/answers', respond(() => ({ answers: services.answers.list() })));
 
   router.post('/offers', (req, res) => {
     seen();

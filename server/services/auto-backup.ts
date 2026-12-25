@@ -84,6 +84,9 @@ function readRaw(path: string): Record<string, unknown> | null {
   }
 }
 
+/** Des contacts ou des réponses seuls méritent aussi une copie. */
+const hasContent = ({ applications, contacts = [], answers = [] }: Backup): boolean => applications.length + contacts.length + answers.length > 0;
+
 export function ensureFolder(dir: string): void {
   try {
     mkdirSync(dir, { recursive: true, mode: PRIVATE_FOLDER });
@@ -184,7 +187,7 @@ export function createAutoBackup({
   function changedSince(dir: string, current: Backup): boolean {
     const device = sync().device;
     const latest = files(dir).find((file) => isOwn(file.name, device));
-    if (!latest) return current.applications.length > 0;
+    if (!latest) return hasContent(current);
     const saved = inspect(dir, latest).fingerprint;
     return saved === null || saved !== fingerprint(current);
   }
@@ -289,7 +292,7 @@ export function createAutoBackup({
     const current = backup.export();
     const mine = fingerprint(current);
     if (latest.info.fingerprint === mine) return null;
-    const changedHere = !settings.sampleData() && current.applications.length > 0 && mine !== sync().base;
+    const changedHere = !settings.sampleData() && hasContent(current) && mine !== sync().base;
     return {
       name: latest.name,
       device: latest.info.origin.name,

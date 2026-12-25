@@ -77,6 +77,7 @@ const MIGRATIONS: readonly Migration[] = [
   (db) => addColumn(db, 'applications', 'deadline', 'TEXT'),
   createSearches,
   addWithdrawnColumn,
+  createNotebook,
 ];
 
 /** Une colonne supprimée par l'utilisateur reste archivée. */
@@ -88,6 +89,52 @@ function addWithdrawnColumn(db: Db): void {
   ).run(column.id, column.label, column.description, column.tone, column.phase, (last ?? -1) + 1);
   db.prepare("UPDATE pipeline_columns SET description = ? WHERE id = 'rejected' AND description = ?")
     .run('Refus de l’entreprise', 'Refus de l’entreprise, ou offre écartée');
+}
+
+/** Carnet d'entretien, contacts et réponses toutes prêtes. */
+function createNotebook(db: Db): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS debriefs (
+      id TEXT PRIMARY KEY,
+      application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL,
+      date TEXT NOT NULL,
+      questions TEXT NOT NULL DEFAULT '',
+      salary TEXT NOT NULL DEFAULT '',
+      feeling INTEGER,
+      notes TEXT NOT NULL DEFAULT '',
+      answer_by TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_debriefs_application ON debriefs(application_id);
+
+    CREATE TABLE IF NOT EXISTS contacts (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT '',
+      company TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      link TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      last_contact_at TEXT,
+      next_contact_at TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS contact_applications (
+      contact_id TEXT NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+      application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+      PRIMARY KEY (contact_id, application_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_contact_applications ON contact_applications(application_id);
+
+    CREATE TABLE IF NOT EXISTS answers (
+      id TEXT PRIMARY KEY,
+      label TEXT NOT NULL,
+      text TEXT NOT NULL,
+      position INTEGER NOT NULL
+    );
+  `);
 }
 
 /** Une migration peut être rejouée. */

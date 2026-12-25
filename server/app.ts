@@ -10,6 +10,7 @@ import { applicationsRouter } from './routes/applications';
 import { assistantRouter } from './routes/assistant';
 import { extensionRouter } from './routes/extension';
 import { newsRouter } from './routes/news';
+import { answersRouter, contactsRouter, debriefsRouter } from './routes/notebook';
 import { pipelineRouter } from './routes/pipeline';
 import { searchesRouter } from './routes/searches';
 import { backupRouter, eventsRouter, profileRouter, settingsRouter, systemRouter } from './routes/system';
@@ -61,6 +62,9 @@ export function createApp(options: AppOptions): Express {
   }
   app.use('/api/applications', applicationsRouter(services.applications));
   app.use('/api/events', eventsRouter(services.events, services.applications));
+  app.use('/api/debriefs', debriefsRouter(services.debriefs));
+  app.use('/api/contacts', contactsRouter(services.contacts));
+  app.use('/api/answers', answersRouter(services.answers));
   app.use('/api/settings', settingsRouter(services.settings));
   app.use('/api/pipeline', pipelineRouter(services.pipeline));
   app.use('/api/profile', profileRouter(services.profile));

@@ -44,4 +44,23 @@ export const DEMO_EN: Readonly<Record<string, string>> = {
   'Rendre l’étude de cas': 'Hand in the case study',
   'Entretien technique': 'Technical interview',
   'Rencontre avec l’équipe': 'Meeting the team',
+  'Débutants acceptés. Places limitées : écrivez-nous sur WhatsApp et joignez votre RIB à votre CV.':
+    'Beginners welcome. Act fast: apply on WhatsApp and send your bank details with your resume.',
+  '1 200 €/mois': '€1,200/month',
+  'Présentez-vous en deux minutes.\nPourquoi notre entreprise ?\nRacontez un problème difficile que vous avez résolu.':
+    'Introduce yourself in two minutes.\nWhy our company?\nTell us about a hard problem you solved.',
+  'Équipe de huit, beaucoup de C++. Préparer un exemple de projet embarqué.': 'Team of eight, a lot of C++. Prepare an example of an embedded project.',
+  'Pourquoi notre entreprise ?\nComment vérifiez-vous la qualité d’un jeu de données ?\nOù vous voyez-vous dans trois ans ?':
+    'Why our company?\nHow do you check the quality of a dataset?\nWhere do you see yourself in three years?',
+  'Trop vague sur mes projets : donner des chiffres la prochaine fois.': 'Too vague about my projects: give figures next time.',
+  'Rencontrée au forum de l’école.': 'Met at the school job fair.',
+  'Chargé de recrutement': 'Recruiter',
+  'L’équipe data se crée au printemps.': 'The data team starts in spring.',
+  'Consultante': 'Consultant',
+  'Suit deux de mes candidatures.': 'Handles two of my applications.',
+  'Disponibilité': 'Availability',
+  'Disponible à partir de mars, pour un stage de six mois à temps plein.': 'Available from March, for a six-month full-time internship.',
+  'Présentation': 'Introduction',
+  'En master 2 informatique, je cherche un stage de fin d’études en data engineering. J’ai déjà passé quatre mois en développement web, et j’aime rendre des données fiables et faciles à utiliser.':
+    'I am in the final year of a computer science master’s degree and looking for a data engineering internship. I have already spent four months in web development, and I enjoy making data reliable and easy to use.',
 };

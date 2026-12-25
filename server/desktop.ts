@@ -29,10 +29,17 @@ export interface DesktopOptions {
   quit?: () => void;
   /** Application de bureau : ouvre sa fenêtre sur une page de l'interface. */
   show?: (path: string) => void;
+  /** Application de bureau : raccourci clavier valable même fenêtre fermée. */
+  callShortcut?: CallShortcut;
   updates: UpdateChecker;
   installer?: Installer | null;
   restart?: () => void;
   uninstaller?: Uninstaller | null;
+}
+
+export interface CallShortcut {
+  /** Faux si le raccourci n'a pas pu être pris : un autre programme l'utilise. */
+  set(enabled: boolean): boolean;
 }
 
 /** Télécharge et prépare une nouvelle version ; restart() l'installe. */
@@ -50,6 +57,7 @@ export interface Uninstaller {
 }
 
 const KEEP_RUNNING_KEY = 'keepRunning';
+const CALL_SHORTCUT_KEY = 'callShortcut';
 
 const BACKUP_EVERY_MS = 5 * 60_000;
 const NOTIFY_EVERY_MS = 60_000;
@@ -66,7 +74,12 @@ export function every(label: string, task: () => unknown, first: number, period:
 }
 
 export function createDesktop(options: DesktopOptions) {
-  const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, restart, installer = null, errorLog = null, windowed = false, uninstaller = null, show } = options;
+  const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, restart, installer = null, errorLog = null, windowed = false, uninstaller = null, show, callShortcut } = options;
+  const callShortcutEnabled = (): boolean => callShortcut !== undefined && services.settings.local(CALL_SHORTCUT_KEY, z.boolean(), true);
+  let callShortcutBusy = false;
+  const applyCallShortcut = (): void => {
+    callShortcutBusy = callShortcut?.set(callShortcutEnabled()) === false;
+  };
   const keepRunning = (): boolean => windowed && services.settings.local(KEEP_RUNNING_KEY, z.boolean(), true);
   const autoBackup = createAutoBackup({ backup: services.backup, settings: services.settings, defaultDir: backupDir, now: services.now, suggestions });
   /** Les données vont être supprimées : plus aucune copie ne doit être écrite, elle resterait après coup. */
@@ -97,6 +110,7 @@ export function createDesktop(options: DesktopOptions) {
         notifications: notifier.status(),
         autostart: { available: autostart.available, enabled: autostart.enabled() },
         keepRunning: { available: windowed, enabled: keepRunning() },
+        callShortcut: { available: callShortcut !== undefined, enabled: callShortcutEnabled(), busy: callShortcutBusy },
         uninstall: uninstallStatus(),
         canQuit: quit !== undefined,
         errorLog: errorLog !== null,
@@ -118,6 +132,12 @@ export function createDesktop(options: DesktopOptions) {
     setKeepRunning(enabled: boolean): void {
       if (!windowed) throw new RuleError('Ce réglage n’existe qu’avec l’application installée.');
       services.settings.setLocal(KEEP_RUNNING_KEY, enabled);
+    },
+
+    setCallShortcut(enabled: boolean): void {
+      if (callShortcut === undefined) throw new RuleError('Ce réglage n’existe qu’avec l’application installée.');
+      services.settings.setLocal(CALL_SHORTCUT_KEY, enabled);
+      applyCallShortcut();
     },
 
     /** La suppression est lancée par run() : l'interface reçoit d'abord la réponse. */
@@ -173,6 +193,7 @@ export function createDesktop(options: DesktopOptions) {
       } catch {
         // réécrite au prochain changement de réglage
       }
+      applyCallShortcut();
       autoBackup.restrictExisting();
       const timers = [
         every('sauvegarde automatique', saveCopy, 5_000, BACKUP_EVERY_MS),

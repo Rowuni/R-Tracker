@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { dueContacts } from '../../shared/contacts';
 import { clockOf, toLocalISODate } from '../../shared/dates';
 import { translator } from '../../shared/i18n';
+import { activePause } from '../../shared/pause';
 import { computeReminders } from '../../shared/rules';
 import type { EventWithApplication } from '../../shared/schema';
 import { DEFAULT_NOTIFICATIONS, notificationConfigSchema, type NotificationConfig } from '../../shared/system';
@@ -53,11 +55,14 @@ export function createNotifier({ services, send, url, supported }: NotifierDeps)
     const settings = services.settings.get();
     const pipeline = services.pipeline.current();
     const events = services.events.findAll();
-    const due = computeReminders(services.applications.list(), today, settings.followUpDays, events, pipeline, settings.language)
+    const due = computeReminders(services.applications.list(), today, settings.followUpDays, events, pipeline, settings.language, settings.pauses)
       .filter((r) => r.overdueDays >= 0 || (r.kind === 'deadline' && r.overdueDays >= -DEADLINE_NOTICE_DAYS));
     const lines = services.events.scheduledOn(today).slice(0, MAX_LISTED).map((e) => eventLine(e, t));
     if (due.length === 1) lines.push(t('1 action à faire : {0}', due[0]!.application.company));
     else if (due.length > 1) lines.push(t('{0} actions à faire', due.length));
+    const contacts = activePause(settings.pauses, today) === null ? dueContacts(services.contacts.list(), today) : [];
+    if (contacts.length === 1) lines.push(t('Prendre des nouvelles de {0}', contacts[0]!.name));
+    else if (contacts.length > 1) lines.push(t('Prendre des nouvelles de {0} contacts', contacts.length));
     if (lines.length === 0) return null;
     return { title: t('R-Tracker : votre journée'), body: lines.join('\n'), url };
   }

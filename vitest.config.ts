@@ -13,7 +13,7 @@ export default defineConfig({
     include: ['shared/**/*.test.ts', 'server/**/*.test.ts', 'desktop/**/*.test.ts', 'src/**/*.test.ts', 'extension/**/*.test.ts', 'scripts/**/*.test.mjs'],
     coverage: {
       provider: 'v8',
-      include: ['shared/**/*.ts', 'server/**/*.ts', 'desktop/**/*.ts', 'src/lib/spreadsheet.ts', 'src/lib/session.ts', 'src/lib/workbook-reader.ts', 'src/lib/filters.ts', 'src/lib/chart.ts', 'src/lib/triage.ts', 'src/lib/ai-links.ts', 'src/lib/dialogs.ts', 'src/lib/tour-position.ts', 'src/lib/tour-guard.ts', 'extension/src/offer.ts'],
+      include: ['shared/**/*.ts', 'server/**/*.ts', 'desktop/**/*.ts', 'src/lib/spreadsheet.ts', 'src/lib/session.ts', 'src/lib/workbook-reader.ts', 'src/lib/filters.ts', 'src/lib/chart.ts', 'src/lib/triage.ts', 'src/lib/ai-links.ts', 'src/lib/dialogs.ts', 'src/lib/tour-position.ts', 'src/lib/tour-guard.ts', 'src/lib/recap-svg.ts', 'extension/src/offer.ts'],
       exclude: ['**/*.test.ts', 'server/index.ts', 'server/mcp/index.ts', 'desktop/main.ts', 'desktop/cleanup-main.ts'],
       thresholds: { lines: 80, functions: 80, branches: 75, statements: 80 },
     },

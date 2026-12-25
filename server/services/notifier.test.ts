@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { contactInputSchema } from '../../shared/schema';
 import { openDatabase } from '../db';
 import type { Notification } from '../notify';
 import { createServices } from '.';
@@ -51,6 +52,24 @@ describe('notifications', () => {
     now = new Date(2026, 11, 10, 9, 0);
     await notifier.tick();
     expect(sent).toHaveLength(2);
+  });
+
+  it('rappelle les contacts dont il faut prendre des nouvelles, sauf pendant une pause', async () => {
+    const { services, notifier } = setup();
+    const contact = (name: string, nextContactAt: string) => services.contacts.create(contactInputSchema.parse({ name, nextContactAt }));
+    contact('Zoé', '2026-12-09');
+    contact('Inès', '2026-12-20');
+    now = new Date(2026, 11, 9, 10, 0);
+    await notifier.tick();
+    expect(sent.map((n) => n.body)).toEqual(['Prendre des nouvelles de Zoé']);
+
+    services.settings.set({ ...services.settings.get(), pauses: [{ from: '2026-12-10', resumeOn: '2026-12-20' }] });
+    now = new Date(2026, 11, 10, 10, 0);
+    await notifier.tick();
+    expect(sent).toHaveLength(1);
+    now = new Date(2026, 11, 20, 10, 0);
+    await notifier.tick();
+    expect(sent[1]!.body).toBe('Prendre des nouvelles de 2 contacts');
   });
 
   it('ne dit rien les jours sans rien à signaler', async () => {

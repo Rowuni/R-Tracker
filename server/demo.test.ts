@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { cautionSignals } from '../shared/caution';
+import { usualDelay } from '../shared/silence';
 import { isProfileReady } from '../shared/profile';
 import { backupSchema } from '../shared/schema';
 import { DEFAULT_COLUMNS, createPipeline } from '../shared/pipeline';
@@ -24,6 +26,9 @@ describe('données de démonstration', () => {
     expect(pipeline.columns.length).toBeGreaterThan(DEFAULT_COLUMNS.length);
     expect(computeReminders(backup.applications, '2026-05-13', 10, backup.events, pipeline).length).toBeGreaterThan(0);
     expect(backup.profile && isProfileReady(backup.profile)).toBe(true);
+    expect(usualDelay(backup.applications, backup.events, pipeline)).not.toBeNull();
+    const cautious = backup.applications.filter((a) => cautionSignals(a, backup.applications, backup.events, '2026-05-13', pipeline).length > 0);
+    expect(cautious.map((a) => a.company)).toEqual(['Fluvio Transport']);
   });
 
   it('existent en anglais, avec les mêmes candidatures', () => {
@@ -35,6 +40,8 @@ describe('données de démonstration', () => {
     expect(english.settings?.language).toBe('en');
     const texts = english.applications.flatMap((a) => [a.position, a.notes, a.source, a.nextAction, ...a.tags]).join(' ');
     expect(texts).not.toMatch(/Stage |télétravail|Réseau|Recherche IA|Rendre/);
+    const notebook = JSON.stringify([english.debriefs, english.contacts, english.answers]);
+    expect(notebook).not.toMatch(/Pourquoi|Équipe|Rencontrée|recrutement|Disponib|€\/mois/);
     expect(english.events.map((e) => e.title)).toContain('Technical interview');
     expect(english.events.some((e) => e.title.startsWith('Status: '))).toBe(true);
   });

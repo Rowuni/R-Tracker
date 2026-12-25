@@ -10,7 +10,7 @@ import { openFolder } from './browser';
 import { adoptLegacyDatabase, databaseFile, isDefaultDatabase } from './config';
 import { openDatabase } from './db';
 import { demoBackup } from './demo';
-import { createDesktop, inertDesktop, type Installer, type Uninstaller } from './desktop';
+import { createDesktop, inertDesktop, type CallShortcut, type Installer, type Uninstaller } from './desktop';
 import { captureErrors, ERROR_LOG_NAME } from './error-log';
 import { PRIVATE_FOLDER, restrict } from './permissions';
 import { cloudFolders } from './folders';
@@ -43,6 +43,7 @@ export interface StartOptions {
   quit?: () => void;
   restart?: () => void;
   show?: (path: string) => void;
+  callShortcut?: CallShortcut;
   /** Jeton de la fenêtre de l'application (et des tests) ; tiré au hasard sinon. */
   apiToken?: string;
   /** Rend caducs les jetons des navigateurs reliés (npm run serve -- --disconnect). */
@@ -165,6 +166,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
         windowed: options.windowed,
         quit,
         show: options.show,
+        callShortcut: options.callShortcut,
         installer,
         uninstaller: options.uninstaller,
         restart,

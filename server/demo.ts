@@ -2,7 +2,7 @@ import { addDays, toLocalISODate } from '../shared/dates';
 import { translate, type Language } from '../shared/i18n';
 import { DEFAULT_COLUMNS, SUGGESTED_COLUMNS, type PipelineColumn } from '../shared/pipeline';
 import { DEFAULT_PROFILE, type SearchProfile } from '../shared/profile';
-import { APPLICATION_DEFAULTS, BACKUP_VERSION, type Application, type ApplicationEvent, type Backup } from '../shared/schema';
+import { APPLICATION_DEFAULTS, BACKUP_VERSION, type Application, type ApplicationEvent, type Backup, type Contact, type Debrief } from '../shared/schema';
 import { DEMO_EN } from './demo-en';
 
 const CASE_STUDY: PipelineColumn = {
@@ -48,7 +48,7 @@ const OFFERS: readonly Offer[] = [
   { company: 'Solène Énergie', position: 'Stage Data engineer', status: 'to_sort', interest: 4.5, location: 'Lyon', workMode: 'hybrid', salary: '1 300 €/mois', duration: '6 mois', source: 'Recherche IA', tags: ['Python', 'Airflow'], notes: 'Pipelines de données de production solaire, équipe de six personnes.\n\nPoints forts : métier et secteur recherchés, deux jours de télétravail.\nÀ vérifier : date de début annoncée en février.' },
   { company: 'Clinéo', position: 'Stage Développement backend', status: 'to_sort', due: 12, interest: 4, location: 'Grenoble', workMode: 'hybrid', source: 'Recherche IA', tags: ['Python', 'Santé'], notes: 'API de suivi de patients, encadrement par deux développeurs.' },
   { company: 'Atelier Numa', position: 'Stage Développement web', status: 'to_sort', interest: 2.5, location: 'Paris', workMode: 'onsite', source: 'Recherche IA', notes: 'Sites vitrines, peu de données.' },
-  { company: 'Fluvio Transport', position: 'Stage Data analyst', status: 'to_sort', interest: 3, location: 'Lyon', workMode: 'onsite', source: 'Recherche IA', tags: ['SQL'] },
+  { company: 'Fluvio Transport', position: 'Stage Data analyst', status: 'to_sort', interest: 3, location: 'Lyon', workMode: 'onsite', source: 'Recherche IA', tags: ['SQL'], notes: 'Débutants acceptés. Places limitées : écrivez-nous sur WhatsApp et joignez votre RIB à votre CV.' },
   { company: 'Verdanta', position: 'Candidature spontanée', status: 'idea', interest: 4, location: 'Annecy', source: 'Salon étudiant', notes: 'Rencontrés au forum de l’école, équipe data en création.' },
   { company: 'Boréal Labs', position: 'Stage Recherche appliquée', status: 'idea', interest: 3.5, location: 'Grenoble', tags: ['Recherche'] },
   { company: 'Quartz Finance', position: 'Stage Data engineer', status: 'to_apply', due: 4, interest: 4, location: 'Lyon', workMode: 'hybrid', salary: '1 500 €/mois', source: 'LinkedIn', tags: ['SQL', 'Cloud'] },
@@ -64,7 +64,46 @@ const OFFERS: readonly Offer[] = [
   { company: 'Ligne Claire', position: 'Stage Développement backend', status: 'offer', sent: 48, interest: 4, location: 'Lyon', workMode: 'hybrid', salary: '1 250 €/mois', source: 'Welcome to the Jungle', path: [['interview', 30], ['offer', 3]] },
   { company: 'Basalte Conseil', position: 'Stage Consultant data', status: 'rejected', sent: 40, interest: 2.5, location: 'Lyon', source: 'LinkedIn', path: [['rejected', 27]] },
   { company: 'Iris Média', position: 'Stage Data', status: 'rejected', sent: 52, interest: 3, location: 'Paris', source: 'LinkedIn', path: [['interview', 41], ['rejected', 33]] },
+  { company: 'Garance Textile', position: 'Stage Data', status: 'rejected', sent: 60, interest: 2.5, location: 'Roubaix', source: 'LinkedIn', path: [['rejected', 51]] },
+  { company: 'Opaline Énergie', position: 'Stage Data analyst', status: 'rejected', sent: 57, interest: 3, location: 'Lyon', source: 'Site de l’entreprise', path: [['rejected', 42]] },
+  { company: 'Cobalt Industrie', position: 'Stage Développement', status: 'rejected', sent: 55, interest: 3, location: 'Saint-Étienne', source: 'LinkedIn', path: [['rejected', 47]] },
   { company: 'Sextant Logistique', position: 'Stage BI', status: 'rejected', interest: 2, location: 'Marseille', source: 'Recherche IA', notes: 'Écartée au tri : trop loin.' },
+];
+
+interface DemoDebrief extends Pick<Debrief, 'kind' | 'questions' | 'salary' | 'feeling' | 'notes'> {
+  company: string;
+  daysAgo: number;
+}
+
+const DEBRIEFS: readonly DemoDebrief[] = [
+  {
+    company: 'Grenat Robotique', daysAgo: 9, kind: 'interview', feeling: 3, salary: '1 200 €/mois',
+    questions: 'Présentez-vous en deux minutes.\nPourquoi notre entreprise ?\nRacontez un problème difficile que vous avez résolu.',
+    notes: 'Équipe de huit, beaucoup de C++. Préparer un exemple de projet embarqué.',
+  },
+  {
+    company: 'Iris Média', daysAgo: 41, kind: 'interview', feeling: 2, salary: '',
+    questions: 'Pourquoi notre entreprise ?\nComment vérifiez-vous la qualité d’un jeu de données ?\nOù vous voyez-vous dans trois ans ?',
+    notes: 'Trop vague sur mes projets : donner des chiffres la prochaine fois.',
+  },
+];
+
+interface DemoContact extends Pick<Contact, 'name' | 'role' | 'company' | 'email' | 'notes'> {
+  linkedTo: string[];
+  last: number;
+  next: number | null;
+}
+
+const CONTACTS: readonly DemoContact[] = [
+  { name: 'Lina Morel', role: 'Data engineer', company: 'Ondine Eau', email: 'lina.morel@ondine-eau.example', notes: 'Rencontrée au forum de l’école.', linkedTo: ['Ondine Eau'], last: 30, next: null },
+  { name: 'Hugo Ferrand', role: 'Chargé de recrutement', company: 'Verdanta', email: 'hugo.ferrand@verdanta.example', notes: 'L’équipe data se crée au printemps.', linkedTo: ['Verdanta'], last: 45, next: 0 },
+  { name: 'Inès Caron', role: 'Consultante', company: 'Cabinet Aster', email: 'ines.caron@aster.example', notes: 'Suit deux de mes candidatures.', linkedTo: ['Nimbus Cloud', 'Ligne Claire'], last: 12, next: 9 },
+];
+
+const ANSWERS: readonly { label: string; text: string }[] = [
+  { label: 'Disponibilité', text: 'Disponible à partir de mars, pour un stage de six mois à temps plein.' },
+  { label: 'Présentation', text: 'En master 2 informatique, je cherche un stage de fin d’études en data engineering. J’ai déjà passé quatre mois en développement web, et j’aime rendre des données fiables et faciles à utiliser.' },
+  { label: 'Portfolio', text: 'https://portfolio.example' },
 ];
 
 function slug(company: string): string {
@@ -143,6 +182,15 @@ export function demoBackup(now: Date, lang: Language = 'fr'): Backup {
       sectors: PROFILE.sectors.map(tr),
       languages: PROFILE.languages.map(tr),
     },
+    debriefs: DEBRIEFS.map(({ company, daysAgo, ...debrief }, i): Debrief => ({
+      ...debrief, id: `demo-d${i + 1}`, applicationId: idOf(company), date: ago(daysAgo), answerBy: null, createdAt: stamp(daysAgo, i),
+      salary: debrief.salary && tr(debrief.salary), questions: tr(debrief.questions), notes: tr(debrief.notes),
+    })),
+    contacts: CONTACTS.map(({ linkedTo, last, next, ...contact }, i): Contact => ({
+      ...contact, id: `demo-p${i + 1}`, role: tr(contact.role), notes: tr(contact.notes), phone: '', link: '',
+      lastContactAt: ago(last), nextContactAt: next === null ? null : addDays(today, next), applicationIds: linkedTo.map(idOf), createdAt: stamp(last, i),
+    })),
+    answers: ANSWERS.map(({ label, text }, i) => ({ id: `demo-a${i + 1}`, label: tr(label), text: tr(text) })),
     settings: { followUpDays: 10, weeklyGoal: 5, weeklyTriageGoal: 15, language: lang },
   };
 }

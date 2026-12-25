@@ -193,10 +193,11 @@ describe('base de données', () => {
 
   it('ajoute « Abandonnée » à droite d’une base qui ne l’avait pas, sans rétablir une colonne supprimée', () => {
     const file = join(dir, 'suivi.db');
+    /** Version de la base juste avant l'ajout d'« Abandonnée ». */
+    const BEFORE = 6;
     const rewind = (sql: string) => {
       const db = openDatabase(file);
-      const { user_version: version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
-      db.exec(`${sql}; PRAGMA user_version = ${version - 1};`);
+      db.exec(`${sql}; PRAGMA user_version = ${BEFORE};`);
       db.close();
     };
     rewind("DELETE FROM pipeline_columns WHERE id = 'withdrawn'; INSERT INTO pipeline_columns (id, label, tone, phase, position) VALUES ('c-1', 'Mienne', 'lime', 'responded', 7)");

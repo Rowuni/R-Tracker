@@ -33,6 +33,13 @@ describe('sauvegardes automatiques', () => {
     expect(backups()).toEqual([]);
   });
 
+  it('sauvegarde aussi des contacts ou des réponses sans candidature', () => {
+    const { services, auto } = setup();
+    services.answers.create({ label: 'Lien', text: 'https://exemple.example' });
+    expect(auto.run()?.applications).toBe(0);
+    expect(auto.run()).toBeNull();
+  });
+
   it('écrit une copie par jour, seulement quand les données changent', () => {
     const { services, auto } = setup();
     services.applications.create({ company: 'Alpha' });

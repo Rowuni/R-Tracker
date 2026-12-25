@@ -106,6 +106,8 @@ export interface SystemStatus {
   autostart: { available: boolean; enabled: boolean };
   /** Application de bureau : fermer la fenêtre laisse R-Tracker près de l'horloge. */
   keepRunning: { available: boolean; enabled: boolean };
+  /** Raccourci « On m'appelle » : `busy` si un autre programme l'utilise déjà. */
+  callShortcut: { available: boolean; enabled: boolean; busy: boolean };
   uninstall: UninstallStatus;
   canQuit: boolean;
   errorLog: boolean;

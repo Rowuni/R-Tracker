@@ -16,6 +16,8 @@ export interface PromptContext {
   pipeline: Pipeline;
   today: string;
   lang?: Language;
+  /** Questions notées après d'autres entretiens, les plus fréquentes d'abord. */
+  askedQuestions?: readonly string[];
 }
 
 export interface PromptOptions {
@@ -305,12 +307,15 @@ function buildLetter(ctx: PromptContext, { application }: PromptOptions): string
   );
 }
 
+const MAX_ASKED = 15;
+
 function buildInterview(ctx: PromptContext, { application }: PromptOptions): string {
   const tr = translator(ctx.lang);
   return sections(
     ['', tr('Prépare-moi à un entretien pour cette candidature.')],
     [tr('La candidature'), applicationBrief(application, tr)],
     [tr('Mon profil'), describeSituation(ctx.profile, ctx.lang)],
+    [tr('Questions déjà posées à mes entretiens'), (ctx.askedQuestions ?? []).slice(0, MAX_ASKED).map((q) => `- ${q}`).join('\n')],
     [tr('Ce que j’attends'), lines(tr,
       '1. L’essentiel à savoir sur l’entreprise : activité, produit, actualité récente, avec tes sources.',
       '2. Les dix questions les plus probables pour ce poste, dont la moitié techniques, et ce que chacune cherche à évaluer.',

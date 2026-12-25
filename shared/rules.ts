@@ -1,6 +1,7 @@
 import { translator, type Language } from './i18n';
-import type { Application, ApplicationData, ApplicationEvent } from './schema';
+import type { Application, ApplicationData, ApplicationEvent, Pause } from './schema';
 import { addDays, daysBetween, timestampToLocalDate } from './dates';
+import { activePause, overdueSince } from './pause';
 import { SENT_PHASES, type Pipeline } from './pipeline';
 
 /** Une offre « Refusée » avant l'envoi ne reçoit pas de date de candidature. */
@@ -34,9 +35,9 @@ const UPCOMING_WINDOW_DAYS = 7;
 /** Au-delà, l'offre est sans doute close : plus de rappel. */
 const DEADLINE_GRACE_DAYS = 7;
 
-function scheduledReminder(app: Application, today: string, tr: Tr): Reminder | null {
+function scheduledReminder(app: Application, today: string, pauses: readonly Pause[], tr: Tr): Reminder | null {
   if (app.nextActionAt === null) return null;
-  const overdueDays = daysBetween(app.nextActionAt, today);
+  const overdueDays = overdueSince(app.nextActionAt, today, pauses);
   if (overdueDays < -UPCOMING_WINDOW_DAYS) return null;
   return {
     application: app,
@@ -89,11 +90,12 @@ function followUpReminder(
   today: string,
   followUpDays: number,
   lastFollowUp: string | undefined,
+  pauses: readonly Pause[],
   tr: Tr,
 ): Reminder | null {
   const base = silenceStart(app, lastFollowUp);
   const dueDate = addDays(base, followUpDays);
-  const overdueDays = daysBetween(dueDate, today);
+  const overdueDays = overdueSince(dueDate, today, pauses);
   if (overdueDays < 0) return null;
   const silentDays = daysBetween(base, today);
   const sinceFollowUp = lastFollowUp !== undefined && base === lastFollowUp;
@@ -124,12 +126,13 @@ export function findUnanswered(
   if (days <= 0) return [];
   const followUps = lastFollowUps(events);
   return applications
-    .filter((app) => pipeline.phaseOf(app.status) === 'sent')
+    .filter((app) => pipeline.phaseOf(app.status) === 'sent' && (app.nextActionAt === null || app.nextActionAt < today))
     .map((app) => ({ application: app, silentDays: daysBetween(silenceStart(app, followUps.get(app.id)), today) }))
     .filter((u) => u.silentDays >= days)
     .sort((a, b) => b.silentDays - a.silentDays);
 }
 
+/** Aucun rappel pendant une pause. Au retour, seules les dates limites, bien réelles, gardent leur retard. */
 export function computeReminders(
   applications: readonly Application[],
   today: string,
@@ -137,18 +140,20 @@ export function computeReminders(
   events: readonly ApplicationEvent[],
   pipeline: Pipeline,
   lang: Language = 'fr',
+  pauses: readonly Pause[] = [],
 ): Reminder[] {
+  if (activePause(pauses, today) !== null) return [];
   const tr = translator(lang);
   const followUps = lastFollowUps(events);
   return applications
     .filter((app) => pipeline.groupOf(app.status) !== 'closed')
     .map((app) => {
       const phase = pipeline.phaseOf(app.status);
-      if (phase === 'prospect') return mostUrgent([scheduledReminder(app, today, tr), deadlineReminder(app, today, tr)]);
+      if (phase === 'prospect') return mostUrgent([scheduledReminder(app, today, pauses, tr), deadlineReminder(app, today, tr)]);
       return (
-        scheduledReminder(app, today, tr) ??
+        scheduledReminder(app, today, pauses, tr) ??
         (app.nextActionAt === null && phase === 'sent'
-          ? followUpReminder(app, today, followUpDays, followUps.get(app.id), tr)
+          ? followUpReminder(app, today, followUpDays, followUps.get(app.id), pauses, tr)
           : null)
       );
     })

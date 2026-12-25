@@ -127,7 +127,7 @@ function registerReadTools(server: McpServer, services: Services, read: Readers)
       const events = services.events.findAll();
       const stats = computeStats(applications, events, today, pipeline);
       const settings = services.settings.get();
-      const reminders = computeReminders(applications, today, settings.followUpDays, events, pipeline, settings.language);
+      const reminders = computeReminders(applications, today, settings.followUpDays, events, pipeline, settings.language, settings.pauses);
       const { sent, active, responded, interviews, offers, responseRate, avgResponseDays, thisWeek, triagedThisWeek } = stats;
       return reply({
         avertissement: UNTRUSTED,

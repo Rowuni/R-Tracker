@@ -4,8 +4,11 @@ import { BACKUP_VERSION, DEFAULT_SETTINGS, type Backup, type RestoreResult } fro
 import { DEFAULT_SEARCH_ID, DEFAULT_SEARCH_NAME, type StoredSearch } from '../../shared/searches';
 import { transaction, type Db } from '../db';
 import { RuleError } from '../errors';
+import type { AnswersRepo } from '../repos/answers-repo';
 import type { ApplicationsRepo } from '../repos/applications-repo';
 import type { ColumnsRepo } from '../repos/columns-repo';
+import type { ContactsRepo } from '../repos/contacts-repo';
+import type { DebriefsRepo } from '../repos/debriefs-repo';
 import type { EventsRepo } from '../repos/events-repo';
 import type { SearchesRepo } from '../repos/searches-repo';
 import type { SettingsRepo } from '../repos/settings-repo';
@@ -17,6 +20,9 @@ export interface BackupDeps {
   settings: SettingsRepo;
   columns: ColumnsRepo;
   searches: SearchesRepo;
+  debriefs: DebriefsRepo;
+  contacts: ContactsRepo;
+  answers: AnswersRepo;
   now?: () => Date;
 }
 
@@ -32,6 +38,8 @@ function columnsOf(backup: Backup): readonly PipelineColumn[] {
   if (lost) throw new RuleError('Sauvegarde invalide : statut inconnu « {0} » ({1})', lost.status, lost.company);
   return columns;
 }
+
+const uniqueById = <T extends { id: string }>(records: readonly T[]): T[] => [...new Map(records.map((r) => [r.id, r])).values()];
 
 function firstSearch(createdAt: string, profile: StoredSearch['profile']): StoredSearch {
   return { id: DEFAULT_SEARCH_ID, name: DEFAULT_SEARCH_NAME, createdAt, archivedAt: null, profile };
@@ -63,17 +71,19 @@ function fitted(sample: Backup, pipeline: Pipeline): Pick<Backup, 'applications'
 }
 
 export function createBackupService(deps: BackupDeps) {
-  const { db, applications, events, settings, columns, searches } = deps;
+  const { db, applications, events, settings, columns, searches, debriefs, contacts, answers } = deps;
   const now = deps.now ?? (() => new Date());
 
+  /** Les notes d'entretien partent avec leur candidature. */
   function clear(): void {
     events.deleteAll();
     applications.deleteAll();
+    contacts.deleteAll();
   }
 
   function searchesOf(backup: Backup): { list: StoredSearch[]; active: string } {
     const list = backup.searches
-      ? [...new Map(backup.searches.map((s) => [s.id, s])).values()]
+      ? uniqueById(backup.searches)
       : [firstSearch(now().toISOString(), backup.profile ?? searches.profile(searches.activeId()))];
     const active = list.some((s) => s.id === backup.activeSearch) ? (backup.activeSearch as string) : list[0].id;
     return { list, active };
@@ -91,6 +101,9 @@ export function createBackupService(deps: BackupDeps) {
         profile: searches.profile(searches.activeId()),
         searches: searches.exportAll(),
         activeSearch: searches.activeId(),
+        debriefs: debriefs.findEverything(),
+        contacts: contacts.list(),
+        answers: answers.list(),
       };
     },
 
@@ -98,6 +111,10 @@ export function createBackupService(deps: BackupDeps) {
       const restoredColumns = columnsOf(backup);
       return transaction(db, () => {
         const restoredSearches = searchesOf(backup);
+        // Sauvegarde antérieure aux contacts : ceux d'ici sont gardés, comme le profil.
+        const restoredContacts = uniqueById(backup.contacts ?? contacts.list());
+        // De même pour les notes d'entretien des candidatures qu'elle contient.
+        const restoredDebriefs = uniqueById(backup.debriefs ?? debriefs.findEverything());
         const searchIds = new Set(restoredSearches.list.map((s) => s.id));
         clear();
         settings.setSampleData(false);
@@ -117,6 +134,12 @@ export function createBackupService(deps: BackupDeps) {
           if (eventIds.has(event.id)) continue;
           events.insert(event);
           eventIds.add(event.id);
+        }
+        for (const debrief of restoredDebriefs) if (ids.has(debrief.applicationId)) debriefs.insert(debrief);
+        for (const contact of restoredContacts) contacts.insert(contact);
+        if (backup.answers) {
+          answers.deleteAll();
+          for (const answer of uniqueById(backup.answers)) answers.insert(answer);
         }
         if (backup.settings) settings.set({ ...settings.get(), ...backup.settings });
         return { applications: ids.size, events: eventIds.size };
@@ -158,7 +181,7 @@ export function createBackupService(deps: BackupDeps) {
 
     loadSample(sample: Backup): RestoreResult {
       // Jamais sur des recherches déjà créées, même vides : tout serait remplacé.
-      if (applications.count() > 0 || searches.list().length > 1) {
+      if (applications.count() > 0 || searches.list().length > 1 || contacts.list().length > 0 || answers.list().length > 0) {
         throw new RuleError('Les données d’exemple ne se chargent que dans une application vide.');
       }
       return transaction(db, () => {
@@ -171,7 +194,11 @@ export function createBackupService(deps: BackupDeps) {
     clearSample(): void {
       if (!service.sampleActive()) throw new RuleError('Aucune donnée d’exemple à effacer.');
       transaction(db, () => {
+        // Contacts et réponses écrits pendant l'essai : ce sont de vraies données, elles restent.
+        const kept = contacts.list().filter((c) => !c.id.startsWith(DEMO_ID));
         clear();
+        for (const contact of kept) contacts.insert(contact);
+        for (const { id } of answers.list()) if (id.startsWith(DEMO_ID)) answers.delete(id);
         columns.replaceAll(DEFAULT_COLUMNS);
         searches.replaceAll([firstSearch(now().toISOString(), DEFAULT_PROFILE)]);
         searches.setActive(DEFAULT_SEARCH_ID);
