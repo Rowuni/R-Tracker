@@ -2,7 +2,8 @@ import { ChevronDown } from 'lucide-react';
 import { type PhaseGroup } from '@shared/pipeline';
 import { cn } from '@/lib/cn';
 import { usePipeline } from '@/lib/queries';
-import { toneStyle } from '@/lib/status-style';
+import { toneDot } from '@/lib/status-style';
+import { buttonClasses } from '../ui/button';
 import { Select, type SelectProps } from '../ui/field';
 import { Menu, MenuItem, MenuLabel } from '../ui/menu';
 import { t } from '@/lib/i18n';
@@ -11,16 +12,15 @@ const GROUPS = Object.keys(GROUP_LABELS) as PhaseGroup[];
 
 export function StatusDot({ status, className }: { status: string; className?: string }) {
   const { tone } = usePipeline().get(status);
-  return <span className={cn('inline-block size-2 shrink-0 rounded-full', toneStyle(tone).dot, className)} aria-hidden />;
+  return <span className={cn('inline-block size-2 shrink-0 rounded-full', toneDot(tone), className)} aria-hidden />;
 }
 
-const BADGE = 'inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset';
-
+/** Pas de pastille colorée : le statut est une donnée courante, seul le point porte la couleur de la colonne. */
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
-  const { label, tone } = usePipeline().get(status);
+  const { label } = usePipeline().get(status);
   return (
-    <span className={cn(BADGE, toneStyle(tone).badge, className)}>
-      <span className={cn('inline-block size-1.5 shrink-0 rounded-full', toneStyle(tone).dot)} aria-hidden />
+    <span className={cn('inline-flex max-w-full items-center gap-2 text-sm whitespace-nowrap text-fg', className)}>
+      <StatusDot status={status} />
       <span className="truncate">{label}</span>
     </span>
   );
@@ -58,7 +58,7 @@ interface StatusMenuProps {
 
 export function StatusMenu({ value, onChange, disabled }: StatusMenuProps) {
   const pipeline = usePipeline();
-  const { label, tone } = pipeline.get(value);
+  const { label } = pipeline.get(value);
   return (
     <Menu
       align="start"
@@ -67,11 +67,11 @@ export function StatusMenu({ value, onChange, disabled }: StatusMenuProps) {
           type="button"
           disabled={disabled}
           aria-label={t('Statut actuel : {0}. Changer', label)}
-          className={cn(BADGE, 'py-1 transition hover:brightness-95 disabled:opacity-60 dark:hover:brightness-125', toneStyle(tone).badge)}
+          className={buttonClasses('secondary', 'sm')}
         >
-          <StatusDot status={value} className="size-1.5" />
+          <StatusDot status={value} />
           {label}
-          <ChevronDown className="size-3 opacity-70" />
+          <ChevronDown className="text-muted" />
         </button>
       }
     >

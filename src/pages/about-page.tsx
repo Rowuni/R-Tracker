@@ -1,11 +1,11 @@
-import { Bug, Code, FileText, GraduationCap, LifeBuoy, Mail, Newspaper, Scale, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Bug, Code, FileText, GraduationCap, Mail, Newspaper, ShieldCheck, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { UpdatesCard } from '@/components/about/updates-card';
 import { Logo } from '@/components/layout/sidebar';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { PageHeader } from '@/components/ui/misc';
+import { Page, PageHeader } from '@/components/ui/misc';
 import { api, errorMessage } from '@/lib/api';
 import { openTutorial } from '@/lib/dialogs';
 import { t } from '@/lib/i18n';
@@ -31,7 +31,7 @@ function Points({ items }: { items: readonly string[] }) {
 function LicenseCard() {
   return (
     <Card>
-      <CardHeader icon={<Scale />} title={t('Licence')} description="CC BY-NC-SA 4.0" />
+      <CardHeader title={t('Licence {0}', 'CC BY-NC-SA 4.0')} />
       <CardBody className="space-y-4">
         <Points
           items={[
@@ -49,7 +49,7 @@ function LicenseCard() {
 function PrivacyCard() {
   return (
     <Card>
-      <CardHeader icon={<ShieldCheck />} title={t('Vos données')} />
+      <CardHeader title={t('Vos données')} />
       <CardBody className="space-y-4">
         <Points
           items={[
@@ -67,20 +67,19 @@ function HelpCard({ errorLog }: { errorLog: boolean }) {
   const openLog = () => api.openErrorLog().catch((error) => toast.info(errorMessage(error)));
   return (
     <Card>
-      <CardHeader icon={<LifeBuoy />} title={t('Aide et contact')} />
+      <CardHeader title={t('Aide et contact')} />
       <CardBody className="space-y-4">
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="primary" onClick={openTutorial}><GraduationCap /> {t('Relancer la visite guidée')}</Button>
+          <Button size="sm" onClick={openTutorial}><GraduationCap /> {t('Relancer la visite guidée')}</Button>
           <ExternalLink href={`${REPOSITORY_URL}/issues/new/choose`} icon={Bug}>{t('Signaler un problème')}</ExternalLink>
           <ExternalLink href={repositoryFile('CHANGELOG.md')} icon={Newspaper}>{t('Nouveautés')}</ExternalLink>
           <ExternalLink href={REPOSITORY_URL} icon={Code}>{t('Code source')}</ExternalLink>
         </div>
-        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-          <Mail className="size-4" /> {t('Une question, une idée ?')}
-          <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-accent hover:underline">{CONTACT_EMAIL}</a>
-        </p>
+        <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
+          <Mail className="size-4" /> {CONTACT_EMAIL}
+        </a>
         {errorLog && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+          <div className="flex flex-wrap items-center gap-3">
             <Button size="sm" variant="ghost" onClick={openLog}><FileText /> {t('Ouvrir le journal des erreurs')}</Button>
             <span className="text-xs text-muted">{t('À joindre à un signalement de bug, après avoir relu ce qu’il contient.')}</span>
           </div>
@@ -95,22 +94,19 @@ export function AboutPage() {
   const { data: updates } = useUpdates();
   const version = updates?.current ?? system?.version;
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8">
+    <Page>
       <PageHeader title={t('À propos')} />
-      <section className="mb-6 flex items-center gap-4 rounded-2xl bg-surface p-6 ring-1 ring-line">
+      <section className="mb-6 flex items-center gap-4">
         <Logo className="size-14 shrink-0" />
         <div className="min-w-0">
           <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">R-Tracker</h2>
-          {version && <p className="text-sm font-medium text-fg/80">{t('Version {0}', version)}</p>}
-          <p className="mt-1 text-sm text-muted">{t('Le suivi de vos candidatures, de l’offre repérée à la réponse de l’entreprise, sur votre ordinateur.')}</p>
+          {version && <p className="text-sm text-muted">{t('Version {0}', version)}</p>}
         </div>
       </section>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <UpdatesCard />
-        <LicenseCard />
-        <PrivacyCard />
-        <HelpCard errorLog={Boolean(system?.errorLog)} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="space-y-4"><UpdatesCard /><PrivacyCard /></div>
+        <div className="space-y-4"><HelpCard errorLog={Boolean(system?.errorLog)} /><LicenseCard /></div>
       </div>
-    </div>
+    </Page>
   );
 }

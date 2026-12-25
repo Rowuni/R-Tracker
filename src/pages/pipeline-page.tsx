@@ -22,6 +22,7 @@ import { Input, Select } from '@/components/ui/field';
 import { EmptyState, PageHeader, PageLoader } from '@/components/ui/misc';
 import { useReminders } from '@/hooks/use-reminders';
 import { useSheetActions } from '@/hooks/use-sheet';
+import { useUrlChoice, useUrlText } from '@/hooks/use-url-state';
 import { isStringArray, useStoredState } from '@/hooks/use-stored-state';
 import { tourApplicationIds, useTutorialOpen } from '@/lib/dialogs';
 import { nextColumnSort, sortColumn, type ColumnSort } from '@/lib/filters';
@@ -31,6 +32,8 @@ import { t, tt } from '@/lib/i18n';
 type ColumnSorts = Readonly<Record<string, ColumnSort | undefined>>;
 
 const NO_APPS: readonly Application[] = [];
+const INTERESTS = ['0', '3', '4', '5'] as const;
+type MinInterest = (typeof INTERESTS)[number];
 
 function groupByColumn(apps: readonly Application[], sorts: ColumnSorts, pipeline: Pipeline): Map<string, Application[]> {
   const buckets = new Map<string, Application[]>(pipeline.columns.map((c) => [c.id, []]));
@@ -41,20 +44,20 @@ function groupByColumn(apps: readonly Application[], sorts: ColumnSorts, pipelin
 interface BoardFiltersProps {
   query: string;
   onQuery: (value: string) => void;
-  minInterest: number;
-  onMinInterest: (value: number) => void;
+  onQueryBlur: () => void;
+  minInterest: MinInterest;
+  onMinInterest: (value: MinInterest) => void;
 }
 
-function BoardFilters({ query, onQuery, minInterest, onMinInterest }: BoardFiltersProps) {
+function BoardFilters({ query, onQuery, onQueryBlur, minInterest, onMinInterest }: BoardFiltersProps) {
   return (
     <>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-        <Input value={query} onChange={(e) => onQuery(e.target.value)} placeholder={t('Filtrer')} className="w-44 pl-9" aria-label={t('Filtrer')} />
+        <Input value={query} onChange={(e) => onQuery(e.target.value)} onBlur={onQueryBlur} placeholder={t('Filtrer')} className="w-44 pl-9" aria-label={t('Filtrer')} />
       </div>
-      <Select value={minInterest} onChange={(e) => onMinInterest(Number(e.target.value))} className="w-auto" aria-label={t('Intérêt minimum')}>
-        <option value={0}>{t('Tout intérêt')}</option>
-        {[3, 4, 5].map((n) => <option key={n} value={n}>{n === 5 ? t('5 étoiles') : t('{0} étoiles et plus', n)}</option>)}
+      <Select value={minInterest} onChange={(e) => onMinInterest(e.target.value as MinInterest)} className="w-auto" aria-label={t('Intérêt minimum')}>
+        {INTERESTS.map((n) => <option key={n} value={n}>{n === '0' ? t('Tout intérêt') : n === '5' ? t('5 étoiles') : t('{0} étoiles et plus', n)}</option>)}
       </Select>
     </>
   );
@@ -66,7 +69,6 @@ function EmptyBoard({ onNew }: { onNew: () => void }) {
       className="py-6"
       icon={<Columns3 />}
       title={t('Votre pipeline est vide')}
-      description={t('Ajoutez une première candidature ou importez votre fichier de suivi existant.')}
       action={
         <>
           <Button variant="primary" onClick={onNew}><Plus /> {t('Nouvelle candidature')}</Button>
@@ -152,8 +154,9 @@ export function PipelinePage() {
   const sensors = useBoardSensors();
   const touring = useTutorialOpen();
   const { byId: reminders } = useReminders();
-  const [query, setQuery] = useState('');
-  const [minInterest, setMinInterest] = useState(0);
+  const [query, setQuery, flushQuery] = useUrlText('q');
+  const [interest, setInterest] = useUrlChoice('interet', INTERESTS, '0');
+  const minInterest = Number(interest);
   const [active, setActive] = useState<{ kind: DragKind; id: string } | null>(null);
   const [sorts, setSorts] = useState<ColumnSorts>({});
   const [collapsed, setCollapsed] = useStoredState<string[]>('collapsed-columns', [], isStringArray);
@@ -211,10 +214,9 @@ export function PipelinePage() {
     <div className="flex h-full flex-col px-4 pt-6 sm:px-6">
       <PageHeader
         title={t('Pipeline')}
-        description={t('Glissez les cartes ou les en-têtes de colonne pour tout réorganiser.')}
         actions={
           <>
-            <BoardFilters query={query} onQuery={setQuery} minInterest={minInterest} onMinInterest={setMinInterest} />
+            <BoardFilters query={query} onQuery={setQuery} onQueryBlur={flushQuery} minInterest={interest} onMinInterest={setInterest} />
             <Button onClick={() => setExporting(true)} disabled={apps.length === 0} title={filtered ? t('Exporter les candidatures filtrées') : t('Exporter toutes les candidatures')}>
               <Download /> {t('Exporter')}
             </Button>

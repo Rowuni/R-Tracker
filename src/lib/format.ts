@@ -70,10 +70,4 @@ export function formatDateTime(timestamp: string): string {
   return dateTimeFormatter.format(new Date(timestamp));
 }
 
-export function formatSize(bytes: number): string {
-  if (bytes < 1024) return t('{0} o', bytes);
-  if (bytes < 1024 * 1024) return t('{0} Ko', formatNumber(bytes / 1024, 0));
-  return t('{0} Mo', formatNumber(bytes / (1024 * 1024)));
-}
-
 export { hostname } from '@shared/text';

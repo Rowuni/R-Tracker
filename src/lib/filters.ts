@@ -47,11 +47,26 @@ export function filterApplications(apps: readonly Application[], filters: Filter
   );
 }
 
-export type SortKey = 'company' | 'status' | 'appliedAt' | 'nextActionAt' | 'interest' | 'updatedAt';
+const SORT_KEYS = ['company', 'status', 'appliedAt', 'nextActionAt', 'interest', 'updatedAt'] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
 
 export interface SortState {
   key: SortKey;
   dir: 'asc' | 'desc';
+}
+
+export const DEFAULT_SORT: SortState = { key: 'updatedAt', dir: 'desc' };
+
+/** Tri dans l'adresse : « company », ou « -company » en sens inverse. Rien pour le tri par défaut. */
+export function formatSort({ key, dir }: SortState): string | null {
+  if (key === DEFAULT_SORT.key && dir === DEFAULT_SORT.dir) return null;
+  return dir === 'desc' ? `-${key}` : key;
+}
+
+export function parseSort(raw: string | null): SortState {
+  const desc = raw?.startsWith('-') ?? false;
+  const key = SORT_KEYS.find((k) => k === (desc ? raw?.slice(1) : raw));
+  return key ? { key, dir: desc ? 'desc' : 'asc' } : DEFAULT_SORT;
 }
 
 function compareNullable(a: string | null, b: string | null, dir: number): number {

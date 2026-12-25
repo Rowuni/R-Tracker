@@ -1,21 +1,22 @@
-import { Copy, Info, ShieldCheck } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Copy } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { McpLaunch } from '@shared/assistant';
 import { claudeCodeCommand, claudeDesktopConfig, codexConfig } from '@/lib/ai-links';
 import { copyText } from '@/lib/clipboard';
 import { useSetMcpAccess } from '@/lib/queries';
+import { useUrlChoice } from '@/hooks/use-url-state';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { Kbd, Segmented, Switch } from '../ui/misc';
 import { Step, Steps } from '../ui/steps';
 import { t, tx } from '@/lib/i18n';
 
-type App = 'desktop' | 'code' | 'codex';
+const APPS = ['desktop', 'code', 'codex'] as const;
 
 function Snippet({ code, label }: { code: string; label: string }) {
   return (
-    <div className="overflow-hidden rounded-xl bg-subtle ring-1 ring-line">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-1.5">
+    <div className="overflow-hidden rounded-xl bg-subtle">
+      <div className="flex items-center justify-between gap-3 px-3 pt-1.5">
         <span className="text-xs text-muted">{label}</span>
         <Button size="sm" variant="ghost" onClick={() => void copyText(code)}><Copy /> {t('Copier')}</Button>
       </div>
@@ -93,26 +94,19 @@ const EXAMPLES = [
 ];
 
 export function ConnectPanel({ mcp, canWrite }: { mcp: McpLaunch; canWrite: boolean }) {
-  const [app, setApp] = useState<App>('desktop');
+  const [app, setApp] = useUrlChoice('ia', APPS, 'desktop');
   const access = useSetMcpAccess();
   // Le chemin de la commande révèle le système.
   const windows = mcp.command.includes('\\');
   return (
-    <div className="space-y-6">
-      <div className="flex gap-3 rounded-2xl bg-sky-500/10 p-4 text-sm text-sky-900 ring-1 ring-sky-500/20 dark:text-sky-100">
-        <Info className="mt-0.5 size-4 shrink-0" />
-        <div className="space-y-1">
-          <p className="font-semibold">{t('Facultatif, pour les utilisateurs à l’aise avec l’informatique')}</p>
-          <p>{t('Vous n’en avez pas besoin pour utiliser R-Tracker : la recherche depuis l’application et les prompts suffisent. Connecter une IA permet seulement de lui parler de votre suivi dans une conversation : elle le lit, y ajoute des offres et, si vous l’y autorisez, note vos entretiens.')}</p>
-        </div>
-      </div>
-
+    <div className="space-y-4">
+      <p className="text-sm text-muted">{t('Facultatif : une IA installée sur cet ordinateur peut lire votre suivi et y ajouter des offres. Demande d’être à l’aise avec l’informatique.')}</p>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card className="min-w-0 space-y-6 p-5 sm:p-6">
           <div className="space-y-3">
             <h2 className="font-display text-lg font-semibold text-fg">{t('Quelle IA utilisez-vous ?')}</h2>
-            <p className="text-sm text-muted">{t('Il faut une application installée sur cet ordinateur : les sites ChatGPT et Claude dans le navigateur ne peuvent pas se connecter. Si vous hésitez, prenez Claude Desktop.')}</p>
-            <Segmented<App>
+            <p className="text-sm text-muted">{t('Les sites ChatGPT et Claude, dans le navigateur, ne peuvent pas se connecter.')}</p>
+            <Segmented
               label={t('Application d’IA')}
               value={app}
               onChange={setApp}
@@ -126,9 +120,7 @@ export function ConnectPanel({ mcp, canWrite }: { mcp: McpLaunch; canWrite: bool
           {app === 'desktop' && <DesktopSteps mcp={mcp} />}
           {app === 'code' && <CodeSteps mcp={mcp} windows={windows} />}
           {app === 'codex' && <CodexSteps mcp={mcp} windows={windows} />}
-          <p className="border-t border-line pt-4 text-xs text-muted">
-            {t('Les chemins du bloc sont ceux de R-Tracker sur cet ordinateur : ils sont remplis pour vous, ne les modifiez pas. Si vous déplacez R-Tracker, revenez copier le nouveau bloc. R-Tracker n’a pas besoin d’être ouvert pendant la conversation.')}
-          </p>
+          <p className="text-sm text-muted">{t('Si vous déplacez R-Tracker, revenez copier le nouveau bloc.')}</p>
         </Card>
 
         <div className="space-y-6 text-sm">
@@ -137,7 +129,7 @@ export function ConnectPanel({ mcp, canWrite }: { mcp: McpLaunch; canWrite: bool
             <ul className="mt-2 space-y-2 text-muted">{EXAMPLES.map((e) => <li key={e}>« {e} »</li>)}</ul>
           </section>
           <section>
-            <h3 className="flex items-center gap-1.5 font-semibold text-fg"><ShieldCheck className="size-4" /> {t('Ce que l’IA peut faire')}</h3>
+            <h3 className="font-semibold text-fg">{t('Ce que l’IA peut faire')}</h3>
             <p className="mt-2 text-muted">
               {t('Lire votre suivi et ajouter des offres. Elle ne peut rien supprimer. Ce qu’elle lit, notes et contacts compris, est envoyé à son fournisseur. Gardez la validation de ses actions, surtout si elle consulte aussi le web.')}
             </p>

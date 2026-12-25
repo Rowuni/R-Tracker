@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { PIPELINE, makeApp } from '../../test/fixtures';
 import {
   EMPTY_FILTERS,
+  DEFAULT_SORT,
   distinctValues,
   filterApplications,
+  formatSort,
   nextColumnSort,
   nextSort,
+  parseSort,
   sortApplications,
   sortColumn,
 } from './filters';
@@ -90,5 +93,17 @@ describe('utilitaires', () => {
   it('liste les valeurs distinctes triées', () => {
     expect(distinctValues(apps, (a) => a.tags)).toEqual(['data', 'ia', 'web']);
     expect(distinctValues(apps, (a) => [a.source])).toEqual(['Indeed', 'LinkedIn']);
+  });
+});
+
+describe('tri gardé dans l’adresse', () => {
+  it('se relit tel qu’il a été écrit, dans les deux sens', () => {
+    for (const sort of [{ key: 'company', dir: 'asc' }, { key: 'interest', dir: 'desc' }] as const) expect(parseSort(formatSort(sort))).toEqual(sort);
+    expect(formatSort({ key: 'interest', dir: 'desc' })).toBe('-interest');
+  });
+
+  it('n’écrit rien pour le tri par défaut, et y revient si l’adresse est fausse', () => {
+    expect(formatSort(DEFAULT_SORT)).toBeNull();
+    for (const raw of [null, '', '-', 'inconnu', 'constructor', '--company']) expect(parseSort(raw)).toEqual(DEFAULT_SORT);
   });
 });

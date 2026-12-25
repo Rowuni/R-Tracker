@@ -1,6 +1,7 @@
-import { tl } from '@/lib/i18n';
+import { t, tl } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
-import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import { Info } from 'lucide-react';
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 const CONTROL =
   'w-full rounded-lg bg-surface text-sm text-fg ring-1 ring-inset ring-line shadow-xs transition ' +
@@ -52,31 +53,33 @@ export function Select({ className, children, ...props }: SelectProps) {
 interface FieldProps {
   label: string;
   htmlFor?: string;
-  /** Précision courte, sur la ligne du libellé. */
-  note?: ReactNode;
-  hint?: ReactNode;
+  /** Précision utile mais secondaire, dans une infobulle à côté du libellé. */
+  hint?: string;
   error?: string;
   className?: string;
   children: ReactNode;
 }
 
-export function Field({ label, htmlFor, note, hint, error, className, children }: FieldProps) {
-  const heading = (
-    <label htmlFor={htmlFor} className="text-xs font-medium text-muted">
-      {label}
-    </label>
-  );
+/** Infobulle au survol, au clavier et au toucher ; elle prend la largeur du parent « relative », pour ne jamais en sortir. */
+export function Hint({ text }: { text: string }) {
+  const id = useId();
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      {note
-        ? <div className="flex flex-wrap items-baseline gap-x-2">{heading}<span className="text-xs text-muted">{note}</span></div>
-        : heading}
+    <>
+      <button type="button" aria-label={t('Aide')} aria-describedby={id} className="peer cursor-help rounded-full"><Info className="size-3.5" aria-hidden /></button>
+      <span id={id} role="tooltip" className="pointer-events-none invisible absolute inset-x-0 top-5 z-20 rounded-lg bg-fg px-3 py-2 text-xs text-surface peer-hover:visible peer-focus:visible">{text}</span>
+    </>
+  );
+}
+
+export function Field({ label, htmlFor, hint, error, className, children }: FieldProps) {
+  return (
+    <div className={cn('relative flex flex-col gap-1.5', className)}>
+      <div className="flex items-center gap-1.5 text-muted">
+        <label htmlFor={htmlFor} className="text-xs font-medium">{label}</label>
+        {hint && <Hint text={hint} />}
+      </div>
       {children}
-      {error ? (
-        <p className="text-xs text-rose-600 dark:text-rose-400">{tl(error)}</p>
-      ) : hint ? (
-        <p className="text-xs text-muted">{hint}</p>
-      ) : null}
+      {error && <p className="text-xs text-rose-600 dark:text-rose-400">{tl(error)}</p>}
     </div>
   );
 }

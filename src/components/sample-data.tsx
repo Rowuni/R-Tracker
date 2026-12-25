@@ -23,7 +23,7 @@ export function SampleDataBanner() {
     if (!ok) return;
     clear.mutate(undefined, {
       onSuccess: () => {
-        toast.success(t('Application remise à zéro'), { description: t('À vous de jouer !') });
+        toast.success(t('Application remise à zéro'));
         void navigate('/');
       },
     });

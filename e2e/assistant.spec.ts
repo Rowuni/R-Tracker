@@ -79,7 +79,7 @@ test('un prompt prêt à l’emploi se prépare pour une candidature', async ({ 
   await page.getByRole('tab', { name: /^Prompts prêts/ }).click();
   await page.getByRole('button', { name: /^Préparer un entretien/ }).click();
   await expect(page.getByText('Choisissez d’abord la candidature concernée.')).toBeVisible();
-  await page.getByLabel('Candidature concernée').selectOption({ label: 'Acme · Data engineer' });
+  await page.getByLabel('Candidature concernée').selectOption({ label: 'Acme (Data engineer)' });
   await page.getByRole('button', { name: 'Lire le prompt' }).click();
   await expect(page.getByTestId('prompt-text')).toContainText('Acme');
 });

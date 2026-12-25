@@ -1,7 +1,4 @@
-import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CalendarDays, Clock, ExternalLink, Globe, Hourglass, Inbox, Laptop, MapPin, PenLine, Sparkles,
-  Undo2, Upload, Wallet,
-} from 'lucide-react';
+import { Bot, CalendarDays, Clock, ExternalLink, Globe, Hourglass, Inbox, Laptop, MapPin, PenLine, Undo2, Upload, Wallet } from 'lucide-react';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { startOfWeek, todayISO } from '@shared/dates';
@@ -10,18 +7,21 @@ import { triagedDates } from '@shared/stats';
 import { Button, buttonClasses, type ButtonVariant } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/field';
-import { EmptyState, Kbd, PageHeader, PageLoader } from '@/components/ui/misc';
+import { EmptyState, Kbd, Meter, Page, PageHeader, PageLoader } from '@/components/ui/misc';
 import { Stars } from '@/components/ui/stars';
 import { isLayerOpen, isTypingTarget, useWindowKeydown } from '@/hooks/use-hotkeys';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { useTriage, type Triage } from '@/hooks/use-triage';
+import { useUrlChoice } from '@/hooks/use-url-state';
 import { cn } from '@/lib/cn';
-import { formatDate, hostname, pluralize } from '@/lib/format';
+import { formatDate, hostname } from '@/lib/format';
 import { useApplications, useEvents, usePipeline, useSettings } from '@/lib/queries';
 import { ratingFromKey, type TriageOrder } from '@/lib/triage';
 import { t, tx } from '@/lib/i18n';
 import { WORK_MODE_LABELS } from '@/lib/labels';
+
 const UPCOMING = 6;
+const ORDERS: readonly TriageOrder[] = ['interest', 'recent'];
 
 interface Fact {
   icon: ReactNode;
@@ -32,7 +32,7 @@ interface Fact {
 function offerFacts(app: Application): Fact[] {
   const facts: Fact[] = [
     { icon: <MapPin />, label: t('Lieu'), value: app.location },
-    { icon: <Laptop />, label: t('Mode de travail'), value: app.workMode ? WORK_MODE_LABELS[app.workMode] : '' },
+    { icon: <Laptop />, label: t('Mode de travail'), value: app.workMode && WORK_MODE_LABELS[app.workMode] !== app.location ? WORK_MODE_LABELS[app.workMode] : '' },
     { icon: <Wallet />, label: t('Rémunération'), value: app.salary },
     { icon: <Clock />, label: t('Durée'), value: app.duration },
     { icon: <CalendarDays />, label: t('Début'), value: app.startDate ? formatDate(app.startDate) : '' },
@@ -40,14 +40,6 @@ function offerFacts(app: Application): Fact[] {
     { icon: <Globe />, label: t('Source'), value: app.source },
   ];
   return facts.filter((f) => f.value !== '');
-}
-
-function Monogram({ name }: { name: string }) {
-  return (
-    <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent/12 font-display text-2xl font-semibold text-accent" aria-hidden>
-      {name.trim().charAt(0).toUpperCase() || '?'}
-    </span>
-  );
 }
 
 interface OfferCardProps {
@@ -71,7 +63,6 @@ function OfferCard({ app, onEdit, onRate, className, style, onAnimationEnd, ghos
       inert={ghost || undefined}
     >
       <div className="flex items-start gap-4">
-        <Monogram name={app.company} />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-2xl font-semibold tracking-tight text-balance text-fg sm:text-3xl">{app.company}</h2>
           <p className="mt-0.5 text-base text-balance text-fg/75 sm:text-lg">{app.position || t('Poste non précisé')}</p>
@@ -89,9 +80,9 @@ function OfferCard({ app, onEdit, onRate, className, style, onAnimationEnd, ghos
       </div>
 
       {facts.length > 0 && (
-        <ul className="mt-6 flex flex-wrap gap-2">
+        <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2">
           {facts.map((f) => (
-            <li key={f.label} title={f.label} className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-subtle px-2.5 py-1.5 text-sm text-fg [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted">
+            <li key={f.label} title={f.label} className="inline-flex max-w-full items-center gap-1.5 text-sm text-fg [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted">
               {f.icon} <span className="truncate">{f.value}</span>
             </li>
           ))}
@@ -99,14 +90,14 @@ function OfferCard({ app, onEdit, onRate, className, style, onAnimationEnd, ghos
       )}
 
       {app.notes && (
-        <div className="mt-6 border-t border-line pt-5">
+        <div className="mt-8">
           <p className="mb-1.5 text-xs font-medium text-muted">{t('Notes')}</p>
           <p className="max-h-60 max-w-prose overflow-y-auto text-sm leading-relaxed break-words whitespace-pre-wrap text-fg/90">{app.notes}</p>
         </div>
       )}
       {app.tags.length > 0 && (
         <div className="mt-auto flex flex-wrap gap-1.5 pt-5">
-          {app.tags.map((tag) => <span key={tag} className="rounded-md bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">{tag}</span>)}
+          {app.tags.map((tag) => <span key={tag} className="rounded-md bg-subtle px-2 py-0.5 text-xs font-medium text-muted">{tag}</span>)}
         </div>
       )}
     </Card>
@@ -126,7 +117,6 @@ interface Choice {
   key: string;
   keyLabel: string;
   direction: Direction;
-  icon: ReactNode;
   label: string;
   hint: string;
   variant: ButtonVariant;
@@ -140,14 +130,14 @@ function useChoices({ decide, skip }: Triage): Choice[] {
   const drop = pipeline.discard;
   return [
     {
-      key: 'ArrowLeft', keyLabel: '←', direction: 'left', icon: <ArrowLeft />, label: t('Écarter'), hint: t('Classée dans « {0} »', drop.label),
-      variant: 'danger', run: () => decide(drop.id),
+      key: 'ArrowLeft', keyLabel: '←', direction: 'left', label: t('Écarter'), hint: t('Classée dans « {0} »', drop.label),
+      variant: 'secondary', run: () => decide(drop.id),
     },
-    { key: 'ArrowDown', keyLabel: '↓', direction: 'down', icon: <ArrowDown />, label: t('Plus tard'), hint: t('Revient en fin de file'), variant: 'ghost', run: skip },
+    { key: 'ArrowDown', keyLabel: '↓', direction: 'down', label: t('Plus tard'), hint: t('Revient en fin de file'), variant: 'secondary', run: skip },
     ...(later
-      ? [{ key: 'ArrowUp', keyLabel: '↑', direction: 'up' as const, icon: <ArrowUp />, label: later.label, hint: t('À garder sous le coude'), variant: 'secondary' as const, run: () => decide(later.id) }]
+      ? [{ key: 'ArrowUp', keyLabel: '↑', direction: 'up' as const, label: later.label, hint: t('À garder sous le coude'), variant: 'secondary' as const, run: () => decide(later.id) }]
       : []),
-    { key: 'ArrowRight', keyLabel: '→', direction: 'right', icon: <ArrowRight />, label: keep.label, hint: t('Candidature à préparer'), variant: 'primary', run: () => decide(keep.id) },
+    { key: 'ArrowRight', keyLabel: '→', direction: 'right', label: keep.label, hint: t('Candidature à préparer'), variant: 'primary', run: () => decide(keep.id) },
   ];
 }
 
@@ -183,15 +173,15 @@ function DecisionBar({ choices, onChoice }: { choices: readonly Choice[]; onChoi
       {choices.map((c) => (
         <Button
           key={c.key} variant={c.variant} title={c.hint}
-          className="h-14 min-w-0 flex-col gap-0.5 sm:flex-row sm:gap-2"
+          className="h-12 min-w-0"
           onClick={(e) => {
             // Après un clic, Espace ou Entrée ne doivent pas décider de l'offre suivante.
             if (e.detail > 0) e.currentTarget.blur();
             onChoice(c);
           }}
         >
-          <span className="flex min-w-0 items-center gap-2">{c.icon} <span className="truncate">{c.label}</span></span>
-          <Kbd className="hidden border-current/20 bg-transparent text-current opacity-70 lg:inline-flex">{c.keyLabel}</Kbd>
+          <span className="truncate">{c.label}</span>
+          <Kbd className="border-current/20 bg-transparent text-current">{c.keyLabel}</Kbd>
         </Button>
       ))}
     </div>
@@ -211,30 +201,10 @@ function useTriagedThisWeek(): number {
 
 function WeeklyGoal({ done, goal }: { done: number; goal: number }) {
   if (goal <= 0) return null;
-  const ratio = Math.min(done / goal, 1);
   return (
-    <div className="flex items-center gap-2.5 rounded-lg bg-surface px-3 py-1.5 ring-1 ring-line" title={t('Objectif d’offres triées cette semaine (réglable dans les paramètres)')}>
-      <svg viewBox="0 0 36 36" className="size-6 -rotate-90" aria-hidden>
-        <circle cx="18" cy="18" r="15" fill="none" strokeWidth="5" className="stroke-accent/15" />
-        <circle
-          cx="18" cy="18" r="15" fill="none" strokeWidth="5" strokeLinecap="round" pathLength={100} strokeDasharray={`${ratio * 100} 100`}
-          className={cn('transition-[stroke-dasharray] duration-500', done >= goal ? 'stroke-emerald-500' : 'stroke-accent')}
-        />
-      </svg>
-      <span className="text-sm text-fg"><strong className="font-semibold tabular-nums">{done}</strong><span className="text-muted"> {t('/ {0} cette semaine', goal)}</span></span>
-    </div>
-  );
-}
-
-function SessionProgress({ decided, waiting }: { decided: number; waiting: number }) {
-  if (decided === 0) return null;
-  const total = decided + waiting;
-  return (
-    <div className="mb-4 flex items-center gap-3 text-xs text-muted">
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={decided} aria-label={t('Progression du tri')}>
-        <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${(decided / total) * 100}%` }} />
-      </div>
-      <span className="tabular-nums">{t('{0} / {1} pendant cette session', decided, total)}</span>
+    <div className="mr-2 w-40" title={t('Objectif d’offres triées cette semaine (réglable dans les paramètres)')}>
+      <span className="block text-sm text-fg"><strong className="font-semibold tabular-nums">{done}</strong><span className="text-muted"> {t('/ {0} cette semaine', goal)}</span></span>
+      <Meter className="mt-1" label={t('Offres triées')} value={done} max={goal} />
     </div>
   );
 }
@@ -264,9 +234,7 @@ function Upcoming({ apps, onOpen }: { apps: readonly Application[]; onOpen: (id:
 function ShortcutHelp() {
   return (
     <p className="hidden flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted lg:flex">
-      <span className="inline-flex items-center gap-1">{tx('{0}{1}{2}{3} décider', <Kbd>←</Kbd>, <Kbd>↓</Kbd>, <Kbd>↑</Kbd>, <Kbd>→</Kbd>)}</span>
       <span className="inline-flex items-center gap-1">{tx('{0}…{1} noter', <Kbd>1</Kbd>, <Kbd>5</Kbd>)}</span>
-      <span className="inline-flex items-center gap-1">{tx('{0} ouvrir l’annonce', <Kbd>O</Kbd>)}</span>
       <span className="inline-flex items-center gap-1">{tx('{0} annuler', <Kbd>Z</Kbd>)}</span>
     </p>
   );
@@ -276,11 +244,10 @@ function AllSorted({ decided }: { decided: number }) {
   return (
     <EmptyState
       icon={<Inbox />}
-      title={decided > 0 ? t('Tout est trié : {0} pendant cette session', pluralize(decided, 'décision')) : t('Aucune offre à trier')}
-      description={t('Les offres importées ou trouvées par votre IA arrivent ici, pour décider de chacune en quelques secondes.')}
+      title={decided > 0 ? t('Tout est trié') : t('Aucune offre à trier')}
       action={
         <>
-          <Link to="/assistant" className={buttonClasses('primary')}><Sparkles /> {t('Chercher des offres')}</Link>
+          <Link to="/assistant" className={buttonClasses('primary')}><Bot /> {t('Chercher des offres')}</Link>
           <Link to="/import" className={buttonClasses('secondary')}><Upload /> {t('Importer')}</Link>
         </>
       }
@@ -296,7 +263,7 @@ interface Leaving {
 }
 
 export function TriagePage() {
-  const [order, setOrder] = useState<TriageOrder>('interest');
+  const [order, setOrder] = useUrlChoice('ordre', ORDERS, 'interest');
   const triage = useTriage(order);
   const sheet = useSheetActions();
   const { weeklyTriageGoal } = useSettings();
@@ -315,28 +282,26 @@ export function TriagePage() {
   if (triage.isLoading) return <PageLoader />;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
+    <Page>
       <PageHeader
         title={t('Offres à trier')}
-        description={current
-          ? t('{0} en attente. Gardez celles qui valent une candidature, écartez les autres.', pluralize(queue.length, 'offre'))
-          : t('Décidez en quelques secondes de chaque offre reçue.')}
         actions={
           <>
-            <WeeklyGoal done={triagedThisWeek} goal={weeklyTriageGoal} />
             {lastDecision && (
               <Button variant="ghost" onClick={undo} className="max-w-64">
                 <Undo2 /> <span className="truncate">{t('Annuler pour {0}', lastDecision.company)}</span> <Kbd>Z</Kbd>
               </Button>
             )}
-            <Select value={order} onChange={(e) => setOrder(e.target.value as TriageOrder)} className="w-auto" aria-label={t('Ordre')}>
-              <option value="interest">{t('Mieux notées d’abord')}</option>
-              <option value="recent">{t('Plus récentes d’abord')}</option>
-            </Select>
+            <WeeklyGoal done={triagedThisWeek} goal={weeklyTriageGoal} />
+            {queue.length > 1 && (
+              <Select value={order} onChange={(e) => setOrder(e.target.value as TriageOrder)} className="w-auto" aria-label={t('Ordre')}>
+                <option value="interest">{t('Mieux notées d’abord')}</option>
+                <option value="recent">{t('Plus récentes d’abord')}</option>
+              </Select>
+            )}
           </>
         }
       />
-      <SessionProgress decided={decided} waiting={queue.length} />
       {current ? (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <div className="min-w-0" data-tour="triage">
@@ -359,6 +324,6 @@ export function TriagePage() {
       ) : (
         <AllSorted decided={decided} />
       )}
-    </div>
+    </Page>
   );
 }

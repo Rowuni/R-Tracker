@@ -6,7 +6,6 @@ const MAX_URL_LENGTH = 7500;
 export interface ChatTarget {
   id: 'chatgpt' | 'claude' | 'gemini' | 'mistral' | 'perplexity' | 'copilot';
   label: string;
-  maker: string;
   home: string;
   /** Absent : le site n'accepte pas de prompt dans son adresse, ou rien de fiable ne le confirme. */
   withPrompt?: (encoded: string) => string;
@@ -15,12 +14,12 @@ export interface ChatTarget {
 }
 
 export const CHAT_TARGETS: readonly ChatTarget[] = [
-  { id: 'chatgpt', label: 'ChatGPT', maker: 'OpenAI', home: 'https://chatgpt.com/', withPrompt: (q) => `https://chatgpt.com/?q=${q}`, excel: true },
-  { id: 'claude', label: 'Claude', maker: 'Anthropic', home: 'https://claude.ai/new', withPrompt: (q) => `https://claude.ai/new?q=${q}`, excel: true },
-  { id: 'gemini', label: 'Gemini', maker: 'Google', home: 'https://gemini.google.com/app', excel: false },
-  { id: 'mistral', label: 'Mistral', maker: 'Mistral AI', home: 'https://chat.mistral.ai/chat', excel: false },
-  { id: 'perplexity', label: 'Perplexity', maker: 'Perplexity AI', home: 'https://www.perplexity.ai/', withPrompt: (q) => `https://www.perplexity.ai/?q=${q}`, excel: false },
-  { id: 'copilot', label: 'Copilot', maker: 'Microsoft', home: 'https://copilot.microsoft.com/', excel: false },
+  { id: 'chatgpt', label: 'ChatGPT', home: 'https://chatgpt.com/', withPrompt: (q) => `https://chatgpt.com/?q=${q}`, excel: true },
+  { id: 'claude', label: 'Claude', home: 'https://claude.ai/new', withPrompt: (q) => `https://claude.ai/new?q=${q}`, excel: true },
+  { id: 'gemini', label: 'Gemini', home: 'https://gemini.google.com/app', excel: false },
+  { id: 'mistral', label: 'Mistral', home: 'https://chat.mistral.ai/chat', excel: false },
+  { id: 'perplexity', label: 'Perplexity', home: 'https://www.perplexity.ai/', withPrompt: (q) => `https://www.perplexity.ai/?q=${q}`, excel: false },
+  { id: 'copilot', label: 'Copilot', home: 'https://copilot.microsoft.com/', excel: false },
 ];
 
 function encodePrompt(prompt: string): string {

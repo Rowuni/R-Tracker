@@ -20,7 +20,7 @@ test('une candidature restée sans réponse se classe depuis le tableau de bord'
   await page.goto('/');
   const card = page.getByRole('heading', { name: 'Restées sans réponse' }).locator('xpath=ancestor::*[contains(@class, "rounded")][1]');
   await expect(card.getByText('Hélio')).toBeVisible();
-  await card.getByRole('button', { name: 'Sans réponse' }).click();
+  await card.getByRole('button', { name: 'Classer' }).click();
   await expect.poll(() => statusOf(request, id)).toBe('no_answer');
   await expect(page.getByRole('heading', { name: 'Restées sans réponse' })).toHaveCount(0);
 });

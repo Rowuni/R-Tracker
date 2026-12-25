@@ -7,7 +7,7 @@ test.beforeEach(async ({ request }) => {
 
 test('la visite guidée fait créer, retrouver et trier une candidature, puis ouvre les paramètres', async ({ page, request }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Tutoriel' }).click();
+  await page.getByRole('button', { name: 'Commencer la visite guidée' }).click();
   const card = page.locator('[data-tour-card]');
   // La fiche ouverte masque la bulle aux lecteurs d'écran : ses boutons se cherchent par leur texte.
   const button = (name: string) => card.locator('button', { hasText: name });
@@ -230,4 +230,110 @@ test('tout supprimer : annuler efface la confirmation tapée, la boîte se rouvr
     await expect(dialog).toBeHidden();
   }
   expect(sent).toBe(false);
+});
+
+test('les filtres et les onglets restent dans l’adresse après un rechargement', async ({ page, request }) => {
+  await createApplication(request, { company: 'Initrode', status: 'applied', source: 'LinkedIn', tags: ['data'] });
+  await createApplication(request, { company: 'Hooli', status: 'interview', source: 'Indeed' });
+
+  await page.goto('/candidatures');
+  await page.getByLabel('Statut').selectOption('applied');
+  await page.getByLabel('Filtrer les candidatures').fill('init');
+  await expect(page).toHaveURL(/q=init/);
+  await page.getByRole('button', { name: 'Entreprise', exact: true }).click();
+  await expect(page).toHaveURL(/tri=company/);
+  await page.reload();
+  await expect(page.getByLabel('Filtrer les candidatures')).toHaveValue('init');
+  await expect(page.getByLabel('Statut')).toHaveValue('applied');
+  await expect(page.getByRole('columnheader', { name: 'Entreprise', exact: true })).toHaveAttribute('aria-sort', 'ascending');
+  await expect(page.getByRole('row', { name: /Hooli/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Réinitialiser' }).click();
+  await expect(page.getByRole('row', { name: /Hooli/ })).toBeVisible();
+  await expect(page).not.toHaveURL(/q=|statut=/);
+
+  await page.goto('/pipeline');
+  await page.getByLabel('Filtrer').fill('Hooli');
+  await expect(page).toHaveURL(/q=Hooli/);
+  await page.reload();
+  await expect(page.locator('[data-tour="card"]')).toHaveCount(1);
+
+  await page.locator('[data-tour="card"]').click();
+  await page.getByRole('tab', { name: /^Suivi/ }).click();
+  await page.reload();
+  await expect(page.getByRole('tab', { name: /^Suivi/ })).toHaveAttribute('aria-selected', 'true');
+
+  await page.goto('/statistiques');
+  await page.getByRole('tab', { name: 'Étiquettes' }).click();
+  await page.reload();
+  await expect(page.getByRole('row', { name: /data/ })).toBeVisible();
+});
+
+test('le tableau de bord masque les objectifs désactivés et ouvre une fiche depuis toute la ligne', async ({ page, request }) => {
+  await request.put('/api/settings', { data: { weeklyTriageGoal: 0 } });
+  const id = await createApplication(request, { company: 'Acme', status: 'interview', nextActionAt: '2026-01-05', nextAction: 'Rendre le dossier' });
+  await page.goto('/');
+  await expect(page.getByRole('meter', { name: 'Candidatures envoyées' })).toBeVisible();
+  await expect(page.getByRole('meter', { name: 'Offres triées' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Entretiens à venir' })).toHaveCount(0);
+  const row = page.getByRole('listitem').filter({ hasText: 'Rendre le dossier' });
+  const box = (await row.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + 4);
+  await expect(page).toHaveURL(new RegExp(`app=${id}`));
+});
+
+test('un filtre effacé depuis le menu ne revient pas avec une frappe en attente', async ({ page, request }) => {
+  await createApplication(request, { company: 'Initech', status: 'applied' });
+  await createApplication(request, { company: 'Acme', status: 'applied' });
+  await page.goto('/candidatures?q=init');
+  await expect(page.getByRole('button', { name: 'Acme', exact: true })).toHaveCount(0);
+  await page.getByLabel('Filtrer les candidatures').fill('initech');
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Candidatures' }).click();
+  // Plus long que le délai d'écriture dans l'adresse.
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).search).toBe('');
+  await expect(page.getByLabel('Filtrer les candidatures')).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Acme', exact: true })).toBeVisible();
+});
+
+test('au clavier, une fiche s’ouvre depuis la liste et l’aide d’un champ s’affiche', async ({ page, request }) => {
+  await createApplication(request, { company: 'Acme', status: 'applied' });
+  await page.goto('/candidatures');
+  await page.getByRole('button', { name: 'Acme', exact: true }).press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Détail de la candidature' });
+  await expect(sheet).toBeVisible();
+  const help = sheet.getByRole('button', { name: 'Aide' }).first();
+  await expect(sheet.getByRole('tooltip')).toHaveCount(0);
+  await help.focus();
+  await expect(sheet.getByRole('tooltip')).toBeVisible();
+});
+
+test('une frappe suivie aussitôt de l’ouverture d’une fiche se retrouve avec « Retour »', async ({ page, request }) => {
+  await createApplication(request, { company: 'Initech', status: 'applied' });
+  for (const [path, label] of [['/candidatures', 'Filtrer les candidatures'], ['/pipeline', 'Filtrer']] as const) {
+    await page.goto(path);
+    const filter = page.getByLabel(label, { exact: true });
+    await filter.fill('init');
+    await page.getByText('Initech', { exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Détail de la candidature' })).toBeVisible();
+    // Sans attendre, on reviendrait avant l'écriture différée du filtre.
+    await expect(page).toHaveURL(/q=init/);
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/q=init/);
+    await expect(filter).toHaveValue('init');
+  }
+});
+
+test('au clavier, les statistiques expliquent un taux absent, et seulement s’il en manque un', async ({ page, request }) => {
+  await createApplication(request, { company: 'Acme', status: 'applied', source: 'LinkedIn' });
+  await page.goto('/statistiques');
+  await page.getByRole('button', { name: 'Aide' }).focus();
+  await expect(page.getByRole('tooltip')).toHaveText('Les taux s’affichent à partir de 3 candidatures envoyées.');
+  await expect(page.getByRole('tooltip')).toBeVisible();
+
+  await createApplication(request, { company: 'Hooli', status: 'applied', source: 'LinkedIn' });
+  await createApplication(request, { company: 'Initech', status: 'applied', source: 'LinkedIn' });
+  await page.reload();
+  await expect(page.getByRole('row', { name: /LinkedIn/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Aide' })).toHaveCount(0);
 });

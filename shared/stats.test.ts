@@ -12,13 +12,13 @@ describe('computeStats', () => {
     const events = [makeEvent({ applicationId: apps[0].id, type: 'status_change', toStatus: 'c-cas', date: '2026-10-05T10:00' })];
     const stats = computeStats(apps, events, TODAY, pipeline);
     expect(stats).toMatchObject({ sent: 2, responded: 2, interviews: 1 });
-    expect(stats.byPhase.interview).toBe(1);
+    expect(stats.byColumn.find((c) => c.id === 'c-oral')?.count).toBe(1);
     expect(stats.byColumn.map((c) => c.id)).not.toContain('c-cas');
   });
 
   it('retourne des indicateurs vides sans données', () => {
     const stats = computeStats([], [], TODAY, PIPELINE);
-    expect(stats.total).toBe(0);
+    expect(stats.sent).toBe(0);
     expect(stats.responseRate).toBeNull();
     expect(stats.avgResponseDays).toBeNull();
     expect(stats.weekly).toHaveLength(12);
@@ -35,7 +35,6 @@ describe('computeStats', () => {
       makeApp({ status: 'accepted', appliedAt: '2026-10-01', source: 'Indeed' }),
     ];
     const stats = computeStats(apps, [], TODAY, PIPELINE);
-    expect(stats.total).toBe(6);
     expect(stats.sent).toBe(4);
     expect(stats.active).toBe(2);
     expect(stats.responded).toBe(3);

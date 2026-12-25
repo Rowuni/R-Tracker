@@ -13,7 +13,7 @@ import {
 import { normalizeText } from '@shared/text';
 import { cn } from '@/lib/cn';
 import { useCreateColumn, usePipeline, useUpdateColumn } from '@/lib/queries';
-import { toneStyle } from '@/lib/status-style';
+import { toneDot } from '@/lib/status-style';
 import { Button } from '../ui/button';
 import { Modal } from '../ui/dialog';
 import { Field, Input, Select } from '../ui/field';
@@ -50,7 +50,7 @@ function TonePicker({ value, onChange }: { value: Tone; onChange: (tone: Tone) =
           aria-label={TONE_LABELS[tone]}
           title={TONE_LABELS[tone]}
           onClick={() => onChange(tone)}
-          className={cn('flex size-7 items-center justify-center rounded-full text-white transition hover:scale-110', toneStyle(tone).dot)}
+          className={cn('flex size-7 items-center justify-center rounded-full text-white transition hover:scale-110', toneDot(tone))}
         >
           {value === tone && <Check className="size-4" strokeWidth={3} />}
         </button>
@@ -112,7 +112,7 @@ function ColumnForm({ target, onClose }: { target: ColumnDialogTarget; onClose: 
                   label === c.label ? 'bg-accent/10 font-medium text-fg ring-accent/50' : 'text-fg ring-line hover:bg-subtle',
                 )}
               >
-                <span className={cn('size-2 rounded-full', toneStyle(c.tone).dot)} aria-hidden /> {c.label}
+                <span className={cn('size-2 rounded-full', toneDot(c.tone))} aria-hidden /> {c.label}
               </button>
             ))}
           </div>
@@ -121,10 +121,11 @@ function ColumnForm({ target, onClose }: { target: ColumnDialogTarget; onClose: 
       <Field label={t('Nom')} htmlFor="c-label">
         <Input id="c-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} placeholder={t('Ex. Étude de cas')} autoFocus required />
       </Field>
-      <Field label={t('Cette colonne signifie')} htmlFor="c-phase" hint={locked ? tt(locked) : PHASE_META[phase].hint}>
+      <Field label={t('Cette colonne signifie')} htmlFor="c-phase" hint={PHASE_META[phase].hint}>
         <Select id="c-phase" value={phase} onChange={(e) => setPhase(e.target.value as Phase)} disabled={locked !== null}>
           {PHASES.map((p) => <option key={p} value={p}>{PHASE_META[p].label}</option>)}
         </Select>
+        {locked && <p className="text-xs text-muted">{tt(locked)}</p>}
       </Field>
       <Field label={t('Couleur')}>
         <TonePicker value={tone} onChange={setTone} />

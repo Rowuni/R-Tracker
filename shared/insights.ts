@@ -1,5 +1,5 @@
 import type { Application, ApplicationEvent } from './schema';
-import { applicationOutcomes, average, ratio, responseDelays, type Outcome } from './stats';
+import { applicationOutcomes, ratio, responseDelays, type Outcome } from './stats';
 import type { Pipeline } from './pipeline';
 
 export type FunnelKey = 'sent' | 'responded' | 'interviews' | 'offers' | 'accepted';
@@ -8,7 +8,6 @@ export interface FunnelStep {
   key: FunnelKey;
   count: number;
   fromSent: number | null;
-  fromPrevious: number | null;
 }
 
 export interface DelayBucket {
@@ -23,7 +22,6 @@ export interface DelayBucket {
 export interface ResponseTimes {
   count: number;
   median: number | null;
-  mean: number | null;
   buckets: DelayBucket[];
 }
 
@@ -58,11 +56,10 @@ function funnel(outcomes: readonly Outcome[]): FunnelStep[] {
     ['offers', outcomes.filter((o) => o.offered).length],
     ['accepted', outcomes.filter((o) => o.accepted).length],
   ];
-  return counts.map(([key, count], i) => ({
+  return counts.map(([key, count]) => ({
     key,
     count,
     fromSent: ratio(count, outcomes.length),
-    fromPrevious: i === 0 ? null : ratio(count, counts[i - 1]![1]),
   }));
 }
 
@@ -77,7 +74,6 @@ function responseTimes(outcomes: readonly Outcome[]): ResponseTimes {
   return {
     count: delays.length,
     median: median(delays),
-    mean: average(delays),
     buckets: BUCKETS.map(([key, from, to]) => ({
       key, from, to, count: delays.filter((d) => d >= from && (to === null || d < to)).length,
     })),

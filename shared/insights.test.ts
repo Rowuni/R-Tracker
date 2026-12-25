@@ -27,21 +27,21 @@ function scenario() {
 describe('computeInsights', () => {
   const pipeline = createPipeline([...PIPELINE.columns, makeColumn({ id: 'no_answer', label: 'Sans réponse', phase: 'ghosted', position: 20 })]);
 
-  it('suit chaque étape de l’entonnoir, avec la conversion depuis l’étape précédente', () => {
+  it('suit chaque étape de l’entonnoir, avec sa part des candidatures envoyées', () => {
     const { apps, events } = scenario();
     const { funnel } = computeInsights(apps, events, pipeline);
     expect(funnel.map((s) => [s.key, s.count])).toEqual([
       ['sent', 5], ['responded', 3], ['interviews', 2], ['offers', 1], ['accepted', 1],
     ]);
-    expect(funnel[1]?.fromPrevious).toBeCloseTo(0.6);
-    expect(funnel[2]?.fromPrevious).toBeCloseTo(2 / 3);
+    expect(funnel[1]?.fromSent).toBeCloseTo(0.6);
+    expect(funnel[2]?.fromSent).toBeCloseTo(0.4);
   });
 
-  it('mesure les délais de première réponse (médiane, moyenne, répartition)', () => {
+  it('mesure les délais de première réponse (médiane, répartition)', () => {
     const { apps, events } = scenario();
     const { responseTimes } = computeInsights(apps, events, pipeline);
     // Réponses en 3, 10 et 14 jours.
-    expect(responseTimes).toMatchObject({ count: 3, median: 10, mean: 9 });
+    expect(responseTimes).toMatchObject({ count: 3, median: 10 });
     expect(responseTimes.buckets.map((b) => b.count)).toEqual([1, 1, 1, 0, 0]);
   });
 
@@ -56,7 +56,7 @@ describe('computeInsights', () => {
 
   it('reste vide sans candidature envoyée', () => {
     const insights = computeInsights([makeApp({ status: 'idea' })], [], pipeline);
-    expect(insights.responseTimes).toMatchObject({ count: 0, median: null, mean: null });
+    expect(insights.responseTimes).toMatchObject({ count: 0, median: null });
     expect(insights.funnel[0]?.count).toBe(0);
     expect(insights.bySource).toEqual([]);
   });

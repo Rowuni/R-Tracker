@@ -37,7 +37,7 @@ export function BarList({ items, caption }: BarListProps) {
               <span className="truncate text-sm text-fg" title={item.label}>{item.label}</span>
               <span className="flex min-w-0 items-center gap-2">
                 <span
-                  className={cn('h-2 rounded-r transition-opacity', item.value > 0 ? 'bg-accent' : 'bg-transparent', hover && !active && 'opacity-40')}
+                  className={cn('h-2 transition-opacity', item.value > 0 ? 'bg-accent' : 'bg-transparent', hover && !active && 'opacity-40')}
                   style={{ width: `calc((100% - 4.5rem) * ${item.value / max})`, minWidth: item.value > 0 ? 3 : 0 }}
                 />
                 <span className="shrink-0 text-xs text-fg tabular-nums">

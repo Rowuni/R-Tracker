@@ -9,7 +9,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Spinner, Switch } from '@/components/ui/misc';
 import { ApiError, api, errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { formatDateTime, formatSize, pluralize } from '@/lib/format';
+import { formatDateTime, pluralize } from '@/lib/format';
 import { LOCALE, t } from '@/lib/i18n';
 import { useApplications, useAutoBackup, useRestoreAutoBackup, useRunAutoBackup, useUpdateAutoBackup } from '@/lib/queries';
 import { ExportRows } from './export-rows';
@@ -103,14 +103,14 @@ function BackupList({ files }: { files: BackupFile[] }) {
 
   return (
     <div>
-      <ul className="divide-y divide-line rounded-xl ring-1 ring-line" aria-label={t('Sauvegardes disponibles')}>
+      <ul className="divide-y divide-line" aria-label={t('Sauvegardes disponibles')}>
         {shown.map((file) => (
-          <li key={file.name} className="flex items-center gap-3 px-3 py-1.5 text-sm">
+          <li key={file.name} className="flex items-center gap-3 py-1.5 text-sm">
             <span className="min-w-0 flex-1">
               <span className="block font-medium text-fg">{formatDateTime(file.savedAt)}</span>
-              <span className="block text-xs text-muted">
-                {file.applications === null ? t('Fichier illisible') : pluralize(file.applications, 'candidature')} · {formatSize(file.size)}
-                {file.device && <> · {t('copie de {0}', file.device)}</>}
+              <span className="flex flex-wrap gap-x-3 text-xs text-muted">
+                <span>{file.applications === null ? t('Fichier illisible') : pluralize(file.applications, 'candidature')}</span>
+                {file.device && <span>{t('Copie de {0}', file.device)}</span>}
               </span>
             </span>
             <Button size="sm" variant="ghost" onClick={() => void restoreFile(file)} disabled={file.applications === null || restore.isPending}>
@@ -168,7 +168,7 @@ function FolderRow({ status }: { status: AutoBackupStatus }) {
         <Button size="sm" variant="ghost" onClick={() => setEditing(true)}><Pencil /> {t('Changer')}</Button>
       </div>
       {cloud && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent/8 px-3 py-2 text-xs text-fg ring-1 ring-accent/20">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent/8 px-3 py-2 text-xs text-fg">
           <Cloud className="size-4 text-accent" />
           <span className="min-w-0 flex-1">{t('Dans {0}, vos sauvegardes survivraient à une panne de cet ordinateur.', cloud.label)}</span>
           <Button size="sm" variant="outline" onClick={() => folder.choose(cloud.path)}>{t('Utiliser {0}', cloud.label)}</Button>
@@ -223,7 +223,7 @@ function Backups({ status }: { status: AutoBackupStatus }) {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="primary" onClick={saveNow} disabled={run.isPending || status.folder === null}><Save /> {t('Sauvegarder maintenant')}</Button>
+        <Button size="sm" onClick={saveNow} disabled={run.isPending || status.folder === null}><Save /> {t('Sauvegarder maintenant')}</Button>
         {status.files.length > 0 && <DialogButton label={t('Restaurer…')} title={t('Sauvegardes disponibles')}><BackupList files={status.files} /></DialogButton>}
         <DialogButton label={t('Dossier et export…')} title={t('Dossier et export')}><FolderAndExport status={status} /></DialogButton>
       </div>

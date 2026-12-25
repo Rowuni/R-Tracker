@@ -34,6 +34,27 @@ export function PageLoader({ className }: { className?: string }) {
   return <div className={cn('flex justify-center py-24', className)}><Spinner className="size-6" /></div>;
 }
 
+/** Largeur et marges communes à toutes les pages. */
+export function Page({ children }: { children: ReactNode }) {
+  return <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">{children}</div>;
+}
+
+interface MeterProps {
+  label: string;
+  value: number;
+  max: number;
+  className?: string;
+}
+
+export function Meter({ label, value, max, className }: MeterProps) {
+  const shown = Math.min(value, max);
+  return (
+    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={shown} className={cn('h-1.5 bg-accent/15', className)}>
+      <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${(shown / max) * 100}%` }} />
+    </div>
+  );
+}
+
 interface EmptyStateProps {
   icon: ReactNode;
   title: string;
@@ -45,9 +66,7 @@ interface EmptyStateProps {
 export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
-      <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-accent/10 text-accent [&_svg]:size-6">
-        {icon}
-      </div>
+      <div className="mb-3 text-muted [&_svg]:size-6">{icon}</div>
       <h3 className="text-sm font-semibold text-fg">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}

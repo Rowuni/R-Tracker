@@ -1,4 +1,4 @@
-import { ArrowUpRight, Download, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Download, Loader2, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, buttonClasses } from '@/components/ui/button';
@@ -61,11 +61,10 @@ export function UpdatesCard() {
 
   return (
     <Card>
-      <CardHeader icon={<RefreshCw />} title={t('Mises à jour')} description={t('Une nouvelle version garde vos données telles quelles.')} />
+      <CardHeader title={t('Mises à jour')} />
       <CardBody className="space-y-4">
         {latest && (
-          <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-accent/8 px-3 py-2.5 ring-1 ring-accent/25">
-            <Sparkles className="size-4 text-accent" />
+          <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-accent/8 px-3 py-2.5">
             <span className="min-w-48 flex-1 basis-56 text-sm">
               <span className="block font-medium text-fg">{t('La version {0} est disponible', latest.version)}</span>
               <span className="block text-xs text-muted">{hint(latest.version)}</span>

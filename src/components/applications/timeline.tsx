@@ -51,14 +51,14 @@ export function Timeline({ events, application }: TimelineProps) {
                   {eventTitle(event.title)}
                 </p>
                 {upcoming && (
-                  <span className="rounded-full bg-violet-500/10 px-1.5 py-px text-[10px] font-semibold text-violet-600 uppercase dark:text-violet-300">
+                  <span className="text-xs font-medium text-violet-600 dark:text-violet-300">
                     {t('À venir')}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted">
-                {formatDate(event.date)}
-                {time && ` · ${time}`}
+              <p className="flex gap-2 text-xs text-muted">
+                <span>{formatDate(event.date)}</span>
+                {time && <span className="tabular-nums">{time}</span>}
               </p>
               {event.description && (
                 <p className="mt-1.5 text-sm whitespace-pre-wrap text-fg/80">{event.description}</p>
