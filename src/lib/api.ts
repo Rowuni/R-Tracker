@@ -21,6 +21,7 @@ import type { NewsId } from '@shared/news';
 import { CLIENT_HEADER } from '@shared/http';
 import { sessionToken } from './session';
 import type { PipelineColumn } from '@shared/pipeline';
+import type { CvContent, StoredCv } from '@shared/cv/model';
 import type { SearchProfile } from '@shared/profile';
 import type { SearchCreate, SearchPatch, SearchesState } from '@shared/searches';
 import { t, tl, tt } from '@/lib/i18n';
@@ -94,6 +95,9 @@ export const api = {
     request<{ moved: number; column: PipelineColumn }>('POST', '/pipeline/no-answer', { ids }),
   getProfile: () => request<SearchProfile>('GET', '/profile'),
   updateProfile: (profile: SearchProfile) => request<SearchProfile>('PUT', '/profile', profile),
+  getCv: () => request<StoredCv | null>('GET', '/cv'),
+  saveCv: (cv: CvContent) => request<StoredCv>('PUT', '/cv', cv),
+  deleteCv: () => request<null>('DELETE', '/cv'),
   getSearches: () => request<SearchesState>('GET', '/searches'),
   createSearch: (input: SearchCreate) => request<SearchesState>('POST', '/searches', input),
   updateSearch: (searchId: string, patch: SearchPatch) => request<SearchesState>('PATCH', `/searches/${id(searchId)}`, patch),

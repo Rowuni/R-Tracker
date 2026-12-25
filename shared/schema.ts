@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { storedCvSchema } from './cv/model';
 import { ISO_DATE_TIME_RE, isValidISODate } from './dates';
 import { LANGUAGES, type Text } from './i18n';
 import { PHASES, TONES } from './pipeline';
@@ -260,6 +261,8 @@ export const backupSchema = z.object({
   profile: searchProfileSchema.optional(),
   searches: z.array(storedSearchSchema).min(1).max(MAX_SEARCHES).optional(),
   activeSearch: z.string().min(1).max(100).optional(),
+  /** null : aucun CV. Absent des sauvegardes antérieures. */
+  cv: storedCvSchema.nullable().optional(),
 });
 export type Backup = z.infer<typeof backupSchema>;
 

@@ -119,6 +119,7 @@ La **visite guidée** affiche une vingtaine de candidatures fictives quand le su
 | **Statistiques** | Entonnoir jusqu'à l'offre, délai de réponse, taux de réponse et d'entretien par source, étiquette et mode de travail. |
 | **Plusieurs recherches** | « Stage M2 », puis « CDI » : candidatures, statistiques et profil séparés. Une recherche terminée s'archive. |
 | **Fiche** | Lien, contact, notes, intérêt, date limite et historique des échanges. Les doublons (même entreprise, poste et lieu) sont signalés. |
+| **Mon CV** | Le texte qu'une machine lit dans votre CV (PDF ou Word), les points à améliorer, et votre profil de recherche rempli à partir de lui. |
 | **Idées** | Les entreprises et pistes à creuser, avant d'en faire des candidatures. |
 | **Agenda** | Entretiens et appels vers Google Agenda, Outlook ou Apple Calendrier, ou en fichier `.ics`. |
 | **Import et export** | Import Excel, OpenDocument, CSV, JSON ou texte collé, validé par vous avant ajout. Export Excel, CSV ou JSON, et sauvegarde complète. |
@@ -192,6 +193,7 @@ Aucune de vos données tant que vous n'utilisez pas d'IA ni de dossier synchroni
 | Si vous… | Sont transmis |
 |---|---|
 | copiez un prompt | votre profil et, si la case reste cochée, les entreprises, postes et lieux suivis |
+| copiez le prompt de la page **Mon CV** | le métier, le type de contrat, le parcours et les langues de votre profil, et le texte du CV, sans les e-mails, téléphones, adresses et liens reconnus |
 | connectez une IA en MCP | tout ce qu'elle lit dans votre suivi, notes et contacts compris |
 | choisissez un dossier synchronisé | une copie de toutes vos données, au service de synchronisation |
 
