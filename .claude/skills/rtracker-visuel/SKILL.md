@@ -9,7 +9,7 @@ Le but : trouver les défauts d'affichage avant l'utilisateur.
 
 ## 1. Capturer
 
-Choisir les pages touchées, puis celles qui utilisent un composant modifié. Pages : `accueil`, `pipeline`, `candidatures`, `statistiques`, `assistant`, `tri`, `idees`, `import`, `parametres`, `a-propos`. `assistant:2` ouvre le deuxième onglet.
+Choisir les pages touchées, puis celles qui utilisent un composant modifié. Pages : `accueil`, `pipeline`, `candidatures`, `statistiques`, `assistant`, `cv`, `tri`, `idees`, `import`, `parametres`, `a-propos`. `assistant:2` ouvre le deuxième onglet.
 
 ```bash
 npm run build

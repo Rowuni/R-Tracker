@@ -3,6 +3,7 @@ import { translate, type Language } from '../shared/i18n';
 import { DEFAULT_COLUMNS, SUGGESTED_COLUMNS, type PipelineColumn } from '../shared/pipeline';
 import { DEFAULT_PROFILE, type SearchProfile } from '../shared/profile';
 import { APPLICATION_DEFAULTS, BACKUP_VERSION, type Application, type ApplicationEvent, type Backup } from '../shared/schema';
+import { DEMO_CV } from './demo-cv';
 import { DEMO_EN } from './demo-en';
 
 const CASE_STUDY: PipelineColumn = {
@@ -143,6 +144,7 @@ export function demoBackup(now: Date, lang: Language = 'fr'): Backup {
       sectors: PROFILE.sectors.map(tr),
       languages: PROFILE.languages.map(tr),
     },
+    cv: { ...DEMO_CV[lang], importedAt: now.toISOString() },
     settings: { followUpDays: 10, weeklyGoal: 5, weeklyTriageGoal: 15, language: lang },
   };
 }

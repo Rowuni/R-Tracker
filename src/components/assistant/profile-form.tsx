@@ -1,5 +1,6 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, FileUser } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import {
   COMPANY_TYPES,
   CONTRACTS,
@@ -18,7 +19,7 @@ import {
 import { COMMON_SOURCES, WORK_MODES } from '@shared/work';
 import { useProfileDraft } from '@/hooks/use-profile-draft';
 import { TagInput, type TagInputProps } from '../applications/tag-input';
-import { Button } from '../ui/button';
+import { Button, buttonClasses } from '../ui/button';
 import { Card } from '../ui/card';
 import { Field, Input, Select, Textarea } from '../ui/field';
 import { Chips, ImportancePicker } from './choice-pickers';
@@ -34,10 +35,13 @@ interface SectionProps {
   patch: (changes: Partial<SearchProfile>) => void;
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <Card className="p-5 sm:p-6">
-      <h2 className="mb-4 font-display text-lg font-semibold text-fg">{title}</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-lg font-semibold text-fg">{title}</h2>
+        {action}
+      </div>
       <div>{children}</div>
     </Card>
   );
@@ -75,7 +79,7 @@ function CriterionRow({ criterion, profile, patch, htmlFor, tour, children }: Cr
 function SituationSection({ profile, patch }: SectionProps) {
   const repeated = rolesReadAsSectors(profile);
   return (
-    <Section title={t('Votre situation')}>
+    <Section title={t('Votre situation')} action={<Link to="/cv" className={buttonClasses('secondary', 'sm')}><FileUser /> {t('Remplir avec mon CV')}</Link>}>
       <div className="grid gap-4">
         <Field label={t('Métier recherché')} htmlFor="p-roles" note={t('Un métier, pas un secteur : « Comptable » plutôt que « Finance ».')}>
           <ListInput id="p-roles" value={profile.roles} onChange={(roles) => patch({ roles })} placeholder={t('Ex. Chargé de communication, Assistant RH, Data analyst')} />

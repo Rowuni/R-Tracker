@@ -31,7 +31,7 @@ function ResetRow() {
   return (
     <SettingRow
       label={t('Supprimer les candidatures de toutes les recherches')}
-      hint={t('Vos colonnes, vos recherches et leurs profils sont conservés.')}
+      hint={t('Vos colonnes, vos recherches, leurs profils et votre CV sont conservés.')}
     >
       <Button variant="danger" onClick={() => setOpen(true)}>{t('Tout supprimer')}</Button>
       <Modal open={open} onOpenChange={setOpen} title={t('Supprimer toutes les données ?')}

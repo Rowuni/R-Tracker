@@ -16,7 +16,7 @@ R-Tracker est un logiciel gratuit, au code ouvert, qui tourne sur votre ordinate
 
 ## L'application
 
-Vos candidatures, notes, contacts et réglages sont enregistrés dans un fichier sur votre ordinateur. Ils n'en sortent que dans les cas suivants, tous choisis par vous :
+Vos candidatures, notes, contacts et réglages, ainsi que le texte du CV que vous importez, sont enregistrés dans un fichier sur votre ordinateur. Ils n'en sortent que dans les cas suivants, tous choisis par vous :
 
 | Cas | Ce qui est envoyé | À qui |
 |---|---|---|
@@ -55,7 +55,7 @@ R-Tracker is free, source-available software that runs on your computer. It has 
 
 ## The application
 
-Your applications, notes, contacts and settings are saved in a file on your computer. They leave it only in the following cases, all chosen by you:
+Your applications, notes, contacts and settings, and the text of the CV you import, are saved in a file on your computer. They leave it only in the following cases, all chosen by you:
 
 | Case | What is sent | To whom |
 |---|---|---|

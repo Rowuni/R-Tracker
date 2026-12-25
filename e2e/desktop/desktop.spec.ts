@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
+import { column, makePdf } from '../../test/cv-files';
 import { CLIENT_HEADER } from '../../shared/http';
 import type { AssistantState } from '../../shared/assistant';
 import type { SystemStatus } from '../../shared/system';
@@ -119,6 +120,15 @@ test('ouvre l’interface dans sa propre fenêtre, avec les données dans le dos
   // Seul le presse-papiers (boutons Copier) est permis à la page.
   expect(await page.evaluate(() => navigator.clipboard.writeText('R-Tracker').then(() => 'ok', (e: Error) => e.name))).toBe('ok');
   expect(await page.evaluate(() => navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'ok', (e: Error) => e.name))).not.toBe('ok');
+});
+
+test('lit un CV en PDF', async () => {
+  const electronApp = await launch();
+  const page = await electronApp.firstWindow();
+  await page.getByRole('link', { name: 'Mon CV' }).click();
+  const lines = ['Camille Exemple', 'Data analyst', 'Expériences', 'Stage data analyst chez Verdanta en 2026', 'Tableaux de bord pour les équipes', 'Formation', 'Master informatique, 2025 - 2027'];
+  await page.getByLabel('Choisir un CV').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: makePdf([column(40, 740, lines)]) });
+  await expect(page.getByTestId('cv-text')).toContainText('Stage data analyst chez Verdanta en 2026');
 });
 
 test('dessine sa barre de titre, assortie au thème de l’interface', async () => {

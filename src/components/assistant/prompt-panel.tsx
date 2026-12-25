@@ -15,7 +15,7 @@ import { Step, Steps } from '../ui/steps';
 import { t } from '@/lib/i18n';
 
 interface PromptPanelProps {
-  prompt: PromptDefinition;
+  prompt: Omit<PromptDefinition, 'id'>;
   profile: SearchProfile;
   /** null : une IA que R-Tracker ne sait pas ouvrir. */
   target: ChatTarget | null;

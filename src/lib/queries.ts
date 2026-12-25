@@ -15,6 +15,7 @@ const queryKeys = {
   settings: ['settings'] as const,
   columns: ['columns'] as const,
   profile: ['profile'] as const,
+  cv: ['cv'] as const,
   searches: ['searches'] as const,
   assistant: ['assistant'] as const,
   news: ['news'] as const,
@@ -195,6 +196,12 @@ export function useReorderColumns() {
 
 /** `scope` garantit l'ordre : la dernière saisie l'emporte. */
 export const useUpdateProfile = () => useCachingMutation(queryKeys.profile, api.updateProfile, 'profile');
+
+export function useCv() {
+  return useQuery({ queryKey: queryKeys.cv, queryFn: api.getCv });
+}
+export const useSaveCv = () => useCachingMutation(queryKeys.cv, api.saveCv, 'cv');
+export const useDeleteCv = () => useCachingMutation(queryKeys.cv, api.deleteCv, 'cv');
 
 export const useSetMcpAccess = () => useCachingMutation(queryKeys.assistant, api.setMcpAccess);
 

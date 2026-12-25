@@ -6,6 +6,9 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Ajouté
+- **Page Mon CV** ([#63](https://github.com/Rowuni/R-Tracker/issues/63)) : importez votre CV en PDF ou en Word (.docx). Vous voyez le texte qu'un logiciel de recrutement ou une IA y lit, avec les passages à revoir surlignés et un conseil pour chacun. Le métier, le type de contrat, le parcours, les langues et la ville trouvés peuvent remplir votre profil de recherche, champ par champ. Un prompt, dont les coordonnées reconnues sont retirées, demande un avis détaillé à l'IA de votre choix. Le CV est lu sur votre ordinateur, et seul son texte est gardé.
+
 ### Modifié
 - **Page Paramètres refaite** ([#27](https://github.com/Rowuni/R-Tracker/issues/27)) : tous les réglages sur une seule page, avec moins de texte. Les objectifs et les délais se règlent dans un tableau de bord miniature et s'enregistrent aussitôt, les thèmes se choisissent sur un aperçu, et un calendrier montre les jours sauvegardés.
 - **Dix couleurs de plus** dans **Paramètres › Apparence** : Nuit, Sauge, Olive, Ciel, Lavande, Fuchsia, Rose, Bordeaux, Soleil et Cacao.

@@ -31,7 +31,7 @@ R-Tracker est prévu pour une personne, sur sa machine. Ce qu'il protège : les 
 ### IA
 
 - Une IA qui cherche des offres lit des pages écrites par des inconnus. Une page piégée pourrait lui faire proposer une offre trompeuse, ou lui faire divulguer votre profil. N'écrivez rien de confidentiel dans le profil, et vérifiez une annonce avant d'y répondre.
-- Une IA que vous connectez vous-même en MCP lit tout votre suivi. Elle ne peut modifier l'existant que si vous l'y autorisez. Le texte des offres ajoutées par une IA est conservé, et peut donc contenir des instructions piégées longtemps après : il est signalé comme une donnée, sans garantie que l'IA en tienne compte. Gardez la validation manuelle des outils.
+- Une IA que vous connectez vous-même en MCP lit tout votre suivi, mais pas le texte de votre CV. Elle ne peut modifier l'existant que si vous l'y autorisez. Le texte des offres ajoutées par une IA est conservé, et peut donc contenir des instructions piégées longtemps après : il est signalé comme une donnée, sans garantie que l'IA en tienne compte. Gardez la validation manuelle des outils.
 
 ### Données, mises à jour et publication
 

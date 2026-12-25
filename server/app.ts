@@ -8,6 +8,7 @@ import { appClientOnly, appWindowOnly, authenticated, errorHandler, localhostOnl
 import { rateLimit } from './rate-limit';
 import { applicationsRouter } from './routes/applications';
 import { assistantRouter } from './routes/assistant';
+import { cvRouter } from './routes/cv';
 import { extensionRouter } from './routes/extension';
 import { newsRouter } from './routes/news';
 import { pipelineRouter } from './routes/pipeline';
@@ -64,6 +65,7 @@ export function createApp(options: AppOptions): Express {
   app.use('/api/settings', settingsRouter(services.settings));
   app.use('/api/pipeline', pipelineRouter(services.pipeline));
   app.use('/api/profile', profileRouter(services.profile));
+  app.use('/api/cv', cvRouter(services.cv, services.now));
   app.use('/api/searches', searchesRouter(services.searches, desktop));
   app.use('/api/assistant', assistantRouter(services, mcpLaunch(dbFile)));
   app.use('/api/news', newsRouter(services.news));

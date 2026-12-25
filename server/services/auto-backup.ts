@@ -58,9 +58,13 @@ export interface AutoBackupDeps {
   isNetwork?: (path: string) => boolean;
 }
 
-/** Ignore la date d'export, l'ordinateur et la recherche ouverte. */
+/** Rien à perdre : ni candidature, ni CV. */
+const isEmpty = (backup: Backup): boolean => backup.applications.length === 0 && !backup.cv;
+
+/** Ignore la date d'export, l'ordinateur, la recherche ouverte, et un CV absent comme dans les anciennes sauvegardes. */
 function fingerprint(backup: object): string {
-  const { exportedAt: _e, device: _d, activeSearch: _a, profile: _p, ...content } = backup as Record<string, unknown>;
+  const { exportedAt: _e, device: _d, activeSearch: _a, profile: _p, cv, ...rest } = backup as Record<string, unknown>;
+  const content = cv ? { ...rest, cv } : rest;
   return createHash('sha256').update(JSON.stringify(content)).digest('hex');
 }
 
@@ -184,7 +188,7 @@ export function createAutoBackup({
   function changedSince(dir: string, current: Backup): boolean {
     const device = sync().device;
     const latest = files(dir).find((file) => isOwn(file.name, device));
-    if (!latest) return current.applications.length > 0;
+    if (!latest) return !isEmpty(current);
     const saved = inspect(dir, latest).fingerprint;
     return saved === null || saved !== fingerprint(current);
   }
@@ -289,7 +293,7 @@ export function createAutoBackup({
     const current = backup.export();
     const mine = fingerprint(current);
     if (latest.info.fingerprint === mine) return null;
-    const changedHere = !settings.sampleData() && current.applications.length > 0 && mine !== sync().base;
+    const changedHere = !settings.sampleData() && !isEmpty(current) && mine !== sync().base;
     return {
       name: latest.name,
       device: latest.info.origin.name,
