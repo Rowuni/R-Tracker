@@ -7,7 +7,12 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 ## [Non publié]
 
 ### Modifié
-- **Page Paramètres refaite** ([#27](https://github.com/Rowuni/R-Tracker/issues/27)) : tous les réglages sur une seule page, avec moins de texte. Les objectifs et les délais se règlent dans un tableau de bord miniature et s'enregistrent aussitôt, les thèmes se choisissent sur un aperçu, et un calendrier montre les jours sauvegardés.
+- **Interface plus simple sur toutes les pages** ([#69](https://github.com/Rowuni/R-Tracker/issues/69)) : moins de texte, de cadres, de badges et de chiffres répétés.
+  - **Tableau de bord** : les objectifs de la semaine, ce qui est à faire, les entretiens à venir et les candidatures envoyées par semaine. L'entonnoir et les taux restent dans **Statistiques**, le nombre de candidatures par colonne dans **Pipeline**. L'activité récente se lit dans le suivi de chaque fiche.
+  - **Tableau de bord** : toute la ligne ouvre la fiche, et une longue liste se déplie avec « Afficher plus ». Dans **Candidatures**, une fiche s'ouvre aussi au clavier.
+  - **Filtres et onglets**, ainsi que le tri de la liste des candidatures, sont gardés quand la page est rechargée.
+  - « Tutoriel » s'appelle partout **Visite guidée**.
+- **Page Paramètres refaite** ([#27](https://github.com/Rowuni/R-Tracker/issues/27)) : tous les réglages sur une seule page, avec moins de texte. Les objectifs et les délais s'enregistrent aussitôt, les thèmes se choisissent sur un aperçu, et un calendrier montre les jours sauvegardés.
 - **Dix couleurs de plus** dans **Paramètres › Apparence** : Nuit, Sauge, Olive, Ciel, Lavande, Fuchsia, Rose, Bordeaux, Soleil et Cacao.
 
 ### Corrigé

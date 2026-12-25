@@ -99,9 +99,7 @@ export function PromptPanel({ prompt, profile, target, application }: PromptPane
           <Link to="/import" className={buttonClasses('secondary', 'sm')}><Upload /> {t('Importer la réponse')}</Link>
         </Step>
       ) : (
-        <Step n={3} title={t('Lisez sa réponse')}>
-          <p>{t('Elle répond directement dans la conversation : rien à importer. Vous pouvez continuer à lui poser des questions.')}</p>
-        </Step>
+        <Step n={3} title={t('Lisez sa réponse dans la conversation')} />
       )}
     </Steps>
   );

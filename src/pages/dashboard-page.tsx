@@ -1,47 +1,22 @@
 import { GraduationCap } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { todayISO } from '@shared/dates';
 import { findUnanswered } from '@shared/rules';
-import { computeStats, type DashboardStats } from '@shared/stats';
-import { RecentActivityCard, UpcomingCard } from '@/components/dashboard/agenda-card';
-import { KeyFigures } from '@/components/dashboard/key-figures';
-import { ColumnsCard, JourneyCard } from '@/components/dashboard/overview-cards';
+import { computeStats } from '@shared/stats';
+import { UpcomingCard, upcomingEvents } from '@/components/dashboard/agenda-card';
 import { TodoCard } from '@/components/dashboard/todo-card';
+import { WeekGoals } from '@/components/dashboard/week-goals';
 import { WeeklyChart } from '@/components/dashboard/weekly-chart';
 import { Welcome } from '@/components/dashboard/welcome';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { PageHeader, PageLoader, Segmented } from '@/components/ui/misc';
+import { Page, PageHeader, PageLoader } from '@/components/ui/misc';
 import { useReminders } from '@/hooks/use-reminders';
 import { useSheetActions } from '@/hooks/use-sheet';
+import { cn } from '@/lib/cn';
 import { openTutorial } from '@/lib/dialogs';
-import { formatLongDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { useApplications, useEvents, usePipeline, useSettings } from '@/lib/queries';
-
-type Series = 'sent' | 'triaged';
-
-function ActivityChart({ stats, sentGoal, triageGoal }: { stats: DashboardStats; sentGoal: number; triageGoal: number }) {
-  const [series, setSeries] = useState<Series>('sent');
-  return (
-    <Card className="lg:col-span-2">
-      <CardHeader
-        title={t('Votre rythme, semaine par semaine')}
-        action={
-          <Segmented<Series>
-            label={t('Série affichée')} value={series} onChange={setSeries}
-            options={[{ value: 'sent', label: t('Candidatures') }, { value: 'triaged', label: t('Offres triées') }]}
-          />
-        }
-      />
-      <CardBody>
-        {series === 'sent'
-          ? <WeeklyChart key="sent" data={stats.weekly} goal={sentGoal} />
-          : <WeeklyChart key="triaged" data={stats.triageWeekly} goal={triageGoal} noun={[t('offre triée'), t('offres triées')]} caption={t('Offres triées par semaine')} />}
-      </CardBody>
-    </Card>
-  );
-}
 
 export function DashboardPage() {
   const { data: apps = [], isLoading } = useApplications();
@@ -52,6 +27,7 @@ export function DashboardPage() {
   const { list: reminders } = useReminders();
   const today = todayISO();
   const stats = useMemo(() => computeStats(apps, events, today, pipeline), [apps, events, today, pipeline]);
+  const upcoming = useMemo(() => upcomingEvents(events, today), [events, today]);
   const unanswered = useMemo(
     () => findUnanswered(apps, events, today, noAnswerWeeks * 7, pipeline),
     [apps, events, today, noAnswerWeeks, pipeline],
@@ -63,36 +39,31 @@ export function DashboardPage() {
 
   if (isLoading) return <PageLoader />;
   const empty = apps.length === 0;
+  const planned = upcoming.length > 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+    <Page>
       <PageHeader
         title={empty ? t('Bienvenue') : t('Tableau de bord')}
-        description={formatLongDate(today)}
-        actions={
-          <>
-            <Button variant="ghost" onClick={openTutorial}><GraduationCap /> {t('Tutoriel')}</Button>
-          </>
-        }
+        actions={!empty && <Button onClick={openTutorial}><GraduationCap /> {t('Visite guidée')}</Button>}
       />
       {empty ? (
         <Welcome onNew={() => sheet.openNew()} />
       ) : (
-        <div data-tour="dashboard" className="space-y-4">
-          <KeyFigures
-            stats={stats} sentGoal={weeklyGoal} triageGoal={weeklyTriageGoal}
-            inboxCount={stats.byColumn.find((c) => c.id === pipeline.inbox.id)?.count ?? 0}
-          />
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <TodoCard reminders={todo} unanswered={unanswered} className="lg:col-span-2" />
-            <UpcomingCard events={events} />
-            <ActivityChart stats={stats} sentGoal={weeklyGoal} triageGoal={weeklyTriageGoal} />
-            <JourneyCard stats={stats} />
-            <ColumnsCard stats={stats} pipeline={pipeline} className="lg:col-span-2" />
-            <RecentActivityCard events={events} />
+        <div data-tour="dashboard" className="space-y-6">
+          <WeekGoals sent={stats.thisWeek} sentGoal={weeklyGoal} triaged={stats.triagedThisWeek} triageGoal={weeklyTriageGoal} />
+          <div className={cn('grid grid-cols-1 items-start gap-4', planned && 'lg:grid-cols-3')}>
+            <TodoCard reminders={todo} unanswered={unanswered} className={cn(planned && 'lg:col-span-2')} />
+            {planned && <UpcomingCard upcoming={upcoming} />}
           </div>
+          {stats.weekly.some((week) => week.count > 0) && (
+            <Card>
+              <CardHeader title={t('Candidatures envoyées par semaine')} />
+              <CardBody><WeeklyChart data={stats.weekly} goal={weeklyGoal} /></CardBody>
+            </Card>
+          )}
         </div>
       )}
-    </div>
+    </Page>
   );
 }

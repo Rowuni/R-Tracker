@@ -9,8 +9,6 @@ import { t } from '@/lib/i18n';
 interface WeeklyChartProps {
   data: readonly WeeklyPoint[];
   goal: number;
-  noun?: [string, string];
-  caption?: string;
 }
 
 const HEIGHT = 168;
@@ -23,8 +21,9 @@ function weekLabel(weekStart: string): string {
   return t('Semaine du {0} au {1}', formatDate(weekStart), formatDate(addDays(weekStart, 6)));
 }
 
-export function WeeklyChart({ data, goal, noun = ['candidature', 'candidatures'], caption = t('Candidatures envoyées par semaine') }: WeeklyChartProps) {
-  const count = (n: number) => pluralize(n, noun[0], noun[1]);
+export function WeeklyChart({ data, goal }: WeeklyChartProps) {
+  const caption = t('Candidatures envoyées par semaine');
+  const count = (n: number) => pluralize(n, 'candidature', 'candidatures');
   const [hover, setHover] = useState<number | null>(null);
   const max = niceMax(Math.max(goal, ...data.map((d) => d.count)));
   const ticks = [max, max / 2, 0];
@@ -68,7 +67,7 @@ export function WeeklyChart({ data, goal, noun = ['candidature', 'candidatures']
                 )}
                 <span
                   className={cn(
-                    'w-full max-w-6 rounded-t transition-opacity',
+                    'w-full max-w-6 transition-opacity',
                     i === last ? 'bg-accent' : 'bg-accent/70',
                     hover !== null && hover !== i && 'opacity-50',
                     'group-focus-visible:ring-2 group-focus-visible:ring-accent group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-surface',

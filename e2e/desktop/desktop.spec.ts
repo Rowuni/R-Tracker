@@ -170,7 +170,7 @@ test('dessine sa barre de titre, assortie au thème de l’interface', async () 
 test('pendant la visite, laisse la barre de titre intacte et place la bulle sous la recherche', async () => {
   const electronApp = await launch();
   const page = await electronApp.firstWindow();
-  await page.getByRole('button', { name: 'Tutoriel' }).click();
+  await page.getByRole('button', { name: 'Commencer la visite guidée' }).click();
   const card = page.locator('[data-tour-card]');
   await expect(page.locator('[data-tour-veil]')).toHaveCSS('clip-path', 'inset(36px 0px 0px)');
 

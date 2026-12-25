@@ -51,7 +51,7 @@ export const ApplicationCard = memo(function ApplicationCard({ app, reminder, dr
               <span className="truncate">{app.location}</span>
             </span>
           )}
-          {app.workMode && (
+          {app.workMode && WORK_MODE_LABELS[app.workMode] !== app.location && (
             <span className="inline-flex items-center gap-1" title={t('Mode de travail')}>
               <Laptop className="size-3 shrink-0" />
               {WORK_MODE_LABELS[app.workMode]}
@@ -77,14 +77,13 @@ export const ApplicationCard = memo(function ApplicationCard({ app, reminder, dr
       {reminder && (
         <div
           className={cn(
-            'mt-2.5 flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium',
-            due ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'bg-subtle text-muted',
+            'mt-2.5 flex items-center gap-1.5 text-xs font-medium',
+            due ? 'rounded-lg bg-amber-500/10 px-2 py-1 text-amber-700 dark:text-amber-300' : 'text-muted',
           )}
         >
           <BellRing className="size-3 shrink-0" />
-          <span className="truncate">
-            {reminderLabel(reminder)} · {formatDue(reminder)}
-          </span>
+          <span className="truncate">{reminderLabel(reminder)}</span>
+          <span className="ml-auto shrink-0">{formatDue(reminder)}</span>
         </div>
       )}
     </div>

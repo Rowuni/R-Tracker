@@ -1,6 +1,6 @@
 import { Download, List, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { ApplicationsTable } from '@/components/applications/applications-table';
 import { StatusOptions } from '@/components/applications/status-badge';
@@ -8,23 +8,66 @@ import { ExportDialog } from '@/components/export-dialog';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { Input, Select } from '@/components/ui/field';
-import { EmptyState, PageHeader, PageLoader } from '@/components/ui/misc';
+import { EmptyState, Page, PageHeader, PageLoader } from '@/components/ui/misc';
 import { useReminders } from '@/hooks/use-reminders';
 import { useSheetActions } from '@/hooks/use-sheet';
+import { useUrlText, useUrlUpdate } from '@/hooks/use-url-state';
 import {
   EMPTY_FILTERS,
   distinctValues,
   filterApplications,
+  formatSort,
   nextSort,
+  parseSort,
   sortApplications,
   type Filters,
-  type SortState,
 } from '@/lib/filters';
 import { pluralize } from '@/lib/format';
+import { GROUP_LABELS } from '@/lib/labels';
 import { useApplications, useBulkDelete, useBulkUpdate, usePipeline } from '@/lib/queries';
 import { t } from '@/lib/i18n';
 
-function FilterBar({ filters, onChange, sources, tags }: { filters: Filters; onChange: (f: Filters) => void; sources: string[]; tags: string[] }) {
+/** Filtres et tri gardés dans l'adresse. Une valeur qui n'existe plus est ignorée. */
+function useFilters(sources: readonly string[], tags: readonly string[]) {
+  const pipeline = usePipeline();
+  const [params] = useSearchParams();
+  const update = useUrlUpdate();
+  const [query, setQuery] = useUrlText('q');
+  const status = params.get('statut') ?? '';
+  const source = params.get('source') ?? '';
+  const tag = params.get('tag') ?? '';
+  const rawSort = params.get('tri');
+  const known = Object.hasOwn(GROUP_LABELS, status) || pipeline.isVisible(status);
+
+  const filters = useMemo<Filters>(() => ({
+    query,
+    status: known ? status : EMPTY_FILTERS.status,
+    source: sources.includes(source) ? source : '',
+    tag: tags.includes(tag) ? tag : '',
+  }), [query, known, status, source, sources, tag, tags]);
+  const sort = useMemo(() => parseSort(rawSort), [rawSort]);
+
+  const setFilters = (next: Filters) => {
+    if (next.query !== query) setQuery(next.query);
+    if (next.status === filters.status && next.source === filters.source && next.tag === filters.tag) return;
+    update({
+      statut: next.status === EMPTY_FILTERS.status ? null : next.status,
+      source: next.source || null,
+      tag: next.tag || null,
+    }, { replace: true });
+  };
+  return { filters, setFilters, sort, setSort: (next: typeof sort) => update({ tri: formatSort(next) }, { replace: true }) };
+}
+
+interface FilterBarProps {
+  filters: Filters;
+  onChange: (filters: Filters) => void;
+  sources: readonly string[];
+  tags: readonly string[];
+  found: number;
+}
+
+function FilterBar({ filters, onChange, sources, tags, found }: FilterBarProps) {
   const active = filters.query || filters.status !== 'all' || filters.source || filters.tag;
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -58,9 +101,12 @@ function FilterBar({ filters, onChange, sources, tags }: { filters: Filters; onC
         </Select>
       )}
       {active && (
-        <Button variant="ghost" size="sm" onClick={() => onChange(EMPTY_FILTERS)}>
-          <X /> {t('Réinitialiser')}
-        </Button>
+        <>
+          <Button variant="ghost" onClick={() => onChange(EMPTY_FILTERS)}>
+            <X /> {t('Réinitialiser')}
+          </Button>
+          <span role="status" className="text-sm text-muted">{pluralize(found, 'résultat')}</span>
+        </>
       )}
     </div>
   );
@@ -73,15 +119,14 @@ export function ApplicationsPage() {
   const confirm = useConfirm();
   const bulkDelete = useBulkDelete();
   const bulkUpdate = useBulkUpdate();
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [sort, setSort] = useState<SortState>({ key: 'updatedAt', dir: 'desc' });
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [exportOpen, setExportOpen] = useState(false);
 
-  const rows = useMemo(() => sortApplications(filterApplications(apps, filters, pipeline), sort, pipeline), [apps, filters, sort, pipeline]);
-  const { byId: reminders } = useReminders();
   const sources = useMemo(() => distinctValues(apps, (a) => [a.source]), [apps]);
   const tags = useMemo(() => distinctValues(apps, (a) => a.tags), [apps]);
+  const { filters, setFilters, sort, setSort } = useFilters(sources, tags);
+  const rows = useMemo(() => sortApplications(filterApplications(apps, filters, pipeline), sort, pipeline), [apps, filters, sort, pipeline]);
+  const { byId: reminders } = useReminders();
   const selectedIds = rows.filter((a) => selected.has(a.id)).map((a) => a.id);
 
   const toggle = useCallback((id: string) => {
@@ -119,16 +164,10 @@ export function ApplicationsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+    <Page>
       <PageHeader
         title={t('Candidatures')}
-        description={apps.length > 0 ? t('{0} sur {1}', pluralize(rows.length, 'résultat'), apps.length) : undefined}
-        actions={
-          <>
-            <Button onClick={() => setExportOpen(true)} disabled={rows.length === 0}><Download /> {t('Exporter…')}</Button>
-            <Button variant="primary" onClick={() => sheet.openNew()}><Plus /> {t('Ajouter')}</Button>
-          </>
-        }
+        actions={apps.length > 0 && <Button onClick={() => setExportOpen(true)} disabled={rows.length === 0}><Download /> {t('Exporter')}</Button>}
       />
 
       {isLoading ? (
@@ -137,7 +176,6 @@ export function ApplicationsPage() {
         <EmptyState
           icon={<List />}
           title={t('Aucune candidature')}
-          description={t('Commencez par en ajouter une, ou importez un fichier Excel / JSON.')}
           action={
             <>
               <Button variant="primary" onClick={() => sheet.openNew()}><Plus /> {t('Nouvelle candidature')}</Button>
@@ -147,9 +185,9 @@ export function ApplicationsPage() {
         />
       ) : (
         <>
-          <FilterBar filters={filters} onChange={setFilters} sources={sources} tags={tags} />
+          <FilterBar filters={filters} onChange={setFilters} sources={sources} tags={tags} found={rows.length} />
           {selectedIds.length > 0 && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-accent/5 px-3 py-2 ring-1 ring-accent/20">
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-accent/8 px-3 py-2">
               <span className="text-sm font-medium text-fg">{pluralize(selectedIds.length, 'sélectionnée', 'sélectionnées')}</span>
               <Select value="" onChange={(e) => onBulkStatus(e.target.value)} className="h-8 w-auto text-xs" aria-label={t('Changer le statut')}>
                 <option value="" disabled>{t('Changer le statut…')}</option>
@@ -161,7 +199,7 @@ export function ApplicationsPage() {
             </div>
           )}
           {rows.length === 0 ? (
-            <EmptyState icon={<Search />} title={t('Aucun résultat')} description={t('Essayez d’élargir vos filtres.')} />
+            <EmptyState icon={<Search />} title={t('Aucun résultat')} />
           ) : (
             <ApplicationsTable
               apps={rows}
@@ -182,6 +220,6 @@ export function ApplicationsPage() {
         onOpenChange={setExportOpen}
         applications={selectedIds.length > 0 ? rows.filter((a) => selected.has(a.id)) : rows}
       />
-    </div>
+    </Page>
   );
 }

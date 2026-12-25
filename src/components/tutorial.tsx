@@ -164,9 +164,7 @@ function Spotlight({ box, emphasis, hidden }: SpotlightProps) {
             key="hole"
             className={cn('fixed rounded-xl ring-2 ring-accent transition-all duration-200', emphasis && 'bg-white/15 ring-4 ring-white')}
             style={{ ...frame, boxShadow: `0 0 0 9999px ${VEIL}` }}
-          >
-            {emphasis && <div className="absolute inset-0 rounded-xl animate-tour-pulse" />}
-          </div>
+          />
         ) : (
           <div key="veil" className="fixed inset-0" style={{ background: VEIL }} />
         )}

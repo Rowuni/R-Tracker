@@ -1,4 +1,4 @@
-import { Check, Languages } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { DATE_FORMATS, type DateFormat } from '@shared/dates';
 import { Segmented } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -94,7 +94,7 @@ export function AppearanceCard() {
             label={t('Langue')}
             value={LANG}
             onChange={(lang) => void changeLanguage(lang)}
-            options={LANGUAGES.map((lang) => ({ value: lang, label: LANGUAGE_META[lang].label, icon: <Languages /> }))}
+            options={LANGUAGES.map((lang) => ({ value: lang, label: LANGUAGE_META[lang].label }))}
           />
         </div>
         <div className="space-y-1.5" data-tour="date-format">

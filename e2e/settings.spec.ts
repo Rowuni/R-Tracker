@@ -75,7 +75,7 @@ test('les raccourcis et la zone de danger sont déroulés, et se replient', asyn
 
 test('le menu des recherches mène à leur carte, même hors de l’écran', async ({ page, request }) => {
   await createApplication(request, { company: 'Acme', status: 'applied' });
-  await page.setViewportSize({ width: 1440, height: 420 });
+  await page.setViewportSize({ width: 1440, height: 340 });
   await page.goto('/parametres');
   const heading = page.getByRole('heading', { name: 'Mes recherches', exact: true });
   for (let i = 0; i < 2; i += 1) {

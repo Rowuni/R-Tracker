@@ -11,7 +11,6 @@ import type { Reminder } from '@shared/rules';
 import type { Application } from '@shared/schema';
 import { cn } from '@/lib/cn';
 import type { ColumnSort } from '@/lib/filters';
-import { toneStyle } from '@/lib/status-style';
 import { StatusDot } from '../applications/status-badge';
 import { Button } from '../ui/button';
 import { Menu, MenuItem, MenuSeparator } from '../ui/menu';
@@ -196,8 +195,7 @@ export const KanbanColumn = memo(function KanbanColumn(props: KanbanColumnProps)
     attributes: { ...attributes, 'aria-roledescription': t('poignée de colonne') },
   };
   const frame = cn(
-    'flex shrink-0 flex-col rounded-2xl border-t-3 bg-subtle/70',
-    toneStyle(column.tone).column,
+    'flex shrink-0 flex-col rounded-2xl bg-subtle/70',
     isOver && 'bg-accent/10 ring-2 ring-accent/50',
     isDragging && 'z-10 opacity-80 shadow-2xl ring-2 ring-accent/40',
   );

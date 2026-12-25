@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { usePipeline } from '@/lib/queries';
+import { useUrlUpdate } from './use-url-state';
 
 export const NEW_APPLICATION = 'new';
 
@@ -15,26 +16,13 @@ interface SheetState extends SheetActions {
   defaultStatus: string | null;
 }
 
-/** Sans abonnement à l'URL, pour ne pas redessiner la page appelante. */
 export function useSheetActions(): SheetActions {
-  const navigate = useNavigate();
-  return useMemo(() => {
-    const update = (changes: Record<string, string | null>) => {
-      const next = new URLSearchParams(window.location.search);
-      for (const [key, value] of Object.entries(changes)) {
-        if (value === null) next.delete(key);
-        else next.set(key, value);
-      }
-      const search = next.toString();
-      // Chemin absolu, sinon résolu depuis la route appelante.
-      void navigate({ pathname: window.location.pathname, search: search ? `?${search}` : '' }, { preventScrollReset: true });
-    };
-    return {
-      open: (id: string) => update({ app: id, status: null }),
-      openNew: (status?: string) => update({ app: NEW_APPLICATION, status: status ?? null }),
-      close: () => update({ app: null, status: null }),
-    };
-  }, [navigate]);
+  const update = useUrlUpdate();
+  return useMemo(() => ({
+    open: (id: string) => update({ app: id, status: null, onglet: null }),
+    openNew: (status?: string) => update({ app: NEW_APPLICATION, status: status ?? null, onglet: null }),
+    close: () => update({ app: null, status: null, onglet: null }),
+  }), [update]);
 }
 
 export function useSheet(): SheetState {

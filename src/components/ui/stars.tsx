@@ -98,8 +98,9 @@ export function Stars({ value, onChange, size, className }: StarsProps) {
           </span>
         ))}
       </div>
-      <span className="text-xs text-muted">
-        {formatValue(shown)} · {LABELS[Math.floor(shown)]}
+      <span className="flex gap-2 text-xs text-muted">
+        <span className="w-5 text-right tabular-nums">{formatValue(shown)}</span>
+        <span>{LABELS[Math.floor(shown)]}</span>
       </span>
     </div>
   );

@@ -4,7 +4,6 @@ import { addDays, daysBetween, startOfWeek } from './dates';
 import {
   INTERVIEW_PHASES,
   OFFER_PHASES,
-  PHASES,
   RESPONSE_PHASES,
   SENT_PHASES,
   type Phase,
@@ -17,7 +16,6 @@ export interface WeeklyPoint {
 }
 
 export interface DashboardStats {
-  total: number;
   sent: number;
   active: number;
   responded: number;
@@ -26,7 +24,6 @@ export interface DashboardStats {
   responseRate: number | null;
   interviewRate: number | null;
   avgResponseDays: number | null;
-  byPhase: Record<Phase, number>;
   byColumn: { id: string; count: number }[];
   weekly: WeeklyPoint[];
   thisWeek: number;
@@ -169,13 +166,8 @@ export function computeStats(
   today: string,
   pipeline: Pipeline,
 ): DashboardStats {
-  const phase = (app: Application) => pipeline.phaseOf(app.status);
-  const byPhase = Object.fromEntries(PHASES.map((p) => [p, 0])) as Record<Phase, number>;
   const perColumn = new Map<string, number>();
-  for (const app of applications) {
-    byPhase[phase(app)] += 1;
-    perColumn.set(app.status, (perColumn.get(app.status) ?? 0) + 1);
-  }
+  for (const app of applications) perColumn.set(app.status, (perColumn.get(app.status) ?? 0) + 1);
   const byColumn = pipeline.columns.map(({ id }) => ({ id, count: perColumn.get(id) ?? 0 }));
 
   const outcomes = applicationOutcomes(applications, allEvents, pipeline);
@@ -186,7 +178,6 @@ export function computeStats(
   const triageWeekly = weeklyCounts(triagedDates(applications, allEvents, pipeline), today);
 
   return {
-    total: applications.length,
     sent: outcomes.length,
     active: applications.filter((a) => pipeline.groupOf(a.status) === 'active').length,
     responded,
@@ -195,7 +186,6 @@ export function computeStats(
     responseRate: ratio(responded, outcomes.length),
     interviewRate: ratio(interviews, outcomes.length),
     avgResponseDays: average(responseDelays(outcomes)),
-    byPhase,
     byColumn,
     weekly,
     thisWeek: weekly[weekly.length - 1]?.count ?? 0,

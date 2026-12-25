@@ -1,8 +1,8 @@
 import { cn } from '@/lib/cn';
-import { CornerDownLeft, FolderOpen, FolderPlus, GraduationCap, Inbox, Plus, Search, Sparkles } from 'lucide-react';
+import { Bot, CornerDownLeft, FolderOpen, FolderPlus, GraduationCap, Inbox, Plus, Search } from 'lucide-react';
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { matchesSearch, offerTitle } from '@shared/text';
+import { matchesSearch } from '@shared/text';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { useActivateSearch, useApplications } from '@/lib/queries';
 import { StatusBadge } from '../applications/status-badge';
@@ -17,6 +17,7 @@ interface Command {
   id: string;
   group: string;
   label: string;
+  detail?: string;
   hint?: ReactNode;
   icon: ReactNode;
   run: () => void;
@@ -43,16 +44,17 @@ function useCommands(query: string, close: () => void): Command[] {
       .map<Command>((a) => ({
         id: `app-${a.id}`,
         group: t('Candidatures'),
-        label: offerTitle(a),
+        label: a.company,
+        detail: a.position,
         hint: <StatusBadge status={a.status} />,
         icon: <span className="flex size-6 items-center justify-center rounded-md bg-subtle text-[11px] font-semibold text-muted">{a.company.charAt(0).toUpperCase()}</span>,
         run: go(() => sheet.open(a.id)),
       }));
     const actions: Command[] = [
       { id: 'new', group: t('Actions'), label: t('Nouvelle candidature'), icon: <Plus className="size-4" />, run: go(() => sheet.openNew()) },
-      { id: 'search', group: t('Actions'), label: t('Chercher des offres avec une IA'), icon: <Sparkles className="size-4" />, run: go(() => navigate('/assistant')) },
+      { id: 'search', group: t('Actions'), label: t('Chercher des offres avec une IA'), icon: <Bot className="size-4" />, run: go(() => navigate('/assistant')) },
       { id: 'triage', group: t('Actions'), label: t('Trier les offres reçues'), icon: <Inbox className="size-4" />, run: go(() => navigate('/tri')) },
-      { id: 'tutorial', group: t('Actions'), label: t('Tutoriel : comment utiliser l’application'), icon: <GraduationCap className="size-4" />, run: go(openTutorial) },
+      { id: 'tutorial', group: t('Actions'), label: t('Lancer la visite guidée'), icon: <GraduationCap className="size-4" />, run: go(openTutorial) },
       // Pas de changement de recherche pendant la visite.
       ...(touring ? [] : [
         { id: 'new-search', group: t('Recherches'), label: t('Nouvelle recherche…'), icon: <FolderPlus className="size-4" />, run: go(openNewSearch) },
@@ -71,7 +73,6 @@ function useCommands(query: string, close: () => void): Command[] {
       id: `nav-${item.to}`,
       group: t('Navigation'),
       label: item.label,
-      hint: <span className="text-xs text-muted">{item.description}</span>,
       icon: <item.icon className="size-4" />,
       run: go(() => navigate(item.to)),
     }));
@@ -149,7 +150,10 @@ function PaletteContent({ close }: { close: () => void }) {
               )}
             >
               <span className="text-muted">{cmd.icon}</span>
-              <span className="min-w-0 flex-1 truncate">{cmd.label}</span>
+              <span className="flex min-w-0 flex-1 gap-3">
+                <span className="truncate">{cmd.label}</span>
+                {cmd.detail && <span className="truncate text-muted">{cmd.detail}</span>}
+              </span>
               <span className="hidden shrink-0 sm:block">{cmd.hint}</span>
               {i === current && <CornerDownLeft className="size-3.5 text-muted" />}
             </button>

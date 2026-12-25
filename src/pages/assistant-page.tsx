@@ -1,6 +1,6 @@
-import { ArrowRight, Inbox, UserRound } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { isNewsId, type NewsId } from '@shared/news';
 import { isProfileReady, type SearchProfile } from '@shared/profile';
 import { AiPicker, chatTarget, useChosenAi } from '@/components/assistant/ai-picker';
@@ -10,29 +10,19 @@ import { ProfileSummary } from '@/components/assistant/profile-summary';
 import { PromptPanel } from '@/components/assistant/prompt-panel';
 import { PromptsView } from '@/components/assistant/prompts-view';
 import { ViewTabs, isView, type View } from '@/components/assistant/view-tabs';
-import { Button, buttonClasses } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { PageHeader, PageLoader, Spinner } from '@/components/ui/misc';
+import { Page, PageHeader, PageLoader, Spinner } from '@/components/ui/misc';
 import { errorMessage } from '@/lib/api';
-import { pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { getPrompt } from '@/lib/labels';
-import { useApplications, useAssistant, useMarkNewsSeen, useNews, usePipeline, useProfile } from '@/lib/queries';
-
-function InboxLink() {
-  const { data: apps = [] } = useApplications();
-  const { inbox } = usePipeline();
-  const waiting = apps.filter((a) => a.status === inbox.id).length;
-  if (waiting === 0) return null;
-  return <Link to="/tri" className={buttonClasses('secondary', 'md', 'w-full')}><Inbox /> {t('Trier {0}', pluralize(waiting, 'offre'))} <ArrowRight /></Link>;
-}
+import { useAssistant, useMarkNewsSeen, useNews, useProfile } from '@/lib/queries';
 
 function SearchView({ profile, onProfile }: { profile: SearchProfile; onProfile: () => void }) {
   const [ai, setAi] = useChosenAi();
   if (!isProfileReady(profile)) {
     return (
       <Card className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
-        <span className="flex size-11 items-center justify-center rounded-2xl bg-accent/12 text-accent"><UserRound className="size-5" /></span>
         <p className="flex-1 text-sm text-fg">{t('Indiquez au moins un métier dans votre profil pour lancer une recherche.')}</p>
         <Button variant="primary" onClick={onProfile}>{t('Compléter mon profil')} <ArrowRight /></Button>
       </Card>
@@ -43,14 +33,11 @@ function SearchView({ profile, onProfile }: { profile: SearchProfile; onProfile:
       <Card className="min-w-0 p-5 sm:p-6">
         <h2 className="mb-4 font-display text-lg font-semibold text-fg">{t('Quelle IA utilisez-vous ?')}</h2>
         <AiPicker value={ai} onChange={setAi} />
-        <div className="mt-6 border-t border-line pt-6">
+        <div className="mt-8">
           <PromptPanel prompt={getPrompt('search')} profile={profile} target={chatTarget(ai)} />
         </div>
       </Card>
-      <aside className="space-y-4 lg:sticky lg:top-6">
-        <ProfileSummary profile={profile} onEdit={onProfile} />
-        <InboxLink />
-      </aside>
+      <aside className="lg:sticky lg:top-6"><ProfileSummary profile={profile} onEdit={onProfile} /></aside>
     </div>
   );
 }
@@ -108,16 +95,13 @@ export function AssistantPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
-      <PageHeader
-        title={t('Recherche IA')}
-        description={t('Décrivez une fois ce que vous cherchez : une IA trouve les offres, vous n’avez plus qu’à les trier.')}
-      />
+    <Page>
+      <PageHeader title={t('Recherche IA')} />
       <ViewTabs value={view} onChange={go} isNew={isNew} />
       {view === 'profil' && <ProfileForm saved={profile} onDone={() => go('recherche')} />}
       {view === 'recherche' && <SearchView profile={profile} onProfile={() => go('profil')} />}
       {view === 'prompts' && <PromptsView profile={profile} />}
       {view === 'connexion' && <ConnectView />}
-    </div>
+    </Page>
   );
 }

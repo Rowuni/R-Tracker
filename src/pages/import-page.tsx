@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CircleCheck, FileSpreadsheet, Inbox, Info, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleCheck, Inbox, Info, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -172,7 +172,6 @@ export function ImportPage() {
 
           <Card>
             <CardHeader
-              icon={<FileSpreadsheet />}
               title={source.name}
               description={`${pluralize(source.table.rows.length, 'ligne')} · ${pluralize(source.table.columns.length, 'colonne')}`}
               action={

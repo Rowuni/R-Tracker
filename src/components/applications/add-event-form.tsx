@@ -45,7 +45,7 @@ export function AddEventForm({ applicationId }: { applicationId: string }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-xl bg-subtle/60 p-3 ring-1 ring-line">
+    <form onSubmit={submit} className="space-y-3 rounded-xl bg-subtle/60 p-3">
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('Type d’événement')}>
         {MANUAL_EVENT_TYPES.map((kind) => (
           <button

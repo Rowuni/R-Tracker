@@ -2,12 +2,12 @@ import { Ban, CircleAlert, CircleX, CopyCheck, ExternalLink, History, PenLine, T
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useWindowKeydown } from '@/hooks/use-hotkeys';
-import { timestampToLocalDate } from '@shared/dates';
+import { useUrlChoice } from '@/hooks/use-url-state';
 import { findDuplicates, type DuplicateReason } from '@shared/duplicates';
 import { APPLICATION_DEFAULTS, type Application, type ApplicationData, type ApplicationPatch } from '@shared/schema';
 import { collectTags, diffData, sameData, toApplicationData, validateApplication } from '@/lib/application-data';
 import { useTourApplicationIds, useTutorialOpen } from '@/lib/dialogs';
-import { formatRelative, hostname } from '@/lib/format';
+import { hostname } from '@/lib/format';
 import {
   useApplication,
   useApplications,
@@ -18,7 +18,7 @@ import {
 } from '@/lib/queries';
 import { Button, buttonClasses } from '../ui/button';
 import { useConfirm } from '../ui/confirm';
-import { Kbd, PageLoader, Segmented } from '../ui/misc';
+import { PageLoader, Segmented } from '../ui/misc';
 import { AddEventForm } from './add-event-form';
 import { ApplicationForm, type FormErrors } from './application-form';
 import { StatusBadge, StatusMenu } from './status-badge';
@@ -35,12 +35,10 @@ interface FooterProps {
 function SaveFooter({ dirty, saving, onCancel, onSave, saveLabel }: FooterProps) {
   return (
     <footer className="flex items-center justify-between gap-3 border-t border-line bg-surface px-6 py-3">
-      <p className="hidden text-xs text-muted sm:block">
-        {dirty ? t('Modifications non enregistrées') : t('À jour')} · <Kbd>{t('Ctrl')}</Kbd> <Kbd>S</Kbd>
-      </p>
+      {dirty && <p className="hidden text-xs text-muted sm:block">{t('Modifications non enregistrées')}</p>}
       <div className="ml-auto flex gap-2">
         <Button onClick={onCancel} disabled={!dirty || saving}>{t('Annuler')}</Button>
-        <Button variant="primary" onClick={onSave} disabled={!dirty || saving}>{saveLabel}</Button>
+        <Button variant="primary" onClick={onSave} disabled={!dirty || saving} title={t('Ctrl S')}>{saveLabel}</Button>
       </div>
     </footer>
   );
@@ -76,7 +74,7 @@ function DuplicateWarning({ draft, apps, onOpen }: { draft: ApplicationData; app
   return (
     <div
       role="status"
-      className={`mb-5 rounded-xl p-3.5 ring-1 ${sure ? 'bg-amber-500/10 ring-amber-500/30' : 'bg-subtle ring-line'}`}
+      className={`mb-5 rounded-xl p-3.5 ${sure ? 'bg-amber-500/10' : 'bg-subtle'}`}
     >
       <p className="flex items-center gap-2 text-sm font-medium text-fg">
         <CopyCheck className={`size-4 shrink-0 ${sure ? 'text-amber-600 dark:text-amber-300' : 'text-muted'}`} />
@@ -85,7 +83,8 @@ function DuplicateWarning({ draft, apps, onOpen }: { draft: ApplicationData; app
       <ul className="mt-2 space-y-1.5">
         {matches.map(({ application: a, reason }) => (
           <li key={a.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <span className="min-w-0 truncate text-fg">{a.company}{a.position && ` · ${a.position}`}</span>
+            <span className="font-medium text-fg">{a.company}</span>
+            {a.position && <span className="min-w-0 truncate text-fg">{a.position}</span>}
             <StatusBadge status={a.status} />
             <span className="text-xs text-muted">{DUPLICATE_REASONS[reason]}</span>
             <Button size="sm" variant="ghost" className="ml-auto" onClick={() => onOpen(a.id)}>{t('Ouvrir')}</Button>
@@ -132,8 +131,7 @@ export function NewApplicationPanel({ defaultStatus, statusLocked, onDirtyChange
   return (
     <>
       <header className="border-b border-line px-6 pt-5 pb-4">
-        <p className="text-xs font-medium text-accent">{t('Nouvelle candidature')}</p>
-        <h2 className="mt-1 pr-8 font-display text-2xl font-semibold tracking-tight text-fg">{draft.company || t('Sans nom')}</h2>
+        <h2 className="pr-8 font-display text-2xl font-semibold tracking-tight text-fg">{draft.company || t('Nouvelle candidature')}</h2>
       </header>
       <Scroll>
         <DuplicateWarning draft={draft} apps={apps} onOpen={onOpen} />
@@ -150,7 +148,7 @@ interface EditPanelProps {
   onDeleted: () => void;
 }
 
-type Tab = 'details' | 'history';
+const TABS = ['details', 'suivi'] as const;
 
 export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanelProps) {
   const { data: app, isLoading, error } = useApplication(id);
@@ -161,7 +159,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
   const pipeline = usePipeline();
   const touring = useTutorialOpen();
   const tourIds = useTourApplicationIds();
-  const [tab, setTab] = useState<Tab>('details');
+  const [tab, setTab] = useUrlChoice('onglet', TABS, 'details');
   // Seuls les champs modifiés, pour ne pas écraser un changement fait ailleurs.
   const [edits, setEdits] = useState<ApplicationPatch>({});
   const [errors, setErrors] = useState<FormErrors>({});
@@ -244,19 +242,18 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
       <header className="border-b border-line px-6 pt-5 pb-3">
         <div className="flex flex-wrap items-center gap-2 pr-8">
           <StatusMenu value={app.status} onChange={moveTo} disabled={moving} />
-          <span className="text-xs text-muted">{t('Modifiée {0}', formatRelative(timestampToLocalDate(app.updatedAt)))}</span>
         </div>
         <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-fg">{app.company}</h2>
         {app.position && <p className="text-sm text-muted">{app.position}</p>}
         <div className="mt-4">
-          <Segmented<Tab>
+          <Segmented
             size="lg"
             label={t('Sections')}
             value={tab}
             onChange={setTab}
             options={[
               { value: 'details', label: t('Détails'), icon: <PenLine /> },
-              { value: 'history', label: t('Suivi ({0})', app.events.length), icon: <History />, tour: 'tab-history' },
+              { value: 'suivi', label: t('Suivi ({0})', app.events.length), icon: <History />, tour: 'tab-history' },
             ]}
           />
           <div className="mt-2 flex flex-wrap justify-end gap-1">

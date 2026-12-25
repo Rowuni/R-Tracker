@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, FolderOpen, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { timestampToLocalDate } from '@shared/dates';
@@ -48,10 +48,12 @@ function RenameDialog({ search, onClose }: { search: SearchSummary | null; onClo
 interface SearchRowProps {
   search: SearchSummary;
   active: boolean;
+  /** Inutile de dire laquelle est ouverte quand il n'y en a qu'une. */
+  alone: boolean;
   onRename: (search: SearchSummary) => void;
 }
 
-function SearchRow({ search, active, onRename }: SearchRowProps) {
+function SearchRow({ search, active, alone, onRename }: SearchRowProps) {
   const activate = useActivateSearch();
   const update = useUpdateSearch();
   const remove = useDeleteSearch();
@@ -75,20 +77,14 @@ function SearchRow({ search, active, onRename }: SearchRowProps) {
 
   return (
     <li className="flex items-center gap-3 py-2.5">
-      <span className="text-muted [&_svg]:size-4">{archived ? <Archive /> : <FolderOpen />}</span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-fg">
-          {searchLabel(search)}
-          {active && <span className="ml-2 rounded-full bg-accent/12 px-2 py-0.5 text-xs font-medium text-accent">{t('Ouverte')}</span>}
-        </p>
-        <p className="text-xs text-muted">
-          {[
-            pluralize(search.applications, 'candidature'),
-            t('créée le {0}', formatDate(dayOf(search.createdAt))),
-            archived ? t('archivée le {0}', formatDate(dayOf(search.archivedAt))) : null,
-          ].filter(Boolean).join(' · ')}
+        <p className="truncate text-sm font-medium text-fg">{searchLabel(search)}</p>
+        <p className="flex flex-wrap gap-x-3 text-xs text-muted">
+          <span>{pluralize(search.applications, 'candidature')}</span>
+          {archived && <span>{t('Archivée le {0}', formatDate(dayOf(search.archivedAt)))}</span>}
         </p>
       </div>
+      {active && !alone && <span className="px-2.5 text-xs font-medium text-muted">{t('Ouverte')}</span>}
       {!active && (
         <Button size="sm" onClick={() => activate.mutate(search.id)} disabled={touring || activate.isPending}>{t('Ouvrir')}</Button>
       )}
@@ -111,7 +107,7 @@ function SearchList() {
     <>
       <ul className="divide-y divide-line">
         {searches.map((search) => (
-          <SearchRow key={search.id} search={search} active={search.id === active?.id} onRename={setRenaming} />
+          <SearchRow key={search.id} search={search} active={search.id === active?.id} alone={searches.length === 1} onRename={setRenaming} />
         ))}
       </ul>
       <RenameDialog search={renaming} onClose={() => setRenaming(null)} />

@@ -12,7 +12,7 @@ const title = (page: Page) => card(page).getByRole('heading', { includeHidden: t
 
 async function startTour(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Tutoriel' }).click();
+  await page.getByRole('button', { name: /visite guidée/i }).click();
   await button(page, 'Commencer').click();
 }
 

@@ -50,14 +50,10 @@ function contractsTitle(profile: SearchProfile): string {
 export function ProfileSummary({ profile, onEdit }: { profile: SearchProfile; onEdit: () => void }) {
   const values = criterionValues(profile);
   const filled = CRITERIA.filter((c) => values[c].length > 0);
-  const completeness = filled.length / CRITERIA.length;
   return (
     <Card className="p-5">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-xs font-medium text-muted">{t('Votre recherche')}</p>
-          <h2 className="mt-0.5 font-display text-lg font-semibold text-fg">{contractsTitle(profile)}</h2>
-        </div>
+        <h2 className="pt-0.5 font-display text-lg font-semibold text-fg">{contractsTitle(profile)}</h2>
         <Button size="sm" variant="ghost" onClick={onEdit}><PenLine /> {t('Modifier')}</Button>
       </div>
       {profile.background && <p className="mt-1 line-clamp-2 text-sm text-muted">{profile.background}</p>}
@@ -82,17 +78,6 @@ export function ProfileSummary({ profile, onEdit }: { profile: SearchProfile; on
           );
         })}
       </dl>
-
-      <div className="mt-5 border-t border-line pt-4">
-        <div className="flex items-center justify-between text-xs text-muted">
-          <span>{t('Profil complété')}</span>
-          <span className="tabular-nums">{t('{0} / {1} critères', filled.length, CRITERIA.length)}</span>
-        </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent/15">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${completeness * 100}%` }} />
-        </div>
-        {completeness < 0.5 && <p className="mt-2 text-xs text-muted">{t('Plus le profil est précis, plus les offres proposées sont pertinentes.')}</p>}
-      </div>
     </Card>
   );
 }
