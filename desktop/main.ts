@@ -10,7 +10,7 @@ import { BACKGROUND_FLAG, createAutostart } from '../server/autostart';
 import { PACKAGED, appImageMcpDir, databaseFile, helperLaunch, userDataDir } from '../server/config';
 import type { Uninstaller } from '../server/desktop';
 import { DEFAULT_PORT, portFrom, startServer, type RunningServer } from '../server/start';
-import type { RemovalPlan } from '../server/uninstall';
+import { MCP_SCRIPTS, type RemovalPlan } from '../server/uninstall';
 import { encodePlan, type CleanupPlan } from './cleanup';
 import { removeLegacyWeb } from './legacy';
 import { createElectronNotifier } from './notifications';
@@ -396,7 +396,7 @@ function copyMcpForAppImage(): void {
   try {
     const dir = appImageMcpDir();
     mkdirSync(dir, { recursive: true });
-    for (const script of ['mcp.cjs', 'cleanup.cjs']) copyFileSync(join(__dirname, script), join(dir, script));
+    for (const script of MCP_SCRIPTS) copyFileSync(join(__dirname, script), join(dir, script));
   } catch (error) {
     console.error('[mcp]', error);
   }
@@ -466,7 +466,7 @@ async function main(): Promise<void> {
   if (PACKAGED) removeLegacyWeb(dataDir);
 }
 
-/** Une erreur après le démarrage du serveur ne doit pas laisser R-Tracker tourner sans fenêtre. **/
+/** Une erreur après le démarrage du serveur ne doit pas laisser R-Tracker tourner sans fenêtre. */
 async function abort(error: unknown): Promise<void> {
   console.error('[démarrage]', error);
   await server?.shutdown().catch(() => undefined);

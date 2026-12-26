@@ -22,7 +22,7 @@ function normalizeDateCells(sheet: XLSX.WorkSheet): void {
 }
 
 /** Lecture coupée alors que les données allaient jusqu'au bout : la suite serait perdue sans le dire. */
-export function isTruncated(sheet: XLSX.WorkSheet): boolean {
+function isTruncated(sheet: XLSX.WorkSheet): boolean {
   if (sheet['!fullref'] === undefined) return false;
   return Object.entries(sheet).some(([address, cell]) =>
     !address.startsWith('!') && XLSX.utils.decode_cell(address).r >= SHEET_ROWS - 1 && String((cell as XLSX.CellObject).v ?? '').trim() !== '');

@@ -1,13 +1,11 @@
-import { Ban, CircleAlert, CircleX, CopyCheck, ExternalLink, History, PenLine, Trash2 } from 'lucide-react';
+import { CircleAlert, CopyCheck } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useWindowKeydown } from '@/hooks/use-hotkeys';
-import { timestampToLocalDate } from '@shared/dates';
 import { findDuplicates, type DuplicateReason } from '@shared/duplicates';
 import { APPLICATION_DEFAULTS, type Application, type ApplicationData, type ApplicationPatch } from '@shared/schema';
 import { collectTags, diffData, sameData, toApplicationData, validateApplication } from '@/lib/application-data';
 import { useTourApplicationIds, useTutorialOpen } from '@/lib/dialogs';
-import { formatRelative, hostname } from '@/lib/format';
 import {
   useApplication,
   useApplications,
@@ -16,14 +14,16 @@ import {
   usePipeline,
   useUpdateApplication,
 } from '@/lib/queries';
-import { Button, buttonClasses } from '../ui/button';
+import { Button } from '../ui/button';
 import { useConfirm } from '../ui/confirm';
-import { Kbd, PageLoader, Segmented } from '../ui/misc';
+import { Kbd, PageLoader } from '../ui/misc';
 import { AddEventForm } from './add-event-form';
 import { ApplicationForm, type FormErrors } from './application-form';
-import { StatusBadge, StatusMenu } from './status-badge';
+import { ApplicationHeader, type Tab } from './application-header';
+import { StatusBadge } from './status-badge';
 import { Timeline } from './timeline';
 import { t } from '@/lib/i18n';
+
 interface FooterProps {
   dirty: boolean;
   saving: boolean;
@@ -144,13 +144,34 @@ export function NewApplicationPanel({ defaultStatus, statusLocked, onDirtyChange
   );
 }
 
+function useDraft(app: Application | undefined) {
+  // Seuls les champs modifiés, pour ne pas écraser un changement fait ailleurs.
+  const [edits, setEdits] = useState<ApplicationPatch>({});
+  const server = useMemo(() => (app ? toApplicationData(app) : null), [app]);
+  const value = useMemo(() => (server ? { ...server, ...edits } : null), [server, edits]);
+  const patch = useMemo(() => (server && value ? diffData(value, server) : {}), [server, value]);
+
+  const change = (next: ApplicationData) => {
+    if (server) setEdits(diffData(next, server));
+  };
+  return { value, patch, dirty: Object.keys(patch).length > 0, change, reset: () => setEdits({}) };
+}
+
+function NotFound() {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+      <CircleAlert className="size-8 text-rose-500" />
+      <p className="text-sm font-medium text-fg">{t('Candidature introuvable')}</p>
+      <p className="text-sm text-muted">{t('Elle a peut-être été supprimée.')}</p>
+    </div>
+  );
+}
+
 interface EditPanelProps {
   id: string;
   onDirtyChange: (dirty: boolean) => void;
   onDeleted: () => void;
 }
-
-type Tab = 'details' | 'history';
 
 export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanelProps) {
   const { data: app, isLoading, error } = useApplication(id);
@@ -162,20 +183,10 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
   const touring = useTutorialOpen();
   const tourIds = useTourApplicationIds();
   const [tab, setTab] = useState<Tab>('details');
-  // Seuls les champs modifiés, pour ne pas écraser un changement fait ailleurs.
-  const [edits, setEdits] = useState<ApplicationPatch>({});
+  const { value, patch, dirty, change, reset } = useDraft(app);
   const [errors, setErrors] = useState<FormErrors>({});
 
-  const server = useMemo(() => (app ? toApplicationData(app) : null), [app]);
-  const value = useMemo(() => (server ? { ...server, ...edits } : null), [server, edits]);
-  const patch = useMemo(() => (server && value ? diffData(value, server) : {}), [server, value]);
-  const dirty = Object.keys(patch).length > 0;
-
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
-
-  const onFormChange = (next: ApplicationData) => {
-    if (server) setEdits(diffData(next, server));
-  };
 
   const save = () => {
     if (!value || !dirty || update.isPending) return;
@@ -186,7 +197,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
       { id, patch },
       {
         onSuccess: () => {
-          setEdits({});
+          reset();
           toast.success(t('Modifications enregistrées'));
         },
       },
@@ -221,83 +232,18 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
   };
 
   if (isLoading) return <PageLoader className="flex-1 items-center py-0" />;
-  if (error || !app || !value) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-        <CircleAlert className="size-8 text-rose-500" />
-        <p className="text-sm font-medium text-fg">{t('Candidature introuvable')}</p>
-        <p className="text-sm text-muted">{t('Elle a peut-être été supprimée.')}</p>
-      </div>
-    );
-  }
+  if (error || !app || !value) return <NotFound />;
 
   // La candidature de la visite attend d'être triée.
   const held = touring && app.status === pipeline.inbox.id && tourIds.includes(app.id);
-  const moving = update.isPending || held;
-  const phase = pipeline.phaseOf(app.status);
-  const rejected = pipeline.first('rejected');
-  // Sans « Abandonnée », « Refusée » reçoit déjà les offres écartées.
-  const withdrawn = pipeline.discard.id === rejected.id ? null : pipeline.discard;
 
   return (
     <>
-      <header className="border-b border-line px-6 pt-5 pb-3">
-        <div className="flex flex-wrap items-center gap-2 pr-8">
-          <StatusMenu value={app.status} onChange={moveTo} disabled={moving} />
-          <span className="text-xs text-muted">{t('Modifiée {0}', formatRelative(timestampToLocalDate(app.updatedAt)))}</span>
-        </div>
-        <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-fg">{app.company}</h2>
-        {app.position && <p className="text-sm text-muted">{app.position}</p>}
-        <div className="mt-4">
-          <Segmented<Tab>
-            size="lg"
-            label={t('Sections')}
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'details', label: t('Détails'), icon: <PenLine /> },
-              { value: 'history', label: t('Suivi ({0})', app.events.length), icon: <History />, tour: 'tab-history' },
-            ]}
-          />
-          <div className="mt-2 flex flex-wrap justify-end gap-1">
-            {app.url && (
-              <a href={app.url} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost', 'sm')} title={app.url}>
-                <ExternalLink /> {hostname(app.url)}
-              </a>
-            )}
-            {withdrawn && pipeline.groupOf(app.status) !== 'closed' && (
-              <Button
-                variant="ghost"
-                size="sm"
-                title={t('Offre qui ne m’intéresse finalement plus')}
-                disabled={moving}
-                onClick={() => moveTo(withdrawn.id)}
-              >
-                <Ban /> {withdrawn.label}
-              </Button>
-            )}
-            {phase !== 'rejected' && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="hover:text-rose-600"
-                title={withdrawn ? t('Réponse négative de l’entreprise') : t('Refus de l’entreprise, ou offre qui ne vous intéresse plus')}
-                disabled={moving}
-                onClick={() => moveTo(rejected.id)}
-              >
-                <CircleX /> {rejected.label}
-              </Button>
-            )}
-            <Button variant="ghost" size="sm" onClick={onDelete} className="hover:text-rose-600" aria-label={t('Supprimer')}>
-              <Trash2 />
-            </Button>
-          </div>
-        </div>
-      </header>
+      <ApplicationHeader app={app} tab={tab} onTab={setTab} moving={update.isPending || held} onMove={moveTo} onDelete={onDelete} />
 
       <Scroll>
         {tab === 'details' ? (
-          <ApplicationForm value={value} onChange={onFormChange} errors={errors} tagSuggestions={collectTags(apps)} statusLocked={held} />
+          <ApplicationForm value={value} onChange={change} errors={errors} tagSuggestions={collectTags(apps)} statusLocked={held} />
         ) : (
           <div className="space-y-5" data-tour="history">
             <AddEventForm applicationId={app.id} />
@@ -311,7 +257,7 @@ export function EditApplicationPanel({ id, onDirtyChange, onDeleted }: EditPanel
           dirty={dirty}
           saving={update.isPending}
           onCancel={() => {
-            setEdits({});
+            reset();
             setErrors({});
           }}
           onSave={save}

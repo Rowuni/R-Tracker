@@ -66,13 +66,67 @@ function FilterBar({ filters, onChange, sources, tags }: { filters: Filters; onC
   );
 }
 
+/** Reste dans la page : la barre disparaît dès que la sélection est vide, avant la réponse du serveur. */
+function useBulkActions(ids: string[], onDeleted: () => void) {
+  const pipeline = usePipeline();
+  const confirm = useConfirm();
+  const bulkDelete = useBulkDelete();
+  const bulkUpdate = useBulkUpdate();
+
+  const setStatus = (value: string) => {
+    if (!pipeline.isVisible(value)) return;
+    bulkUpdate.mutate(
+      { ids, patch: { status: value } },
+      { onSuccess: ({ updated }) => toast.success(`${pluralize(updated, 'candidature')} → ${pipeline.get(value).label}`) },
+    );
+  };
+
+  const remove = async () => {
+    const ok = await confirm({
+      title: t('Supprimer {0} ?', pluralize(ids.length, 'candidature')),
+      description: t('Cette action est définitive (pensez à exporter une sauvegarde avant).'),
+      confirmLabel: t('Supprimer'),
+      danger: true,
+    });
+    if (!ok) return;
+    bulkDelete.mutate(ids, {
+      onSuccess: ({ deleted }) => {
+        onDeleted();
+        toast.success(pluralize(deleted, 'candidature supprimée', 'candidatures supprimées'));
+      },
+    });
+  };
+
+  return { setStatus, remove };
+}
+
+interface SelectionBarProps {
+  count: number;
+  onStatus: (status: string) => void;
+  onExport: () => void;
+  onDelete: () => void;
+  onClear: () => void;
+}
+
+function SelectionBar({ count, onStatus, onExport, onDelete, onClear }: SelectionBarProps) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-accent/5 px-3 py-2 ring-1 ring-accent/20">
+      <span className="text-sm font-medium text-fg">{pluralize(count, 'sélectionnée', 'sélectionnées')}</span>
+      <Select value="" onChange={(e) => onStatus(e.target.value)} className="h-8 w-auto text-xs" aria-label={t('Changer le statut')}>
+        <option value="" disabled>{t('Changer le statut…')}</option>
+        <StatusOptions />
+      </Select>
+      <Button size="sm" onClick={onExport}><Download /> {t('Exporter')}</Button>
+      <Button size="sm" variant="ghost" className="text-rose-600 hover:text-rose-700" onClick={onDelete}><Trash2 /> {t('Supprimer')}</Button>
+      <Button size="sm" variant="ghost" className="ml-auto" onClick={onClear}>{t('Désélectionner')}</Button>
+    </div>
+  );
+}
+
 export function ApplicationsPage() {
   const { data: apps = [], isLoading } = useApplications();
   const pipeline = usePipeline();
   const sheet = useSheetActions();
-  const confirm = useConfirm();
-  const bulkDelete = useBulkDelete();
-  const bulkUpdate = useBulkUpdate();
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [sort, setSort] = useState<SortState>({ key: 'updatedAt', dir: 'desc' });
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -84,6 +138,9 @@ export function ApplicationsPage() {
   const tags = useMemo(() => distinctValues(apps, (a) => a.tags), [apps]);
   const selectedIds = rows.filter((a) => selected.has(a.id)).map((a) => a.id);
 
+  const clearSelection = () => setSelected(new Set());
+  const bulk = useBulkActions(selectedIds, clearSelection);
+
   const toggle = useCallback((id: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -93,30 +150,6 @@ export function ApplicationsPage() {
     });
   }, []);
   const toggleAll = () => setSelected(selectedIds.length === rows.length ? new Set() : new Set(rows.map((a) => a.id)));
-
-  const onBulkStatus = (value: string) => {
-    if (!pipeline.isVisible(value)) return;
-    bulkUpdate.mutate(
-      { ids: selectedIds, patch: { status: value } },
-      { onSuccess: ({ updated }) => toast.success(`${pluralize(updated, 'candidature')} → ${pipeline.get(value).label}`) },
-    );
-  };
-
-  const onBulkDelete = async () => {
-    const ok = await confirm({
-      title: t('Supprimer {0} ?', pluralize(selectedIds.length, 'candidature')),
-      description: t('Cette action est définitive (pensez à exporter une sauvegarde avant).'),
-      confirmLabel: t('Supprimer'),
-      danger: true,
-    });
-    if (!ok) return;
-    bulkDelete.mutate(selectedIds, {
-      onSuccess: ({ deleted }) => {
-        setSelected(new Set());
-        toast.success(pluralize(deleted, 'candidature supprimée', 'candidatures supprimées'));
-      },
-    });
-  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
@@ -149,16 +182,7 @@ export function ApplicationsPage() {
         <>
           <FilterBar filters={filters} onChange={setFilters} sources={sources} tags={tags} />
           {selectedIds.length > 0 && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-accent/5 px-3 py-2 ring-1 ring-accent/20">
-              <span className="text-sm font-medium text-fg">{pluralize(selectedIds.length, 'sélectionnée', 'sélectionnées')}</span>
-              <Select value="" onChange={(e) => onBulkStatus(e.target.value)} className="h-8 w-auto text-xs" aria-label={t('Changer le statut')}>
-                <option value="" disabled>{t('Changer le statut…')}</option>
-                <StatusOptions />
-              </Select>
-              <Button size="sm" onClick={() => setExportOpen(true)}><Download /> {t('Exporter')}</Button>
-              <Button size="sm" variant="ghost" className="text-rose-600 hover:text-rose-700" onClick={onBulkDelete}><Trash2 /> {t('Supprimer')}</Button>
-              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setSelected(new Set())}>{t('Désélectionner')}</Button>
-            </div>
+            <SelectionBar count={selectedIds.length} onStatus={bulk.setStatus} onExport={() => setExportOpen(true)} onDelete={bulk.remove} onClear={clearSelection} />
           )}
           {rows.length === 0 ? (
             <EmptyState icon={<Search />} title={t('Aucun résultat')} description={t('Essayez d’élargir vos filtres.')} />
