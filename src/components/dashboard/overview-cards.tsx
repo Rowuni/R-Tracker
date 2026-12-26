@@ -9,7 +9,7 @@ import { t } from '@/lib/i18n';
 import { toneStyle } from '@/lib/status-style';
 import { Card, CardBody, CardHeader } from '../ui/card';
 
-function MoreLink({ to, label }: { to: string; label: string }) {
+export function MoreLink({ to, label }: { to: string; label: string }) {
   return (
     <Link to={to} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-accent hover:underline">
       {label} <ArrowRight className="size-3.5" />

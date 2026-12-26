@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import * as XLSX from 'xlsx';
+import { addDays, todayISO } from '../shared/dates';
 import { column, createApplication, resetData, statusOf, test } from './helpers';
 
 function xlsxBuffer(rows: unknown[][]): Buffer {
@@ -183,22 +184,13 @@ test("ouvre le lien de l'offre en un clic et marque une candidature comme refus�
   await expect(column(page, 'Refusée').getByText('Vandelay')).toBeVisible();
 });
 
-test('affiche le mode de travail et abandonne une idée', async ({ page, request }) => {
+test('affiche le mode de travail sur les cartes', async ({ page, request }) => {
   await createApplication(request, { company: 'Initrode', status: 'applied', location: 'Paris', workMode: 'hybrid', appliedAt: '2026-11-01' });
-  await createApplication(request, { company: 'Gekko', status: 'idea' });
 
   await page.goto('/pipeline');
   const applied = column(page, 'Postulée');
   await expect(applied.getByText('Paris')).toBeVisible();
   await expect(applied.getByText('Hybride')).toBeVisible();
-
-  await page.goto('/idees');
-  await page.getByRole('button', { name: 'Abandonner' }).click();
-  await expect(page.getByText('Aucune idée pour l’instant')).toBeVisible();
-  await page.goto('/pipeline');
-  await expect(column(page, 'Abandonnée').getByText('Gekko')).toBeVisible();
-  const gekko = ((await (await request.get('/api/applications')).json()).data as { company: string; appliedAt: string | null }[]).find((a) => a.company === 'Gekko');
-  expect(gekko?.appliedAt).toBeNull();
 });
 
 test('déplace une carte dans le pipeline par glisser-déposer', async ({ page, request }) => {
@@ -226,19 +218,102 @@ test('déplace une carte dans le pipeline par glisser-déposer', async ({ page, 
   await expect.poll(() => statusOf(request, id)).toBe('interview');
 });
 
-test('capture une idée puis la transforme en candidature envoyée', async ({ page, request }) => {
+test('envoie une candidature depuis le tableau de bord', async ({ page, request }) => {
+  const urgent = await createApplication(request, { company: 'Stark Industries', status: 'to_apply', interest: 5 });
+  await createApplication(request, { company: 'Gekko', status: 'to_apply', interest: 2 });
+  await createApplication(request, { company: 'Vandelay', status: 'to_sort' });
+
+  await page.goto('/');
+  const card = page.getByRole('region', { name: 'À envoyer' });
+  await expect(card.getByRole('listitem')).toHaveCount(2);
+  await expect(card.getByRole('listitem').first()).toContainText('Stark Industries');
+  await card.getByRole('button', { name: 'Postulé' }).first().click();
+  await expect(card.getByText('Stark Industries')).toHaveCount(0);
+  await expect(card.getByText('Gekko')).toBeVisible();
+  await expect.poll(() => statusOf(request, urgent)).toBe('applied');
+  // La dernière offre fait disparaître la carte, pas la confirmation.
+  await card.getByRole('button', { name: 'Postulé' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText('Gekko : candidature envoyée')).toBeVisible();
+});
+
+test('garde visible une offre urgente quand « À faire » est plein', async ({ page, request }) => {
+  const today = todayISO();
+  for (let i = 1; i <= 6; i++) {
+    await createApplication(request, { company: `Relance ${i}`, status: 'applied', appliedAt: addDays(today, -15 - i) });
+  }
+  await createApplication(request, { company: 'Gekko', status: 'to_apply', interest: 5 });
+  await createApplication(request, { company: 'Vandelay', status: 'to_apply', interest: 1, deadline: addDays(today, 1) });
+
+  await page.goto('/');
+  const offers = page.getByRole('region', { name: 'À envoyer' }).getByRole('listitem');
+  await expect(offers).toHaveCount(2);
+  await expect(offers.first()).toContainText('Vandelay');
+});
+
+test('un double-clic sur « Postulé » n’envoie qu’une candidature', async ({ page, request }) => {
+  const first = await createApplication(request, { company: 'Stark Industries', status: 'to_apply', interest: 5 });
+  const second = await createApplication(request, { company: 'Gekko', status: 'to_apply', interest: 2 });
+
+  await page.goto('/');
+  const card = page.getByRole('region', { name: 'À envoyer' });
+  // Le délai laisse la ligne suivante prendre la place de la première.
+  await card.getByRole('button', { name: 'Postulé' }).first().dblclick({ delay: 100 });
+  await expect(page.getByText('Stark Industries : candidature envoyée')).toBeVisible();
+  await expect.poll(() => statusOf(request, first)).toBe('applied');
+  await expect(card.getByText('Gekko')).toBeVisible();
+  expect(await statusOf(request, second)).toBe('to_apply');
+});
+
+test('fait revenir une idée oubliée : la reporter, puis l’abandonner', async ({ page, request }) => {
+  const day = 86_400_000;
+  const postponed = await createApplication(request, { company: 'Initrode', status: 'idea', notes: 'Croisés au forum', nextAction: 'Appeler Camille' });
+  const dropped = await createApplication(request, { company: 'Umbrella', status: 'idea' });
+  const card = page.getByRole('region', { name: 'À envoyer' });
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
+  await expect(card).toHaveCount(0);
+
+  await page.clock.setFixedTime(Date.now() + 25 * day);
+  await page.reload();
+  await expect(card.getByText('Croisés au forum')).toBeVisible();
+  await card.getByRole('button', { name: 'Dans un mois' }).click();
+  await expect(page.getByText('Initrode : rappel le')).toBeVisible();
+  await expect(card.getByText('Umbrella')).toBeVisible();
+  await card.getByRole('button', { name: 'Abandonner' }).click();
+  await expect(card).toHaveCount(0);
+  await expect.poll(() => statusOf(request, dropped)).toBe('withdrawn');
+  expect(await statusOf(request, postponed)).toBe('idea');
+
+  // Un mois plus tard, l'idée reportée est dans « À faire ».
+  await page.clock.setFixedTime(Date.now() + 55 * day);
+  await page.reload();
+  await expect(page.getByText('Reprendre cette idée ? Appeler Camille')).toBeVisible();
+
+  // Envoyée depuis une autre page : le rappel de l'idée ne la suit pas.
+  const sent = await request.patch(`/api/applications/${postponed}`, { data: { status: 'applied' } });
+  expect((await sent.json()).data).toMatchObject({ nextActionAt: null, nextAction: 'Appeler Camille' });
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Restées sans réponse' }).getByText('Initrode')).toBeVisible();
+  await expect(page.getByText('Reprendre cette idée ?')).toHaveCount(0);
+});
+
+test('reprend une idée oubliée : elle passe dans les candidatures à envoyer', async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Initrode', status: 'idea' });
+  await page.clock.setFixedTime(Date.now() + 25 * 86_400_000);
+  await page.goto('/');
+  const card = page.getByRole('region', { name: 'À envoyer' });
+  await card.getByRole('button', { name: 'À postuler' }).click();
+  await expect(page.getByText('Initrode → À postuler')).toBeVisible();
+  await expect(card.getByRole('listitem').getByText('Initrode')).toBeVisible();
+  expect(await statusOf(request, id)).toBe('to_apply');
+});
+
+test('l’ancienne adresse de la page Idées ouvre le pipeline', async ({ page }) => {
   await page.goto('/idees');
-  await page.getByLabel('Entreprise').fill('Stark Industries');
-  await page.getByLabel('Poste').fill('Stage R&D');
-  await page.getByRole('button', { name: 'Ajouter' }).click();
-
-  const card = page.locator('div').filter({ has: page.getByText('Stark Industries', { exact: true }) }).last();
-  await expect(card).toBeVisible();
-  await page.getByRole('button', { name: 'J’ai postulé' }).click();
-  await expect(page.getByText('Aucune idée pour l’instant')).toBeVisible();
-
-  const apps = (await (await request.get('/api/applications')).json()).data as { status: string }[];
-  expect(apps.map((a) => a.status)).toEqual(['applied']);
+  await expect(page).toHaveURL(/\/pipeline$/);
+  await expect(page.getByRole('link', { name: 'Idées' })).toHaveCount(0);
 });
 
 test('retrouve une candidature avec la palette de commandes', async ({ page, request }) => {

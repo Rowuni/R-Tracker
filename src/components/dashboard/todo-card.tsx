@@ -12,7 +12,7 @@ import { StatusBadge } from '../applications/status-badge';
 import { Button } from '../ui/button';
 import { Card, CardHeader } from '../ui/card';
 
-const MAX_REMINDERS = 6;
+export const MAX_REMINDERS = 6;
 const MAX_UNANSWERED = 4;
 
 interface RowProps {
@@ -23,7 +23,7 @@ interface RowProps {
   children: ReactNode;
 }
 
-function Row({ id, title, detail, marker, children }: RowProps) {
+export function Row({ id, title, detail, marker, children }: RowProps) {
   const sheet = useSheetActions();
   return (
     <li className="flex items-center gap-3 px-5 py-2.5">
@@ -37,7 +37,7 @@ function Row({ id, title, detail, marker, children }: RowProps) {
   );
 }
 
-function More({ count, noun }: { count: number; noun: [string, string] }) {
+export function More({ count, noun }: { count: number; noun: [string, string] }) {
   if (count <= 0) return null;
   return <p className="px-5 pb-3 text-xs text-muted">{t('Et {0}.', pluralize(count, noun[0], noun[1]))}</p>;
 }

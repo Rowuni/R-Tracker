@@ -3,10 +3,12 @@ import { useMemo, useState } from 'react';
 import { todayISO } from '@shared/dates';
 import { findUnanswered } from '@shared/rules';
 import { computeStats, type DashboardStats } from '@shared/stats';
+import { findToSend } from '@shared/to-send';
 import { RecentActivityCard, UpcomingCard } from '@/components/dashboard/agenda-card';
 import { KeyFigures } from '@/components/dashboard/key-figures';
 import { ColumnsCard, JourneyCard } from '@/components/dashboard/overview-cards';
-import { TodoCard } from '@/components/dashboard/todo-card';
+import { ToSendCard } from '@/components/dashboard/to-send-card';
+import { MAX_REMINDERS, TodoCard } from '@/components/dashboard/todo-card';
 import { WeeklyChart } from '@/components/dashboard/weekly-chart';
 import { Welcome } from '@/components/dashboard/welcome';
 import { Button } from '@/components/ui/button';
@@ -60,6 +62,10 @@ export function DashboardPage() {
     const silent = new Set(unanswered.map((u) => u.application.id));
     return reminders.filter((r) => r.kind !== 'follow_up' || !silent.has(r.application.id));
   }, [reminders, unanswered]);
+  const toSend = useMemo(
+    () => findToSend(apps, events, today, { shown: todo.slice(0, MAX_REMINDERS), hidden: todo.slice(MAX_REMINDERS) }, pipeline),
+    [apps, events, today, todo, pipeline],
+  );
 
   if (isLoading) return <PageLoader />;
   const empty = apps.length === 0;
@@ -86,6 +92,7 @@ export function DashboardPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <TodoCard reminders={todo} unanswered={unanswered} className="lg:col-span-2" />
             <UpcomingCard events={events} />
+            <ToSendCard toSend={toSend} missing={weeklyGoal - stats.thisWeek} className="lg:col-span-3" />
             <ActivityChart stats={stats} sentGoal={weeklyGoal} triageGoal={weeklyTriageGoal} />
             <JourneyCard stats={stats} />
             <ColumnsCard stats={stats} pipeline={pipeline} className="lg:col-span-2" />
