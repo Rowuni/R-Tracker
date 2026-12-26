@@ -114,12 +114,11 @@ On an empty tracker, the **guided tour** shows about twenty fictitious applicati
 | | |
 |---|---|
 | **Pipeline** | Drag, rename, recolor, add or delete columns. Defaults: To sort, Idea, To apply, Applied, Interview, Accepted, Rejected, Withdrawn. Each column has a meaning (sent, interview, rejection…), which keeps follow-ups and statistics right. |
-| **Dashboard** | Weekly goals, follow-ups to do, deadlines, upcoming interviews, response rate and week-by-week pace. |
+| **Dashboard** | Weekly goals, follow-ups to do, applications to send, ideas to revisit, deadlines, upcoming interviews, response rate and week-by-week pace. |
 | **Follow-ups** | After a few weeks without news (4 by default), suggests a last follow-up or moving the application to **No answer**. |
 | **Statistics** | Funnel up to the offer, response time, response and interview rates by source, tag and work mode. |
 | **Several searches** | "Internship", then "Full-time": separate applications, statistics and profile. A finished search can be archived. |
 | **Application details** | Link, contact, notes, interest, deadline and history. Duplicates (same company, position and location) are flagged. |
-| **Ideas** | Companies and leads to look into, before they become applications. |
 | **Calendar** | Interviews and calls to Google Calendar, Outlook or Apple Calendar, or as an `.ics` file. |
 | **Import and export** | Import Excel, OpenDocument, CSV, JSON or pasted text, reviewed by you before anything is added. Export Excel, CSV or JSON, a PDF report of your job search for France Travail (the French employment agency), plus full backups. |
 | **Notifications** | Morning summary, reminder an hour before an interview, deadlines, offers found. |
