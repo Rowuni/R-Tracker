@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { deletionProblem, type Pipeline, type PipelineColumn } from '@shared/pipeline';
 import type { Application } from '@shared/schema';
 import { matchesSearch } from '@shared/text';
-import { ExportDialog } from '@/components/export-dialog';
+import { ExportDialog } from '@/components/export/export-dialog';
 import { ApplicationCard } from '@/components/pipeline/application-card';
 import { ColumnDialog, type ColumnDialogTarget } from '@/components/pipeline/column-dialog';
 import { DeleteColumnDialog } from '@/components/pipeline/delete-column-dialog';

@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
+import { todayISO } from '../shared/dates';
 import { createApplication, resetData, test } from './helpers';
 
 test.beforeEach(async ({ request }) => {
@@ -164,6 +166,84 @@ test('le pipeline exporte les candidatures affichées', async ({ page, request }
   await expect(dialog).toContainText('1 candidature');
   const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: /CSV/ }).click()]);
   expect(download.suggestedFilename()).toMatch(/^candidatures_.*\.csv$/);
+});
+
+test('le relevé pour France Travail se télécharge en PDF, sans les candidatures non datées', async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Initrode', status: 'applied' });
+  expect((await request.post(`/api/applications/${id}/events`, { data: { type: 'follow_up', date: todayISO() } })).ok()).toBeTruthy();
+  // Un import garde une candidature envoyée sans date.
+  expect((await request.post('/api/applications/bulk', { data: { applications: [{ company: 'Hooli', status: 'applied' }] } })).ok()).toBeTruthy();
+
+  await page.goto('/pipeline');
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  await page.getByRole('button', { name: /Relevé pour France Travail/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Relevé pour France Travail' });
+  await expect(dialog).toContainText('Ce relevé ne suffit pas comme preuve.');
+  await expect(dialog).toContainText('Envoi sans date, absent du relevé : 1 candidature.');
+
+  const submit = dialog.getByRole('button', { name: 'Télécharger le PDF' });
+  await expect(submit).toBeEnabled();
+  await expect(dialog.getByRole('status')).toBeEmpty();
+  await dialog.getByLabel('Fin de la période').fill('2000/01/01');
+  await expect(dialog.getByRole('status')).toHaveText('La date de fin doit suivre la date de début.');
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel('Fin de la période').fill(todayISO().replaceAll('-', '/'));
+
+  const [download] = await Promise.all([page.waitForEvent('download'), submit.click()]);
+  expect(download.suggestedFilename()).toMatch(/^releve-recherche-emploi_.*\.pdf$/);
+  const file = readFileSync(await download.path());
+  expect(file.subarray(0, 5).toString()).toBe('%PDF-');
+  await expect(dialog).toBeHidden();
+});
+
+test('le relevé dessine les textes absents de la police du PDF', async ({ page, request }) => {
+  await createApplication(request, { company: 'Initrode', status: 'applied' });
+  const imagesInReport = async () => {
+    await page.goto('/import?vue=export');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger le PDF' }).click()]);
+    return readFileSync(await download.path(), 'latin1').split('/Subtype /Image').length - 1;
+  };
+  expect(await imagesInReport()).toBe(0);
+  await createApplication(request, { company: '株式会社サンプル', position: 'Junior → senior', location: 'شركة مثال', source: '\u200b', status: 'applied' });
+  // Le PDF peut ranger la transparence d'une image dans une deuxième.
+  expect(await imagesInReport()).toBeGreaterThanOrEqual(3);
+});
+
+test('la page Importer / Exporter donne le relevé et les fichiers, sans perdre l’import en cours', async ({ page, request }) => {
+  await page.goto('/import');
+  await page.getByRole('tab', { name: 'Exporter' }).click();
+  await expect(page.getByText('Aucune candidature à exporter')).toBeVisible();
+  // Elle contient toutes les recherches : proposée même quand celle qui est ouverte est vide.
+  await expect(page.getByRole('button', { name: 'Télécharger', exact: true })).toBeVisible();
+
+  await createApplication(request, { company: 'Initrode', status: 'applied' });
+  await page.goto('/import');
+  await page.getByLabel('Texte à importer').fill('Entreprise\tPoste\nAcme\tStage Data');
+  await page.getByRole('tab', { name: 'Exporter' }).click();
+  await page.getByRole('tab', { name: 'Importer' }).click();
+  await page.getByRole('button', { name: 'Analyser le texte collé' }).click();
+  await expect(page.getByRole('button', { name: 'Importer 1' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Exporter' }).click();
+  await expect(page.getByRole('button', { name: 'Changer de fichier' })).toBeHidden();
+
+  // Le relevé reste ouvert après un téléchargement : on peut en refaire un.
+  const submit = page.getByRole('button', { name: 'Télécharger le PDF' });
+  for (let i = 0; i < 2; i++) {
+    const [pdf] = await Promise.all([page.waitForEvent('download'), submit.click()]);
+    expect(pdf.suggestedFilename()).toMatch(/^releve-recherche-emploi_.*\.pdf$/);
+  }
+  const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV (.csv)' }).click()]);
+  expect(readFileSync(await csv.path(), 'utf8')).toContain('Initrode');
+
+  await page.getByLabel('Nom et prénom').fill('Camille Exemple');
+  await page.getByRole('tab', { name: 'Importer' }).click();
+  await expect(page.getByRole('button', { name: 'Importer 1' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Exporter' }).click();
+  await expect(page.getByLabel('Nom et prénom')).toHaveValue('Camille Exemple');
+  const [backup] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger', exact: true }).click()]);
+  expect(backup.suggestedFilename()).toMatch(/^sauvegarde_r-tracker_.*\.json$/);
+  await page.getByRole('main').getByRole('link', { name: 'Paramètres → Dossier et copie complète' }).click();
+  await expect(page.getByRole('heading', { name: 'Sauvegardes' })).toBeInViewport();
 });
 
 test('désinstaller : annuler efface la confirmation tapée, la boîte se rouvre désarmée', async ({ page }) => {

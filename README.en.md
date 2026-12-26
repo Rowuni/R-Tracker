@@ -120,7 +120,7 @@ On an empty tracker, the **guided tour** shows about twenty fictitious applicati
 | **Several searches** | "Internship", then "Full-time": separate applications, statistics and profile. A finished search can be archived. |
 | **Application details** | Link, contact, notes, interest, deadline and history. Duplicates (same company, position and location) are flagged. |
 | **Calendar** | Interviews and calls to Google Calendar, Outlook or Apple Calendar, or as an `.ics` file. |
-| **Import and export** | Import Excel, OpenDocument, CSV, JSON or pasted text, reviewed by you before anything is added. Export Excel, CSV or JSON, plus full backups. |
+| **Import and export** | Import Excel, OpenDocument, CSV, JSON or pasted text, reviewed by you before anything is added. Export Excel, CSV or JSON, a PDF report of your job search for France Travail (the French employment agency), plus full backups. |
 | **Notifications** | Morning summary, reminder an hour before an interview, deadlines, offers found. |
 | **Appearance** | Light or dark theme, ten palettes, date format of your choice. |
 | **Keyboard** | `Ctrl+K` search, `N` new application, `Ctrl+S` save. |

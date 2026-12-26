@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { ApplicationsTable } from '@/components/applications/applications-table';
 import { StatusOptions } from '@/components/applications/status-badge';
-import { ExportDialog } from '@/components/export-dialog';
+import { ExportDialog } from '@/components/export/export-dialog';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { Input, Select } from '@/components/ui/field';
@@ -181,6 +181,7 @@ export function ApplicationsPage() {
         open={exportOpen}
         onOpenChange={setExportOpen}
         applications={selectedIds.length > 0 ? rows.filter((a) => selected.has(a.id)) : rows}
+        scope={selectedIds.length > 0 ? t('Candidatures sélectionnées') : rows.length < apps.length ? t('Candidatures affichées (filtres appliqués)') : undefined}
       />
     </div>
   );
