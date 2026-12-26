@@ -31,6 +31,7 @@ export function FileOptions({ applications, onDone }: FileOptionsProps) {
     <>
       <ExportOption
         icon={<FileSpreadsheet />}
+        tone="bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
         title={t('Excel (.xlsx)')}
         description={t('Pour Excel, LibreOffice ou Google Sheets')}
         onClick={() => run(async () => {
@@ -41,6 +42,7 @@ export function FileOptions({ applications, onDone }: FileOptionsProps) {
       />
       <ExportOption
         icon={<FileText />}
+        tone="bg-sky-500/12 text-sky-700 dark:text-sky-300"
         title="CSV (.csv)"
         description={t('Séparateur point-virgule, compatible Excel français')}
         onClick={() => run(async () => {
@@ -51,6 +53,7 @@ export function FileOptions({ applications, onDone }: FileOptionsProps) {
       />
       <ExportOption
         icon={<FileJson />}
+        tone="bg-amber-500/12 text-amber-700 dark:text-amber-300"
         title="JSON (.json)"
         description={t('Format brut, idéal pour scripts et réimport')}
         onClick={() => {

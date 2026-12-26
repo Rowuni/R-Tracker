@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react';
+import { Archive, ClipboardList, Download, Files } from 'lucide-react';
 import { Link } from 'react-router';
 import { downloadBackup } from '@/lib/backup-file';
 import { pluralize } from '@/lib/format';
@@ -16,6 +16,7 @@ function BackupCard() {
   return (
     <Card>
       <CardHeader
+        icon={<Archive />}
         title={t('Sauvegarde complète')}
         description={tx('Toutes vos recherches et leur historique. Pour restaurer : {0}.', settings)}
         action={<Button size="sm" onClick={() => void downloadBackup()}><Download /> {t('Télécharger')}</Button>}
@@ -43,14 +44,18 @@ export function ExportView() {
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
       <Card>
-        <CardHeader title={t('Relevé pour France Travail')} description={t('Un PDF de vos démarches datées, à montrer à votre conseiller.')} />
+        <CardHeader
+          icon={<ClipboardList />}
+          title={t('Relevé pour France Travail')}
+          description={t('Un PDF de vos démarches datées, à montrer à votre conseiller.')}
+        />
         <CardBody>
           <SearchReportForm applications={applications} />
         </CardBody>
       </Card>
       <div className="space-y-4">
         <Card>
-          <CardHeader title={t('Vos candidatures')} description={t('{0}. Ces fichiers peuvent être réimportés tels quels.', pluralize(applications.length, 'candidature'))} />
+          <CardHeader icon={<Files />} title={t('Vos candidatures')} description={t('{0}. Ces fichiers peuvent être réimportés tels quels.', pluralize(applications.length, 'candidature'))} />
           <CardBody className="space-y-2">
             <FileOptions applications={applications} />
           </CardBody>

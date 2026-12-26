@@ -1,9 +1,10 @@
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft, Download, TriangleAlert } from 'lucide-react';
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { addDays, toLocalISODateTime, todayISO } from '@shared/dates';
 import type { Application } from '@shared/schema';
 import { buildSearchReport, periodProblem, searchReportDocument, type ReportPeriod } from '@shared/search-report';
+import { cn } from '@/lib/cn';
 import { downloadBlob } from '@/lib/download';
 import { pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
@@ -64,20 +65,24 @@ export function SearchReportForm({ applications, onBack, onDone }: SearchReportF
     }
   };
 
-  const summary = () => {
+  /** Ce qui empêche de créer le relevé. */
+  const blocker = () => {
     if (problem === 'reversed') return t('La date de fin doit suivre la date de début.');
     if (problem === 'invalid') return t('Indiquez les deux dates.');
     if (events.isError) return t('L’historique n’a pas pu être lu. Rechargez la page et réessayez.');
-    if (!report) return t('Chargement');
-    if (report.lines.length === 0) return t('Aucune démarche datée sur cette période.');
-    const { counts } = report;
-    return [
-      counts.applications > 0 && pluralize(counts.applications, 'candidature envoyée', 'candidatures envoyées'),
-      counts.followUps > 0 && pluralize(counts.followUps, 'relance'),
-      counts.exchanges > 0 && pluralize(counts.exchanges, 'échange'),
-      counts.interviews > 0 && pluralize(counts.interviews, 'entretien'),
-    ].filter(Boolean).join(', ');
+    if (report?.lines.length === 0) return t('Aucune démarche datée sur cette période.');
+    return null;
   };
+  const blocked = blocker();
+
+  const remarks = [
+    report && report.undated > 0
+      && t('Envoi sans date, absent du relevé : {0}. Ajoutez la date dans la fiche.', pluralize(report.undated, 'candidature')),
+    report && report.returned > 0
+      && t('Fiche revenue en prospection, envoi absent du relevé : {0}.', pluralize(report.returned, 'candidature')),
+    searches && searches.searches.length > 1
+      && t('Seules les démarches de la recherche « {0} » figurent dans ce relevé.', searchLabel(searches.searches.find((s) => s.id === searches.active) ?? { name: '' })),
+  ].filter((text) => typeof text === 'string');
 
   return (
     <form onSubmit={create} className="space-y-4">
@@ -97,23 +102,17 @@ export function SearchReportForm({ applications, onBack, onDone }: SearchReportF
             onChange={(e) => setIdentity((i) => ({ ...i, identifier: e.target.value }))} />
         </Field>
       </div>
-      <div className="space-y-1 rounded-xl bg-subtle p-3 text-sm">
-        <p role="status" className="font-medium text-fg">{summary()}</p>
-        {report && report.undated > 0 && (
-          <p className="text-muted">{t('Envoi sans date, absent du relevé : {0}. Ajoutez la date dans la fiche.', pluralize(report.undated, 'candidature'))}</p>
-        )}
-        {report && report.returned > 0 && (
-          <p className="text-muted">{t('Fiche revenue en prospection, envoi absent du relevé : {0}.', pluralize(report.returned, 'candidature'))}</p>
-        )}
-        {searches && searches.searches.length > 1 && (
-          <p className="text-muted">
-            {t('Seules les démarches de la recherche « {0} » figurent dans ce relevé.', searchLabel(searches.searches.find((s) => s.id === searches.active) ?? { name: '' }))}
-          </p>
-        )}
-        <p className="text-muted">{t('Les relances, échanges et entretiens viennent de l’historique de chaque fiche.')}</p>
-        <p className="text-muted">
-          {t('Ce relevé ne suffit pas comme preuve : joignez vos e-mails de candidature, les réponses et les convocations. Vos notes et vos contacts n’y figurent pas.')}
-        </p>
+      <div className={cn('text-sm', (blocked || remarks.length > 0) && 'rounded-xl bg-subtle p-3')}>
+        {/* Toujours présent : un lecteur d'écran n'annonce que ce qui change dans un élément déjà là. */}
+        <p role="status" className="font-medium text-fg">{blocked}</p>
+        {remarks.map((text) => <p key={text} className="text-muted">{text}</p>)}
+      </div>
+      <div className="flex gap-3 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-800 ring-1 ring-rose-500/25 dark:text-rose-200">
+        <TriangleAlert className="mt-px size-5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden />
+        <div>
+          <p className="font-semibold">{t('Ce relevé ne suffit pas comme preuve.')}</p>
+          <p>{t('Joignez vos e-mails de candidature, les réponses et les convocations. Vos notes et vos contacts ne figurent pas dans le relevé.')}</p>
+        </div>
       </div>
       <div className="flex flex-wrap justify-between gap-2">
         {onBack && <Button variant="ghost" onClick={onBack}><ArrowLeft /> {t('Retour')}</Button>}

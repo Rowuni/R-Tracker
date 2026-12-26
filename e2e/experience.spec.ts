@@ -178,10 +178,12 @@ test('le relevé pour France Travail se télécharge en PDF, sans les candidatur
   await page.getByRole('button', { name: 'Exporter' }).click();
   await page.getByRole('button', { name: /Relevé pour France Travail/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Relevé pour France Travail' });
-  await expect(dialog.getByRole('status')).toHaveText('1 candidature envoyée, 1 relance');
+  await expect(dialog).toContainText('Ce relevé ne suffit pas comme preuve.');
   await expect(dialog).toContainText('Envoi sans date, absent du relevé : 1 candidature.');
 
   const submit = dialog.getByRole('button', { name: 'Télécharger le PDF' });
+  await expect(submit).toBeEnabled();
+  await expect(dialog.getByRole('status')).toBeEmpty();
   await dialog.getByLabel('Fin de la période').fill('2000/01/01');
   await expect(dialog.getByRole('status')).toHaveText('La date de fin doit suivre la date de début.');
   await expect(submit).toBeDisabled();
@@ -225,7 +227,6 @@ test('la page Importer / Exporter donne le relevé et les fichiers, sans perdre 
   await expect(page.getByRole('button', { name: 'Changer de fichier' })).toBeHidden();
 
   // Le relevé reste ouvert après un téléchargement : on peut en refaire un.
-  await expect(page.getByRole('status').filter({ hasText: '1 candidature envoyée' })).toBeVisible();
   const submit = page.getByRole('button', { name: 'Télécharger le PDF' });
   for (let i = 0; i < 2; i++) {
     const [pdf] = await Promise.all([page.waitForEvent('download'), submit.click()]);
