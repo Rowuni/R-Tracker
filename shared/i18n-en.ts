@@ -420,6 +420,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Nom et prénom': 'Full name',
   'Identifiant France Travail': 'France Travail ID',
   'Envoi sans date, absent du relevé : {0}. Ajoutez la date dans la fiche.': 'Sent without a date, not in the report: {0}. Add the date in the details.',
+  'Refus ou abandon sans date d’envoi, absent du relevé : {0}. Si vous aviez postulé, ajoutez la date dans la fiche.': 'Rejected or withdrawn with no sending date, not in the report: {0}. If you had applied, add the date in the details.',
   'Fiche revenue en prospection, envoi absent du relevé : {0}.': 'Moved back to prospecting, sending not in the report: {0}.',
   'Seules les démarches de la recherche « {0} » figurent dans ce relevé.': 'Only the steps from the search “{0}” are in this report.',
   'Candidatures sélectionnées': 'Selected applications',

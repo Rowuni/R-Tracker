@@ -43,6 +43,8 @@ export interface SearchReport {
   counts: ReportCounts;
   /** Envoyées, mais sans date de candidature : impossibles à placer dans la période. */
   undated: number;
+  /** Refusées ou abandonnées, sans date ni trace d'une mise à l'écart avant l'envoi : peut-être envoyées. */
+  closedUndated: number;
   /** Datées dans la période, mais revenues en prospection : l'envoi n'est pas certain. */
   returned: number;
 }
@@ -70,6 +72,20 @@ const OUTCOMES: Readonly<Record<Phase, string>> = {
   // Sert aussi à classer une candidature restée sans nouvelles : ne pas dire que le candidat l'a retirée.
   withdrawn: 'Candidature sans suite',
 };
+
+const CLOSED: readonly Phase[] = ['rejected', 'withdrawn'];
+
+/** Un refus sans date est souvent une offre écartée au tri : l'historique la montre passer de la prospection à la clôture. */
+function countClosedUndated(applications: readonly Application[], events: readonly ApplicationEvent[], pipeline: Pipeline): number {
+  const isClosed = (status: string) => CLOSED.includes(pipeline.phaseOf(status));
+  const dismissed = new Set(
+    events
+      .filter((e) => e.type === 'status_change' && e.fromStatus !== null && e.toStatus !== null
+        && pipeline.phaseOf(e.fromStatus) === 'prospect' && isClosed(e.toStatus))
+      .map((e) => e.applicationId),
+  );
+  return applications.filter((app) => app.appliedAt === null && isClosed(app.status) && !dismissed.has(app.id)).length;
+}
 
 export function periodProblem({ from, to }: ReportPeriod): 'invalid' | 'reversed' | null {
   if (!isValidISODate(from) || !isValidISODate(to)) return 'invalid';
@@ -123,6 +139,7 @@ export function buildSearchReport(
     lines: lines.sort((a, b) => a.date.localeCompare(b.date)),
     counts,
     undated: applications.filter((app) => app.appliedAt === null && isSent(app, pipeline)).length,
+    closedUndated: countClosedUndated(applications, events, pipeline),
     returned,
   };
 }
@@ -152,7 +169,7 @@ const printable = (text: string) =>
   text.normalize('NFC').replace(EMOJI, '').replaceAll('\u202f', '\u00a0').replace(/ {2,}/g, ' ').trim();
 
 /** Ce que Roboto, la police de pdfmake, sait écrire : latin, grec, cyrillique et ponctuation courante. */
-const IN_FONT = /^[\n\x20-\x7e\u00a0-\u017f\u0218-\u021b\u03a3-\u03ce\u0400-\u0482\u048a-\u0513\u1ea0-\u1ef9\u2010\u2011\u2013-\u2015\u2018-\u201e\u2020-\u2022\u2026\u2030\u2039\u203a\u203c\u20ac\u2116\u2122\u2212\u2248\u2260\u2264\u2265]*$/;
+const IN_FONT = /^[\n\x20-\x7e\u00a0-\u017f\u01a0\u01a1\u01af\u01b0\u0218-\u021b\u0386\u0388-\u038a\u038c\u038e-\u03a1\u03a3-\u03ce\u0400-\u0482\u048a-\u0513\u1ea0-\u1ef9\u2010\u2011\u2013-\u2015\u2018-\u201e\u2020-\u2022\u2026\u2030\u2039\u203a\u203c\u20ac\u2116\u2122\u2212\u2248\u2260\u2264\u2265]*$/;
 
 function textBlock(drawn: DrawnText, draw: DrawText): Content {
   const { text, bold, link } = drawn;

@@ -78,6 +78,8 @@ export function SearchReportForm({ applications, onBack, onDone }: SearchReportF
   const remarks = [
     report && report.undated > 0
       && t('Envoi sans date, absent du relevé : {0}. Ajoutez la date dans la fiche.', pluralize(report.undated, 'candidature')),
+    report && report.closedUndated > 0
+      && t('Refus ou abandon sans date d’envoi, absent du relevé : {0}. Si vous aviez postulé, ajoutez la date dans la fiche.', pluralize(report.closedUndated, 'candidature')),
     report && report.returned > 0
       && t('Fiche revenue en prospection, envoi absent du relevé : {0}.', pluralize(report.returned, 'candidature')),
     searches && searches.searches.length > 1

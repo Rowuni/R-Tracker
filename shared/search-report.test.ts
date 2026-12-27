@@ -89,6 +89,22 @@ describe('buildSearchReport', () => {
     expect(result.undated).toBe(1);
   });
 
+  it('signale à part un refus ou un abandon sans date, sauf une offre écartée avant l’envoi', () => {
+    const imported = ['rejected', 'withdrawn'].map((status) => makeApp({ status }));
+    const dismissed = ['rejected', 'withdrawn'].map((status) => makeApp({ status }));
+    const cleared = makeApp({ status: 'rejected' });
+    const dated = makeApp({ status: 'rejected', appliedAt: '2026-10-01' });
+    const events = [
+      ...imported.map((app) => makeEvent({ applicationId: app.id, type: 'created', toStatus: app.status })),
+      ...dismissed.map((app) => makeEvent({ applicationId: app.id, type: 'status_change', fromStatus: 'to_apply', toStatus: app.status })),
+      makeEvent({ applicationId: cleared.id, type: 'status_change', fromStatus: 'to_apply', toStatus: 'applied' }),
+      makeEvent({ applicationId: cleared.id, type: 'status_change', fromStatus: 'applied', toStatus: 'rejected' }),
+    ];
+    const result = report([...imported, ...dismissed, cleared, dated], events);
+    expect(result).toMatchObject({ undated: 0, closedUndated: 3 });
+    expect(result.lines).toHaveLength(1);
+  });
+
   it('ignore les notes, l’historique interne et les événements des candidatures non exportées', () => {
     const app = makeApp({ status: 'applied', appliedAt: '2026-10-01' });
     const events = [
@@ -179,6 +195,12 @@ describe('searchReportDocument', () => {
     expect(text.match(/dessin:[^"]*/g)).toEqual(['dessin:Nom : 王小明', 'dessin:株式会社サンプル', 'dessin:شركة مثال', 'dessin:Junior → senior']);
     expect(text).toContain('"image":"dessin:株式会社サンプル","width":141,"bold":true');
     expect(text).toContain('"image":"dessin:Junior → senior","width":141,"link":"https://example.com/lien"');
+  });
+
+  it('écrit en texte les majuscules grecques et les lettres vietnamiennes', () => {
+    const apps = [makeApp({ company: 'ΑΘΗΝΑ Άλφα Όμικρον', position: 'Kỹ sư, lương ƠƯ', status: 'applied', appliedAt: '2026-10-01' })];
+    const text = JSON.stringify(searchReportDocument(report(apps), PERIOD, { name: '', identifier: '' }, TODAY, draw));
+    expect(text).not.toContain('dessin:');
   });
 
   it('garde une flèche écrite comme un emoji, et recompose les accents', () => {

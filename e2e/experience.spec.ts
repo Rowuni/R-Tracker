@@ -172,7 +172,7 @@ test('le relevé pour France Travail se télécharge en PDF, sans les candidatur
   const id = await createApplication(request, { company: 'Initrode', status: 'applied' });
   expect((await request.post(`/api/applications/${id}/events`, { data: { type: 'follow_up', date: todayISO() } })).ok()).toBeTruthy();
   // Un import garde une candidature envoyée sans date.
-  expect((await request.post('/api/applications/bulk', { data: { applications: [{ company: 'Hooli', status: 'applied' }] } })).ok()).toBeTruthy();
+  expect((await request.post('/api/applications/bulk', { data: { applications: [{ company: 'Hooli', status: 'applied' }, { company: 'Umbrella', status: 'rejected' }] } })).ok()).toBeTruthy();
 
   await page.goto('/pipeline');
   await page.getByRole('button', { name: 'Exporter' }).click();
@@ -180,6 +180,7 @@ test('le relevé pour France Travail se télécharge en PDF, sans les candidatur
   const dialog = page.getByRole('dialog', { name: 'Relevé pour France Travail' });
   await expect(dialog).toContainText('Ce relevé ne suffit pas comme preuve.');
   await expect(dialog).toContainText('Envoi sans date, absent du relevé : 1 candidature.');
+  await expect(dialog).toContainText('Refus ou abandon sans date d’envoi, absent du relevé : 1 candidature.');
 
   const submit = dialog.getByRole('button', { name: 'Télécharger le PDF' });
   await expect(submit).toBeEnabled();
