@@ -109,6 +109,16 @@ describe('API candidatures', () => {
     expect(change).toMatchObject({ fromStatus: 'idea', toStatus: 'applied', title: 'Idée → Postulée' });
   });
 
+  it('efface le rappel d’une idée reportée quand elle est envoyée, seule ou en lot', async () => {
+    const postponed = { status: 'idea', nextActionAt: '2026-12-12', nextAction: 'Reprendre cette idée ?' };
+    const one = await createApp_(api, { company: 'Acme', ...postponed });
+    const other = await createApp_(api, { company: 'Globex', ...postponed });
+    const res = await api.patch(`/api/applications/${one.id}`).send({ status: 'applied' }).expect(200);
+    expect(res.body.data).toMatchObject({ status: 'applied', nextActionAt: null, nextAction: '' });
+    await api.post('/api/applications/bulk-update').send({ ids: [other.id], patch: { status: 'to_apply' } }).expect(200);
+    expect((await api.get(`/api/applications/${other.id}`).expect(200)).body.data).toMatchObject({ status: 'to_apply', nextActionAt: null, nextAction: '' });
+  });
+
   it('liste et supprime', async () => {
     const a = await createApp_(api, { company: 'A' });
     await createApp_(api, { company: 'B' });

@@ -1,9 +1,26 @@
-import { translator, type Language } from './i18n';
-import type { Application, ApplicationData, ApplicationEvent } from './schema';
+import { LANGUAGES, translate, translator, type Language, type Text } from './i18n';
+import { NEXT_ACTION_MAX, type Application, type ApplicationData, type ApplicationEvent } from './schema';
 import { addDays, daysBetween, timestampToLocalDate } from './dates';
 import { SENT_PHASES, type Pipeline } from './pipeline';
 
-/** Une offre « Refusée » avant l'envoi ne reçoit pas de date de candidature. */
+const RESUME_IDEA: Text = { key: 'Reprendre cette idée ?', args: [] };
+
+/** Début de l'action d'une idée reportée, dans la langue où elle a été écrite. */
+function resumePrefix(action: string): string | null {
+  return LANGUAGES.map((lang) => translate(lang, RESUME_IDEA.key)).find((prefix) => action === prefix || action.startsWith(`${prefix} `)) ?? null;
+}
+
+/** Action d'une idée reportée : le texte de l'utilisateur suit, sauf s'il n'y a plus la place d'annoncer le report. */
+export function postponedAction(action: string, lang: Language): string {
+  if (resumePrefix(action) !== null) return action;
+  const postponed = `${translate(lang, RESUME_IDEA.key)} ${action}`.trim();
+  return postponed.length > NEXT_ACTION_MAX ? action : postponed;
+}
+
+/**
+ * Une offre « Refusée » avant l'envoi ne reçoit pas de date de candidature.
+ * Une idée reportée qui change de colonne perd son rappel, qui bloquerait la relance, et retrouve son texte.
+ */
 export function applyStatusRules(
   previous: ApplicationData | null,
   next: ApplicationData,
@@ -11,10 +28,13 @@ export function applyStatusRules(
   pipeline: Pipeline,
 ): ApplicationData {
   const statusChanged = previous === null || previous.status !== next.status;
-  if (!statusChanged || next.appliedAt !== null) return next;
-  const phase = pipeline.phaseOf(next.status);
-  if (phase === 'rejected' && previous !== null && pipeline.phaseOf(previous.status) === 'prospect') return next;
-  return SENT_PHASES.includes(phase) ? { ...next, appliedAt: today } : next;
+  if (!statusChanged) return next;
+  const prefix = next.nextActionAt !== null && next.nextActionAt === previous?.nextActionAt ? resumePrefix(next.nextAction) : null;
+  const result = prefix === null ? next : { ...next, nextActionAt: null, nextAction: next.nextAction.slice(prefix.length).trim() };
+  if (result.appliedAt !== null) return result;
+  const phase = pipeline.phaseOf(result.status);
+  if (phase === 'rejected' && previous !== null && pipeline.phaseOf(previous.status) === 'prospect') return result;
+  return SENT_PHASES.includes(phase) ? { ...result, appliedAt: today } : result;
 }
 
 export type ReminderKind = 'scheduled' | 'follow_up' | 'deadline';
