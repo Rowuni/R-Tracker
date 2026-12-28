@@ -6,6 +6,8 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+## [3.2.0] - 2026-12-29
+
 ### Ajouté
 - **Relevé pour France Travail** ([#64](https://github.com/Rowuni/R-Tracker/issues/64)) : **Importer / Exporter** crée un PDF des démarches faites sur la période choisie (candidatures, relances, échanges, entretiens). Vos notes et vos contacts n'y figurent pas. Il récapitule vos démarches, mais ne remplace pas les justificatifs à joindre.
 - **Tableau de bord : carte « À envoyer »** ([#43](https://github.com/Rowuni/R-Tracker/issues/43)). Elle montre les candidatures à envoyer, la plus urgente d'abord, et propose de reprendre une idée laissée de côté depuis trois semaines : la passer à postuler, la revoir dans un mois ou l'abandonner.
@@ -16,6 +18,7 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 - **La page Idées disparaît** ([#43](https://github.com/Rowuni/R-Tracker/issues/43)) : elle répétait le pipeline. La colonne **Idée** et vos idées ne changent pas. Pour en noter une : touche `N`, ou **+** en haut de la colonne.
 - **Page Paramètres refaite** ([#27](https://github.com/Rowuni/R-Tracker/issues/27)) : tous les réglages sur une seule page, avec moins de texte. Les objectifs et les délais se règlent dans un tableau de bord miniature et s'enregistrent aussitôt, les thèmes se choisissent sur un aperçu, et un calendrier montre les jours sauvegardés.
 - **Dix couleurs de plus** dans **Paramètres › Apparence** : Nuit, Sauge, Olive, Ciel, Lavande, Fuchsia, Rose, Bordeaux, Soleil et Cacao.
+- **Politique de confidentialité de l'extension** : la liste de ce qu'elle lit sur une page d'offre est complète, et l'usage de ces données est précisé. L'extension elle-même ne lit rien de plus.
 
 ### Corrigé
 - Paramètres : la catégorie mise en avant dans le menu n'était pas toujours la bonne ; ce menu disparaît ([#27](https://github.com/Rowuni/R-Tracker/issues/27)).
@@ -134,7 +137,8 @@ Première version publique, sous le nom R-Tracker. Elle reprend d'elle-même la 
 - Interface en français et en anglais (heures au format 12 heures en anglais), thème clair ou sombre, dix palettes de couleurs.
 - Licence [CC BY-NC-SA 4.0](LICENSE) : gratuit, modifiable et partageable, sans usage commercial. Contact : contactrowuni@gmail.com.
 
-[Non publié]: https://github.com/Rowuni/R-Tracker/compare/v3.1.0...HEAD
+[Non publié]: https://github.com/Rowuni/R-Tracker/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/Rowuni/R-Tracker/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/Rowuni/R-Tracker/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/Rowuni/R-Tracker/compare/v2.2.0...v3.0.0
 [2.2.0]: https://github.com/Rowuni/R-Tracker/compare/v2.1.0...v2.2.0
