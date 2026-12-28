@@ -9,6 +9,7 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 ### Ajouté
 - **Relevé pour France Travail** ([#64](https://github.com/Rowuni/R-Tracker/issues/64)) : **Importer / Exporter** crée un PDF des démarches faites sur la période choisie (candidatures, relances, échanges, entretiens). Vos notes et vos contacts n'y figurent pas. Il récapitule vos démarches, mais ne remplace pas les justificatifs à joindre.
 - **Tableau de bord : carte « À envoyer »** ([#43](https://github.com/Rowuni/R-Tracker/issues/43)). Elle montre les candidatures à envoyer, la plus urgente d'abord, et propose de reprendre une idée laissée de côté depuis trois semaines : la passer à postuler, la revoir dans un mois ou l'abandonner.
+- **Versions expérimentales** : dans **Paramètres**, un code donné par Rowuni installe une version d'essai. Vos données sont copiées avant, et un bouton ramène à la version normale. Avec l'application installée sous Windows, ou l'AppImage sous Linux.
 
 ### Modifié
 - **Importer et exporter au même endroit** : la page **Importer / Exporter** a un onglet pour chacun, et remplace la ligne « Exporter les candidatures » des Paramètres. Depuis le pipeline et la liste, **Exporter** ne prend toujours que les candidatures affichées ou sélectionnées.

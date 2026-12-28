@@ -73,6 +73,16 @@ L'interface existe en français et en anglais. Le texte français sert de clé, 
 
 Les versions sont publiées par le mainteneur (Rowuni). Ajoutez simplement vos modifications dans la section « Non publié » de [CHANGELOG.md](CHANGELOG.md), si elles se voient pour l'utilisateur.
 
+### Version expérimentale
+
+Le mainteneur peut faire essayer une branche à quelques testeurs, sans la proposer aux autres :
+
+1. Une seule fois : ajouter le secret `EXPERIMENTAL_CODE` dans Settings › Secrets and variables › Actions. C'est le code à donner aux testeurs. Le changer coupe l'accès aux versions suivantes, pas à celles déjà publiées.
+2. Fusionner `development` dans la branche, puis la pousser.
+3. Actions › **Experimental version** › Run workflow, avec le nom de la branche.
+
+Les testeurs tapent le code dans **Paramètres › Versions expérimentales**. Une branche qui ajoute une migration ne se publie pas ainsi : une base déjà migrée ne recevrait plus la migration du même rang publiée ensuite.
+
 ## Licence des contributions
 
 Le projet est sous licence [CC BY-NC-SA 4.0](LICENSE) : gratuit, sans usage commercial, et toute version modifiée reste sous la même licence. En proposant une contribution, vous acceptez qu'elle soit publiée sous cette licence. Pour toute question : [contactrowuni@gmail.com](mailto:contactrowuni@gmail.com).

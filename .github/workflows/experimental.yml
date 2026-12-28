@@ -1,0 +1,97 @@
+name: Experimental version
+
+# Lancé à la main par le mainteneur. Publie une branche en préversion : l'application ne la propose
+# qu'à qui tape le code (secret EXPERIMENTAL_CODE) dans Paramètres › Versions expérimentales.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branche à publier (development y est déjà fusionnée)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            exe: release/win-unpacked/R-Tracker.exe
+            files: |
+              release/R-Tracker-Setup.exe
+              release/latest.yml
+          - os: ubuntu-latest
+            name: linux
+            exe: release/linux-unpacked/r-tracker
+            files: |
+              release/R-Tracker-x86_64.AppImage
+              release/latest-linux.yml
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Number the version
+        shell: bash
+        run: npm version "$(node --import tsx scripts/experimental.mjs version "$GITHUB_RUN_NUMBER")" --no-git-tag-version
+      # Sans detectUpdateChannel=false, « -beta » ferait écrire beta.yml, que l'application ne lit pas.
+      - run: npm run package -- -c.detectUpdateChannel=false
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Allow the Chromium sandbox (Linux)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Start the packaged app
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run --auto-servernum node scripts/smoke-release.mjs "${{ matrix.exe }}"
+          else
+            node scripts/smoke-release.mjs "${{ matrix.exe }}"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: experimental-${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: assets
+          pattern: experimental-*
+          merge-multiple: true
+      # Une étiquette par version : une release publiée ne se modifie plus (releases immuables).
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPERIMENTAL_CODE: ${{ secrets.EXPERIMENTAL_CODE }}
+        run: |
+          npm version "$(node --import tsx scripts/experimental.mjs version "$GITHUB_RUN_NUMBER")" --no-git-tag-version
+          tag="$(node --import tsx scripts/experimental.mjs tag)"
+          gh release create "$tag" assets/* --target "$(git rev-parse HEAD)" --prerelease --latest=false \
+            --title "Version expérimentale" --notes "Pour les testeurs, à installer depuis R-Tracker. Pour les autres : la dernière version normale est sur https://github.com/Rowuni/R-Tracker/releases/latest."
