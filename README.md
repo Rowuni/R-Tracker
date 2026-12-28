@@ -245,6 +245,10 @@ Les contributions sont bienvenues : corrections, fonctionnalités, traductions, 
 
 Ne signalez jamais une faille dans une issue publique : suivez la [politique de sécurité](SECURITY.md).
 
+## Soutenir le projet
+
+Si R-Tracker vous aide, vous pouvez [faire un don avec GitHub Sponsors](https://github.com/sponsors/Rowuni), une fois ou chaque mois, avec un compte GitHub. C'est facultatif, et un don ne débloque rien : l'application est la même pour tout le monde.
+
 ## Licence
 
 R-Tracker est gratuit, sans publicité ni achat, et son code est ouvert, sous licence [CC BY-NC-SA 4.0](LICENSE) :

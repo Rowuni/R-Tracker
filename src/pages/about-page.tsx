@@ -1,4 +1,4 @@
-import { Bug, Code, FileText, GraduationCap, LifeBuoy, Mail, Newspaper, Scale, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Bug, Code, FileText, GraduationCap, Heart, LifeBuoy, Mail, Newspaper, Scale, ShieldCheck, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { UpdatesCard } from '@/components/about/updates-card';
@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/ui/misc';
 import { api, errorMessage } from '@/lib/api';
 import { openTutorial } from '@/lib/dialogs';
 import { t } from '@/lib/i18n';
-import { CONTACT_EMAIL, REPOSITORY_URL, repositoryFile } from '@/lib/project';
+import { CONTACT_EMAIL, DONATION_URL, REPOSITORY_URL, repositoryFile } from '@/lib/project';
 import { useSystem, useUpdates } from '@/lib/queries';
 
 function ExternalLink({ href, icon: Icon, children }: { href: string; icon: LucideIcon; children: ReactNode }) {
@@ -40,7 +40,10 @@ function LicenseCard() {
             t('Toute utilisation commerciale est interdite.'),
           ]}
         />
-        <ExternalLink href={repositoryFile('LICENSE')} icon={FileText}>{t('Lire la licence')}</ExternalLink>
+        <div className="flex flex-wrap gap-2">
+          <ExternalLink href={repositoryFile('LICENSE')} icon={FileText}>{t('Lire la licence')}</ExternalLink>
+          <ExternalLink href={DONATION_URL} icon={Heart}>{t('Soutenir par un don')}</ExternalLink>
+        </div>
       </CardBody>
     </Card>
   );
