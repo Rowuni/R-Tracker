@@ -6,6 +6,7 @@ import {
   formatDateInput,
   daysBetween,
   isValidISODate,
+  lastDays,
   parseDateInput,
   startOfWeek,
   toLocalISODate,
@@ -121,5 +122,18 @@ describe('champ de date au format choisi', () => {
     expect(parseDateInput('13/01/2026', false, 'mdy')).toBeNull();
     expect(parseDateInput('31/02/2026', false, 'dmy')).toBeNull();
     expect(parseDateInput('07/03/26', false, 'dmy')).toBeNull();
+  });
+});
+
+describe('lastDays', () => {
+  it('va du plus ancien à aujourd’hui, en passant le mois et l’année', () => {
+    expect(lastDays('2027-01-02', 4)).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+    expect(lastDays('2028-03-01', 2)).toEqual(['2028-02-29', '2028-03-01']);
+  });
+
+  it('ne saute ni ne répète de jour aux changements d’heure', () => {
+    const days = lastDays('2026-11-10', 28);
+    expect(days[0]).toBe('2026-10-14');
+    expect(new Set(days).size).toBe(28);
   });
 });

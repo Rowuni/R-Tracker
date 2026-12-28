@@ -23,7 +23,8 @@ const TARGETS = [
     },
   },
 ];
-const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+// Un manifeste n'accepte que des nombres : « 3.1.1-beta.4 » y devient « 3.1.1 ».
+const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version.split('-')[0];
 
 const BRAND = (() => {
   const hex = /<rect width="32" height="32" rx="8" fill="#([0-9a-f]{6})"/i.exec(readFileSync(join(ROOT, 'public', 'favicon.svg'), 'utf8'))?.[1];

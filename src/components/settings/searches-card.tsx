@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, FolderOpen, FolderSearch, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, FolderOpen, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { timestampToLocalDate } from '@shared/dates';
@@ -6,7 +6,6 @@ import type { SearchSummary } from '@shared/searches';
 import { searchLabel, useActiveSearch } from '@/components/searches';
 import { openNewSearch, useTutorialOpen } from '@/lib/dialogs';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
 import { Modal } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
@@ -14,6 +13,7 @@ import { Menu, MenuItem, MenuSeparator } from '@/components/ui/menu';
 import { formatDate, pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { useActivateSearch, useDeleteSearch, useUpdateSearch } from '@/lib/queries';
+import { Panel } from './panel';
 
 const dayOf = (timestamp: string | null): string | null => (timestamp ? timestampToLocalDate(timestamp) : null);
 
@@ -104,26 +104,26 @@ function SearchRow({ search, active, onRename }: SearchRowProps) {
   );
 }
 
-export function SearchesCard() {
+function SearchList() {
   const { active, searches } = useActiveSearch();
   const [renaming, setRenaming] = useState<SearchSummary | null>(null);
+  return (
+    <>
+      <ul className="divide-y divide-line">
+        {searches.map((search) => (
+          <SearchRow key={search.id} search={search} active={search.id === active?.id} onRename={setRenaming} />
+        ))}
+      </ul>
+      <RenameDialog search={renaming} onClose={() => setRenaming(null)} />
+    </>
+  );
+}
+
+export function SearchesCard() {
   const touring = useTutorialOpen();
   return (
-    <Card>
-      <CardHeader
-        icon={<FolderSearch />}
-        title={t('Recherches')}
-        description={t('Une recherche par projet : « Stage M2 2026 », puis « CDI 2027 ». Archivez celle qui est terminée : rien n’est perdu.')}
-        action={<Button size="sm" onClick={openNewSearch} disabled={touring}><Plus /> {t('Nouvelle recherche')}</Button>}
-      />
-      <CardBody>
-        <ul className="divide-y divide-line">
-          {searches.map((search) => (
-            <SearchRow key={search.id} search={search} active={search.id === active?.id} onRename={setRenaming} />
-          ))}
-        </ul>
-      </CardBody>
-      <RenameDialog search={renaming} onClose={() => setRenaming(null)} />
-    </Card>
+    <Panel id="recherches" title={t('Mes recherches')} action={<Button size="sm" onClick={openNewSearch} disabled={touring}><Plus /> {t('Nouvelle recherche')}</Button>}>
+      <SearchList />
+    </Panel>
   );
 }

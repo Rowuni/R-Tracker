@@ -17,7 +17,28 @@ env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 
 jobs:
+  # Une pull request ne lance que ce qui concerne les fichiers modifiés (règles : scripts/ci-areas.mjs).
+  # Tout est vérifié à chaque envoi sur main ou development, et pour une pull request vers main.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      lint: ${{ steps.areas.outputs.lint }}
+      extension: ${{ steps.areas.outputs.extension }}
+      unit: ${{ steps.areas.outputs.unit }}
+      e2e: ${{ steps.areas.outputs.e2e }}
+      e2e-specs: ${{ steps.areas.outputs.e2e-specs }}
+      desktop: ${{ steps.areas.outputs.desktop }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # La fusion testée et la branche visée, à comparer.
+          fetch-depth: 2
+      - id: areas
+        run: node scripts/ci-areas.mjs
+
   lint:
+    needs: changes
+    if: needs.changes.outputs.lint == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,12 +52,15 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run lint:extension
+        if: needs.changes.outputs.extension == 'true'
 
   test:
+    needs: changes
+    if: needs.changes.outputs.unit != '[]'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.changes.outputs.unit) }}
         node: [22, 24]
     runs-on: ${{ matrix.os }}
     steps:
@@ -49,6 +73,8 @@ jobs:
       - run: npm run coverage
 
   e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,7 +85,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npm run e2e
+      # Sans guillemets : un argument par parcours, aucun pour les lancer tous.
+      - run: npm run e2e -- $E2E_SPECS
+        env:
+          E2E_SPECS: ${{ needs.changes.outputs.e2e-specs }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -67,6 +96,8 @@ jobs:
           path: test-results
 
   desktop:
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: windows-latest
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: ''

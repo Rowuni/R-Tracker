@@ -104,6 +104,11 @@ export function addDays(date: string, days: number): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
+/** Les derniers jours, du plus ancien à `today` compris. */
+export function lastDays(today: string, count: number): string[] {
+  return Array.from({ length: count }, (_, i) => addDays(today, i + 1 - count));
+}
+
 export function startOfWeek(date: string): string {
   const day = new Date(toUTCDay(date)).getUTCDay(); // 0 = dimanche
   const offset = day === 0 ? -6 : 1 - day;

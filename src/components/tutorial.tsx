@@ -16,6 +16,8 @@ import { t } from '@/lib/i18n';
 
 const PADDING = 6;
 const BAR_PADDING = 3;
+/** La même avec ou sans cible : deux teintes proches se verraient au changement d'étape. */
+const VEIL = 'rgb(10 12 16 / 0.5)';
 /** Le temps qu'une page ou la fiche s'affiche, la surbrillance reste où elle était. */
 const SETTLE_MS = 600;
 
@@ -161,12 +163,12 @@ function Spotlight({ box, emphasis, hidden }: SpotlightProps) {
           <div
             key="hole"
             className={cn('fixed rounded-xl ring-2 ring-accent transition-all duration-200', emphasis && 'bg-white/15 ring-4 ring-white')}
-            style={{ ...frame, boxShadow: '0 0 0 9999px rgb(10 12 16 / 0.5)' }}
+            style={{ ...frame, boxShadow: `0 0 0 9999px ${VEIL}` }}
           >
             {emphasis && <div className="absolute inset-0 rounded-xl animate-tour-pulse" />}
           </div>
         ) : (
-          <div key="veil" className="fixed inset-0 bg-zinc-950/50" />
+          <div key="veil" className="fixed inset-0" style={{ background: VEIL }} />
         )}
       </div>
       {frame && box.inBar && <div aria-hidden className={cn('pointer-events-none fixed z-[60] rounded-lg ring-2 ring-accent', fade)} style={frame} />}

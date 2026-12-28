@@ -15,7 +15,7 @@ const COLUMNS: readonly PipelineColumn[] = [
   ...DEFAULT_COLUMNS.slice(0, 4), CASE_STUDY, DEFAULT_COLUMNS[4], OFFER_COLUMN, ...DEFAULT_COLUMNS.slice(5),
 ].map((column, position) => ({ ...column, position }));
 
-const TRIAGED: Readonly<Record<string, number>> = { Verdanta: 3, 'Boréal Labs': 2, 'Quartz Finance': 1, 'Mirabelle Santé': 0, 'Sextant Logistique': 1 };
+const TRIAGED: Readonly<Record<string, number>> = { 'Boréal Labs': 2, 'Quartz Finance': 1, 'Mirabelle Santé': 0, 'Sextant Logistique': 1 };
 
 const PROFILE: SearchProfile = {
   ...DEFAULT_PROFILE,
@@ -42,6 +42,8 @@ interface Offer extends Partial<Omit<Application, 'id' | 'createdAt' | 'updatedA
   path?: [string, number][];
   /** Date limite de candidature dans N jours. */
   due?: number;
+  /** Ajoutée il y a N jours, sans changement depuis. */
+  noted?: number;
 }
 
 const OFFERS: readonly Offer[] = [
@@ -49,7 +51,7 @@ const OFFERS: readonly Offer[] = [
   { company: 'Clinéo', position: 'Stage Développement backend', status: 'to_sort', due: 12, interest: 4, location: 'Grenoble', workMode: 'hybrid', source: 'Recherche IA', tags: ['Python', 'Santé'], notes: 'API de suivi de patients, encadrement par deux développeurs.' },
   { company: 'Atelier Numa', position: 'Stage Développement web', status: 'to_sort', interest: 2.5, location: 'Paris', workMode: 'onsite', source: 'Recherche IA', notes: 'Sites vitrines, peu de données.' },
   { company: 'Fluvio Transport', position: 'Stage Data analyst', status: 'to_sort', interest: 3, location: 'Lyon', workMode: 'onsite', source: 'Recherche IA', tags: ['SQL'] },
-  { company: 'Verdanta', position: 'Candidature spontanée', status: 'idea', interest: 4, location: 'Annecy', source: 'Salon étudiant', notes: 'Rencontrés au forum de l’école, équipe data en création.' },
+  { company: 'Verdanta', position: 'Candidature spontanée', status: 'idea', noted: 35, interest: 4, location: 'Annecy', source: 'Salon étudiant', notes: 'Rencontrés au forum de l’école, équipe data en création.' },
   { company: 'Boréal Labs', position: 'Stage Recherche appliquée', status: 'idea', interest: 3.5, location: 'Grenoble', tags: ['Recherche'] },
   { company: 'Quartz Finance', position: 'Stage Data engineer', status: 'to_apply', due: 4, interest: 4, location: 'Lyon', workMode: 'hybrid', salary: '1 500 €/mois', source: 'LinkedIn', tags: ['SQL', 'Cloud'] },
   { company: 'Mirabelle Santé', position: 'Stage Ingénierie logicielle', status: 'to_apply', interest: 4.5, location: 'Télétravail', workMode: 'remote', source: 'Welcome to the Jungle' },
@@ -93,15 +95,15 @@ export function demoBackup(now: Date, lang: Language = 'fr'): Backup {
   const ago = (days: number) => addDays(today, -days);
   const stamp = (days: number, index: number) => new Date(now.getTime() - days * 86_400_000 - index * 60_000).toISOString();
 
-  const applications = offers.map(({ sent, path = [], due, ...offer }, i): Application => ({
+  const applications = offers.map(({ sent, path = [], due, noted, ...offer }, i): Application => ({
     ...APPLICATION_DEFAULTS,
     url: `https://${slug(offer.company)}.example/offres/${i + 1}`,
     deadline: due === undefined ? null : addDays(today, due),
     ...offer,
     id: `demo-${i + 1}`,
     appliedAt: sent === undefined ? null : ago(sent),
-    createdAt: stamp((sent ?? 1) + 1, i),
-    updatedAt: stamp(path.at(-1)?.[1] ?? sent ?? 1, i),
+    createdAt: stamp(noted ?? (sent ?? 1) + 1, i),
+    updatedAt: stamp(path.at(-1)?.[1] ?? sent ?? noted ?? 1, i),
   }));
   const planned = applications.map((a) =>
     a.company === 'Talweg' ? { ...a, nextActionAt: addDays(today, 1), nextAction: tr('Rendre l’étude de cas') } : a,

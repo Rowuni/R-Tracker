@@ -368,6 +368,18 @@ export function createAutoBackup({
       return { file, unchanged: file === null };
     },
 
+    /** Avant une version expérimentale : écrite même sans changement, à un nom que la copie du jour n'écrase pas. */
+    safetyCopy(): void {
+      const dir = folder();
+      if (dir === null || settings.sampleData()) return;
+      ensureWritable(dir);
+      try {
+        write(dir, fileName(true), backup.export());
+      } catch {
+        throw new RuleError('La sauvegarde a échoué. Vérifiez le dossier choisi.');
+      }
+    },
+
     snapshot(): BackupFile | null {
       return config().enabled ? save(true) : null;
     },
