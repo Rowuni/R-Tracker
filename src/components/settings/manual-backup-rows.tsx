@@ -1,12 +1,10 @@
-import { Download, FileSpreadsheet, RotateCcw } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Download, RotateCcw } from 'lucide-react';
+import { useRef } from 'react';
 import { toast } from 'sonner';
 import { backupSchema } from '@shared/schema';
-import { ExportDialog } from '@/components/export-dialog';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
-import { api, errorMessage } from '@/lib/api';
-import { downloadJson, timestampForFile } from '@/lib/download';
+import { downloadBackup } from '@/lib/backup-file';
 import { pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { useApplications, useRestoreBackup, useSystem } from '@/lib/queries';
@@ -14,28 +12,18 @@ import { decodeText } from '@/lib/text-decode';
 import { SettingRow } from './setting-row';
 
 /** Copies à la demande, sous les sauvegardes automatiques. */
-export function ExportRows() {
+export function ManualBackupRows() {
   const { data: apps = [] } = useApplications();
   const { data: system } = useSystem();
   const restore = useRestoreBackup();
   const confirm = useConfirm();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [exportOpen, setExportOpen] = useState(false);
-
-  const backup = async () => {
-    try {
-      downloadJson(await api.getBackup(), `sauvegarde_r-tracker_${timestampForFile()}.json`);
-      toast.success(t('Sauvegarde téléchargée'));
-    } catch (error) {
-      toast.error(errorMessage(error));
-    }
-  };
 
   const onRestoreFile = async (file: File) => {
     try {
       const parsed = backupSchema.safeParse(JSON.parse(decodeText(await file.arrayBuffer())));
       if (!parsed.success) {
-        toast.error(t('Ce fichier n’est pas une sauvegarde R-Tracker valide. Pour ajouter des candidatures, utilisez la page Importer.'));
+        toast.error(t('Ce fichier n’est pas une sauvegarde R-Tracker valide. Pour ajouter des candidatures, utilisez la page Importer / Exporter.'));
         return;
       }
       const ok = await confirm({
@@ -57,7 +45,7 @@ export function ExportRows() {
     <>
       <SettingRow label={t('Sauvegarde complète (JSON)')}>
         <span className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={backup}><Download /> {t('Télécharger')}</Button>
+          <Button size="sm" onClick={() => void downloadBackup()}><Download /> {t('Télécharger')}</Button>
           <Button size="sm" onClick={() => fileInput.current?.click()} disabled={restore.isPending}><RotateCcw /> {t('Restaurer un fichier')}</Button>
           <input ref={fileInput} type="file" accept=".json,application/json" className="hidden"
             onChange={(e) => {
@@ -66,10 +54,6 @@ export function ExportRows() {
               e.target.value = '';
             }} />
         </span>
-      </SettingRow>
-      <SettingRow label={t('Exporter les candidatures')}>
-        <Button size="sm" onClick={() => setExportOpen(true)} disabled={apps.length === 0}><FileSpreadsheet /> {t('Exporter')}</Button>
-        <ExportDialog open={exportOpen} onOpenChange={setExportOpen} applications={apps} />
       </SettingRow>
       {system && system.dataFile !== ':memory:' && (
         <p className="text-xs text-muted">

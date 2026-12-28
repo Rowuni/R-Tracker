@@ -120,7 +120,7 @@ La **visite guidée** affiche une vingtaine de candidatures fictives quand le su
 | **Plusieurs recherches** | « Stage M2 », puis « CDI » : candidatures, statistiques et profil séparés. Une recherche terminée s'archive. |
 | **Fiche** | Lien, contact, notes, intérêt, date limite et historique des échanges. Les doublons (même entreprise, poste et lieu) sont signalés. |
 | **Agenda** | Entretiens et appels vers Google Agenda, Outlook ou Apple Calendrier, ou en fichier `.ics`. |
-| **Import et export** | Import Excel, OpenDocument, CSV, JSON ou texte collé, validé par vous avant ajout. Export Excel, CSV ou JSON, et sauvegarde complète. |
+| **Import et export** | Import Excel, OpenDocument, CSV, JSON ou texte collé, validé par vous avant ajout. Export Excel, CSV ou JSON, relevé de démarches en PDF pour France Travail, et sauvegarde complète. |
 | **Notifications** | Résumé du matin, rappel une heure avant un entretien, dates limites, offres trouvées. |
 | **Apparence** | Thème clair ou sombre, dix palettes, format des dates au choix. |
 | **Clavier** | `Ctrl+K` chercher, `N` nouvelle candidature, `Ctrl+S` enregistrer. |

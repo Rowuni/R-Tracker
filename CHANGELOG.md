@@ -7,10 +7,12 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 ## [Non publié]
 
 ### Ajouté
-- **Versions expérimentales** : dans **Paramètres**, un code donné par Rowuni installe une version d'essai. Vos données sont copiées avant, et un bouton ramène à la version normale. Avec l'application installée sous Windows, ou l'AppImage sous Linux.
+- **Relevé pour France Travail** ([#64](https://github.com/Rowuni/R-Tracker/issues/64)) : **Importer / Exporter** crée un PDF des démarches faites sur la période choisie (candidatures, relances, échanges, entretiens). Vos notes et vos contacts n'y figurent pas. Il récapitule vos démarches, mais ne remplace pas les justificatifs à joindre.
 - **Tableau de bord : carte « À envoyer »** ([#43](https://github.com/Rowuni/R-Tracker/issues/43)). Elle montre les candidatures à envoyer, la plus urgente d'abord, et propose de reprendre une idée laissée de côté depuis trois semaines : la passer à postuler, la revoir dans un mois ou l'abandonner.
+- **Versions expérimentales** : dans **Paramètres**, un code donné par Rowuni installe une version d'essai. Vos données sont copiées avant, et un bouton ramène à la version normale. Avec l'application installée sous Windows, ou l'AppImage sous Linux.
 
 ### Modifié
+- **Importer et exporter au même endroit** : la page **Importer / Exporter** a un onglet pour chacun, et remplace la ligne « Exporter les candidatures » des Paramètres. Depuis le pipeline et la liste, **Exporter** ne prend toujours que les candidatures affichées ou sélectionnées.
 - **La page Idées disparaît** ([#43](https://github.com/Rowuni/R-Tracker/issues/43)) : elle répétait le pipeline. La colonne **Idée** et vos idées ne changent pas. Pour en noter une : touche `N`, ou **+** en haut de la colonne.
 - **Page Paramètres refaite** ([#27](https://github.com/Rowuni/R-Tracker/issues/27)) : tous les réglages sur une seule page, avec moins de texte. Les objectifs et les délais se règlent dans un tableau de bord miniature et s'enregistrent aussitôt, les thèmes se choisissent sur un aperçu, et un calendrier montre les jours sauvegardés.
 - **Dix couleurs de plus** dans **Paramètres › Apparence** : Nuit, Sauge, Olive, Ciel, Lavande, Fuchsia, Rose, Bordeaux, Soleil et Cacao.
