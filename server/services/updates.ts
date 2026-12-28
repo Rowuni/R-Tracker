@@ -28,10 +28,12 @@ export function parseVersion(value: string): [number, number, number] | null {
 
 export function isNewer(candidate: string, current: string): boolean {
   const a = parseVersion(candidate);
-  const b = parseVersion(current);
+  const [base, experimental] = current.split('-', 2);
+  const b = parseVersion(base!);
   if (!a || !b) return false;
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i]! > b[i]!;
-  return false;
+  // 3.1.1 remplace 3.1.1-beta.4.
+  return experimental !== undefined;
 }
 
 export interface UpdateCheckerDeps {

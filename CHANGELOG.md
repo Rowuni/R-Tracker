@@ -7,6 +7,7 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 ## [Non publié]
 
 ### Ajouté
+- **Versions expérimentales** : dans **Paramètres**, un code donné par Rowuni installe une version d'essai. Vos données sont copiées avant, et un bouton ramène à la version normale. Avec l'application installée sous Windows, ou l'AppImage sous Linux.
 - **Tableau de bord : carte « À envoyer »** ([#43](https://github.com/Rowuni/R-Tracker/issues/43)). Elle montre les candidatures à envoyer, la plus urgente d'abord, et propose de reprendre une idée laissée de côté depuis trois semaines : la passer à postuler, la revoir dans un mois ou l'abandonner.
 
 ### Modifié

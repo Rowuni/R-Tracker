@@ -131,6 +131,19 @@ export interface UpdateStatus {
   installable: boolean;
 }
 
+/** Version d'essai, donnée par un code. */
+export interface ExperimentalStatus {
+  /** Faux là où l'application ne sait pas s'installer elle-même. */
+  available: boolean;
+  current: string;
+  /** La version en cours est une version expérimentale. */
+  active: boolean;
+  /** Son code est retenu : inutile de le retaper pour chercher la suivante. */
+  remembered: boolean;
+}
+
+export const experimentalCodeSchema = z.object({ code: z.string().trim().min(1).max(100).optional() });
+
 export interface ExtensionStatus {
   lastSeenAt: string | null;
   downloadUrl: string;
