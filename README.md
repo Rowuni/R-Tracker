@@ -247,7 +247,7 @@ Ne signalez jamais une faille dans une issue publique : suivez la [politique de 
 
 ## Soutenir le projet
 
-Si R-Tracker vous aide, vous pouvez [faire un don sur Ko-fi](https://ko-fi.com/A-REMPLACER). C'est facultatif, et un don ne débloque rien : l'application est la même pour tout le monde.
+Si R-Tracker vous aide, vous pouvez [faire un don avec GitHub Sponsors](https://github.com/sponsors/Rowuni), une fois ou chaque mois, avec un compte GitHub. C'est facultatif, et un don ne débloque rien : l'application est la même pour tout le monde.
 
 ## Licence
 

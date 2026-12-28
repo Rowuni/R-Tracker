@@ -247,7 +247,7 @@ Never report a vulnerability in a public issue: follow the [security policy](SEC
 
 ## Support the project
 
-If R-Tracker helps you, you can [make a donation on Ko-fi](https://ko-fi.com/A-REMPLACER). It is optional, and a donation unlocks nothing: the app is the same for everyone.
+If R-Tracker helps you, you can [make a donation with GitHub Sponsors](https://github.com/sponsors/Rowuni), once or monthly, with a GitHub account. It is optional, and a donation unlocks nothing: the app is the same for everyone.
 
 ## License
 
