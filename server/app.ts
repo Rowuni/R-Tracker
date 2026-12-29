@@ -75,7 +75,7 @@ export function createApp(options: AppOptions): Express {
   app.use('/api', express.json({ limit: '1mb' }));
   // Restauration et remise à zéro font une copie de sécurité ; les autres agissent hors de la base.
   app.post(['/api/backup/restore', '/api/backup/reset'], rateLimit(120));
-  for (const path of ['/api/system/quit', '/api/system/uninstall', '/api/system/updates/install', '/api/system/updates/check']) {
+  for (const path of ['/api/system/quit', '/api/system/uninstall', '/api/system/updates/install', '/api/system/updates/check', '/api/system/experimental/find', '/api/system/experimental/install', '/api/system/experimental/leave']) {
     app.post(path, rateLimit(30));
   }
   mountTrials(app, { auth, now, mount: (trial, inert, trialAuth) => dataRoutes(trial, inert, trialAuth, dbFile) });

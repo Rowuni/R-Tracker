@@ -142,7 +142,7 @@ const GLIDE = 0.85;
 /** Entre deux personnages qui se parlent. */
 const TALK_DISTANCE = 2;
 /** Pages qui partagent un même tableau. */
-const SAME_PLACE: Partial<Record<PanelId, PanelId>> = { backup: 'import' };
+const SAME_PLACE: Partial<Record<PanelId, PanelId>> = { export: 'import', backup: 'import' };
 const SCENT_STEP = 1.3;
 /** À partir de cette largeur, un tableau laisse au renard la place de s'asseoir à côté. */
 const WIDE = 2.5;

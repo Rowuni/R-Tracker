@@ -87,11 +87,11 @@ function viewOf(layers: readonly Layer[]): View | null {
 
 const PATHS: Partial<Record<PanelId, string>> = {
   pipeline: '/pipeline', list: '/candidatures', dashboard: '/', triage: '/tri', assistant: '/assistant', new: '/fiche?app=new',
-  stats: '/statistiques', import: '/import', backup: '/parametres#sauvegardes', settings: '/parametres', about: '/a-propos',
+  stats: '/statistiques', import: '/import', export: '/import?vue=export', backup: '/parametres#sauvegardes', settings: '/parametres', about: '/a-propos',
 };
 const PATH_TITLES: Readonly<Record<string, string>> = {
   '/pipeline': PANEL_NAMES.pipeline, '/candidatures': PANEL_NAMES.list, '/': PANEL_NAMES.dashboard, '/tri': PANEL_NAMES.triage, '/assistant': PANEL_NAMES.assistant,
-  '/statistiques': PANEL_NAMES.stats, '/import': PANEL_NAMES.import, '/parametres': PANEL_NAMES.settings, '/a-propos': PANEL_NAMES.about, '/fiche': t('Fiche'),
+  '/statistiques': PANEL_NAMES.stats, '/import': t('Importer / Exporter'), '/parametres': PANEL_NAMES.settings, '/a-propos': PANEL_NAMES.about, '/fiche': t('Fiche'),
 };
 
 const EMPTY: readonly Application[] = [];

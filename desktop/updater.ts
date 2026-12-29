@@ -1,10 +1,15 @@
 import type { Installer } from '../server/desktop';
 import { RuleError } from '../server/errors';
+import { REPOSITORY } from '../server/version';
 
 /** Ce que R-Tracker utilise de l'autoUpdater d'electron-updater. */
 export interface UpdaterLike {
   autoDownload: boolean;
   autoInstallOnAppQuit: boolean;
+  allowDowngrade: boolean;
+  allowPrerelease: boolean;
+  disableDifferentialDownload: boolean;
+  setFeedURL(feed: { provider: 'generic'; url: string } | { provider: 'github'; owner: string; repo: string }): void;
   checkForUpdates(): Promise<{ updateInfo: { version: string } } | null>;
   downloadUpdate(): Promise<unknown>;
   quitAndInstall(isSilent?: boolean, isForceRunAfter?: boolean): void;
@@ -25,20 +30,36 @@ export function updatesInstallable({ packaged, platform, env }: { packaged: bool
 }
 
 /** Version vérifiée par electron-updater (empreinte SHA-512 publiée avec la version). */
-export function createUpdater(updater: UpdaterLike, supported: boolean): DesktopInstaller {
+export function createUpdater(updater: UpdaterLike, supported: boolean, repository: string | null = REPOSITORY): DesktopInstaller {
   updater.autoDownload = false;
   updater.autoInstallOnAppQuit = false;
+  // Quitter une version expérimentale ramène à un numéro plus petit. Seule la version demandée s'installe.
+  updater.allowDowngrade = true;
+  // Une version expérimentale ne doit pas chercher les préversions d'elle-même.
+  updater.allowPrerelease = false;
+  let elsewhere = false;
   let busy = false;
   let ready: string | null = null;
+
+  /** La page de cette étiquette, ou celle des versions publiées. */
+  function pointTo(tag: string | undefined): void {
+    if (repository === null || (tag === undefined && !elsewhere)) return;
+    const [owner, repo] = repository.split('/') as [string, string];
+    updater.setFeedURL(tag === undefined ? { provider: 'github', owner, repo } : { provider: 'generic', url: `https://github.com/${repository}/releases/download/${encodeURIComponent(tag)}` });
+    // Entre deux versions éloignées, télécharger seulement les différences n'apporte rien.
+    updater.disableDifferentialDownload = tag !== undefined;
+    elsewhere = tag !== undefined;
+  }
 
   return {
     supported,
 
-    async install(version: string): Promise<{ version: string }> {
+    async install(version: string, tag?: string): Promise<{ version: string }> {
       if (!supported) throw new RuleError('L’installation automatique n’est possible qu’avec l’exécutable : téléchargez la nouvelle version.');
       if (busy) throw new RuleError('Une installation est déjà en cours.');
       busy = true;
       try {
+        pointTo(tag);
         let offered: string | undefined;
         try {
           offered = (await updater.checkForUpdates())?.updateInfo.version;

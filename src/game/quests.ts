@@ -2,6 +2,7 @@ import type { Pipeline } from '@shared/pipeline';
 import type { Reminder } from '@shared/rules';
 import type { Application, Settings } from '@shared/schema';
 import { startOfWeek } from '@shared/dates';
+import { bySendOrder } from '@shared/to-send';
 import type { ServiceId } from './models/buildings';
 import { normalizeText } from '@shared/text';
 
@@ -31,15 +32,12 @@ export interface QuestInput {
 
 export const DUCKLINGS = 5;
 
-/** Date limite à venir, puis sans date, puis date passée : l'offre est sans doute close. */
-const urgency = ({ deadline }: Application, today: string): number => (deadline === null ? 1 : deadline >= today ? 0 : 2);
-
 /** Candidatures prêtes, à envoyer : la plus urgente d'abord. */
 export function readyToSend(applications: readonly Application[], pipeline: Pipeline, today: string): Application[] {
   if (pipeline.ready.id === pipeline.inbox.id) return [];
   return applications
     .filter((a) => a.status === pipeline.ready.id)
-    .sort((a, b) => urgency(a, today) - urgency(b, today) || (a.deadline ?? '').localeCompare(b.deadline ?? '') || b.interest - a.interest || a.createdAt.localeCompare(b.createdAt));
+    .sort(bySendOrder(today));
 }
 
 /** Les objectifs viennent du suivi : ce qui presse d'abord, le jeu ensuite. */

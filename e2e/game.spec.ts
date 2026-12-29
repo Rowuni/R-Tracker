@@ -183,6 +183,21 @@ test('envoie une candidature prête depuis le centre d’emploi', async ({ page,
   await expect(board.getByText('Rien à envoyer pour l’instant.')).toBeVisible();
 });
 
+test('crée le relevé France Travail en parlant à la conseillère', async ({ page, request }) => {
+  await createApplication(request, { company: 'Globex', position: 'Stage Data', status: 'applied' });
+  await page.goto('/jeu');
+  await ready(page);
+  await act(page, { type: 'talk', npc: 'center' });
+  await page.getByRole('button', { name: 'Préparer mon relevé France Travail' }).click({ timeout: 10_000 });
+  const board = page.locator('[data-game-window]');
+  await expect(board.getByRole('tab', { name: 'Exporter' })).toHaveAttribute('aria-selected', 'true');
+  if (process.env.GAME_SHOT) await page.screenshot({ path: process.env.GAME_SHOT });
+  const download = page.waitForEvent('download');
+  await board.getByRole('button', { name: 'Télécharger le PDF' }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+  await expect(canvasOf(page)).toBeVisible();
+});
+
 test('agrandit le plan et garde sa taille', async ({ page }) => {
   await page.goto('/jeu');
   await ready(page);

@@ -16,7 +16,7 @@ import type {
   Settings,
 } from '@shared/schema';
 import type { AssistantState } from '@shared/assistant';
-import type { AutoBackupStatus, AutoBackupUpdate, ExtensionStatus, NotificationConfig, SyncOffer, SystemStatus, UninstallRequest, UninstallStarted, UpdateConfig, UpdateStatus } from '@shared/system';
+import type { AutoBackupStatus, AutoBackupUpdate, ExperimentalStatus, ExtensionStatus, NotificationConfig, SyncOffer, SystemStatus, UninstallRequest, UninstallStarted, UpdateConfig, UpdateStatus } from '@shared/system';
 import type { NewsId } from '@shared/news';
 import type { Progress } from '@shared/progress';
 import { CLIENT_HEADER } from '@shared/http';
@@ -141,6 +141,10 @@ export const api = {
   updateUpdates: (config: Partial<UpdateConfig>) => request<UpdateStatus>('PUT', '/system/updates', config),
   checkUpdates: () => request<UpdateStatus>('POST', '/system/updates/check'),
   installUpdate: () => request<{ version: string }>('POST', '/system/updates/install'),
+  getExperimental: () => request<ExperimentalStatus>('GET', '/system/experimental'),
+  findExperimental: (code?: string) => request<{ version: string }>('POST', '/system/experimental/find', { code }),
+  installExperimental: (code?: string) => request<{ version: string }>('POST', '/system/experimental/install', { code }),
+  leaveExperimental: () => request<{ version: string }>('POST', '/system/experimental/leave'),
   startTrial: (kind: TrialKind) => request<Trial>('POST', '/trials', { kind, language: LANG }),
   stopTrial: () => request<{ stopped: boolean }>('DELETE', '/trials'),
   getExtension: () => request<ExtensionStatus>('GET', '/system/extension'),

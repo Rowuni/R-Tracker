@@ -45,3 +45,4 @@ R-Tracker est prévu pour une personne, sur sa machine. Ce qu'il protège : les 
 - Sous Windows et macOS, l'application vérifie l'intégrité de son code (`app.asar`). `ELECTRON_RUN_AS_NODE` reste permis, pour le serveur MCP.
 - **Les versions publiées ne sont pas signées.** La mise à jour vérifie une empreinte publiée au même endroit que le programme : elle repose sur la sécurité du dépôt GitHub. Chaque fichier porte une attestation de provenance, à vérifier avec `gh attestation verify <fichier> --repo Rowuni/R-Tracker`.
 - La vérification des mises à jour ne fait qu'une requête `GET` vers GitHub, sans aucune donnée du suivi.
+- Une version expérimentale est une préversion publique du même dépôt, contrôlée de la même façon. Son code évite de la proposer à tous ; il ne la protège pas. Il n'est pas envoyé : l'application le compare elle-même à la liste des préversions.

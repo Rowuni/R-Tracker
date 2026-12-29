@@ -29,7 +29,7 @@ Le traitement de ces données par GitHub, les fournisseurs d'IA et les services 
 
 ## Vos droits
 
-Toutes vos données sont sur votre ordinateur : vous pouvez les exporter (**Paramètres, Données**) ou les effacer à tout moment. Désinstaller l'extension supprime ce qu'elle a stocké.
+Toutes vos données sont sur votre ordinateur : vous pouvez les exporter (**Importer / Exporter**) ou les effacer à tout moment. Désinstaller l'extension supprime ce qu'elle a stocké.
 
 ## Contact
 
@@ -68,7 +68,7 @@ How GitHub, AI providers and sync services handle this data is governed by their
 
 ## Your rights
 
-All your data is on your computer: you can export it (**Settings, Data**) or delete it at any time. Uninstalling the extension removes what it stored.
+All your data is on your computer: you can export it (**Import / Export**) or delete it at any time. Uninstalling the extension removes what it stored.
 
 ## Contact
 

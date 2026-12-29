@@ -7,7 +7,7 @@ import { t } from '@/lib/i18n';
 import { useApplications, useEvents, usePipeline, useSettings, useUpdateSettings } from '@/lib/queries';
 import { InlineSelect, Panel } from './panel';
 
-type NumberKey = Exclude<keyof Settings, 'language' | 'progress'>;
+type NumberKey = Exclude<keyof Settings, 'language'>;
 
 const upTo = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const CHOICES: Readonly<Record<NumberKey, readonly number[]>> = {

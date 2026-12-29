@@ -8,7 +8,7 @@ export type Place = { service: ServiceId } | { company: string };
 export type NpcId = ServiceId | 'port' | 'sage' | 'merchant' | `villager-${number}`;
 export type PanelId =
   | 'pipeline' | 'list' | 'dashboard' | 'wardrobe' | 'browser' | 'triage' | 'ready' | 'assistant' | 'new'
-  | 'shop' | 'stats' | 'trophies' | 'post' | 'import' | 'backup' | 'settings' | 'about' | 'training';
+  | 'shop' | 'stats' | 'trophies' | 'post' | 'import' | 'export' | 'backup' | 'settings' | 'about' | 'training';
 
 export type Action =
   | { type: 'enter'; place: Place }

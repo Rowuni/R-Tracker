@@ -31,7 +31,7 @@ export const SERVICE_HINTS: Readonly<Record<ServiceId, string>> = {
   workshop: t('Paramètres de R-Tracker'),
 };
 export const PORT_NAME = t('Port');
-export const PORT_HINT = t('Importer un fichier, sauvegarder');
+export const PORT_HINT = t('Importer, exporter, sauvegarder');
 export const FAR_NAME = t('Île des Dossiers classés');
 export const FAR_HINT = t('Entreprises sans candidature en cours, camp au bord de l’eau');
 
@@ -50,6 +50,7 @@ export const PANEL_NAMES: Readonly<Record<PanelId, string>> = {
   trophies: t('Succès'),
   post: t('Guichet des relances'),
   import: t('Importer'),
+  export: t('Exporter'),
   backup: t('Sauvegardes'),
   settings: t('Paramètres'),
   about: t('À propos'),
@@ -175,6 +176,7 @@ export function dialogueFor(npc: NpcId, context: DialogueContext): Dialogue {
           ...(ready > 0 ? [{ label: t('Envoyer mes candidatures'), do: { panel: 'ready' as const } }] : []),
           { label: t('Faire chercher une IA avec mon profil'), do: { panel: 'assistant' } },
           { label: t('Noter une candidature'), do: { panel: 'new' } },
+          ...(applications > 0 ? [{ label: t('Préparer mon relevé France Travail'), do: { panel: 'export' as const } }] : []),
           BYE,
         ],
       };
@@ -215,8 +217,8 @@ export function dialogueFor(npc: NpcId, context: DialogueContext): Dialogue {
     case 'port':
       return {
         name: t('Capitaine Loutre'),
-        lines: [t('Ohé ! Un fichier à débarquer ? Ma grue soulève l’Excel, le CSV et le JSON. Je peux aussi mettre vos données à l’abri dans la cale.')],
-        choices: [{ label: t('Importer un fichier'), do: { panel: 'import' } }, { label: t('Sauvegarder mes données'), do: { panel: 'backup' } }, BYE],
+        lines: [t('Ohé ! Un fichier à débarquer ? Ma grue soulève l’Excel, le CSV et le JSON, dans les deux sens. Je peux aussi mettre vos données à l’abri dans la cale.')],
+        choices: [{ label: t('Importer un fichier'), do: { panel: 'import' } }, { label: t('Exporter mes candidatures'), do: { panel: 'export' } }, { label: t('Sauvegarder mes données'), do: { panel: 'backup' } }, BYE],
       };
     case 'sage':
       return gift
