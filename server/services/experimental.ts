@@ -13,7 +13,7 @@ export function tagPrefix(code: string): string {
   return `beta-${createHash('sha256').update(`r-tracker:${normalized}`).digest('hex').slice(0, 16)}-`;
 }
 
-export const isExperimental = (version: string): boolean => version.includes('-');
+const isExperimental = (version: string): boolean => version.includes('-');
 
 const releasesSchema = z.array(z.object({ tag_name: z.string(), draft: z.boolean().default(false) }));
 
