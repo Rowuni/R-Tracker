@@ -322,6 +322,26 @@ describe('API paramètres et sauvegarde', () => {
     expect((await api.get('/api/settings')).body.data.followUpDays).toBe(21);
   });
 
+  it('garde le premier de chaque identifiant en double dans une sauvegarde', async () => {
+    const app = await createApp_(api, { company: 'Acme', status: 'applied' });
+    await api.post(`/api/applications/${app.id}/events`).send({ type: 'note', date: '2026-11-12', title: 'Appel' });
+    const backup = (await api.get('/api/backup').expect(200)).body.data as Backup;
+    const restored = await api
+      .post('/api/backup/restore')
+      .send({
+        ...backup,
+        applications: [...backup.applications, { ...backup.applications[0], company: 'Copie' }],
+        events: [...backup.events, ...backup.events.map((event) => ({ ...event, title: 'Copie' }))],
+      })
+      .expect(200);
+    expect(restored.body.data).toEqual({ applications: 1, events: backup.events.length });
+
+    const after = (await api.get('/api/backup')).body.data as Backup;
+    expect(after.applications.map((a) => a.company)).toEqual(['Acme']);
+    expect(after.events).toHaveLength(backup.events.length);
+    expect(after.events.some((event) => event.title === 'Copie')).toBe(false);
+  });
+
   it('refuse une sauvegarde invalide', async () => {
     await api.post('/api/backup/restore').send({ version: 3, exportedAt: '', applications: [], events: [] }).expect(400);
   });
