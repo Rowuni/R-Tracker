@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const PAGES = ['accueil', 'pipeline', 'candidatures', 'statistiques', 'assistant', 'tri', 'idees', 'import', 'parametres', 'a-propos'];
+const PAGES = ['accueil', 'pipeline', 'candidatures', 'statistiques', 'assistant', 'tri', 'import', 'parametres', 'a-propos'];
 /** PALETTES, src/lib/theme.tsx. */
 const PALETTES = ['ardoise', 'foret', 'ocean', 'lagon', 'indigo', 'amethyste', 'framboise', 'corail', 'ambre', 'graphite'];
 const DEFAULT_OUTPUT = join(ROOT, 'test-results', 'visuel');

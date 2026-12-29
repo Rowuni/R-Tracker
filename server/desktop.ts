@@ -8,6 +8,7 @@ import type { SendNotification } from './notify';
 import type { Services } from './services';
 import { createAutoBackup, type AutoBackup } from './services/auto-backup';
 import { ensureFolder } from './services/backup-files';
+import { createExperimental, type Experimental } from './services/experimental';
 import { createNotifier } from './services/notifier';
 import { createUpdateChecker, type UpdateChecker } from './services/updates';
 import { removalPlan, type RemovalPlan } from './uninstall';
@@ -31,6 +32,7 @@ export interface DesktopOptions {
   /** Application de bureau : ouvre sa fenêtre sur une page de l'interface. */
   show?: (path: string) => void;
   updates: UpdateChecker;
+  experimental?: Experimental;
   installer?: Installer | null;
   restart?: () => void;
   uninstaller?: Uninstaller | null;
@@ -39,7 +41,8 @@ export interface DesktopOptions {
 /** Télécharge et prépare une nouvelle version ; restart() l'installe. */
 export interface Installer {
   supported: boolean;
-  install(version: string): Promise<{ version: string }>;
+  /** `tag` : étiquette d'une version expérimentale ; sans elle, la dernière version publiée. */
+  install(version: string, tag?: string): Promise<{ version: string }>;
 }
 
 /** Retire R-Tracker de l'ordinateur : l'application de bureau l'arrête, supprime ce qui est demandé puis se retire. */
@@ -106,11 +109,63 @@ function createUninstallControl({ dataFile, backupDir, autoBackup, uninstaller }
   };
 }
 
+interface UpdateDeps {
+  updates: UpdateChecker;
+  experimental: Experimental;
+  autoBackup: AutoBackup;
+  installer: Installer | null;
+  restart: (() => void) | undefined;
+}
+
+/** Installe la dernière version publiée ou une version expérimentale. */
+function createUpdateControl({ updates, experimental, autoBackup, installer, restart }: UpdateDeps) {
+  function requireInstaller(): Installer {
+    if (installer === null || !installer.supported || restart === undefined) {
+      throw new RuleError('L’installation automatique n’est possible qu’avec l’exécutable : téléchargez la nouvelle version.');
+    }
+    return installer;
+  }
+
+  return {
+    async installUpdate(): Promise<{ version: string }> {
+      const installer = requireInstaller();
+      const { available, latest } = updates.status();
+      if (!available || latest === null) throw new RuleError('Aucune nouvelle version à installer.');
+      return installer.install(latest.version);
+    },
+
+    async installExperimental(typed?: string): Promise<{ version: string }> {
+      const installer = requireInstaller();
+      const { version, tag, code } = await experimental.find(typed);
+      if (version === experimental.status().current) throw new RuleError('Vous avez déjà la dernière version expérimentale.');
+      autoBackup.safetyCopy();
+      const installed = await installer.install(version, tag);
+      experimental.remember(code);
+      return installed;
+    },
+
+    /** Réinstalle la dernière version publiée, même si son numéro est plus petit. */
+    async leaveExperimental(): Promise<{ version: string }> {
+      const installer = requireInstaller();
+      if (!experimental.status().active) throw new RuleError('Vous utilisez déjà la version normale.');
+      const { latest, failed } = await updates.check(true);
+      if (failed || latest === null) throw new RuleError('Impossible de vérifier pour le moment : êtes-vous connecté à Internet ?');
+      autoBackup.safetyCopy();
+      const installed = await installer.install(latest.version);
+      experimental.forget();
+      return installed;
+    },
+  };
+}
+
 export function createDesktop(options: DesktopOptions) {
   const { services, dataFile, backupDir, url, packaged, send, notificationsSupported, autostart, suggestions, quit, updates, restart, installer = null, errorLog = null, windowed = false, uninstaller = null, show } = options;
   const keepRunning = (): boolean => windowed && services.settings.local(KEEP_RUNNING_KEY, z.boolean(), true);
   const autoBackup = createAutoBackup({ backup: services.backup, settings: services.settings, defaultDir: backupDir, now: services.now, suggestions });
   const uninstall = createUninstallControl({ dataFile, backupDir, autoBackup, uninstaller });
+  const experimental = options.experimental
+    ?? createExperimental({ settings: services.settings, current: VERSION, repo: null, installable: false, fetch: globalThis.fetch });
+  const updateControl = createUpdateControl({ updates, experimental, autoBackup, installer, restart });
   const notifier = createNotifier({ services, send, url, supported: notificationsSupported });
 
   return {
@@ -170,15 +225,8 @@ export function createDesktop(options: DesktopOptions) {
       return show !== undefined;
     },
 
-    async installUpdate(): Promise<{ version: string }> {
-      if (installer === null || !installer.supported || restart === undefined) {
-        throw new RuleError('L’installation automatique n’est possible qu’avec l’exécutable : téléchargez la nouvelle version.');
-      }
-      const { available, latest } = updates.status();
-      if (!available || latest === null) throw new RuleError('Aucune nouvelle version à installer.');
-      return installer.install(latest.version);
-    },
-
+    experimental,
+    ...updateControl,
     restart,
 
     start(): () => void {

@@ -1,14 +1,23 @@
-import { ArrowLeft, ArrowRight, CircleCheck, Inbox, Info } from 'lucide-react';
-import { Link } from 'react-router';
+import { ArrowLeft, ArrowRight, CircleCheck, Download, Inbox, Info, Upload } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { ExportView } from '@/components/export/export-view';
 import { MappingCard } from '@/components/import/mapping-card';
 import { PreviewCard } from '@/components/import/preview-card';
 import { SourcePicker } from '@/components/import/source-picker';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/misc';
+import { PageTabs, type PageTab } from '@/components/ui/page-tabs';
 import { useImport, type ImportResult } from '@/hooks/use-import';
 import { pluralize } from '@/lib/format';
 import { t, tx } from '@/lib/i18n';
+
+type View = 'import' | 'export';
+
+const TABS: readonly PageTab<View>[] = [
+  { value: 'import', label: t('Importer'), detail: t('Un tableau de suivi, ou la réponse de votre IA'), icon: Upload },
+  { value: 'export', label: t('Exporter'), detail: t('Relevé France Travail, Excel, CSV, JSON'), icon: Download },
+];
 
 function DoneView({ result, onRestart }: { result: ImportResult; onRestart: () => void }) {
   const sorting = result.toSort > 0;
@@ -48,28 +57,35 @@ function BackupNotice() {
 }
 
 export function ImportPage() {
+  const [params, setParams] = useSearchParams();
+  const view: View = params.get('vue') === 'export' ? 'export' : 'import';
   const state = useImport();
   const { source, result, restart } = state;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
       <PageHeader
-        title={t('Importer')}
-        description={t('Un tableau de suivi existant, ou la réponse de votre IA.')}
-        actions={source && !result && <Button variant="ghost" onClick={restart}><ArrowLeft /> {t('Changer de fichier')}</Button>}
+        title={t('Importer / Exporter')}
+        actions={view === 'import' && source && !result && <Button variant="ghost" onClick={restart}><ArrowLeft /> {t('Changer de fichier')}</Button>}
       />
 
-      {result ? (
-        <DoneView result={result} onRestart={restart} />
-      ) : !source ? (
-        <SourcePicker onFile={state.onFile} onPaste={state.onPaste} busy={state.busy} />
-      ) : (
-        <div className="space-y-5">
-          {source.table.isBackup && <BackupNotice />}
-          <MappingCard source={source} mapping={state.mapping} onChange={state.setMapping} onSheet={state.onSheet} />
-          <PreviewCard {...state} />
-        </div>
-      )}
+      <PageTabs value={view} tabs={TABS} onChange={(vue) => setParams(vue === 'import' ? {} : { vue })} />
+
+      {/* Masqués, pas retirés : changer d'onglet garde la saisie et l'import en cours. */}
+      <div hidden={view === 'import'}><ExportView /></div>
+      <div hidden={view === 'export'}>
+        {result ? (
+          <DoneView result={result} onRestart={restart} />
+        ) : !source ? (
+          <SourcePicker onFile={state.onFile} onPaste={state.onPaste} busy={state.busy} />
+        ) : (
+          <div className="space-y-5">
+            {source.table.isBackup && <BackupNotice />}
+            <MappingCard source={source} mapping={state.mapping} onChange={state.setMapping} onSheet={state.onSheet} />
+            <PreviewCard {...state} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

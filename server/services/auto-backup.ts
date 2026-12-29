@@ -69,15 +69,20 @@ export function createAutoBackup({
     return `r-tracker-${day}.${sync.state().device}.json`;
   }
 
+  function write(dir: string, snapshot: boolean, content: Backup): BackupFile {
+    const { device, base } = sync.state();
+    const file = files.write(dir, fileName(snapshot), content, { id: device, name: deviceName(), basedOn: base });
+    prune(dir);
+    return file;
+  }
+
   function save(snapshot: boolean): BackupFile | null {
     const dir = folder();
     if (dir === null || settings.sampleData()) return null;
     try {
       const current = backup.export();
       if (!changedSince(dir, current)) return null;
-      const { device, base } = sync.state();
-      const file = files.write(dir, fileName(snapshot), current, { id: device, name: deviceName(), basedOn: base });
-      prune(dir);
+      const file = write(dir, snapshot, current);
       lastError = null;
       return file;
     } catch (error) {
@@ -190,6 +195,18 @@ export function createAutoBackup({
       const file = save(false);
       if (lastError) throw new RuleError('La sauvegarde a échoué. Vérifiez le dossier choisi.');
       return { file, unchanged: file === null };
+    },
+
+    /** Avant une version expérimentale : écrite même sans changement, à un nom que la copie du jour n'écrase pas. */
+    safetyCopy(): void {
+      const dir = folder();
+      if (dir === null || settings.sampleData()) return;
+      ensureWritable(dir);
+      try {
+        write(dir, true, backup.export());
+      } catch {
+        throw new RuleError('La sauvegarde a échoué. Vérifiez le dossier choisi.');
+      }
     },
 
     snapshot(): BackupFile | null {

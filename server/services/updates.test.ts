@@ -14,6 +14,12 @@ describe('numéros de version', () => {
     expect(isNewer('nightly', '2.0.0')).toBe(false);
   });
 
+  it('propose à une version expérimentale la version publiée qui la remplace, pas celle d’avant', () => {
+    expect(isNewer('3.1.1', '3.1.1-beta.4')).toBe(true);
+    expect(isNewer('3.2.0', '3.1.1-beta.4')).toBe(true);
+    expect(isNewer('3.1.0', '3.1.1-beta.4')).toBe(false);
+  });
+
   it('retrouve le dépôt GitHub depuis package.json', () => {
     expect(repositorySlug('git+https://github.com/exemple/r-tracker.git')).toBe('exemple/r-tracker');
     expect(repositorySlug('git@github.com:exemple/stage.git')).toBe('exemple/stage');

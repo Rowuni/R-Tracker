@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { Navigate, createBrowserRouter } from 'react-router';
 import { Layout } from './components/layout/layout';
 import { RouteError } from './components/layout/route-error';
 import { ConfirmProvider } from './components/ui/confirm';
@@ -8,7 +8,6 @@ import { NotFoundPage } from './pages/not-found-page';
 
 const PipelinePage = lazy(() => import('./pages/pipeline-page').then((m) => ({ default: m.PipelinePage })));
 const TriagePage = lazy(() => import('./pages/triage-page').then((m) => ({ default: m.TriagePage })));
-const IdeasPage = lazy(() => import('./pages/ideas-page').then((m) => ({ default: m.IdeasPage })));
 const ApplicationsPage = lazy(() => import('./pages/applications-page').then((m) => ({ default: m.ApplicationsPage })));
 const ImportPage = lazy(() => import('./pages/import-page').then((m) => ({ default: m.ImportPage })));
 const SettingsPage = lazy(() => import('./pages/settings-page').then((m) => ({ default: m.SettingsPage })));
@@ -36,7 +35,8 @@ export const router = createBrowserRouter([
       { path: 'statistiques', element: <StatsPage /> },
       { path: 'assistant', element: <AssistantPage /> },
       { path: 'tri', element: <TriagePage /> },
-      { path: 'idees', element: <IdeasPage /> },
+      // Ancienne page, retirée.
+      { path: 'idees', element: <Navigate to="/pipeline" replace /> },
       { path: 'import', element: <ImportPage /> },
       { path: 'parametres', element: <SettingsPage /> },
       { path: 'a-propos', element: <AboutPage /> },

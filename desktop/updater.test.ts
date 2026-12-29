@@ -7,6 +7,10 @@ function fakeUpdater(over: Partial<UpdaterLike> = {}) {
   const updater: UpdaterLike = {
     autoDownload: true,
     autoInstallOnAppQuit: true,
+    allowDowngrade: false,
+    allowPrerelease: true,
+    disableDifferentialDownload: false,
+    setFeedURL: (feed) => calls.push(feed.provider === 'generic' ? feed.url : `github ${feed.owner}/${feed.repo}`),
     checkForUpdates: async () => {
       calls.push('check');
       return { updateInfo: { version: '2.4.0' } };
@@ -37,6 +41,17 @@ describe('installation des mises à jour', () => {
     expect(calls).toEqual(['check', 'download']);
     expect(installer.apply()).toBe(true);
     expect(calls.at(-1)).toBe('install true true');
+  });
+
+  it('prend une version expérimentale à son étiquette, puis revient aux versions publiées', async () => {
+    const { updater, calls } = fakeUpdater();
+    const installer = createUpdater(updater, true, 'exemple/stage');
+    expect(updater).toMatchObject({ allowDowngrade: true, allowPrerelease: false });
+    await installer.install('2.4.0', 'beta-0123-2.4.0');
+    expect(updater.disableDifferentialDownload).toBe(true);
+    await installer.install('2.4.0');
+    expect(updater.disableDifferentialDownload).toBe(false);
+    expect(calls).toEqual(['https://github.com/exemple/stage/releases/download/beta-0123-2.4.0', 'check', 'download', 'github exemple/stage', 'check', 'download']);
   });
 
   it('refuse une version qui n’est plus celle publiée', async () => {

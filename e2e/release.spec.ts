@@ -65,8 +65,8 @@ test('les sauvegardes automatiques se font dans le dossier choisi et se restaure
     const card = page.locator('#sauvegardes');
     await expect(card.getByRole('switch', { name: 'Sauvegarder automatiquement' })).toHaveAttribute('aria-checked', 'true');
 
-    const options = page.getByRole('dialog', { name: 'Dossier et export' });
-    await card.getByRole('button', { name: 'Dossier et export…' }).click();
+    const options = page.getByRole('dialog', { name: 'Dossier et copie complète' });
+    await card.getByRole('button', { name: 'Dossier et copie complète…' }).click();
     await options.getByRole('button', { name: 'Changer' }).click();
     await options.getByLabel('Chemin du dossier').fill(folder);
     await options.getByRole('button', { name: 'Enregistrer' }).click();
@@ -107,7 +107,7 @@ test('les sauvegardes automatiques se font dans le dossier choisi et se restaure
 test('les notifications et le dossier des données apparaissent dans les paramètres', async ({ page }) => {
   await page.goto('/parametres');
   await expect(page.getByText('Les notifications ne sont pas disponibles sur ce système.')).toBeVisible();
-  await page.getByRole('button', { name: 'Dossier et export…' }).click();
+  await page.getByRole('button', { name: 'Dossier et copie complète…' }).click();
   await expect(page.getByText('Fichier des données :')).toContainText('e2e.db');
 });
 
