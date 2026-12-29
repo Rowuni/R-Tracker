@@ -30,6 +30,11 @@ describe('voxels', () => {
     expect(codes.sort()).toEqual([LAYER_CODES.light, LAYER_CODES.window, LAYER_CODES.solid].map((code) => expect.closeTo(code, 3) as number));
   });
 
+  it('creuse une embrasure dans un mur, sans toucher au reste', () => {
+    const wall = box(0, 0, 0, 2, 2, 1, 0xffffff);
+    expect(count(voxelize([wall, box(0, 0, 0.25, 1, 1, 0.5, 0xffffff, { cut: true })], 0.5).cells)).toBe(4 * 4 * 2 - 4);
+  });
+
   it('accepte un modèle vide', () => {
     expect(buildVoxels([], 0.5).empty).toBe(true);
   });

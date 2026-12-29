@@ -1,7 +1,7 @@
 import type { Industry } from '../industries';
 import { ball, box, cone, cyl, mix, pair, place, prism, random, round, type Model, type Prim } from '../core/model';
-import { DUST, LIGHTS, allSides, awning, cobwebs, door, facade, planter, windowAt, type Building } from './buildings';
-import { DARK, STEEL, WHITE, bands, base, dish, lobby, panel, roof, shopfront, storeys, type Draft, type Look } from './industry-parts';
+import { DUST, LIGHTS, allSides, awning, cobwebs, door, facade, lobby, planter, windowAt, type Building } from './buildings';
+import { DARK, STEEL, WHITE, bands, base, dish, panel, roof, shopfront, storeys, type Draft, type Look } from './industry-parts';
 import { VARIANTS } from './industry-variants';
 
 /** La première allure de chaque secteur ; les deux autres sont dans `industry-variants.ts`. */

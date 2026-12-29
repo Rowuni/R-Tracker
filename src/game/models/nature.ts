@@ -264,7 +264,10 @@ export const YARDS: readonly Model[] = [
 ];
 
 /** Étal du marché, ouvert vers +z. */
+/** Marchepied derrière l'étal : sans lui, la marchande disparaîtrait derrière son comptoir. */
+export const STALL_STEP = { z: -0.4, height: 0.375 } as const;
 export const STALL: Model = [
+  box(0, 0, STALL_STEP.z, 2.75, STALL_STEP.height, 0.75, 0x7a5236), box(0, STALL_STEP.height - 0.125, STALL_STEP.z, 2.75, 0.125, 0.75, 0xb98a5e),
   box(0, 0, 0.35, 3.25, 0.9, 0.9, 0xa5714a), box(0, 0.9, 0.35, 3.5, 0.12, 1.1, 0xd9b98a), ...pair(box(1.6, 0, -0.85, 0.15, 2.9, 0.15, 0xfffaf0), box(1.6, 2.35, -0.35, 0.15, 0.15, 1.1, 0xfffaf0, { turn: [-0.5, 0, 0] })),
   ...[-3, -2, -1, 0, 1, 2, 3].map((i) => box(i * 0.55, 2.7, 0, 0.55, 0.15, 2.3, i % 2 ? 0x7d4fb3 : 0xfffaf0, { turn: [0.12, 0, 0] })),
   ...[-1.15, -0.4].flatMap((x, i) => [box(x, 1, 0.4, 0.65, 0.15, 0.6, 0x7a5236), ...[0, 1, 2, 3].map((k) => ball(x - 0.15 + (k % 2) * 0.3, 1.1, 0.25 + Math.floor(k / 2) * 0.28, 0.27, 0.25, 0.27, i ? 0xf2842b : 0x7d4fb3))]),

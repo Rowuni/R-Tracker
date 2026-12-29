@@ -43,10 +43,6 @@ export function bands(w: number, d: number, floors: readonly number[], frame: nu
 }
 export const storeys = (count: number, from = 1): number[] => Array.from({ length: count }, (_, i) => i * 3 + from);
 export const shopfront = (w: number, front: number, frame: number, height = 2): Prim[] => pair(...windowAt(w / 2 - 2, 0.75, front, { frame, open: true, light: LIGHTS[0], width: 2.25, height }));
-/** Porte vitrée à deux battants. */
-export const lobby = (front: number, color: number): Prim[] => [
-  box(0, 0, front - 0.1, 3.5, 3.25, 0.5, color), ...pair(box(0.75, 0, front, 1.25, 2.75, 0.5, 0xffe0a3, { glow: 'window' })), ...pair(box(0.25, 1, front + 0.25, 0.25, 0.75, 0.25, 0xf2c14e)), box(0, 0, front + 0.75, 2.5, 0.08, 1.1, 0x37414f),
-];
 export const dish = (x: number, y: number, z: number, size: number, turn: number): Prim[] => [
   cyl(x, y, z, 0.25, 1.25, 0.25, STEEL), ...place([cyl(0, 0, 0, size, 0.5, size, 0xf4f5f6, { turn: [1.05, 0, 0] }), cyl(0, 0.3, 0.3, size * 0.6, 0.5, size * 0.6, 0xc9ced4, { turn: [1.05, 0, 0] }), ball(0, 0.75, 0.75, 0.4, 0.4, 0.4, 0xd8433f)], x, y + 0.9, z, turn),
 ];

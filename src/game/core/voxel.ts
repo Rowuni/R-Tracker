@@ -65,7 +65,7 @@ export function voxelize(model: Model, voxel: number): Grid {
   for (const { prim, straight, inverse, low, high, min, max } of shapes) {
     const layer: Layer = prim.glow ?? 'solid';
     const key = `${prim.color}:${layer}`;
-    let index = indices.get(key);
+    let index = prim.cut ? 0 : indices.get(key);
     if (index === undefined) {
       index = palette.push({ color: prim.color, layer });
       indices.set(key, index);

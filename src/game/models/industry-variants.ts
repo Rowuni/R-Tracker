@@ -1,7 +1,7 @@
 import type { Industry } from '../industries';
 import { ball, box, cone, cyl, mix, pair, place, prism, round, type Prim } from '../core/model';
-import { LIGHTS, allSides, awning, door, facade, planter, windowAt } from './buildings';
-import { DARK, STEEL, WHITE, bands, base, lobby, roof, shopfront, storeys, type Draft, type Look } from './industry-parts';
+import { LIGHTS, allSides, awning, door, facade, lobby, planter, windowAt } from './buildings';
+import { DARK, STEEL, WHITE, bands, base, roof, shopfront, storeys, type Draft, type Look } from './industry-parts';
 
 type Build = (look: Look) => Draft;
 const GOLD = 0xf2c14e;
@@ -334,7 +334,7 @@ export const VARIANTS: Readonly<Record<Industry, readonly [Build, Build]>> = {
           // Pois
           ...Array.from({ length: 10 }, (_, i) => box(-4 + (i % 5) * 2, 4.75 + Math.floor(i / 5) * 1.25, front, 0.5, 0.5, 0.25, mix(accent, WHITE, 0.55))),
           box(0, top - 0.75, 0, w + 0.75, 1.25, d + 0.75, mix(accent, WHITE, 0.18)), box(0, 4.5, 0, 1.5, top - 4.5, d + 0.5, ribbon), box(0, 0.5, 0, w + 0.5, top - 0.5, 1.5, ribbon), box(0, top + 0.4, 0, 1.5, 0.25, d + 1, ribbon), box(0, top + 0.4, 0, w + 1, 0.25, 1.5, ribbon),
-          ...loop(1), ...loop(-1), ball(0, top + 0.6, 0, 1.25, 1.25, 1.25, ribbon), ...door(front, WHITE, true),
+          ...loop(1), ...loop(-1), ball(0, top + 0.6, 0, 1.25, 1.25, 1.25, ribbon), ...door(front, mix(accent, DARK, 0.45), true),
         ],
       };
     },
@@ -348,7 +348,7 @@ export const VARIANTS: Readonly<Record<Industry, readonly [Build, Build]>> = {
       const high = 9 + extra;
       const [hx, hy] = [1, high + 0.75];
       return {
-        width: w, depth: d, walls: top, height: high + 5.5, accent, sign: { y: 2.8, width: 6.5 }, board: [-3.25, top + 1, 1.5], chimney: [-4, top + 2.75, -2.5],
+        width: w, depth: d, walls: top, height: high + 5.5, accent, sign: { y: 3.75, width: 6.5, out: 0.1 }, board: [-3.25, top + 1, 1.5], chimney: [-4, top + 2.75, -2.5],
         model: [
           ...base(w, d, 0xb8a68e), box(0, 0, 0, w, top, d, 0xf7ead0), ...allSides(w, d, [1], { frame: accent, open: true }, rand), ...shopfront(w, front, accent, 1.5), ...awning(w - 0.5, 3.25, front, accent), ...roof(w, d, top, accent),
           cyl(hx, top, -0.75, 6, high - top, 6, 0xfaf3e4, { taper: 0.68 }), ...[top + 1.5, top + 3.75].map((y) => box(hx, y, 1.6 - (y - top) * 0.12, 1, 1.25, 0.75, 0xffd27a, GLASS)), cone(hx, high, -0.75, 5, 3, 5, 0x7a4b2c), cyl(hx, hy, 1.75, 0.75, 1.5, 0.75, 0x6b452d, { turn: [Math.PI / 2, 0, 0] }),
@@ -378,7 +378,7 @@ export const VARIANTS: Readonly<Record<Industry, readonly [Build, Build]>> = {
           // Le silo
           cyl(4, 0, -0.5, 3.25, high, 3.25, 0xd5dade), ...[0.25, 0.5, 0.75].map((k) => cyl(4, high * k, -0.5, 3.5, 0.25, 3.5, 0xb5bfc9)), ball(4, high - 1.5, -0.5, 3.25, 3, 3.25, 0xb5bfc9), box(4, 0.5, 1.25, 0.75, high - 1.5, 0.25, 0x7f8792),
           // Bottes de paille
-          box(4.25, 0, 3.5, 1.75, 1, 1.25, 0xe8c25a), box(4, 1, 3.4, 1.25, 0.75, 1, 0xf2d06b), ...door(front, WHITE, true, 0),
+          box(4.25, 0, 3.5, 1.75, 1, 1.25, 0xe8c25a), box(4, 1, 3.4, 1.25, 0.75, 1, 0xf2d06b), ...door(front, 0x7a4b2c, true),
         ],
       };
     },
@@ -397,7 +397,7 @@ export const VARIANTS: Readonly<Record<Industry, readonly [Build, Build]>> = {
           box(0, 3.25, 0, w, top - 3.25, d, accent), box(0, 3.75, front, w - 0.75, top - 4.25, 0.5, 0x3a2f2a), box(-1, 4.25, front + 0.15, 7.5, top - 5.25, 0.5, DARK), ...bars.map((color, i) => box(-3.85 + i, 4.75, front + 0.3, 0.75, top - 6, 0.5, color, GLOW)), box(-0.85, 4.75, front + 0.35, 7, 0.75, 0.5, 0x26304a, GLOW),
           ...[7.5, 6].map((y) => cyl(4.1, y + extra * 0.5, front + 0.4, 1, 0.5, 1, 0xf2e6cf, { turn: [Math.PI / 2, 0, 0] })), ...[4.5, 5].map((y) => box(4.1, y, front + 0.3, 1.25, 0.25, 0.25, 0x9a8f80)), ...place(facade(d - 1, w / 2, [5.5], { frame: 0x3a2f2a, open: true }, rand), 0, 0, 0, Math.PI / 2), ...place(facade(d - 1, w / 2, [5.5], { frame: 0x3a2f2a, open: true }, rand), 0, 0, 0, -Math.PI / 2),
           ball(0, top - 0.5, 0, 2, 1.5, 2, DARK), ...[-1, 1].flatMap((s) => [cyl(s * 1.25, top + 0.5, 0, 0.25, 3.75, 0.25, STEEL, { turn: [0, 0, -s * 0.6] }), ball(s * 2.5, top + 3.75, 0, 0.6, 0.6, 0.6, 0xd8433f)]),
-          ...door(front, accent, true),
+          ...door(front - 0.25, accent, true),
         ],
       };
     },
@@ -515,7 +515,7 @@ export const VARIANTS: Readonly<Record<Industry, readonly [Build, Build]>> = {
     },
     // Agence d'architectes : béton en porte-à-faux, équerre et compas
     ({ extra, tint, rand }) => {
-      const [w, d, front] = [11, 9, 4.5];
+      const [w, d] = [11, 9];
       const levels = 2 + extra;
       const top = 3.5 + (levels - 1) * 3.25;
       const accent = [0xe8622a, 0x0f9f8f, 0x2b3347][tint];
@@ -530,7 +530,7 @@ export const VARIANTS: Readonly<Record<Industry, readonly [Build, Build]>> = {
           }).flat(),
           // Équerre et compas
           ...Array.from({ length: 6 }, (_, i) => box(-3.75 + i * 0.25, top + i * 0.5, -1.5, 3.5 - i * 0.5, 0.5, 0.25, i > 0 && i < 3 ? mix(accent, WHITE, 0.4) : accent)), ...[-1, 1].map((s) => box(2 + s * 0.75, top, 0, 0.25, 3.75, 0.25, s > 0 ? STEEL : GOLD, { turn: [0, 0, s * 0.36] })), ball(2, top + 3.4, 0, 0.75, 0.75, 0.75, GOLD),
-          box(0, 0, 3.25, 3.5, 3, 0.75, accent), ...lobby(3.75, accent), box(0, 0, front + 0.25, 2.5, 0.1, 1.5, 0x37414f),
+          box(0, 0, 3.25, 3.5, 3, 0.75, accent), ...lobby(3.75, accent),
         ],
       };
     },

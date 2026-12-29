@@ -49,7 +49,7 @@ export const PANEL_NAMES: Readonly<Record<PanelId, string>> = {
   stats: t('Statistiques'),
   trophies: t('Succès'),
   post: t('Guichet des relances'),
-  import: t('Importer'),
+  import: t('Importer / Exporter'),
   export: t('Exporter'),
   backup: t('Sauvegardes'),
   settings: t('Paramètres'),

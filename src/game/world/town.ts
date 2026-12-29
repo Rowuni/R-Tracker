@@ -20,7 +20,7 @@ import { DUCKLING, GRAPES, HATS, critter, type Species } from '../models/charact
 import { PAD, frame } from '../models/furniture';
 import {
   BARREL, BENCH, BOLLARD, BRIDGE_RAIL, BRIDGE_SPAN, BUOY, BUSH, BUS_STOP, CAMPFIRE, CARGO, CRANE, CRATE, FENCE, FOUNTAIN, GAPS, HYDRANGEA, KIOSK, LAMP, LIGHTHOUSE, LILY, LOG, MAILBOX, PALM, PARASOL, REEDS, ROCK,
-  STALL, TENT, TREES, TUFT, WAREHOUSE, WHEEL, WHEEL_RIM, WHEEL_STAND, YARDS, beachParasol, bridgeCables, bridgeGate, cabin, containers, flower, flowerbed, gondola, sailboat, towel,
+  STALL, STALL_STEP, TENT, TREES, TUFT, WAREHOUSE, WHEEL, WHEEL_RIM, WHEEL_STAND, YARDS, beachParasol, bridgeCables, bridgeGate, cabin, containers, flower, flowerbed, gondola, sailboat, towel,
 } from '../models/nature';
 import {
   BOULEVARD, DECKS, DECK_TOP, ESPLANADE, FAR_LOTS, KERB, LIGHTHOUSE_AT, MARINA, PARK, PIER_HEAD, PLAZA, POND, QUAYS, RING, ROAD, SERVICE_SITES, SHORE_LINE, SLOT, WATER_LEVEL, doorstep, within,
@@ -580,7 +580,7 @@ export class Town implements Zone {
     const [x, z, yaw] = [14.5, 8.5, -Math.PI / 2];
     this.solid(STALL, 'stall', x, z, yaw);
     const merchant = new Actor(this.kit, critter('hedgehog'), 'hedgehog', 2);
-    merchant.root.position.set(x + 0.4, 0.4, z);
+    merchant.root.position.set(x - STALL_STEP.z, STALL_STEP.height, z);
     merchant.root.rotation.y = yaw;
     this.root.add(merchant.root);
     const spot: Spot = { id: 'npc-merchant', x: x - 1.9, z, radius: 2.4, action: { type: 'talk', npc: 'merchant' }, marker: 3.7, face: { x: x + 0.4, y: 1.4, z } };
@@ -720,7 +720,7 @@ export class Town implements Zone {
     this.root.add(captain.root);
     this.colliders.add(cx, cz, 0.7, 0.7, 1.4);
     const spot: Spot = { id: 'npc-port', x: cx, z: cz, y: DECK_TOP, radius: 2.8, action: { type: 'talk', npc: 'port' }, marker: 1.9 };
-    // Tableau de chargement : importer et sauvegarder
+    // Tableau de chargement : importer et exporter
     const sheet = { width: 3.84, height: 2.4, base: 1.1, x: 44.2, z: 82 };
     this.solid([
       ...frame(sheet.width, sheet.height, sheet.base, 0x2f5fa8), ...pair(box(1.6, 0, 0, 0.2, 1, 0.2, 0x7a5236)),

@@ -244,7 +244,7 @@ export const ICONS = {
   stats: ['........GG.', '........GG.', '.....OO.GG.', '.....OO.GG.', '..NN.OO.GG.', '..NN.OO.GG.', '..NN.OO.GG.', 'KKKKKKKKKKK'],
   training: ['.WWWWWWWWW.', 'WWWWTTTWWWW', 'WWWTWWWTWWW', 'WWWWWWWTWWW', 'WWWWWWTWWWW', 'WWWWWTWWWWW', 'WWWWWWWWWWW', 'WWWWWTWWWWW', '.WWWWWWWWW.', '...WWW.....', '..WW.......'],
   about: ['..NNNNN..', '.NNNWNNN.', 'NNNNNNNNN', 'NNNWWNNNN', 'NNNNWNNNN', 'NNNNWNNNN', 'NNNWWWNNN', '.NNNNNNN.', '..NNNNN..'],
-  import: ['....NNN....', '....NNN....', '....NNN....', '..NNNNNNN..', '...NNNNN...', '....NNN....', '.....N.....', 'BB.......BB', 'BB.......BB', 'BBBBBBBBBBB'],
+  import: ['..N.....O..', '..N....OOO.', '..N...OOOOO', '..N.....O..', 'NNNNN...O..', '.NNN....O..', '..N.....O..', 'BB.......BB', 'BB.......BB', 'BBBBBBBBBBB'],
   folder: ['YYYYY......', 'YYYYYYYYYYY', 'YWWWWWWWWWY', 'YWWWWWWWWWY', 'YYYYYYYYYYY', 'YYYYYYYYYYY', 'YYYYYYYYYYY', 'YYYYYYYYYYY'],
   key: ['..YYY......', '.YY.YY.....', '.Y...YYYYYY', '.YY.YY..Y.Y', '..YYY...Y.Y'],
   grapes: ['......E....', '...EEEE....', '..PPPPPPP..', '.PVPPVPPVP.', '.PPPPPPPPP.', '..PVPPVPP..', '..PPPPPPP..', '...PVPPP...', '....PPP....', '.....P.....'],

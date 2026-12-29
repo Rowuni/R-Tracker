@@ -12,6 +12,8 @@ export interface PrimOptions {
   /** Cylindre : rayon du haut par rapport au bas (0 : cône). */
   taper?: number;
   glow?: Glow;
+  /** Creuse au lieu de remplir : une embrasure dans un mur. */
+  cut?: boolean;
 }
 
 export interface Prim extends PrimOptions {

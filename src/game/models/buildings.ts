@@ -31,7 +31,11 @@ const FOUNDATION = 2;
 /** Socle enterré, à l'aplomb des murs. */
 export const footing = (width: number, depth: number, color = 0xa39c90): Prim => box(0, -FOUNDATION, 0, width, FOUNDATION, depth, color);
 
-const DOOR = { width: 1.75, height: 2.5 };
+/** Ouverture d'une porte, sans son cadre. */
+const DOOR = { width: 1.5, height: 2.25 };
+const DOORSTEP = 0xcfc8ba;
+const BRASS = 0xf2c14e;
+const METAL = 0x37414f;
 const SHUT = 0x77716c;
 
 interface WindowOptions {
@@ -76,22 +80,41 @@ export function allSides(width: number, depth: number, floors: readonly number[]
   ];
 }
 
-export function door(z: number, color: number, open: boolean, x = 0): Prim[] {
+/** Embrasure bordée d'un cadre en relief : le battant est en retrait, le seuil devant. Tout tombe juste sur la grille des cubes. */
+const doorway = (z: number, width: number, height: number, frame: number, leaf: number): Prim[] => [
+  box(0, 0, z, width + 0.5, height + 0.5, 0.5, frame),
+  box(0, 0.25, z + 0.125, width, height, 0.25, frame, { cut: true }),
+  box(0, 0.25, z - 0.125, width, height, 0.25, leaf),
+  box(0, 0, z + 0.5, width + 1, 0.25, 0.5, DOORSTEP),
+];
+
+/** Porte pleine à petite vitre. `y` : hauteur du perron. */
+export function door(z: number, color: number, open: boolean, x = 0, y = 0): Prim[] {
   const { width, height } = DOOR;
+  // Le battant est dans le plan du mur.
+  const face = z - 0.125;
   if (!open) {
-    return [
-      box(x, 0, z - 0.11, width + 0.5, height + 0.25, 0.28, 0x8d8880),
-      box(x, 0, z - 0.1, width, height, 0.32, 0x5f5a56),
-      box(x, 0.8, z + 0.1, width + 0.5, 0.25, 0.2, 0xa98a63, { turn: [0, 0, 0.2] }),
-      box(x, 1.6, z + 0.1, width + 0.5, 0.25, 0.2, 0xa98a63, { turn: [0, 0, -0.16] }),
-    ];
+    return place([
+      ...doorway(z, width, height, 0x8d8880, 0x5f5a56),
+      box(0, 0.8, z + 0.375, width + 0.5, 0.25, 0.2, 0xa98a63, { turn: [0, 0, 0.2] }),
+      box(0, 1.6, z + 0.375, width + 0.5, 0.25, 0.2, 0xa98a63, { turn: [0, 0, -0.16] }),
+    ], x, y, 0);
   }
+  return place([
+    ...doorway(z, width, height, 0xfaf4e6, color),
+    box(0, 1.5, face, 1, 0.75, 0.25, 0xffd98f, { glow: 'window' }),
+    box(0, 0.5, face, 1, 0.75, 0.25, mix(color, 0x1f1a24, 0.28)),
+    box(0.625, 1.25, z + 0.125, 0.25, 0.25, 0.25, BRASS),
+  ], x, y, 0);
+}
+
+/** Porte vitrée à deux battants, une barre à chacun, sous une imposte. */
+export function lobby(z: number, color: number): Prim[] {
+  const face = z - 0.125;
   return [
-    box(x, 0, z - 0.11, width + 0.5, height + 0.25, 0.28, 0xfaf4e6),
-    box(x, 0, z - 0.1, width, height, 0.32, color),
-    box(x, 1.25, z - 0.08, width - 0.75, 1, 0.34, 0xffd98f, { glow: 'window' }),
-    ball(x + 0.55, 1, z + 0.2, 0.16, 0.16, 0.16, 0xf2c14e),
-    box(x, 0, z + 0.75, 2, 0.08, 1.1, mix(color, 0x3a2f2a, 0.45)),
+    ...doorway(z, 3, 2.75, color, METAL),
+    ...pair(box(0.75, 0.5, face, 1, 1.75, 0.25, 0xffe0a3, { glow: 'window' }), box(0.375, 1, z + 0.125, 0.25, 0.75, 0.25, BRASS)),
+    box(0, 2.5, face, 2.5, 0.25, 0.25, 0xffe0a3, { glow: 'window' }),
   ];
 }
 
@@ -323,7 +346,7 @@ const SERVICES: Readonly<Record<ServiceId, () => Omit<Building, 'key'>>> = {
         ...[0, 1, 2, 3].flatMap((i) => place([
           cyl(0, 0, 0, 2.25, 0.3, 2.25, 0xfffdf5, { turn: [Math.PI / 2, 0, 0]}),
         ].map((p) => ({ ...p, at: [0, h + 4.25, 1.75] as const })), 0, 0, -0.5, (i * Math.PI) / 2)),
-        ...door(front, 0x7a4b2c, true),
+        ...door(front, 0x7a4b2c, true, 0, 0.5),
       ],
     };
   },

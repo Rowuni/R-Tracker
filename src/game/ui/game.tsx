@@ -91,7 +91,7 @@ const PATHS: Partial<Record<PanelId, string>> = {
 };
 const PATH_TITLES: Readonly<Record<string, string>> = {
   '/pipeline': PANEL_NAMES.pipeline, '/candidatures': PANEL_NAMES.list, '/': PANEL_NAMES.dashboard, '/tri': PANEL_NAMES.triage, '/assistant': PANEL_NAMES.assistant,
-  '/statistiques': PANEL_NAMES.stats, '/import': t('Importer / Exporter'), '/parametres': PANEL_NAMES.settings, '/a-propos': PANEL_NAMES.about, '/fiche': t('Fiche'),
+  '/statistiques': PANEL_NAMES.stats, '/import': PANEL_NAMES.import, '/parametres': PANEL_NAMES.settings, '/a-propos': PANEL_NAMES.about, '/fiche': t('Fiche'),
 };
 
 const EMPTY: readonly Application[] = [];
