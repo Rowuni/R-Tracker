@@ -13,7 +13,7 @@ export const XP = {
   offered: 100,
   accepted: 200,
 } as const;
-export type XpSource = keyof typeof XP;
+type XpSource = keyof typeof XP;
 
 type Metric = XpSource | 'rejected' | 'declined';
 
@@ -113,7 +113,8 @@ function metricDates(
     accepted: dated((o) => o.accepted, firstReachedDates(events, ['accepted'], pipeline)),
     followUp: allEvents.filter((e) => e.type === 'follow_up').map((e) => e.date.slice(0, 10)).filter((date) => date <= today).sort(),
     rejected: dated((o) => phaseOf(o) === 'rejected' || rejected.has(o.application.id), rejected),
-    declined: dated((o) => o.offered && phaseOf(o) === 'withdrawn', firstReachedDates(events, ['withdrawn'], pipeline)),
+    // Pas de colonne « refusée par moi » : abandonner après un entretien ou une proposition, c'est refuser.
+    declined: dated((o) => (o.interviewed || o.offered) && phaseOf(o) === 'withdrawn', firstReachedDates(events, ['withdrawn'], pipeline)),
   };
 }
 
@@ -136,24 +137,6 @@ export function computeProgress(
 }
 
 export const isUnlocked = ({ count, goal }: Achievement): boolean => count >= goal;
-
-/** Un refus se fête s'il arrive, mais ne se propose pas comme but. */
-const NOT_A_GOAL: readonly Metric[] = ['rejected', 'declined'];
-
-/** Les plus proches d'être obtenus, un seul par sujet. */
-export function nextAchievements({ achievements }: Progress, max = 3): Achievement[] {
-  const metrics = new Map<AchievementId, Metric>(ACHIEVEMENTS.map(({ id, metric }) => [id, metric]));
-  const seen = new Set<Metric | undefined>(NOT_A_GOAL);
-  return achievements
-    .filter((achievement) => {
-      const metric = metrics.get(achievement.id);
-      if (isUnlocked(achievement) || seen.has(metric)) return false;
-      seen.add(metric);
-      return true;
-    })
-    .sort((a, b) => b.count / b.goal - a.count / a.goal)
-    .slice(0, max);
-}
 
 export function newlyUnlocked(before: Progress, after: Progress): AchievementId[] {
   const known = new Set(before.achievements.filter(isUnlocked).map(({ id }) => id));

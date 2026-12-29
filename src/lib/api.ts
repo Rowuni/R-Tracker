@@ -20,11 +20,12 @@ import type { AutoBackupStatus, AutoBackupUpdate, ExtensionStatus, NotificationC
 import type { NewsId } from '@shared/news';
 import type { Progress } from '@shared/progress';
 import { CLIENT_HEADER } from '@shared/http';
+import { TRIAL_HEADER, type Trial, type TrialKind } from '@shared/trials';
 import { sessionToken } from './session';
 import type { PipelineColumn } from '@shared/pipeline';
 import type { SearchProfile } from '@shared/profile';
 import type { SearchCreate, SearchPatch, SearchesState } from '@shared/searches';
-import { t, tl, tt } from '@/lib/i18n';
+import { LANG, t, tl, tt } from '@/lib/i18n';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -43,6 +44,12 @@ export class ApiError extends Error {
 /** keepalive : le navigateur le limite à 64 Ko. */
 const KEEPALIVE_MAX_CHARS = 15_000;
 
+/** Base d'essai ouverte par la console du jeu ; null : la vraie base. */
+let trial: string | null = null;
+export function setTrialBase(id: string | null): void {
+  trial = id;
+}
+
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
@@ -51,7 +58,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: { [CLIENT_HEADER]: sessionToken(), ...(json === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: { [CLIENT_HEADER]: sessionToken(), ...(trial !== null && { [TRIAL_HEADER]: trial }), ...(json === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: json,
       keepalive: json !== undefined && json.length <= KEEPALIVE_MAX_CHARS,
     });
@@ -134,6 +141,8 @@ export const api = {
   updateUpdates: (config: Partial<UpdateConfig>) => request<UpdateStatus>('PUT', '/system/updates', config),
   checkUpdates: () => request<UpdateStatus>('POST', '/system/updates/check'),
   installUpdate: () => request<{ version: string }>('POST', '/system/updates/install'),
+  startTrial: (kind: TrialKind) => request<Trial>('POST', '/trials', { kind, language: LANG }),
+  stopTrial: () => request<{ stopped: boolean }>('DELETE', '/trials'),
   getExtension: () => request<ExtensionStatus>('GET', '/system/extension'),
   renewPairing: () => request<ExtensionStatus>('POST', '/system/extension/pairing'),
 };

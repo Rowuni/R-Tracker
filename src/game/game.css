@@ -1,0 +1,133 @@
+/* Habillage du jeu : papier crème, encre bleue et bords en escalier, indépendant du thème de R-Tracker. */
+.game,
+.game-page {
+  --g-paper: #fdf3df;
+  --g-soft: #f5e6c8;
+  --g-ink: #2b3347;
+  --g-dim: #5f5d66;
+  --g-orange: #ff9440;
+  --g-teal: #1f7f73;
+  --g-line: #dfcda6;
+  --canvas: #fdf3df;
+  --surface: #fffaf0;
+  --subtle: #f5e6c8;
+  --line: #dfcda6;
+  --fg: #2b3347;
+  --muted: #5f5d66;
+  --accent: #1f7f73;
+  --accent-hover: #17655c;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+.game { color: var(--g-ink); }
+
+/* Les pages de R-Tracker, imprimées sur le papier du jeu : toujours claires, et bornées à leur surface. */
+.game-page {
+  --titlebar: 0px;
+  position: relative;
+  /* Rend relatifs à la page les éléments fixes : menus et fiches restent sur le tableau. */
+  transform: translateZ(0);
+}
+.game-page [role='dialog'] { max-height: 100%; }
+/* Une fiche seule occupe toute la feuille. */
+.game-page[data-page='/fiche'] [data-tour='sheet'] { max-width: none; }
+
+/* Bords en escalier : quatre ombres pleines, un cube manque à chaque coin. */
+.g-card {
+  background: var(--g-paper);
+  box-shadow: 0 -4px 0 var(--g-ink), 0 4px 0 var(--g-ink), -4px 0 0 var(--g-ink), 4px 0 0 var(--g-ink), 0 9px 0 rgb(29 36 51 / 35%);
+}
+.g-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.375rem;
+  margin: 3px;
+  padding: 0.35rem 0.95rem;
+  font-family: var(--font-display);
+  font-weight: 650;
+  color: var(--g-ink);
+  background: #ffffff;
+  box-shadow: 0 -3px 0 var(--g-ink), 0 3px 0 var(--g-ink), -3px 0 0 var(--g-ink), 3px 0 0 var(--g-ink), inset 0 -4px 0 rgb(43 51 71 / 14%);
+  transition: transform 80ms, background-color 120ms;
+}
+.g-btn:hover { background: var(--g-soft); }
+.g-btn:active { transform: translateY(2px); }
+.g-btn:disabled { opacity: 0.55; pointer-events: none; }
+.g-btn svg { width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
+.g-btn-main { background: var(--g-orange); }
+.g-btn-main:hover { background: #ffa75f; }
+.g-btn-small { min-height: 1.9rem; padding: 0.15rem 0.65rem; font-size: 0.8125rem; }
+.g-btn-icon { width: 2.375rem; padding: 0; }
+:where(.game, .game-page) :where(button, a, input, textarea, select, [tabindex]):focus-visible { outline: 3px solid #1769c2; outline-offset: 3px; }
+.g-input {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.7rem;
+  color: var(--g-ink);
+  background: #ffffff;
+  border: 3px solid var(--g-line);
+}
+.g-input:focus { border-color: var(--g-ink); outline: none; }
+.g-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.35rem;
+  font: 700 0.8rem var(--font-display);
+  color: var(--g-ink);
+  background: #ffffff;
+  border: 2px solid var(--g-ink);
+  border-bottom-width: 4px;
+}
+.g-tag {
+  background: var(--g-orange);
+  box-shadow: 0 -3px 0 var(--g-ink), 0 3px 0 var(--g-ink), -3px 0 0 var(--g-ink), 3px 0 0 var(--g-ink);
+}
+.game-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #1d2433;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.game-veil.is-closed { opacity: 1; }
+
+/* Annonces */
+.game-toaster { --width: min(27rem, calc(100vw - 2rem)); }
+.g-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-family: var(--font-display);
+  color: var(--g-ink);
+  background: var(--g-paper);
+  box-shadow: 0 -4px 0 var(--g-ink), 0 4px 0 var(--g-ink), -4px 0 0 var(--g-ink), 4px 0 0 var(--g-ink), 0 10px 0 rgb(29 36 51 / 30%);
+}
+.g-toast [data-content] { flex: 1; min-width: 0; }
+.g-toast-icon { flex-shrink: 0; width: 2.25rem; height: 2.25rem; }
+.g-toast-icon svg { width: 100%; height: 100%; }
+.g-toast-title { font-size: 1.0625rem; font-weight: 700; line-height: 1.3; }
+.g-toast-text { margin-top: 0.15rem; font-size: 0.9375rem; line-height: 1.35; color: var(--g-dim); }
+.g-toast[data-type='error'] { background: #ffe1d8; }
+
+@keyframes g-rise { from { opacity: 0; translate: 0 14px; } }
+@keyframes g-pop { 0% { opacity: 0; scale: 0.6; } 60% { scale: 1.08; } }
+@keyframes g-float { 0% { opacity: 0; transform: translateY(8px); } 15%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-42px); } }
+@keyframes g-place { 0% { opacity: 0; translate: 0 -18px; } 10%, 82% { opacity: 1; translate: 0; } 100% { opacity: 0; translate: 0 -10px; } }
+@keyframes g-stack { 50% { translate: 0 -10px; } }
+.g-rise { animation: g-rise 200ms ease-out; }
+.g-pop { animation: g-pop 220ms ease-out; }
+.g-float { animation: g-float 2.4s ease-out forwards; }
+.g-place { animation: g-place 3.2s ease-out forwards; }
+.g-stack { animation: g-stack 0.9s steps(4) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .g-rise, .g-pop, .g-stack { animation: none; }
+}
+.g-console { color: #e9edf5; background: rgb(29 36 51 / 92%); box-shadow: 0 4px 0 var(--g-ink); }

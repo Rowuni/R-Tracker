@@ -287,12 +287,6 @@ describe('API paramètres et sauvegarde', () => {
     expect(triage.body.data).toEqual({ ...DEFAULT_SETTINGS, followUpDays: 14, weeklyGoal: 8, weeklyTriageGoal: 40, language: 'en' });
   });
 
-  it('la progression est désactivée au départ, et son réglage s’enregistre', async () => {
-    expect((await api.get('/api/settings')).body.data.progress).toBe(false);
-    await api.put('/api/settings').send({ progress: 'oui' }).expect(400);
-    expect((await api.put('/api/settings').send({ progress: true }).expect(200)).body.data.progress).toBe(true);
-  });
-
   it('la progression réunit toutes les recherches', async () => {
     await createApp_(api, { company: 'Acme', status: 'applied' });
     await api.post('/api/searches').send({ name: 'CDI' }).expect(201);

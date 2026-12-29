@@ -7,13 +7,26 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 ## [Non publié]
 
 ### Ajouté
-- **Niveau, XP et succès** ([#18](https://github.com/Rowuni/R-Tracker/issues/18)), en haut du tableau de bord. Désactivés au départ : cochez **Afficher mon niveau et mes succès sur le tableau de bord** dans **Paramètres › Suivi et objectifs**. Vos candidatures déjà suivies comptent, toutes recherches confondues. Un refus rapporte autant qu'une autre réponse.
+- **Page Jeu, expérimentale**, dans sa propre catégorie du menu, **Jouer**. Votre recherche devient R-Tracker City, une ville en cubes où vous jouez un renard :
+  - chaque entreprise suivie a son bâtiment, surmonté d'une pancarte qui montre l'étape. Celles qui n'ont jamais répondu prennent la poussière. Les entreprises sans candidature en cours sont sur une seconde île, au bout d'un pont ;
+  - de grandes avenues et des rues qui serpentent entre elles, chacune au nom d'une ville ou d'un arrondissement de vos candidatures. Les entreprises du même endroit y sont voisines ;
+  - quand le secteur d'une entreprise est clair, son bâtiment, son intérieur et son hôte lui ressemblent : 14 secteurs, de la finance aux télécoms, et trois architectures pour chacun ;
+  - au centre d'emploi, une borne cherche à la main et un automate ouvre la **Recherche IA**, avec votre profil et vos prompts ;
+  - les pages de R-Tracker s'affichent sur les tableaux et les écrans de la ville, sans arrêter le jeu. La vue suit le renard, ou passe en isométrique avec **V** ;
+  - dans l'application de bureau, un navigateur intégré permet de chercher une offre, de l'ajouter au suivi et de postuler sans sortir du jeu ;
+  - niveau, XP et 16 succès calculés d'après vos candidatures ([#18](https://github.com/Rowuni/R-Tracker/issues/18)). Un refus rapporte autant qu'une autre réponse. Rien n'en apparaît hors du jeu ;
+  - une visite guidée au premier lancement, à faire en jouant ;
+  - un café pour s'entraîner aux entretiens : 50 questions, par séries de dix, contre de l'XP de jeu ;
+  - des voitures garées que l'on peut conduire ;
+  - des grappes de raisin à ramasser, puis à échanger au marché contre des écharpes, des pelages, des bottes de course ou des fusées ;
+  - touches du clavier modifiables, et bouton **Signaler un bug** dans le menu Pause, avec ou sans compte GitHub.
 
 ### Modifié
 - **Page Paramètres refaite** ([#27](https://github.com/Rowuni/R-Tracker/issues/27)) : tous les réglages sur une seule page, avec moins de texte. Les objectifs et les délais se règlent dans un tableau de bord miniature et s'enregistrent aussitôt, les thèmes se choisissent sur un aperçu, et un calendrier montre les jours sauvegardés.
 - **Dix couleurs de plus** dans **Paramètres › Apparence** : Nuit, Sauge, Olive, Ciel, Lavande, Fuchsia, Rose, Bordeaux, Soleil et Cacao.
 
 ### Corrigé
+- Statistiques : une candidature ajoutée directement dans une étape, par exemple « Entretien », ne comptait pas comme l'ayant atteinte si elle était ensuite abandonnée ou refusée.
 - Paramètres : la catégorie mise en avant dans le menu n'était pas toujours la bonne ; ce menu disparaît ([#27](https://github.com/Rowuni/R-Tracker/issues/27)).
 - Visite guidée : le fond assombri changeait légèrement de teinte à la dernière étape.
 

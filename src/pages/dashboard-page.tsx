@@ -6,7 +6,6 @@ import { computeStats, type DashboardStats } from '@shared/stats';
 import { RecentActivityCard, UpcomingCard } from '@/components/dashboard/agenda-card';
 import { KeyFigures } from '@/components/dashboard/key-figures';
 import { ColumnsCard, JourneyCard } from '@/components/dashboard/overview-cards';
-import { ProgressCard } from '@/components/dashboard/progress-card';
 import { TodoCard } from '@/components/dashboard/todo-card';
 import { WeeklyChart } from '@/components/dashboard/weekly-chart';
 import { Welcome } from '@/components/dashboard/welcome';
@@ -17,6 +16,7 @@ import { useReminders } from '@/hooks/use-reminders';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { openTutorial } from '@/lib/dialogs';
 import { formatLongDate } from '@/lib/format';
+import { usePlaying } from '@/lib/game-mode';
 import { t } from '@/lib/i18n';
 import { useApplications, useEvents, usePipeline, useSettings } from '@/lib/queries';
 
@@ -49,6 +49,7 @@ export function DashboardPage() {
   const { data: events = [] } = useEvents();
   const { weeklyGoal, weeklyTriageGoal, noAnswerWeeks } = useSettings();
   const pipeline = usePipeline();
+  const playing = usePlaying();
   const sheet = useSheetActions();
   const { list: reminders } = useReminders();
   const today = todayISO();
@@ -70,13 +71,9 @@ export function DashboardPage() {
       <PageHeader
         title={empty ? t('Bienvenue') : t('Tableau de bord')}
         description={formatLongDate(today)}
-        actions={
-          <>
-            <Button variant="ghost" onClick={openTutorial}><GraduationCap /> {t('Tutoriel')}</Button>
-          </>
-        }
+        // La visite guidée montre l'application, pas la ville.
+        actions={!playing && <Button variant="ghost" onClick={openTutorial}><GraduationCap /> {t('Tutoriel')}</Button>}
       />
-      <ProgressCard />
       {empty ? (
         <Welcome onNew={() => sheet.openNew()} />
       ) : (

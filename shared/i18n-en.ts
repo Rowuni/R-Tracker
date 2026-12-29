@@ -1,5 +1,8 @@
+import { EN_GAME } from './i18n-en-game';
+
 /** Texte français (la clé) → anglais. */
 export const EN: Readonly<Record<string, string>> = {
+  ...EN_GAME,
   // Libellés partagés : colonnes, phases, profil, champs
   'À trier': 'To sort',
   'Idée': 'Idea',
@@ -1445,12 +1448,9 @@ export const EN: Readonly<Record<string, string>> = {
   '{0} XP': '{0} XP',
   '{0} XP, encore {1} avant le niveau {2}': '{0} XP, {1} to go before level {2}',
   'Succès': 'Achievements',
-  'Succès : {0} sur {1}': 'Achievements: {0} of {1}',
-  'Prochains succès': 'Next achievements',
   'Succès obtenu : {0}': 'Achievement unlocked: {0}',
   '{0} succès obtenus': '{0} achievements unlocked',
   'Obtenu': 'Unlocked',
-  'Plus simple avec une colonne « {0} »': 'Easier with an “{0}” column',
   'Obtenu le {0}': 'Unlocked on {0}',
   'Première candidature': 'First application',
   '{0} candidatures': '{0} applications',
@@ -1462,12 +1462,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Offre acceptée': 'Offer accepted',
   'Première relance': 'First follow-up',
   'Premier refus': 'First rejection',
-  'Proposition refusée par vous': 'Offer you turned down',
+  'Refusée par vous': 'Turned down by you',
   'Étapes': 'Milestones',
   'Persévérance': 'Perseverance',
-  'Gagner de l’XP': 'Earning XP',
-  'Offre triée': 'Offer sorted',
-  'Réponse reçue, même un refus': 'Answer received, even a rejection',
-  'Entretien obtenu': 'Interview obtained',
-  'Afficher mon niveau et mes succès sur le tableau de bord': 'Show my level and achievements on the dashboard',
 };

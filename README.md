@@ -91,7 +91,7 @@ Partir doit rester simple : aucun formulaire, aucune question sur vos raisons.
 **Depuis l'application** : **Paramètres › Zone de danger › Désinstaller R-Tracker**. R-Tracker se ferme et se retire, ainsi que son lancement à l'ouverture de session.
 
 - Par défaut, **vos données sont gardées** : elles sont reprises si vous réinstallez R-Tracker.
-- Pour les supprimer aussi, activez **Supprimer aussi mes données** et tapez `SUPPRIMER`. Sont effacés : la base, les sauvegardes automatiques du dossier des données, le journal des erreurs et les réglages de la fenêtre.
+- Pour les supprimer aussi, activez **Supprimer aussi mes données** et tapez `SUPPRIMER`. Sont effacés : la base, les sauvegardes automatiques du dossier des données, le journal des erreurs, les réglages de la fenêtre, votre partie du jeu et les connexions de son navigateur.
 - Si vous aviez choisi un autre dossier pour les sauvegardes (OneDrive, Dropbox…), ses copies ne sont supprimées que si vous le demandez, et seulement celles de cet ordinateur : les copies des autres ordinateurs et vos autres fichiers restent.
 
 **Sans passer par l'application** :
@@ -115,7 +115,7 @@ La **visite guidée** affiche une vingtaine de candidatures fictives quand le su
 |---|---|
 | **Pipeline** | Colonnes à glisser, renommer, colorer, ajouter ou supprimer. Par défaut : À trier, Idée, À postuler, Postulée, Entretien, Acceptée, Refusée, Abandonnée. Chaque colonne a une signification (envoyée, entretien, refus…), qui garde relances et statistiques justes. |
 | **Tableau de bord** | Objectifs de la semaine, relances à faire, dates limites, entretiens à venir, taux de réponse et rythme semaine par semaine. |
-| **Niveau et succès** | En option : des XP pour chaque étape franchie, et seize succès à obtenir. À activer dans les **Paramètres**. |
+| **Jeu** (expérimental) | R-Tracker City, une ville en voxels, vue de dos ou isométrique : un renard, un bâtiment par entreprise suivie, et les pages de R-Tracker sur les tableaux de la ville. Avec un navigateur intégré dans l'application de bureau. |
 | **Relances** | Après quelques semaines sans nouvelles (4 par défaut), proposition d'une dernière relance ou du classement en **Sans réponse**. |
 | **Statistiques** | Entonnoir jusqu'à l'offre, délai de réponse, taux de réponse et d'entretien par source, étiquette et mode de travail. |
 | **Plusieurs recherches** | « Stage M2 », puis « CDI » : candidatures, statistiques et profil séparés. Une recherche terminée s'archive. |
@@ -213,7 +213,7 @@ Le détail est dans la [politique de confidentialité](PRIVACY.md).
 | Application, Linux | `$XDG_DATA_HOME/r-tracker`, sinon `~/.local/share/r-tracker` |
 
 - Une copie `.bak` est faite avant chaque changement de format, puis effacée au bout de 30 jours.
-- Avec l'application, le sous-dossier `electron/` garde les réglages de la fenêtre : taille, langue, thème.
+- Avec l'application, le sous-dossier `electron/` garde les réglages de la fenêtre (taille, langue, thème), votre partie du jeu, et les cookies et connexions de son navigateur.
 - Les erreurs sont notées dans `r-tracker.log` : **À propos**, **Ouvrir le journal des erreurs**.
 - **Sauvegardes automatiques** : une copie chaque jour où les données changent, et avant chaque restauration ou suppression. Les 7 plus récentes sont gardées et se restaurent depuis les **Paramètres**.
 - **Plusieurs ordinateurs** : choisissez le même dossier synchronisé (OneDrive, Dropbox, iCloud Drive, Google Drive) sur chacun. L'application propose de reprendre des données plus récentes. Il n'y a pas de fusion : travaillez sur un ordinateur à la fois.

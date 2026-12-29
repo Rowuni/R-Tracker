@@ -8,6 +8,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/misc';
 import { api, errorMessage } from '@/lib/api';
 import { openTutorial } from '@/lib/dialogs';
+import { usePlaying } from '@/lib/game-mode';
 import { t } from '@/lib/i18n';
 import { CONTACT_EMAIL, REPOSITORY_URL, repositoryFile } from '@/lib/project';
 import { useSystem, useUpdates } from '@/lib/queries';
@@ -64,13 +65,14 @@ function PrivacyCard() {
 }
 
 function HelpCard({ errorLog }: { errorLog: boolean }) {
+  const playing = usePlaying();
   const openLog = () => api.openErrorLog().catch((error) => toast.info(errorMessage(error)));
   return (
     <Card>
       <CardHeader icon={<LifeBuoy />} title={t('Aide et contact')} />
       <CardBody className="space-y-4">
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="primary" onClick={openTutorial}><GraduationCap /> {t('Relancer la visite guidée')}</Button>
+          {!playing && <Button size="sm" variant="primary" onClick={openTutorial}><GraduationCap /> {t('Relancer la visite guidée')}</Button>}
           <ExternalLink href={`${REPOSITORY_URL}/issues/new/choose`} icon={Bug}>{t('Signaler un problème')}</ExternalLink>
           <ExternalLink href={repositoryFile('CHANGELOG.md')} icon={Newspaper}>{t('Nouveautés')}</ExternalLink>
           <ExternalLink href={REPOSITORY_URL} icon={Code}>{t('Code source')}</ExternalLink>

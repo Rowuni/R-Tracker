@@ -67,10 +67,11 @@ export function triagedDates(
     .map(({ date }) => date.slice(0, 10));
 }
 
+/** Étapes atteintes, y compris celle où la candidature a été créée : elle peut entrer dans le suivi déjà en entretien. */
 function reachedIds(events: readonly ApplicationEvent[], phases: readonly Phase[], pipeline: Pipeline): Set<string> {
   return new Set(
     events
-      .filter((e) => e.type === 'status_change' && e.toStatus !== null && phases.includes(pipeline.phaseOf(e.toStatus)))
+      .filter((e) => (e.type === 'status_change' || e.type === 'created') && e.toStatus !== null && phases.includes(pipeline.phaseOf(e.toStatus)))
       .map((e) => e.applicationId),
   );
 }

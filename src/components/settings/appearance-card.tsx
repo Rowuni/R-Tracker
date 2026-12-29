@@ -1,9 +1,11 @@
 import { Check, Languages } from 'lucide-react';
 import { DATE_FORMATS, type DateFormat } from '@shared/dates';
+import { useConfirm } from '@/components/ui/confirm';
 import { Segmented } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { DATE_FORMAT_PATTERNS, useDateFormat } from '@/lib/date-format';
+import { usePlaying } from '@/lib/game-mode';
 import { LANG, LANGUAGES, LANGUAGE_META, setLanguage, t, type Language } from '@/lib/i18n';
 import { PALETTES, PALETTE_META, useTheme, type ThemePreference } from '@/lib/theme';
 import { Panel } from './panel';
@@ -83,6 +85,13 @@ async function changeLanguage(lang: Language): Promise<void> {
 
 export function AppearanceCard() {
   const [dateFormat, setDateFormat] = useDateFormat();
+  const playing = usePlaying();
+  const confirm = useConfirm();
+  const pickLanguage = async (lang: Language) => {
+    if (lang === LANG) return;
+    const agreed = !playing || (await confirm({ title: t('Redémarrer le jeu ?'), description: t('Changer de langue relance le jeu. Votre partie et votre suivi sont gardés.'), confirmLabel: t('Redémarrer') }));
+    if (agreed) await changeLanguage(lang);
+  };
   return (
     <Panel id="apparence" title={t('Apparence')}>
       <ThemePicker />
@@ -93,7 +102,7 @@ export function AppearanceCard() {
           <Segmented<Language>
             label={t('Langue')}
             value={LANG}
-            onChange={(lang) => void changeLanguage(lang)}
+            onChange={(lang) => void pickLanguage(lang)}
             options={LANGUAGES.map((lang) => ({ value: lang, label: LANGUAGE_META[lang].label, icon: <Languages /> }))}
           />
         </div>

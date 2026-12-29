@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
-import express, { type Express } from 'express';
-import { createAuth } from './auth';
+import express, { Router, type Express } from 'express';
+import { createAuth, type Auth } from './auth';
 import { mcpLaunch } from './config';
 import { inertDesktop, type Desktop } from './desktop';
 import { appClientOnly, appWindowOnly, authenticated, errorHandler, localhostOnly, notFoundApi, sameOriginOnly, securityHeaders, signIn } from './http';
@@ -15,6 +15,7 @@ import { progressRouter } from './routes/progress';
 import { searchesRouter } from './routes/searches';
 import { backupRouter, eventsRouter, profileRouter, settingsRouter, systemRouter } from './routes/system';
 import { createServices, type Services, type ServicesOptions } from './services';
+import { mountTrials } from './trials';
 
 export interface AppOptions extends ServicesOptions {
   staticDir?: string;
@@ -25,6 +26,23 @@ export interface AppOptions extends ServicesOptions {
   desktop?: (services: Services) => Desktop;
   /** Application de bureau : un navigateur n'obtient ni l'interface ni de session. */
   windowOnly?: boolean;
+}
+
+/** Tout ce qui lit ou modifie un suivi : la vraie base, ou une base d'essai. */
+function dataRoutes(services: Services, desktop: Desktop, auth: Auth, dbFile: string): Router {
+  const router = Router();
+  router.use('/applications', applicationsRouter(services.applications));
+  router.use('/events', eventsRouter(services.events, services.applications));
+  router.use('/settings', settingsRouter(services.settings));
+  router.use('/pipeline', pipelineRouter(services.pipeline));
+  router.use('/profile', profileRouter(services.profile));
+  router.use('/searches', searchesRouter(services.searches, desktop));
+  router.use('/assistant', assistantRouter(services, mcpLaunch(dbFile)));
+  router.use('/news', newsRouter(services.news));
+  router.use('/progress', progressRouter(services.progress));
+  router.use('/backup', backupRouter(services.backup, services.settings, desktop));
+  router.use('/system', systemRouter(desktop, services, auth));
+  return router;
 }
 
 export function createApp(options: AppOptions): Express {
@@ -60,17 +78,8 @@ export function createApp(options: AppOptions): Express {
   for (const path of ['/api/system/quit', '/api/system/uninstall', '/api/system/updates/install', '/api/system/updates/check']) {
     app.post(path, rateLimit(30));
   }
-  app.use('/api/applications', applicationsRouter(services.applications));
-  app.use('/api/events', eventsRouter(services.events, services.applications));
-  app.use('/api/settings', settingsRouter(services.settings));
-  app.use('/api/pipeline', pipelineRouter(services.pipeline));
-  app.use('/api/profile', profileRouter(services.profile));
-  app.use('/api/searches', searchesRouter(services.searches, desktop));
-  app.use('/api/assistant', assistantRouter(services, mcpLaunch(dbFile)));
-  app.use('/api/news', newsRouter(services.news));
-  app.use('/api/progress', progressRouter(services.progress));
-  app.use('/api/backup', backupRouter(services.backup, services.settings, desktop));
-  app.use('/api/system', systemRouter(desktop, services, auth));
+  mountTrials(app, { auth, now, mount: (trial, inert, trialAuth) => dataRoutes(trial, inert, trialAuth, dbFile) });
+  app.use('/api', dataRoutes(services, desktop, auth, dbFile));
   app.use('/api', notFoundApi);
 
   if (options.windowOnly) app.use(appWindowOnly(auth, () => services.settings.get().language));

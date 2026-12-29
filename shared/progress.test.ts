@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PIPELINE, makeApp, makeColumn, makeEvent } from '../test/fixtures';
 import { DEFAULT_COLUMNS, createPipeline } from './pipeline';
-import { XP, computeProgress, levelOf, newlyUnlocked, nextAchievements, type AchievementId, type Progress } from './progress';
+import { XP, computeProgress, levelOf, newlyUnlocked, type AchievementId, type Progress } from './progress';
 import type { Application, ApplicationEvent } from './schema';
 
 const TODAY = '2026-11-12';
@@ -101,15 +101,19 @@ describe('succès', () => {
     expect(find(progress, 'declined-1')).toMatchObject({ count: 1, date: '2026-10-22' });
   });
 
+  it('compte l’entretien d’une candidature créée directement à cette étape, puis abandonnée', () => {
+    const app = makeApp({ status: 'withdrawn', appliedAt: '2026-10-01' });
+    const created = makeEvent({ applicationId: app.id, type: 'created', toStatus: 'interview', date: '2026-10-20T10:00' });
+    const progress = progressOf([app], [created, moved(app, 'withdrawn', '2026-10-22', 'interview')]);
+    expect(find(progress, 'interviewed-1')).toMatchObject({ count: 1 });
+    expect(find(progress, 'declined-1')).toMatchObject({ count: 1, date: '2026-10-22' });
+  });
+
   it('sans colonne pour les propositions, une offre acceptée puis refusée obtient les deux succès', () => {
     const app = makeApp({ status: 'withdrawn', appliedAt: '2026-10-01' });
     const progress = progressOf([app], [moved(app, 'accepted', '2026-10-20'), moved(app, 'withdrawn', '2026-10-22')], createPipeline(DEFAULT_COLUMNS));
     expect(find(progress, 'offered-1')).toMatchObject({ count: 1, date: '2026-10-20' });
     expect(find(progress, 'declined-1')).toMatchObject({ count: 1, date: '2026-10-22' });
-  });
-
-  it('propose les trois plus proches, un seul par sujet, sans pousser au refus', () => {
-    expect(nextAchievements(progressOf(sentApps(9))).map((a) => a.id)).toEqual(['sent-10', 'triaged-10', 'responded-1']);
   });
 
   it('repère les succès obtenus entre deux lectures', () => {

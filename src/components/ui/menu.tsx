@@ -1,6 +1,7 @@
 import * as Radix from '@radix-ui/react-dropdown-menu';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { usePortalContainer } from './portal-container';
 
 interface MenuProps {
   trigger: ReactNode;
@@ -14,7 +15,7 @@ export function Menu({ trigger, children, align = 'end', disabled }: MenuProps) 
   return (
     <Radix.Root modal={false}>
       <Radix.Trigger asChild disabled={disabled}>{trigger}</Radix.Trigger>
-      <Radix.Portal>
+      <Radix.Portal container={usePortalContainer()}>
         <Radix.Content
           align={align}
           sideOffset={6}

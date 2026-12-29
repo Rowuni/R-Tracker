@@ -68,11 +68,9 @@ export function useSettings(): Settings {
   return data ?? DEFAULT_SETTINGS;
 }
 
-/** null tant que l'option est désactivée, ou que le calcul n'est pas arrivé. */
-export function useProgress(): Progress | null {
-  const { progress: enabled } = useSettings();
-  const { data } = useQuery({ queryKey: queryKeys.progress, queryFn: api.getProgress, enabled });
-  return (enabled && data) || null;
+/** Niveau et succès du jeu : le reste de R-Tracker n'en montre rien. */
+export function useGameProgress(): Progress | null {
+  return useQuery({ queryKey: queryKeys.progress, queryFn: api.getProgress }).data ?? null;
 }
 
 const FALLBACK_PIPELINE = createPipeline(DEFAULT_COLUMNS.map(localColumn));
@@ -181,17 +179,7 @@ export const useAddEvent = () =>
   useInvalidatingMutation(({ applicationId, input }: { applicationId: string; input: EventInput }) => api.addEvent(applicationId, input));
 export const useDeleteEvent = () => useInvalidatingMutation(api.deleteEvent);
 
-export function useUpdateSettings() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: api.updateSettings,
-    onSuccess: (settings) => {
-      qc.setQueryData(queryKeys.settings, settings);
-      // Sans cela, réactiver l'option annoncerait ce qui a été obtenu entre-temps.
-      if (!settings.progress) qc.removeQueries({ queryKey: queryKeys.progress });
-    },
-  });
-}
+export const useUpdateSettings = () => useCachingMutation(queryKeys.settings, api.updateSettings);
 
 export const useCreateColumn = () => useInvalidatingMutation(api.createColumn, invalidateData);
 export const useUpdateColumn = () =>

@@ -1,4 +1,4 @@
-import type { AchievementId, XpSource } from '@shared/progress';
+import type { AchievementId } from '@shared/progress';
 import { t } from '@/lib/i18n';
 
 export const ACHIEVEMENT_LABELS: Readonly<Record<AchievementId, string>> = {
@@ -17,7 +17,7 @@ export const ACHIEVEMENT_LABELS: Readonly<Record<AchievementId, string>> = {
   'accepted-1': t('Offre acceptée'),
   'followUp-1': t('Première relance'),
   'rejected-1': t('Premier refus'),
-  'declined-1': t('Proposition refusée par vous'),
+  'declined-1': t('Refusée par vous'),
 };
 
 export const ACHIEVEMENT_GROUPS: readonly { label: string; ids: readonly AchievementId[] }[] = [
@@ -26,13 +26,3 @@ export const ACHIEVEMENT_GROUPS: readonly { label: string; ids: readonly Achieve
   { label: t('Étapes'), ids: ['responded-1', 'interviewed-1', 'interviewed-5', 'offered-1', 'accepted-1'] },
   { label: t('Persévérance'), ids: ['followUp-1', 'rejected-1', 'declined-1'] },
 ];
-
-export const XP_LABELS: Readonly<Record<XpSource, string>> = {
-  triaged: t('Offre triée'),
-  followUp: t('Relance'),
-  sent: t('Candidature envoyée'),
-  responded: t('Réponse reçue, même un refus'),
-  interviewed: t('Entretien obtenu'),
-  offered: t('Proposition reçue'),
-  accepted: t('Offre acceptée'),
-};

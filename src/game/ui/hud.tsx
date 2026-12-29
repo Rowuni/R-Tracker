@@ -1,0 +1,261 @@
+import { ChevronDown, ChevronUp, Footprints, Menu, Plus, X } from 'lucide-react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { toLocalISODateTime } from '@shared/dates';
+import type { Progress } from '@shared/progress';
+import { cn } from '@/lib/cn';
+import { formatNumber } from '@/lib/format';
+import { LOCALE, t } from '@/lib/i18n';
+import type { Quest, QuestId } from '../quests';
+import type { IconId } from '../core/bitmap';
+import { kmh } from '../core/drive';
+import { labelOf } from './keys';
+import { PixelIcon } from './pixels';
+import { questTitle, type Choice, type Dialogue } from './texts';
+
+interface StatusProps {
+  progress: Progress | null;
+  /** Grappes encore en poche. */
+  purse: number;
+}
+
+/** Niveau, XP et raisins ; les XP gagnés s'envolent au-dessus. */
+export function Status({ progress, purse }: StatusProps) {
+  const [gains, setGains] = useState<{ id: number; text: string }[]>([]);
+  const before = useRef<number | null>(null);
+  const xp = progress?.xp;
+  useEffect(() => {
+    if (xp === undefined) return undefined;
+    const previous = before.current;
+    before.current = xp;
+    if (previous === null || xp <= previous) return undefined;
+    const id = performance.now();
+    setGains((list) => [...list, { id, text: t('+{0} XP', xp - previous) }]);
+    const timer = setTimeout(() => setGains((list) => list.filter((g) => g.id !== id)), 2400);
+    return () => clearTimeout(timer);
+  }, [xp]);
+  return (
+    <div className="g-card pointer-events-auto relative flex items-center gap-3 py-2 pr-4 pl-2.5">
+      <span className="grid size-11 shrink-0 place-items-center border-3 border-(--g-ink) bg-(--g-orange) font-display text-xl font-extrabold" title={progress ? t('Niveau {0}', progress.level) : undefined}>{progress?.level ?? 1}</span>
+      <div className="min-w-32">
+        <p className="flex items-baseline justify-between gap-4 text-xs font-semibold tabular-nums">
+          <span>{t('{0} XP', formatNumber(xp ?? 0))}</span>
+          <span className="inline-flex items-center gap-1 self-center" title={t('Grappes en poche')}><PixelIcon id="grapes" className="size-4.5" /> {purse}</span>
+        </p>
+        <div className="mt-1 h-3 overflow-hidden border-2 border-(--g-ink) bg-white">
+          <div className="h-full bg-(--g-teal) transition-[width] duration-700" style={{ width: `${progress ? (progress.levelXp / progress.levelSize) * 100 : 0}%` }} />
+        </div>
+      </div>
+      {gains.map((g) => <span key={g.id} className="g-float absolute top-1 left-full ml-3 font-display text-2xl font-extrabold whitespace-nowrap text-white [text-shadow:0_2px_0_#2b3347,0_0_4px_#2b3347]">{g.text}</span>)}
+    </div>
+  );
+}
+
+const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
+const DAY = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
+const TIME = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
+
+/** « Lun. », « Mon. » : trois lettres, une majuscule et un point, dans toutes les langues. */
+export function shortWeekday(date: Date): string {
+  const name = WEEKDAY.format(date).replace('.', '').slice(0, 3);
+  return `${name[0].toUpperCase()}${name.slice(1)}.`;
+}
+
+/** Date et heure du moment, celles de l'ordinateur. */
+export function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    // À la minute suivante, pour ne pas afficher l'heure en retard.
+    const timer = setTimeout(() => setNow(new Date()), 60_050 - (now.getTime() % 60_000));
+    return () => clearTimeout(timer);
+  }, [now]);
+  return (
+    <time dateTime={toLocalISODateTime(now)} className="g-card pointer-events-auto flex flex-col justify-center px-3 py-1.5 leading-tight whitespace-nowrap tabular-nums">
+      <span className="text-xs font-semibold text-(--g-dim)">{shortWeekday(now)} {DAY.format(now)}</span>
+      <span className="font-display text-lg font-bold">{TIME.format(now)}</span>
+    </time>
+  );
+}
+
+interface QuestListProps {
+  quests: readonly Quest[];
+  tracked: QuestId | null;
+  onTrack: (id: QuestId | null) => void;
+  /** Lieu choisi sur le plan, suivi à la place d'un objectif. */
+  destination: string | null;
+  onForget: () => void;
+}
+
+const ROW = 'flex w-full items-center gap-2 px-2 py-1.5 text-left';
+
+/** Objectifs : en suivre un trace une ligne jaune au sol ; le toucher encore l'efface. */
+export function QuestList({ quests, tracked, onTrack, destination, onForget }: QuestListProps) {
+  const [open, setOpen] = useState(() => window.innerHeight > 600);
+  const shown = quests.slice(0, 4);
+  const followed = quests.find((q) => q.id === tracked);
+  if (followed && !shown.includes(followed)) shown.push(followed);
+  if (quests.length === 0 && destination === null) return null;
+  return (
+    <section aria-label={t('Objectifs')} className="g-card pointer-events-auto w-68 overflow-hidden max-sm:w-56">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between px-3 py-1.5 font-display text-sm font-bold">
+        {t('Objectifs')} {open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+      </button>
+      <ul className="border-t-3 border-(--g-line) p-1 text-[13px] leading-snug empty:hidden">
+        {destination !== null && (
+          <li>
+            <button type="button" aria-pressed title={t('Ne plus suivre')} onClick={onForget} className={cn(ROW, 'bg-[#ffe08a] font-semibold')}>
+              <Footprints className="size-4 shrink-0" /><span className="min-w-0 flex-1 wrap-anywhere">{t('En route vers {0}', destination)}</span><X className="size-3.5 shrink-0" />
+            </button>
+          </li>
+        )}
+        {shown.filter((quest) => open || quest === followed).map((quest) => {
+          const on = quest === followed && destination === null;
+          return (
+            <li key={quest.id} className={cn(!on && 'max-sm:[&:nth-child(n+3)]:hidden')}>
+              {quest.target
+                ? (
+                  <button type="button" aria-pressed={on} title={on ? t('Ne plus suivre') : t('Suivre')} onClick={() => onTrack(on ? null : quest.id)} className={cn(ROW, on ? 'bg-[#ffe08a] font-semibold' : 'hover:bg-(--g-soft)')}>
+                    <Footprints className={cn('size-4 shrink-0', !on && 'text-(--g-teal)')} /><span className="min-w-0 flex-1 wrap-anywhere">{questTitle(quest)}</span>{on && <X className="size-3.5 shrink-0" />}
+                  </button>
+                )
+                : <p className={ROW}><PixelIcon id="duckling" className="size-4 shrink-0" />{questTitle(quest)}</p>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function CornerButtons({ newKey, onMenu, onNew }: { newKey: string; onMenu: () => void; onNew: () => void }) {
+  return (
+    <div className="pointer-events-auto flex gap-2">
+      <button type="button" className="g-btn g-btn-icon" onClick={onNew} title={t('Nouvelle candidature ({0})', labelOf(newKey))} aria-label={t('Nouvelle candidature')}><Plus /></button>
+      <button type="button" className="g-btn g-btn-icon" onClick={onMenu} title={t('Menu (Échap)')} aria-label={t('Menu')}><Menu /></button>
+    </div>
+  );
+}
+
+/** Ce que fait la touche d'action : une bulle accrochée à l'objet, que le moteur déplace avec lui. */
+export function Prompt({ text, actKey, onPress, anchor }: { text: string; actKey: string; onPress: () => void; anchor: (element: HTMLElement | null) => void }) {
+  return (
+    <div ref={anchor} className="absolute top-0 left-0 max-w-[calc(100%-1rem)]">
+      <button key={text} type="button" onClick={onPress} className="g-btn g-pop pointer-events-auto relative max-w-full !min-h-11 text-base after:absolute after:top-full after:left-1/2 after:mt-[3px] after:size-2 after:-translate-x-1/2 after:bg-(--g-ink)">
+        <span className="g-key">{labelOf(actKey)}</span> <span className="truncate">{text}</span>
+      </button>
+    </div>
+  );
+}
+
+/** Fusées en poche, et la touche qui en tire une. */
+export function Rockets({ count, rocketKey, onFire }: { count: number; rocketKey: string; onFire: () => void }) {
+  return (
+    <button type="button" onClick={onFire} className="g-btn pointer-events-auto !gap-1.5 !px-2.5" title={t('Tirer une fusée ({0})', labelOf(rocketKey))} aria-label={t('Tirer une fusée ({0})', labelOf(rocketKey))}>
+      <PixelIcon id="rocket" className="size-6" /> <span className="tabular-nums">{count}</span> <span className="g-key">{labelOf(rocketKey)}</span>
+    </button>
+  );
+}
+
+interface DashboardProps {
+  /** Vitesse du moment, en m/s. */
+  speed: () => number;
+  outKey: string;
+  onOut: () => void;
+}
+
+/** Compteur de vitesse, tant que l'on conduit. */
+export function Dashboard({ speed, outKey, onOut }: DashboardProps) {
+  const [shown, setShown] = useState(0);
+  const read = useEffectEvent(() => setShown(kmh(speed())));
+  useEffect(() => {
+    const timer = setInterval(() => read(), 100);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="g-card g-rise pointer-events-auto flex items-center gap-4 px-4 py-2">
+      <PixelIcon id="car" className="size-9" />
+      <p className="min-w-24 text-right font-display text-3xl font-extrabold tabular-nums">{shown} <span className="text-sm font-semibold">km/h</span></p>
+      <button type="button" onClick={onOut} className="flex items-center gap-1.5 text-xs font-semibold"><span className="g-key">{labelOf(outKey)}</span> {t('Descendre')}</button>
+    </div>
+  );
+}
+
+const LETTER_MS = 22;
+
+interface DialogueBoxProps {
+  dialogue: Dialogue;
+  /** Touche d'action : elle valide aussi une réponse. */
+  actKey: string;
+  onChoice: (choice: Choice) => void;
+  onLetter: () => void;
+}
+
+/**
+ * Bulle de dialogue : le texte s'écrit lettre à lettre, puis les réponses se choisissent.
+ * Elle prend dès l'ouverture la place de sa plus longue réplique et de ses réponses : rien ne bouge ensuite.
+ */
+export function DialogueBox({ dialogue, actKey, onChoice, onLetter }: DialogueBoxProps) {
+  const [line, setLine] = useState(0);
+  const [shown, setShown] = useState(0);
+  const text = dialogue.lines[line] ?? '';
+  const written = shown >= text.length;
+  const last = line >= dialogue.lines.length - 1;
+  const answering = written && last;
+  const box = useRef<HTMLDivElement>(null);
+  const letter = useRef(onLetter);
+  useEffect(() => {
+    letter.current = onLetter;
+  }, [onLetter]);
+  useEffect(() => {
+    if (written) return undefined;
+    const timer = setInterval(() => setShown((n) => {
+      if (n % 3 === 0) letter.current();
+      return n + 1;
+    }), LETTER_MS);
+    return () => clearInterval(timer);
+  }, [written, line]);
+  const advance = () => {
+    if (!written) setShown(text.length);
+    else if (!last) {
+      setLine(line + 1);
+      setShown(0);
+    }
+  };
+  // Les réponses prennent le focus : Entrée et les flèches suffisent.
+  useEffect(() => {
+    box.current?.querySelector<HTMLButtonElement>(answering ? '[data-choice]' : '[data-next]')?.focus();
+  }, [answering]);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const choices = answering ? [...(box.current?.querySelectorAll<HTMLButtonElement>('[data-choice]') ?? [])] : [];
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    const index = choices.indexOf(document.activeElement as HTMLButtonElement);
+    if (step !== undefined && choices.length > 0) {
+      e.preventDefault();
+      choices[(index + step + choices.length) % choices.length].focus();
+    } else if (e.code === actKey) {
+      e.preventDefault();
+      (document.activeElement as HTMLElement | null)?.click();
+    }
+  };
+  return (
+    <div ref={box} data-game-window onKeyDown={onKeyDown} className="g-rise absolute inset-x-2 bottom-3 z-30 mx-auto max-w-2xl sm:bottom-8">
+      {dialogue.name !== '' && <p className="relative z-10 ml-5 inline-block translate-y-3 -rotate-1 g-tag px-3 py-0.5 font-display font-bold">{dialogue.name}</p>}
+      <div className="g-card p-5">
+        <div className="grid text-lg leading-snug *:[grid-area:1/1]">
+          {dialogue.lines.map((other) => <p key={other} className="invisible" aria-hidden>{other}</p>)}
+          <p aria-live="polite"><span aria-hidden={!written}>{text.slice(0, shown)}</span><span className="invisible" aria-hidden>{text.slice(shown)}</span></p>
+        </div>
+        <div className="mt-3 grid *:[grid-area:1/1]">
+          <div className={cn('flex flex-wrap items-end justify-end gap-2', !answering && 'invisible')}>
+            {dialogue.choices.map((choice, i) => <button key={choice.label} type="button" data-choice onClick={() => onChoice(choice)} className={cn('g-btn', i === 0 && dialogue.choices.length > 1 && 'g-btn-main')}>{choice.label}</button>)}
+          </div>
+          {!answering && <button type="button" data-next onClick={advance} className="g-btn g-btn-small self-end justify-self-end">{t('Suite')}</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Nom du lieu où l'on arrive, en haut au milieu, le temps de le lire. */
+export function PlaceBanner({ icon, children }: { icon: IconId; children: ReactNode }) {
+  return <p className="g-place g-card flex items-center gap-3 py-2 pr-6 pl-4 font-display text-xl font-bold"><PixelIcon id={icon} className="size-8" /> {children}</p>;
+}

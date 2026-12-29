@@ -1,4 +1,4 @@
-import { ChartColumn, Inbox, Info, LayoutDashboard, Lightbulb, List, Settings, Sparkles, SquareKanban, Upload } from 'lucide-react';
+import { ChartColumn, Gamepad2, Inbox, Info, LayoutDashboard, Lightbulb, List, Settings, Sparkles, SquareKanban, Upload } from 'lucide-react';
 import { t } from '@/lib/i18n';
 
 export interface NavItem {
@@ -31,6 +31,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { to: '/idees', label: t('Idées'), icon: Lightbulb, description: t('Entreprises repérées à creuser') },
       { to: '/import', label: t('Importer'), icon: Upload, description: t('Excel, CSV, JSON ou copier-coller') },
     ],
+  },
+  {
+    label: t('Jouer'),
+    items: [{ to: '/jeu', label: t('Jeu'), icon: Gamepad2, description: t('Mener sa recherche dans une petite ville en 3D') }],
   },
 ];
 
