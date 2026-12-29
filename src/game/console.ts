@@ -3,7 +3,7 @@ import { TRIAL_KINDS, type TrialKind } from '@shared/trials';
 import { pluralize } from '@/lib/format';
 import { LANG, t } from '@/lib/i18n';
 
-export const COMMANDS = ['help', 'fps', 'stats', 'noclip', 'speed', 'time', 'tp', 'where', 'boxes', 'grapes', 'unlock', 'party', 'car', 'tour', 'restart', 'bases', 'base', 'home', 'clear', 'close'] as const;
+export const COMMANDS = ['help', 'fps', 'stats', 'noclip', 'speed', 'time', 'tp', 'where', 'boxes', 'grapes', 'unlock', 'party', 'car', 'song', 'tour', 'restart', 'bases', 'base', 'home', 'clear', 'close'] as const;
 export type CommandId = (typeof COMMANDS)[number];
 
 interface CommandInfo {
@@ -27,6 +27,7 @@ export const COMMAND_INFO: Readonly<Record<CommandId, CommandInfo>> = {
   unlock: { names: ['debloquer', 'unlock'], hint: t('Ouvre toute la garde-robe et le marché') },
   party: { names: ['fete', 'party'], hint: t('Tire un feu d’artifice') },
   car: { names: ['voiture', 'car', 'auto'], argument: t('camaro, ou rien'), hint: t('Gare une voiture devant le renard') },
+  song: { names: ['musique', 'music', 'song'], argument: t('ville, ou rien'), hint: t('Joue un morceau du compositeur, ou remet la musique de la ville') },
   tour: { names: ['tuto', 'tutorial', 'visite', 'tour'], hint: t('Relance la visite de la ville, sans rien effacer') },
   restart: { names: ['recommencer', 'restart', 'reset'], argument: t('oui'), hint: t('Efface la partie (raisins, tenues, canetons), pas vos candidatures, puis lance la visite') },
   bases: { names: ['bases', 'bases', 'db', 'dbs'], hint: t('Liste des bases d’essai') },

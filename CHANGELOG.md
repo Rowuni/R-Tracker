@@ -17,7 +17,8 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
   - niveau, XP et 16 succès calculés d'après vos candidatures ([#18](https://github.com/Rowuni/R-Tracker/issues/18)). Un refus rapporte autant qu'une autre réponse. Rien n'en apparaît hors du jeu ;
   - une visite guidée au premier lancement, à faire en jouant ;
   - un café pour s'entraîner aux entretiens : 50 questions, par séries de dix, contre de l'XP de jeu ;
-  - des voitures garées que l'on peut conduire ;
+  - des voitures garées que l'on peut conduire, et qui couchent les buissons sur leur passage ;
+  - sept sortes d'espaces verts, du petit lac au verger, là où aucune entreprise n'est encore installée ;
   - des grappes de raisin à ramasser, puis à échanger au marché contre des écharpes, des pelages, des bottes de course ou des fusées ;
   - touches du clavier modifiables, et bouton **Signaler un bug** dans le menu Pause, avec ou sans compte GitHub.
 

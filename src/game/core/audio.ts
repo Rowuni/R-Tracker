@@ -1,18 +1,17 @@
+import { SongPlayer, type Song } from './song';
+import { CITY_SONG } from './tune';
+
 /** Sons et musique fabriqués à la volée : aucun fichier audio. */
 
-type Sound = 'step' | 'jump' | 'pick' | 'open' | 'close' | 'talk' | 'success' | 'splash' | 'quack' | 'knock' | 'build' | 'sniff' | 'paper' | 'whistle' | 'boom' | 'door' | 'thud';
-
-/** Gamme pentatonique : deux notes au hasard sonnent toujours bien ensemble. */
-const SCALE = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99];
-const CHORDS = [[130.81, 196, 329.63], [110, 164.81, 261.63], [87.31, 130.81, 220], [98, 146.83, 246.94]];
+type Sound = 'step' | 'jump' | 'pick' | 'open' | 'close' | 'talk' | 'success' | 'splash' | 'quack' | 'build' | 'sniff' | 'paper' | 'whistle' | 'boom' | 'door' | 'thud' | 'rustle';
 
 export class GameAudio {
   private context: AudioContext | null = null;
   private output: GainNode | null = null;
   private musicOutput: GainNode | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
-  private beat = 0;
-  private nextBeat = 0;
+  private song: Song = CITY_SONG;
+  private player: SongPlayer | null = null;
   private sound = true;
   private music = true;
   private quiet = false;
@@ -35,7 +34,6 @@ export class GameAudio {
     this.musicOutput = this.context.createGain();
     this.musicOutput.gain.value = this.volume;
     this.musicOutput.connect(this.context.destination);
-    this.nextBeat = this.context.currentTime + 0.4;
     this.timer = setInterval(() => this.compose(), 200);
   }
 
@@ -112,7 +110,7 @@ export class GameAudio {
       case 'success': [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, now + i * 0.1, 0.45, 0.2, 'triangle')); break;
       case 'splash': this.noise(0.35, 0.1, 900); break;
       case 'quack': this.tone(620, now, 0.09, 0.14, 'sawtooth', 0.7); this.tone(560, now + 0.13, 0.1, 0.14, 'sawtooth', 0.65); break;
-      case 'knock': [0, 0.14, 0.28].forEach((d) => this.tone(150, now + d, 0.07, 0.4, 'sine', 0.6)); break;
+      case 'rustle': this.noise(0.2, 0.22, 2400); this.noise(0.12, 0.2, 700); break;
       case 'sniff': [0, 0.13, 0.3].forEach((d) => setTimeout(() => this.noise(0.09, 0.28, 2600), d * 1000)); break;
       case 'paper': this.noise(0.22, 0.2, 3200); break;
       case 'whistle': this.tone(620 + Math.random() * 180, now, 0.85, 0.07, 'sine', 3.1); this.noise(0.5, 0.06, 2400); break;
@@ -221,20 +219,19 @@ export class GameAudio {
     wind.gain.setTargetAtTime(effort ** 1.6 * 0.06, at, 0.25);
   }
 
-  /** Quelques mesures d'avance, tirées au sort sur une grille d'accords calme. */
+  /** Change de musique ; null : celle de la ville. */
+  setSong(song: Song | null): void {
+    this.song = song ?? CITY_SONG;
+    this.player?.stop();
+    this.player = null;
+  }
+
+  /** Prépare les prochaines notes, un peu d'avance. */
   private compose(): void {
-    if (!this.context || !this.musicOutput || !this.music || this.quiet || this.context.state !== 'running') return;
-    if (this.nextBeat < this.context.currentTime) this.nextBeat = this.context.currentTime + 0.1;
-    while (this.nextBeat < this.context.currentTime + 0.6) {
-      const bar = Math.floor(this.beat / 8);
-      const chord = CHORDS[bar % CHORDS.length];
-      const at = this.nextBeat;
-      if (this.beat % 8 === 0) chord.forEach((f, i) => this.tone(f, at + i * 0.03, 2.6, 0.32, 'sine', 1, this.musicOutput));
-      if (this.beat % 2 === 0 && Math.random() < 0.62) this.tone(SCALE[Math.floor(Math.random() * SCALE.length)], at, 0.7, 0.26, 'triangle', 1, this.musicOutput);
-      else if (Math.random() < 0.18) this.tone(SCALE[4 + Math.floor(Math.random() * 5)], at, 0.4, 0.14, 'sine', 1, this.musicOutput);
-      this.beat++;
-      this.nextBeat += 0.36;
-    }
+    const { context, musicOutput } = this;
+    if (!context || !musicOutput || !this.music || this.quiet || context.state !== 'running') return;
+    this.player ??= new SongPlayer(context, musicOutput, this.song, context.currentTime + 0.3);
+    this.player.pull(context.currentTime + 0.6);
   }
 
   dispose(): void {

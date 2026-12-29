@@ -6,7 +6,7 @@ import type { Model } from '../core/model';
 import type { Point } from '../core/nav';
 import { HIDDEN, NEAR, Pools, type Copy, type Reach } from '../core/pool';
 import type { Screen, SeeThrough } from '../core/see-through';
-import { paintGeometry, type Surfaces } from './surfaces';
+import { floorAt, paintGeometry, type Surfaces } from './surfaces';
 import { groundGeometry, type Terrain } from './terrain';
 
 /** Côté d'un secteur, en mètres. */
@@ -29,6 +29,8 @@ export interface Recipe {
   reach?: Reach;
   /** Ce qui arrête le renard : l'emprise de l'objet, ou une simple colonne (largeur, hauteur). */
   solid?: true | readonly [number, number];
+  /** Se couche sous une voiture au lieu de l'arrêter, puis repousse. */
+  soft?: boolean;
   /** Rayon et hauteur de ce qui peut cacher le renard. */
   hides?: readonly [number, number];
 }
@@ -55,13 +57,26 @@ export interface Item extends Placed {
 }
 
 /** Un objet posé, que l'on peut encore retirer. */
-interface Standing {
+export interface Standing {
   item: Item;
   copy: Copy;
   boxes: readonly Box[];
   screen: Screen | null;
   undo: (() => void) | null;
 }
+
+/** Un buisson écrasé : il reste couché quelques secondes, puis se redresse. */
+interface Flat {
+  standing: Standing;
+  age: number;
+  /** Secondes passées au sol. */
+  rest: number;
+  /** De 0 à 1, une fois qu'il repousse. */
+  growth: number;
+}
+
+/** Secondes pour s'aplatir, puis pour se redresser ; et hauteur qui reste d'un buisson couché. */
+const [FALL, RISE, LOW] = [0.12, 0.75, 0.12];
 
 interface Sector {
   key: number;
@@ -104,6 +119,7 @@ export class Sectors {
   private readonly planned = new Map<number, Item[]>();
   private readonly built = new Map<number, Sector>();
   private readonly levels = new Map<number, number>();
+  private readonly flats = new Set<Flat>();
   private work: { key: number; job: Job } | null = null;
   private readonly frustum = new Frustum();
   private readonly matrix = new Matrix4();
@@ -236,14 +252,16 @@ export class Sectors {
     yield;
   }
 
+  /** Tout ce qui est posé dans les secteurs bâtis. */
+  *standings(): Generator<Standing> {
+    for (const sector of this.built.values()) yield* sector.standing;
+  }
+
   /** Pose un objet : son dessin, ses obstacles, et ce qu'il cache. */
-  private stand(sector: number, item: Item): Standing {
-    const { recipe: { key, model, options, shadow = true, reach = 4, solid, hides }, x, z, y = 0, yaw = 0, scale = 1, slope } = item;
+  stand(sector: number, item: Item): Standing {
+    const { recipe: { key, model, options, shadow = true, reach = 4, hides }, x, z, y = 0, yaw = 0, scale = 1, slope } = item;
     const matrix = slope ? lean(at(x, y, z, yaw, scale), slope) : at(x, y, z, yaw, scale);
     const copy = this.pools.add(key, sector, matrix, reach, () => this.kit.piece(model, options, key, shadow));
-    const boxes = solid === true
-      ? this.colliders.addFootings(this.kit.footings(model, options, key), x, z, yaw, scale, y)
-      : solid ? [this.colliders.add(x, z, solid[0] * scale, solid[0] * scale, y + solid[1])] : [];
     let screen: Screen | null = null;
     if (hides) {
       const [radius, height] = [hides[0] * scale, hides[1] * scale];
@@ -253,7 +271,52 @@ export class Sectors {
         return twin;
       }) });
     }
-    return { item, copy, boxes, screen, undo: item.onShow?.() ?? null };
+    const standing: Standing = { item, copy, boxes: [], screen, undo: item.onShow?.() ?? null };
+    this.block(standing);
+    return standing;
+  }
+
+  /** Dresse les obstacles d'un objet. */
+  private block(standing: Standing): void {
+    const { recipe: { key, model, options, solid, soft }, x, z, y = 0, yaw = 0, scale = 1 } = standing.item;
+    standing.boxes = solid === true
+      ? this.colliders.addFootings(this.kit.footings(model, options, key), x, z, yaw, scale, y)
+      : solid ? [this.colliders.add(x, z, solid[0] * scale, solid[0] * scale, y + solid[1])] : [];
+    if (soft) for (const box of standing.boxes) box.crush = () => this.flatten(standing);
+  }
+
+  /** Couche un buisson : il n'arrête plus personne tant qu'il n'a pas repoussé. Faux s'il l'était déjà. */
+  private flatten(standing: Standing): boolean {
+    if (standing.boxes.length === 0) return false;
+    standing.boxes.forEach((box) => this.colliders.remove(box));
+    standing.boxes = [];
+    this.flats.add({ standing, age: 0, rest: 5 + Math.random() * 5, growth: 0 });
+    return true;
+  }
+
+  /** Redresse les buissons couchés ; `clear` : personne n'est dessus. */
+  regrow(dt: number, clear: (x: number, z: number) => boolean): void {
+    for (const flat of this.flats) {
+      const { standing } = flat;
+      const { x, z, y = 0, yaw = 0, scale = 1 } = standing.item;
+      const before = flat.age;
+      flat.age += dt;
+      let height: number;
+      if (before < FALL) height = 1 - (1 - LOW) * Math.min(1, flat.age / FALL);
+      else if (flat.growth === 0 && (flat.age < flat.rest || !clear(x, z) || !this.colliders.free(x, y, z, 0.2))) continue;
+      else {
+        flat.growth = Math.min(1, flat.growth + dt / RISE);
+        // Il dépasse un peu sa taille, puis s'y pose.
+        height = LOW + (1 - LOW) * (1 - Math.cos(flat.growth * Math.PI * 2.5) * (1 - flat.growth) ** 2);
+      }
+      const wide = 1 + Math.max(0, 1 - height) * 0.3;
+      // Planté dans la terre, sous les pavés ou l'herbe : couché, il remonte à leur surface.
+      const base = y + Math.max(0, floorAt(this.surfaces, this.terrain, x, z) - y) * Math.min(1, Math.max(0, 1 - height) / (1 - LOW));
+      this.pools.move(standing.copy, at(x, base, z, yaw, scale).multiply(this.matrix.makeScale(wide, height, wide)));
+      if (flat.growth < 1) continue;
+      this.flats.delete(flat);
+      this.block(standing);
+    }
   }
 
   /** Un exemplaire fait partie d'un dessin commun : pour l'effacer, un double isolé prend sa place. */
@@ -277,7 +340,9 @@ export class Sectors {
     };
   }
 
-  private lift({ copy, boxes, screen, undo }: Standing): void {
+  lift(standing: Standing): void {
+    const { copy, boxes, screen, undo } = standing;
+    for (const flat of this.flats) if (flat.standing === standing) this.flats.delete(flat);
     if (screen) this.screens.remove(screen);
     boxes.forEach((box) => this.colliders.remove(box));
     this.pools.show(copy, false);

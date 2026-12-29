@@ -148,6 +148,47 @@ describe('ville', { timeout: SLOW }, () => {
     expect(town.unpark(id)).toBeNull();
   });
 
+  it('laisse une voiture coucher un buisson, qui repousse une fois la place libre', () => {
+    const bush = town.colliders.around(0, 0, 90).find((box) => box.crush)!;
+    const { x, z } = bush;
+    const y = town.ground(x, z) - bush.top > -0.1 ? bush.top - 0.6 : town.ground(x, z);
+    const blocked = () => town.colliders.near(x, z).some((box) => box.crush && Math.hypot(box.x - x, box.z - z) < 0.01);
+    /** Laisse passer du temps, quelqu'un se tenant à cette distance. */
+    const wait = (seconds: number, away: number) => { for (let t = 0; t < seconds; t += 0.1) town.sectors.regrow(0.1, () => away > 2); };
+    expect(town.trample(x, y, z, 0.9)).toBeGreaterThan(0);
+    expect(blocked()).toBe(false);
+    wait(20, 0);
+    expect(blocked()).toBe(false);
+    wait(4, 10);
+    expect(blocked()).toBe(true);
+  });
+
+  it('couche une fleur de la place sur les pavés, pas dessous', () => {
+    const flower = [...town.sectors.standings()].find(({ item }) => item.recipe.soft && Math.abs(item.x) < 15 && Math.abs(item.z) < 15)!;
+    const { x, z } = flower.item;
+    const matrix = () => { const { pool, sector, index } = flower.copy; return pool.matrixOf(sector, index); };
+    expect(matrix()[13]).toBeLessThan(town.height(x, z));
+    expect(town.trample(x, town.ground(x, z), z, 0.9)).toBeGreaterThan(0);
+    town.sectors.regrow(0.2, () => false);
+    expect(matrix()[5]).toBeLessThan(0.2);
+    expect(matrix()[13]).toBeCloseTo(town.height(x, z));
+    for (let t = 0; t < 14; t += 0.1) town.sectors.regrow(0.1, () => true);
+    expect(matrix()[13]).toBeCloseTo(flower.item.y ?? 0);
+  });
+
+  it('met de la verdure sur les terrains libres, jusqu’à ce qu’une entreprise arrive', () => {
+    const free = layout.lots.filter((lot) => !Object.values(lots).includes(lot.index) && town.sectors.ready(lot, 1));
+    const signs = town.spots.filter((s) => s.action.type === 'plot');
+    expect(signs.length).toBeGreaterThan(0);
+    expect(signs.length).toBeLessThan(free.length);
+    const [lot] = free.filter(({ index }) => signs.some((s) => s.id === `lot-${index}`));
+    const newcomer: Company = { ...companies[0], key: 'verdure', name: 'Verdure' };
+    town.setCompanies([...companies, newcomer], { ...lots, verdure: lot.index }, false);
+    expect(town.spots.find((s) => s.id === `lot-${lot.index}`)?.action.type).toBe('enter');
+    town.setCompanies(companies, lots, false);
+    expect(town.spots.find((s) => s.id === `lot-${lot.index}`)?.action.type).toBe('plot');
+  });
+
   it('n’annonce que les entreprises nouvelles', () => {
     const more: Company = { ...companies[0], key: 'nouvelle', name: 'Nouvelle' };
     const addresses = { ...lots, nouvelle: 2 };

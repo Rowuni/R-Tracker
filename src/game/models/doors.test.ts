@@ -21,7 +21,7 @@ const across = Array.from({ length: 16 }, (_, i) => 0.125 + i * 0.25);
 const upward = Array.from({ length: 12 }, (_, i) => 0.125 + i * 0.25);
 
 describe('portes', () => {
-  it.each([['pleine', door(4.5, 0x3c78c8, true)], ['vitrée', lobby(4.5, 0x3c78c8)], ['condamnée', door(4.5, 0x3c78c8, false).filter((p) => !p.turn)]])('%s : même chose à gauche et à droite', (_, model) => {
+  it.each([['pleine', door(4.5, 0x3c78c8)], ['vitrée', lobby(4.5, 0x3c78c8)]])('%s : même chose à gauche et à droite', (_, model) => {
     const at = painter(model, 0.25);
     for (const x of across) {
       for (const y of upward) {
@@ -36,7 +36,7 @@ describe('portes', () => {
   });
 
   it('ont leur battant en retrait du cadre', () => {
-    const at = painter(door(4.5, 0x3c78c8, true), 0.25);
+    const at = painter(door(4.5, 0x3c78c8), 0.25);
     expect(at(0.125, 1.875, 4.375)?.layer).toBe('window');
     expect(at(0.125, 1.875, 4.625)).toBeNull();
     expect(at(0.875, 1.875, 4.625)?.color).toBe(0xfaf4e6);

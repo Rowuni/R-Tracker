@@ -3,6 +3,7 @@ import type { Job } from '../core/job';
 import { toGeometry } from '../core/kit';
 import { MeshData, linear } from '../core/mesh-data';
 import { ESPLANADE, KERB, PLAZA, ROAD, SIDEWALK as WIDTH, within, type Layout, type Plan, type Point, type Rect, type Street } from './layout';
+import type { Terrain } from './terrain';
 
 /** Du moins au plus prioritaire : là où deux surfaces se croisent, une seule est posée. */
 export const GRASS = 0;
@@ -14,6 +15,11 @@ export type Surface = typeof GRASS | typeof SIDEWALK | typeof WALK | typeof STRE
 const COLORS: Readonly<Record<Surface, number>> = { [GRASS]: 0, [SIDEWALK]: 0xd8d0c0, [WALK]: 0xe9d9b8, [STREET]: 0x6d7280 };
 /** Au-dessus du sol, en mètres : le trottoir dépasse de la chaussée. */
 export const RAISED: Readonly<Record<Surface, number>> = { [GRASS]: 0, [SIDEWALK]: 0.09, [WALK]: 0.09, [STREET]: 0.03 };
+/** Ce que l'on voit du sol : l'herbe et ses marches, ou le revêtement qui suit la pente. */
+export function floorAt(surfaces: Surfaces, terrain: Pick<Terrain, 'height' | 'relief'>, x: number, z: number): number {
+  const kind = surfaces.at(x, z);
+  return kind === GRASS ? terrain.height(x, z) : terrain.relief(x, z) + RAISED[kind];
+}
 const PAINT = 0xf3efe2;
 const DASH = { length: 1.6, step: 3.6, width: 0.18 } as const;
 /** Côté d'une case de revêtement : les courbes se dessinent en marches d'escalier, comme tout le reste. */

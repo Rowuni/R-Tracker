@@ -216,6 +216,8 @@ const SIZES: Readonly<Record<MapSize, { side: number; range: number }>> = {
   medium: { side: 216, range: 64 },
   large: { side: 320, range: 90 },
 };
+/** Marge peinte autour du cadre, en mètres : on la parcourt avant de repeindre. */
+const SPARE = 28;
 const PORT_MARK = { x: PORT.x - 6, z: PORT.z + 4 } as const;
 
 interface MinimapProps extends MapProps {
@@ -239,31 +241,42 @@ export function Minimap({ engine, companies, lots, size: mapSize, mapKey, nose, 
     const canvas = ref.current;
     const g = canvas?.getContext('2d');
     if (!canvas || !g) return undefined;
-    let marks: readonly Mark[] = [];
-    let town = '';
+    const size = canvas.width;
+    const scale = size / (range * 2);
+    // Le décor se peint une fois, plus grand que le cadre ; ensuite, il ne fait que glisser. On le repeint avant d'en voir le bord.
+    const sheet = document.createElement('canvas');
+    sheet.width = sheet.height = size + Math.ceil(SPARE * scale) * 2;
+    const paper = sheet.getContext('2d')!;
+    let painted: { x: number; z: number; town: string } | null = null;
+    const sticker = (on: CanvasRenderingContext2D, icon: IconId, [px, py]: readonly [number, number]) => {
+      paintBlock(on, '#fff8ea', px, py, 36);
+      paintIcon(on, icon, px, py, 2.5);
+    };
+    const paint = (x: number, z: number) => {
+      const lens: Lens = { x, z, scale, width: sheet.width, height: sheet.height };
+      const reach = range + SPARE + 4;
+      paintTown(paper, engine, lens);
+      SERVICE_SITES.forEach((s) => sticker(paper, s.id, project(lens, s.x - Math.sin(s.yaw) * 5, s.z - Math.cos(s.yaw) * 5)));
+      sticker(paper, 'port', project(lens, PORT_MARK.x, PORT_MARK.z));
+      for (const mark of companyMarks(companies, lots, engine.layout)) if (Math.abs(mark.x - x) < reach && Math.abs(mark.z - z) < reach) paintBlock(paper, css(mark.color), ...project(lens, mark.x, mark.z), 20);
+      painted = { x, z, town: engine.layout.id };
+    };
+    let shown = '';
     const draw = () => {
-      const { layout } = engine;
-      if (town !== layout.id) {
-        town = layout.id;
-        marks = companyMarks(companies, lots, layout);
-      }
       const { x, z, yaw } = engine.outside;
-      const size = canvas.width;
-      const lens: Lens = { x, z, scale: size / (range * 2), width: size, height: size };
-      const at = (mx: number, mz: number): [number, number] => project(lens, mx, mz);
-      paintTown(g, engine, lens);
-      const sticker = (icon: IconId, mx: number, mz: number) => {
-        const [px, py] = at(mx, mz);
-        paintBlock(g, '#fff8ea', px, py, 36);
-        paintIcon(g, icon, px, py, 2.5);
-      };
-      SERVICE_SITES.forEach((s) => sticker(s.id, s.x - Math.sin(s.yaw) * 5, s.z - Math.cos(s.yaw) * 5));
-      sticker('port', PORT_MARK.x, PORT_MARK.z);
-      for (const mark of marks) if (Math.abs(mark.x - x) < range + 4 && Math.abs(mark.z - z) < range + 4) paintBlock(g, css(mark.color), ...at(mark.x, mark.z), 20);
-      if (nose) engine.finds.forEach((find) => { if (Math.hypot(find.x - x, find.z - z) < range) sticker(find.icon, find.x, find.z); });
       const { goal } = engine;
+      const finds = nose ? engine.finds.filter((find) => Math.hypot(find.x - x, find.z - z) < range) : [];
+      const view = [engine.layout.id, x.toFixed(2), z.toFixed(2), yaw.toFixed(2), goal?.x, goal?.z, finds.length].join();
+      if (view === shown) return;
+      shown = view;
+      if (painted?.town !== engine.layout.id || Math.max(Math.abs(painted.x - x), Math.abs(painted.z - z)) > SPARE) paint(x, z);
+      const lens: Lens = { x, z, scale, width: size, height: size };
+      g.drawImage(sheet, (painted!.x - x) * scale + (size - sheet.width) / 2, (painted!.z - z) * scale + (size - sheet.height) / 2);
+      g.lineWidth = 2;
+      g.strokeStyle = '#2b3347';
+      for (const find of finds) sticker(g, find.icon, project(lens, find.x, find.z));
       if (goal) {
-        const [gx, gy] = at(goal.x, goal.z);
+        const [gx, gy] = project(lens, goal.x, goal.z);
         const far = Math.hypot(gx - size / 2, gy - size / 2);
         const k = Math.min(1, (size / 2 - 16) / Math.max(far, 1));
         g.fillStyle = '#ff8f2e';
@@ -286,9 +299,14 @@ export function Minimap({ engine, companies, lots, size: mapSize, mapKey, nose, 
       g.stroke();
       g.restore();
     };
-    draw();
-    const timer = setInterval(draw, 80);
-    return () => clearInterval(timer);
+    // À chaque image, comme la ville : plus lent, le plan avance par à-coups.
+    let frame = 0;
+    const tick = () => {
+      draw();
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
   }, [engine, companies, lots, nose, pixels, range]);
   return (
     <div className="g-card pointer-events-auto relative max-w-[46vw] overflow-hidden" style={{ width: pixels }}>

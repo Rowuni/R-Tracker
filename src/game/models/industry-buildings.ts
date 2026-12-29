@@ -16,7 +16,7 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 5, accent, sign: { y: 3.5, width: 7 },
       model: [
-        ...base(w, d), box(0, 0, 0, w, top, d, 0xf4f6f8), ...bands(w, d, storeys(levels - 1, 4.25), WHITE, rand, 0x9fd8ee), ...allSides(w, d, [0.75], { frame: accent, open: true }, rand), ...shopfront(w, front, accent), ...roof(w, d, top, accent),
+        ...base(w, d), box(0, 0, 0, w, top, d, 0xf4f6f8), ...bands(w, d, storeys(levels - 1, 4.25), WHITE, rand, 0x9fd8ee), ...allSides(w, d, [0.75], { frame: accent }, rand), ...shopfront(w, front, accent), ...roof(w, d, top, accent),
         ...pair(box(2.5, top + 0.5, -1, 0.5, 1, 0.5, STEEL)), box(0, top + 1.25, -1, 7.5, 3.75, 0.5, DARK), box(0, top + 1.5, -0.8, 7, 3.25, 0.25, 0x161b2b),
         ...code.map(([x, width, color], i) => box(x + width / 2 - 0.5, top + 4 - Math.floor(i / 2) * 0.75, -0.6, width, 0.25, 0.25, color, { glow: 'light' })), box(-2.6, top + 1.75, -0.6, 0.5, 0.25, 0.25, WHITE, { glow: 'light' }),
         ...lobby(front, accent), ...planter(-w / 2 + 1, front + 0.6, accent), ...planter(w / 2 - 1, front + 0.6, accent),
@@ -37,12 +37,12 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 0.75, accent, sign: { y: 2.85, width: 7 }, board: [2, top + 0.75, 2.5],
       model: [
-        ...base(w, d), box(0, 0, 0, w, top, d, 0xe9ecef), ...allSides(w, d, storeys(levels), { frame: accent, open: true }, rand), ...pair(...windowAt(w / 2 - 1.75, 1, front, { frame: accent, open: true, light: LIGHTS[1] })),
+        ...base(w, d), box(0, 0, 0, w, top, d, 0xe9ecef), ...allSides(w, d, storeys(levels), { frame: accent }, rand), ...pair(...windowAt(w / 2 - 1.75, 1, front, { frame: accent, light: LIGHTS[1] })),
         ...storeys(levels).slice(1).map((y) => box(0, y - 0.75, 0, w + 0.25, 0.25, d + 0.25, accent)), ...roof(w, d, top, accent),
         ...mast, box(-2, top + 9.5, -2, 0.25, 2.25, 0.25, 0xd8433f), ball(-2, top + 11.75, -2, 0.6, 0.6, 0.6, 0xff5a4a, { glow: 'light' }),
         ...[0, 1, 2, 3].flatMap((i) => place([box(0, 0, 1.1, 0.5, 1.75, 0.25, 0xf4f5f6)], -2, top + 7, -2, (i * Math.PI) / 2)),
         ...dish(3, top + 0.4, -2.25, 2.75, 0.5), ...dish(-3.5, top + 0.4, 2.5, 1.75, -0.4),
-        ...door(front, accent, true),
+        ...door(front, accent),
       ],
     };
   },
@@ -57,7 +57,7 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
       width: w, depth: d, walls: 5, height: top + 2.5, accent: 0x1f3a5f, sign: { y: 3.5, width: 8 }, board: [0, 5.25, 3],
       model: [
         // Socle de marbre, puis la tour en retrait
-        ...base(w, d, 0xcfc8ba), box(0, 0, 0, w, 5, d, 0xe9e2d2), box(0, 4.75, 0, w + 0.5, 0.5, d + 0.5, 0x1f3a5f), ...allSides(w, d, [1], { frame: 0x1f3a5f, open: true, height: 2.25 }, rand),
+        ...base(w, d, 0xcfc8ba), box(0, 0, 0, w, 5, d, 0xe9e2d2), box(0, 4.75, 0, w + 0.5, 0.5, d + 0.5, 0x1f3a5f), ...allSides(w, d, [1], { frame: 0x1f3a5f, height: 2.25 }, rand),
         ...pair(cyl(2.5, 0, front + 0.5, 0.75, 3.25, 0.75, WHITE), cyl(4.75, 0, front + 0.5, 0.75, 3.25, 0.75, WHITE)),
         box(0, 5, -1.25, 8.5, top - 5, 6.5, frame),
         ...Array.from({ length: floors }, (_, i): Prim[] => [
@@ -79,7 +79,7 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 0.75, accent, sign: { y: 3.5, width: 6.5, out: 1.7 }, board: [2.75, top + 0.75, 2],
       model: [
-        ...base(w, d), box(0, 0, 0, w, top, d, 0xfafcfc), ...allSides(w, d, storeys(levels), { frame: accent, open: true }, rand), ...shopfront(w, front, accent, 1.75), box(0, 2.9, 0, w + 0.25, 0.25, d + 0.25, accent), ...roof(w, d, top, accent, 0xb7c3c6),
+        ...base(w, d), box(0, 0, 0, w, top, d, 0xfafcfc), ...allSides(w, d, storeys(levels), { frame: accent }, rand), ...shopfront(w, front, accent, 1.75), box(0, 2.9, 0, w + 0.25, 0.25, d + 0.25, accent), ...roof(w, d, top, accent, 0xb7c3c6),
         // La croix, sur la façade
         box(-3.25, top + 0.75, 3, 0.75, 1, 0.75, STEEL), box(-3.25, top + 1.75, 3, 1.25, 3.75, 0.75, accent, { glow: 'light' }), box(-3.25, top + 3, 3, 3.75, 1.25, 0.75, accent, { glow: 'light' }),
         // Le H de l'hélisurface
@@ -98,7 +98,7 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 0.75, accent, sign: { y: 2.85, width: 7 }, board: [-2.75, top + 1.25, 3],
       model: [
-        ...base(w, d), box(0, 0, 0, w, top, d, 0xf1efe4), ...allSides(w, d, storeys(levels), { frame: accent, open: true }, rand), ...pair(...windowAt(w / 2 - 1.75, 1, front, { frame: accent, open: true, light: LIGHTS[1] })),
+        ...base(w, d), box(0, 0, 0, w, top, d, 0xf1efe4), ...allSides(w, d, storeys(levels), { frame: accent }, rand), ...pair(...windowAt(w / 2 - 1.75, 1, front, { frame: accent, light: LIGHTS[1] })),
         // Façade végétale d'un côté
         ...Array.from({ length: Math.round(top * 1.2) }, (_, i) => round(w / 2 + 0.1, 0.5 + (i * (top - 1)) / (top * 1.2), -3.5 + rand() * 7, 0.6, 1.1, 1.75, i % 3 ? 0x5f9d43 : 0x78b552)),
         ...roof(w, d, top, accent), ...[-3.5, -1, 1.5].flatMap((x) => [...panel(x, top + 1.1, 0.6), ...panel(x, top + 1.1, -2.4)]),
@@ -107,7 +107,7 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
           const a = (i * Math.PI * 2) / 3 + 0.3;
           return box(3.75 + Math.sin(a) * 2, hub + Math.cos(a) * 2 - 1.9, -1.5, 0.4, 3.8, 0.25, WHITE, { turn: [0, 0, -a] });
         }), ball(3.75, hub - 0.3, -1.5, 0.6, 0.6, 0.5, accent),
-        ...door(front, accent, true), box(3.75, 0, front + 0.75, 0.5, 1.25, 0.5, WHITE), box(3.75, 0.75, front + 0.9, 0.25, 0.25, 0.25, 0x7ee787, { glow: 'light' }),
+        ...door(front, accent), box(3.75, 0, front + 0.75, 0.5, 1.25, 0.5, WHITE), box(3.75, 0.75, front + 0.9, 0.25, 0.25, 0.25, 0x7ee787, { glow: 'light' }),
       ],
     };
   },
@@ -120,12 +120,12 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 2.5, accent, sign: { y: 3.1, width: 6.5 }, chimney: [-3.75, top + 6.75, -3],
       model: [
-        ...base(w, d), box(0, 0, 0, w, top, d, brick), box(0, top - 0.25, 0, w + 0.5, 0.5, d + 0.5, 0xe6d8c4), ...allSides(w, d, [1.25], { frame: 0xe6d8c4, open: true, height: 2 }, rand),
+        ...base(w, d), box(0, 0, 0, w, top, d, brick), box(0, top - 0.25, 0, w + 0.5, 0.5, d + 0.5, 0xe6d8c4), ...allSides(w, d, [1.25], { frame: 0xe6d8c4, height: 2 }, rand),
         ...[-1, 0, 1].flatMap((i) => [box(i * 3.6 - 1, top + 0.25, 0, 1.25, 2, d - 0.5, 0x9fdcf0, { glow: 'window' }), box(i * 3.6, top + 0.25, 0, 2.25, 1.5, d, 0x59626f), box(i * 3.6 + 1, top + 0.25, 0, 1.5, 0.75, d, 0x6b7582), box(i * 3.6 - 0.75, top + 2, 0, 1.75, 0.25, d + 0.25, 0x59626f)]),
         ...[[-3.75, 6.5], [-1.5, 5]].flatMap(([x, h]) => [cyl(x, top, -3, 1.5, h, 1.5, brick, { taper: 0.8 }), cyl(x, top + h - 0.75, -3, 1.4, 0.5, 1.4, WHITE), cyl(x, top + h - 0.1, -3, 1.4, 0.25, 1.4, 0x55413d)]),
         // Grand engrenage, et le rideau de l'atelier
         ...pair(box(3.75, 0, front, 2.75, 2.75, 0.5, 0xdfe5ea), ...[0.75, 1.5, 2.25].map((y) => box(3.75, y, front + 0.05, 2.75, 0.25, 0.5, 0xb5bfc9))),
-        ...door(front, accent, true),
+        ...door(front, accent),
       ],
     };
   },
@@ -140,13 +140,13 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
       width: w, depth: d, walls: top, height: top + 3, accent, sign: { y: 3.1, width: 4.75 }, board: [-1.5, top + 3, 1],
       model: [
         ...base(w, d), box(-1.5, 0, 0, 8, top, d, 0xdfe5ea), ...[0, 1, 2, 3, 4, 5].map((i) => box(-1.5, top + i * 0.5, 0, 8.5 * Math.sqrt(1 - ((i + 0.3) / 6.4) ** 2), 0.5, d + 0.25, i % 2 ? 0xc3ccd4 : 0xaeb9c3)),
-        ...place(facade(d, 4, [1], { frame: accent, open: true }, rand), -1.5, 0, 0, -Math.PI / 2), ...place(facade(7, d / 2, [1], { frame: accent, open: true }, rand), -1.5, 0, 0, Math.PI),
-        ...windowAt(-3.5, 1, front, { frame: accent, open: true, light: LIGHTS[1], width: 1.75 }),
+        ...place(facade(d, 4, [1], { frame: accent }, rand), -1.5, 0, 0, -Math.PI / 2), ...place(facade(7, d / 2, [1], { frame: accent }, rand), -1.5, 0, 0, Math.PI),
+        ...windowAt(-3.5, 1, front, { frame: accent, light: LIGHTS[1], width: 1.75 }),
         // La fusée et sa tour de lancement
         cyl(x, 0, 0.5, 3, 0.75, 3, 0x59626f), cyl(x, 0.75, 0.5, 1, 0.5, 1, 0xffa94d, { glow: 'light' }), cyl(x, 1.25, 0.5, 1.75, tall - 4, 1.75, WHITE), cyl(x, tall - 5, 0.5, 1.85, 0.75, 1.85, accent), cone(x, tall - 2.75, 0.5, 1.75, 2.75, 1.75, accent), cyl(x, 3, 0.5, 1.85, 0.5, 1.85, DARK),
         ...[0, 1, 2, 3].flatMap((i) => place([box(0, 0.75, 1.1, 0.25, 2, 0.9, accent)], x, 0, 0.5, (i * Math.PI) / 2 + Math.PI / 4)), box(x, tall - 4, 1.35, 0.5, 0.5, 0.25, 0x9fdcf0, { glow: 'window' }),
         box(x, 0, -2.25, 0.75, tall - 1, 0.75, 0xd8433f), ...[2.5, 4.5, 6.5].map((y) => box(x, y, -1.25, 0.25, 0.25, 2, 0xd8433f)),
-        ...door(front, accent, true),
+        ...door(front, accent),
       ],
     };
   },
@@ -159,12 +159,12 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 0.75, accent, sign: { y: 4.25, width: 7.5 }, board: [-2.75, top + 0.75, 1.5],
       model: [
-        ...base(w, d), box(0, 0, 0, w, top, d, 0xfdf1ea), ...allSides(w, d, storeys(levels), { frame: accent, open: true }, rand), ...shopfront(w, front, accent, 2.25),
+        ...base(w, d), box(0, 0, 0, w, top, d, 0xfdf1ea), ...allSides(w, d, storeys(levels), { frame: accent }, rand), ...shopfront(w, front, accent, 2.25),
         // Mannequins en vitrine
         ...pair(box(w / 2 - 2.5, 0.75, front + 0.25, 0.5, 1, 0.25, accent), ball(w / 2 - 2.5, 1.8, front + 0.25, 0.4, 0.45, 0.25, 0xf6d9c4), box(w / 2 - 1.5, 0.75, front + 0.25, 0.5, 1, 0.25, 0xf2b632), ball(w / 2 - 1.5, 1.8, front + 0.25, 0.4, 0.45, 0.25, 0xf6d9c4)),
         ...awning(w - 0.5, 3.4, front, accent), ...roof(w, d, top, accent),
         box(2.25, top + 0.5, 0, 3.5, 3.75, 2, accent), box(2.25, top + 0.5, 0, 3.75, 0.5, 2.25, mix(accent, 0x2b3347, 0.25)), box(2.25, top + 2, 1, 1.75, 1, 0.25, WHITE), ...[-0.75, 0.75].map((x) => box(2.25 + x, top + 4.25, 0, 0.25, 1.25, 0.25, 0xf5ead2)), box(2.25, top + 5.25, 0, 1.75, 0.25, 0.25, 0xf5ead2),
-        ...door(front, accent, true),
+        ...door(front, accent),
       ],
     };
   },
@@ -177,12 +177,12 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 4.25, accent, sign: { y: 3.9, width: 6.5 }, chimney: [-3.75, top + 2.75, -2.75],
       model: [
-        ...base(w, d, 0xb8a68e), box(0, 0, 0, w, top, d, 0xf7e3c0), ...[-w / 2 + 0.25, w / 2 - 0.25].map((x) => box(x, 0, front, 0.5, top, 0.25, 0x7a4b2c)), ...allSides(w, d, storeys(levels), { frame: 0x7a4b2c, open: true }, rand), ...shopfront(w, front, 0x7a4b2c, 1.75),
+        ...base(w, d, 0xb8a68e), box(0, 0, 0, w, top, d, 0xf7e3c0), ...[-w / 2 + 0.25, w / 2 - 0.25].map((x) => box(x, 0, front, 0.5, top, 0.25, 0x7a4b2c)), ...allSides(w, d, storeys(levels), { frame: 0x7a4b2c }, rand), ...shopfront(w, front, 0x7a4b2c, 1.75),
         ...awning(w - 0.5, 3.25, front, accent), ...roof(w, d, top, 0x7a4b2c),
         cyl(0.5, top + 0.5, 0, 5, 0.75, 5, 0xe0a04f), cyl(0.5, top + 1.25, 0, 5.5, 0.25, 5.5, 0x78b552), cyl(0.5, top + 1.5, 0, 5.1, 0.75, 5.1, 0x6b3f2c), box(0.5, top + 2.25, 0, 4.5, 0.25, 4.5, 0xffc531), cyl(0.5, top + 2.5, 0, 4.9, 0.25, 4.9, 0xd8433f), ball(0.5, top + 1.5, 0, 5.25, 4.5, 5.25, 0xe0a04f),
         cyl(0.5, top + 1.25, 0, 5.5, 0.25, 5.5, 0x78b552), cyl(0.5, top + 1.5, 0, 5.1, 0.75, 5.1, 0x6b3f2c), box(0.5, top + 2.25, 0, 4.75, 0.25, 4.75, 0xffc531), ...[[0, 0], [1.25, 0.75], [-1.25, 0.5], [0.5, -1.25], [-0.75, -1]].map(([x, z]) => box(0.5 + x, top + 5.6 - Math.hypot(x, z) * 0.5, z, 0.25, 0.25, 0.5, 0xfff3d6)),
         box(-3.75, top + 0.5, -2.75, 1, 2.25, 1, STEEL), box(-3.75, top + 2.5, -2.75, 1.5, 0.25, 1.5, 0x59626f),
-        ...door(front, accent, true),
+        ...door(front, accent),
       ],
     };
   },
@@ -195,7 +195,7 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 0.75, accent, sign: { y: 3.55, width: 7.5, out: 1.75 }, board: [2.5, top + 0.75, 2.5],
       model: [
-        ...base(w, d), box(0, 0, 0, w, top, d, 0x3a3450), ...allSides(w, d, [1, 4], { frame: accent, open: true }, rand), box(0, 3.25, front + 0.75, 9, 1.75, 2, accent), ...bulbs(3.25), ...bulbs(4.75),
+        ...base(w, d), box(0, 0, 0, w, top, d, 0x3a3450), ...allSides(w, d, [1, 4], { frame: accent }, rand), box(0, 3.25, front + 0.75, 9, 1.75, 2, accent), ...bulbs(3.25), ...bulbs(4.75),
         // Affiches des films de part et d'autre
         ...pair(box(3.5, 0.75, front, 1.75, 2.25, 0.5, 0xf2c14e), box(3.5, 1, front + 0.05, 1.25, 1.75, 0.5, 0x79c0ff, { glow: 'light' })),
         box(-4.5, 5, front + 0.5, 1.25, top - 2, 1, accent), ...Array.from({ length: Math.floor((top - 2.5) / 0.75) }, (_, i) => box(-4.5, 5.25 + i * 0.75, front + 1, 0.5, 0.5, 0.25, 0xfff1c4, { glow: 'light' })), ...roof(w, d, top, accent),
@@ -214,11 +214,11 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 0.75, accent, sign: { y: 4.4, width: 7, out: 1.5 }, board: [-3, top + 0.75, 1.5],
       model: [
-        ...base(w, d, 0xcfc6b4), box(0, 0, 0, w, top, d, 0xeadcc0), ...allSides(w, d, storeys(levels), { frame: WHITE, open: true }, rand), ...pair(...windowAt(w / 2 - 1.5, 1, front, { frame: WHITE, open: true, light: LIGHTS[1], width: 1 })),
+        ...base(w, d, 0xcfc6b4), box(0, 0, 0, w, top, d, 0xeadcc0), ...allSides(w, d, storeys(levels), { frame: WHITE }, rand), ...pair(...windowAt(w / 2 - 1.5, 1, front, { frame: WHITE, light: LIGHTS[1], width: 1 })),
         ...pair(cyl(1.75, 0, front + 1, 0.75, 4, 0.75, WHITE), cyl(3.25, 0, front + 1, 0.75, 4, 0.75, WHITE)), box(0, 4, front + 0.75, 8, 1.5, 1.5, WHITE), prism(0, 5.5, front + 0.75, 1.75, 1.5, 8.5, accent, { turn: [0, Math.PI / 2, 0] }), ...roof(w, d, top, accent),
         // Coupole et lunette
         cyl(2, top + 0.5, -1.25, 5, 1.25, 5, 0xf5efe2), ball(2, top - 0.5, -1.25, 5, 4.75, 5, 0x9fb0c4), box(2, top + 2, 0, 0.75, 2.25, 2.75, 0x26304a), cyl(2, top + 2.6, 1, 0.75, 3, 0.75, 0xf2c14e, { turn: [0.9, 0, 0] }),
-        ...door(front, accent, true),
+        ...door(front, accent),
       ],
     };
   },
@@ -231,11 +231,11 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 3, accent: 0x1f3fa0, sign: { y: 3, width: 6.5 }, board: [-3, top + 3, 0],
       model: [
-        ...base(w, d, 0xcfc6b4), box(0, 0, 0, w, top, d, 0xf1e6cf), ...pair(...[1, 3, 5].map((y) => box(w / 2 - 0.25, y - 0.75, front, 0.75, 1, 0.25, 0xdccfb2))), ...allSides(w, d, storeys(levels), { frame: WHITE, open: true }, rand), ...pair(...windowAt(w / 2 - 1.75, 1, front, { frame: WHITE, open: true, light: LIGHTS[1] })),
+        ...base(w, d, 0xcfc6b4), box(0, 0, 0, w, top, d, 0xf1e6cf), ...pair(...[1, 3, 5].map((y) => box(w / 2 - 0.25, y - 0.75, front, 0.75, 1, 0.25, 0xdccfb2))), ...allSides(w, d, storeys(levels), { frame: WHITE }, rand), ...pair(...windowAt(w / 2 - 1.75, 1, front, { frame: WHITE, light: LIGHTS[1] })),
         box(0, top, 0, w + 0.75, 0.5, d + 0.75, WHITE), box(0, top + 0.5, 0, w, 1.75, d, slate), box(0, top + 2.25, 0, w - 1.5, 0.75, d - 1.5, slate), ...[-3, 0, 3].flatMap((x) => [box(x, top + 0.5, front, 1.5, 1.5, 0.75, WHITE), box(x, top + 0.75, front + 0.25, 0.75, 1, 0.5, 0xffd27a, { glow: 'window' }), prism(x, top + 2, front, 0.75, 0.5, 1.75, slate, { turn: [0, Math.PI / 2, 0] })]),
         cyl(1, top + 3, 0, 0.25, 5, 0.25, 0xe9ecef), ...[0x1f3fa0, WHITE, 0xe1252f].map((color, i) => box(1.625 + i * 0.75, top + 6, 0, 0.75, 1.75, 0.25, color)),
         ...pair(...[0x1f3fa0, WHITE, 0xe1252f].map((color, i) => box(4.5 + i * 0.25, 2.75, front + 0.5, 0.25, 1, 0.25, color))),
-        ...door(front, 0x1f3fa0, true),
+        ...door(front, 0x1f3fa0),
       ],
     };
   },
@@ -249,7 +249,7 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 3.5, accent, sign: { y: 2.9, width: 6.5 }, board: [-2.75, top + 3.5, 1],
       model: [
-        ...base(w, d), box(0, 0, 0, w, top, d, 0xd8cdbd), ...allSides(w, d, storeys(levels), { frame: 0xf4efe4, open: true }, rand), ...pair(...windowAt(w / 2 - 1.75, 1, front, { frame: 0xf4efe4, open: true, light: LIGHTS[1] })), box(0, top, 0, w + 0.5, 0.25, d + 0.5, 0xb0a99c),
+        ...base(w, d), box(0, 0, 0, w, top, d, 0xd8cdbd), ...allSides(w, d, storeys(levels), { frame: 0xf4efe4 }, rand), ...pair(...windowAt(w / 2 - 1.75, 1, front, { frame: 0xf4efe4, light: LIGHTS[1] })), box(0, top, 0, w + 0.5, 0.25, d + 0.5, 0xb0a99c),
         // Le dernier étage n'a encore que ses poteaux
         ...[-1, 0, 1].flatMap((i) => [-1, 1].map((s) => box(i * (w / 2 - 0.5), top + 0.25, s * (d / 2 - 0.5), 0.5, 3, 0.5, 0xb0a99c))), box(-2, top + 3.25, 0, w / 2 + 1, 0.25, d, 0xb0a99c), ...[1, 2, 3].map((x) => box(x * 1.25, top + 0.25, 2.5, 0.25, 1.75, 0.25, 0xa8604a)), box(2.75, top + 0.25, -1.75, 3, 1.25, 0.5, 0xa8604a),
         // Échafaudage sur le côté
@@ -257,7 +257,7 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
         // Grue
         ...Array.from({ length: 7 }, (_, i) => box(3, top + 0.25 + i, -2.5, i % 2 ? 0.75 : 1, 1, i % 2 ? 0.75 : 1, accent)), box(0.5, mast, -2.5, 11, 0.5, 0.5, accent), box(6.5, mast - 1, -2.5, 1.25, 1, 1, 0x8f8a80), box(3, mast + 0.5, -2.5, 0.5, 1.5, 0.5, accent), box(3.75, mast - 1.25, -2, 1, 1.25, 1, 0x9fdcf0, { glow: 'window' }), box(-3.5, mast - 3, -2.5, 0.12, 3, 0.12, DARK), box(-3.5, mast - 4, -2.5, 1.5, 1, 0.75, 0xa8604a),
         ...pair(box(4, 0, front + 0.75, 1.5, 0.75, 0.25, WHITE), box(4, 0.25, front + 0.8, 1.5, 0.25, 0.25, 0xd8433f)),
-        ...door(front, accent, true),
+        ...door(front, accent),
       ],
     };
   },
@@ -270,12 +270,12 @@ const FIRST: Readonly<Record<Industry, (look: Look) => Draft>> = {
     return {
       width: w, depth: d, walls: top, height: top + 0.75, accent, sign: { y: 3.6, width: 7 }, board: [3, top + 0.75, 2.75],
       model: [
-        ...base(w, d), box(0, 0, 0, w, top, d, 0xdfe3e6), box(0, 0, 0, w + 0.25, 1, d + 0.25, accent), box(0, top - 0.75, 0, w + 0.25, 0.5, d + 0.25, accent), ...allSides(w, d, [1.5], { frame: WHITE, open: true }, rand),
+        ...base(w, d), box(0, 0, 0, w, top, d, 0xdfe3e6), box(0, 0, 0, w + 0.25, 1, d + 0.25, accent), box(0, top - 0.75, 0, w + 0.25, 0.5, d + 0.25, accent), ...allSides(w, d, [1.5], { frame: WHITE }, rand),
         ...pair(box(3.75, 0, front, 2.75, 3, 0.5, 0x59626f), box(3.75, 0, front + 0.1, 2.25, 2.75, 0.5, 0xe9ecef), ...[0.75, 1.5, 2.25].map((y) => box(3.75, y, front + 0.15, 2.25, 0.25, 0.5, 0xc3c9d0)), ...[2.25, 5.25].map((x) => box(x, 0, front + 0.5, 0.25, 1, 0.25, 0xffc531))),
         ...roof(w, d, top, accent), ...crate(-2.5, top + 0.5, -2.75, 0xd9655b), ...crate(2.5, top + 0.5, -2.75, 0x4a8fbf), ...crate(0, top + 2.5, -2.75, 0xf2b632),
         // Camion exposé sur le toit
         box(-3, top + 1, 1.75, 4, 2, 1.75, WHITE), box(-3, top + 1.75, 1.75, 4.1, 0.5, 1.85, accent), box(-0.25, top + 1, 1.75, 1.25, 1.5, 1.75, accent), box(0.1, top + 1.75, 1.75, 0.75, 0.5, 1.5, 0x9fdcf0, { glow: 'window' }), ...[-4.25, -2, -0.25].flatMap((x) => [-1, 1].map((s) => cyl(x, top + 0.5, 1.75 + s * 0.8, 0.9, 0.3, 0.9, DARK, { turn: [Math.PI / 2, 0, 0] }))),
-        ...door(front, accent, true),
+        ...door(front, accent),
       ],
     };
   },
@@ -294,10 +294,12 @@ export function industryBuilding(industry: Industry, { seed, size, silent = fals
   const { width, depth, walls, height, accent, model, sign, board, chimney } = draft;
   const front = depth / 2;
   const dusty = (p: Prim): Prim => (p.glow === 'light' ? { ...p, glow: undefined, color: mix(p.color, DUST, 0.6) } : { ...p, color: mix(p.color, DUST, 0.5) });
-  const prims: Model = silent ? [...model.map(dusty), ...cobwebs(width, walls, front)] : model;
+  const plate = { y: sign.y, z: front + 0.3 + (sign.out ?? 0), width: sign.width };
+  const old = silent ? model.map(dusty) : model;
+  const prims: Model = silent ? [...old, ...cobwebs(old, width, walls, plate)] : old;
   return {
     key: `${industry}:${shape}:${look.tint}:${look.extra}:${silent}`, model: prims, width, depth, height, board, chimney: silent ? undefined : chimney,
     accent: silent ? mix(accent, DUST, 0.45) : accent,
-    sign: { y: sign.y, z: front + 0.3 + (sign.out ?? 0), width: sign.width },
+    sign: plate,
   };
 }

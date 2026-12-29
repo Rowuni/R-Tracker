@@ -70,6 +70,18 @@ class Pool {
     return { pool: this, sector, index };
   }
 
+  /** Place et taille d'un exemplaire. */
+  matrixOf(sector: number, index: number): Float32Array {
+    return this.cells.get(sector)?.matrices.slice(index * STRIDE, (index + 1) * STRIDE) ?? new Float32Array(STRIDE);
+  }
+
+  move(sector: number, index: number, matrix: Matrix4): void {
+    const cell = this.cells.get(sector);
+    if (!cell) return;
+    matrix.toArray(cell.matrices, index * STRIDE);
+    this.dirty = true;
+  }
+
   show(sector: number, index: number, on: boolean): void {
     const cell = this.cells.get(sector);
     const off = on ? 0 : 1;
@@ -177,6 +189,11 @@ export class Pools {
 
   show({ pool, sector, index }: Copy, on: boolean): void {
     pool.show(sector, index, on);
+  }
+
+  /** Déplace ou déforme un seul exemplaire. */
+  move({ pool, sector, index }: Copy, matrix: Matrix4): void {
+    pool.move(sector, index, matrix);
   }
 
   /** Oublie un secteur entier. */

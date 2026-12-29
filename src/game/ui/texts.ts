@@ -80,7 +80,7 @@ export function promptFor(action: Action, companies: readonly Company[], titleOf
     case 'talk': return t('Parler');
     case 'reception': return t('Parler à l’accueil');
     case 'application': return t('Ouvrir le dossier {0}', titleOf(action.id));
-    case 'closed': return t('Frapper à la porte');
+    case 'plot': return t('Lire la pancarte');
     case 'duckling': return t('Recueillir le caneton');
     case 'sleep': return t('Faire une sieste');
     case 'drive': return t('Prendre le volant');

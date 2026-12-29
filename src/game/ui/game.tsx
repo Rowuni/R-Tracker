@@ -29,6 +29,7 @@ import type { ScreenRect } from '../core/shot';
 import { Engine, type View } from '../engine';
 import { interceptLinks } from '../links';
 import { SERIES_XP } from '../questions';
+import { parseSong } from '../core/song';
 import type { HatId } from '../models/characters';
 import { computeQuests, readyToSend, type QuestId, type Target } from '../quests';
 import { ALL_HATS, HAT_RULES, TIME_MODES, WARES, buy, endTrial, hatUnlocked, loadSave, purse, restartSave, startTrial, updateSave, type Save, type TimeMode, type Ware } from '../save';
@@ -46,6 +47,7 @@ import { Clock, CornerButtons, Dashboard, DialogueBox, PlaceBanner, Prompt, Ques
 import { labelOf, readKeyboard } from './keys';
 import { Minimap, TownMap } from './map';
 import { pressPad } from './pad';
+import { pickText } from './pick-file';
 import { CompanyPanel, PostPanel, ReadyPanel, Shop, Trophies, Wardrobe, dossierOf } from './panels';
 import { PixelIcon, PixelText } from './pixels';
 import { ReportPanel } from './report';
@@ -296,8 +298,8 @@ function City({ trial, onBase, onRestart }: CityProps) {
         break;
       }
       case 'application': push({ kind: 'company', company: next.company, id: next.id, desk: next.id }); break;
-      case 'closed':
-        toast(t('Toc, toc… Personne.'), { id: `closed-${spot}`, icon: <PixelIcon id="key" />, description: t('Ajoutez une candidature puis une entreprise s’installera ici !') });
+      case 'plot':
+        toast(t('Un coin de verdure, pour l’instant'), { id: `plot-${spot}`, icon: <PixelIcon id="key" />, description: t('Ajoutez une candidature puis une entreprise s’installera ici !') });
         break;
       case 'sleep': toast(t('Une bonne sieste, et tout va mieux.'), { id: 'sleep', icon: <PixelIcon id="home" /> }); break;
     }
@@ -568,6 +570,16 @@ function City({ trial, onBase, onRestart }: CityProps) {
         break;
       case 'party': say(engine.fireworks(14) ? t('Pan !') : t('Il faut être dehors.')); break;
       case 'car': say(engine.summon(/^(?:camaro|zl1|bleue?|blue)$/i.test(argument.trim())) ? t('Elle est garée devant vous.') : t('Il faut être dehors, et à pied.')); break;
+      case 'song':
+        if (/^(?:ville|city)$/i.test(argument.trim())) {
+          engine.audio.setSong(null);
+          say(t('La musique de la ville est de retour.'));
+        } else pickText('.json,application/json', (text) => {
+          const song = parseSong(text);
+          if (song) engine.audio.setSong(song);
+          say(song ? t('Vous écoutez {0}.', song.name) : t('Ce fichier n’est pas un morceau du compositeur.'));
+        });
+        break;
       case 'tour':
         setConsoleOpen(false);
         setLayers([{ kind: 'intro' }]);

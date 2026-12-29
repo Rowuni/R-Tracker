@@ -58,6 +58,8 @@ test('gère une candidature dans le jeu : la fiche se ferme avant la fenêtre', 
   await expect(sheet).toBeVisible();
   await sheet.getByLabel(/^Entreprise/).fill('Initech');
   await sheet.getByRole('button', { name: /Créer|Ajouter|Enregistrer/ }).click();
+  // Le formulaire montre déjà ce nom : on attend que la fiche l'ait remplacé.
+  await expect(sheet.getByRole('heading', { name: 'Détail de la candidature' })).toBeVisible();
   await expect(sheet.getByRole('heading', { name: 'Initech' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();

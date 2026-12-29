@@ -17,7 +17,7 @@ export type Action =
   | { type: 'talk'; npc: NpcId }
   | { type: 'reception'; company: string }
   | { type: 'application'; company: string; id: string }
-  | { type: 'closed' }
+  | { type: 'plot' }
   | { type: 'duckling'; index: number }
   | { type: 'sleep' }
   | { type: 'drive'; car: string };

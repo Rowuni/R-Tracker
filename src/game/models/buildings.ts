@@ -1,6 +1,7 @@
 import type { Industry } from '../industries';
 import type { District } from '../world/layout';
 import { ball, box, cone, cyl, mix, pair, place, prism, random, round, pick, type Model, type Prim } from '../core/model';
+import { voxelize } from '../core/voxel';
 import { industryBuilding } from './industry-buildings';
 
 /** Façade vers +z, centrée sur l'origine, dimensions multiples de 0,25 m. */
@@ -36,27 +37,18 @@ const DOOR = { width: 1.5, height: 2.25 };
 const DOORSTEP = 0xcfc8ba;
 const BRASS = 0xf2c14e;
 const METAL = 0x37414f;
-const SHUT = 0x77716c;
 
 interface WindowOptions {
   frame: number;
   light: number;
-  open: boolean;
   width?: number;
   height?: number;
 }
 
 /** Fenêtre sur la façade avant ; `place` la tourne vers les autres côtés. */
-export function windowAt(x: number, y: number, z: number, { frame, light, open, width = 1.25, height = 1.5 }: WindowOptions): Prim[] {
+export function windowAt(x: number, y: number, z: number, { frame, light, width = 1.25, height = 1.5 }: WindowOptions): Prim[] {
   // Toutes les fenêtres dépassent du mur d'un cube, ni plus ni moins.
   const pane = (w: number, h: number, bottom: number, color: number, options = {}) => box(x, bottom, z + 0.0625, w, h, 0.375, color, options);
-  if (!open) {
-    return [
-      pane(width + 0.5, height + 0.5, y - 0.25, mix(frame, 0x8d8880, 0.5)),
-      pane(width, height, y, SHUT),
-      pane(width, 0.25, y + height / 2 - 0.125, 0x68625e),
-    ];
-  }
   return [pane(width + 0.5, height + 0.5, y - 0.25, frame), pane(width, height, y, light, { glow: 'window' })];
 }
 
@@ -85,21 +77,15 @@ const doorway = (z: number, width: number, height: number, frame: number, leaf: 
   box(0, 0, z, width + 0.5, height + 0.5, 0.5, frame),
   box(0, 0.25, z + 0.125, width, height, 0.25, frame, { cut: true }),
   box(0, 0.25, z - 0.125, width, height, 0.25, leaf),
-  box(0, 0, z + 0.5, width + 1, 0.25, 0.5, DOORSTEP),
+  // Enterré, pour ne pas flotter sur une pente.
+  box(0, -1, z + 0.5, width + 1, 1.25, 0.5, DOORSTEP),
 ];
 
 /** Porte pleine à petite vitre. `y` : hauteur du perron. */
-export function door(z: number, color: number, open: boolean, x = 0, y = 0): Prim[] {
+export function door(z: number, color: number, x = 0, y = 0): Prim[] {
   const { width, height } = DOOR;
   // Le battant est dans le plan du mur.
   const face = z - 0.125;
-  if (!open) {
-    return place([
-      ...doorway(z, width, height, 0x8d8880, 0x5f5a56),
-      box(0, 0.8, z + 0.375, width + 0.5, 0.25, 0.2, 0xa98a63, { turn: [0, 0, 0.2] }),
-      box(0, 1.6, z + 0.375, width + 0.5, 0.25, 0.2, 0xa98a63, { turn: [0, 0, -0.16] }),
-    ], x, y, 0);
-  }
   return place([
     ...doorway(z, width, height, 0xfaf4e6, color),
     box(0, 1.5, face, 1, 0.75, 0.25, 0xffd98f, { glow: 'window' }),
@@ -145,7 +131,6 @@ export type Shape = (typeof SHAPES)[number];
 
 export interface CompanySpec {
   seed: number;
-  open: boolean;
   /** Personne n'a jamais répondu : la façade se couvre de poussière et de toiles d'araignée. */
   silent?: boolean;
   /** Une entreprise avec plusieurs candidatures prend de la hauteur. */
@@ -172,30 +157,68 @@ export function shapeOf({ seed, size, district }: CompanySpec): Shape {
 
 export const DUST = 0x9b968c;
 const WEB = 0xf4f2ec;
-/** Toile d'araignée dans un angle, en marches d'escalier : `s`, le côté ; `down`, vers le bas. */
-const web = (x: number, y: number, z: number, s: number, size: number): Prim[] => [0, 1, 2].flatMap((ring) => {
+/** Cubes d'une toile dans un angle, en marches d'escalier : `s`, son côté. Le coin est en 0, 0, la toile descend vers l'intérieur. */
+const web = (s: number, size: number): readonly (readonly [number, number])[] => [0, 1, 2].flatMap((ring): [number, number][] => {
   const reach = ((ring + 1) / 3) * size;
   const steps = Math.max(2, Math.round(reach / 0.25));
-  return Array.from({ length: steps }, (_, i) => box(x - s * ((i + 0.5) / steps) * reach, y - (1 - (i + 0.5) / steps) * reach, z, 0.25, 0.25, 0.25, WEB));
-}).concat(Array.from({ length: Math.round(size / 0.25) }, (_, i) => box(x - s * i * 0.18, y - i * 0.18, z, 0.25, 0.25, 0.25, WEB)));
+  return Array.from({ length: steps }, (_, i) => [-s * ((i + 0.5) / steps) * reach, -(1 - (i + 0.5) / steps) * reach]);
+}).concat(Array.from({ length: Math.round(size / 0.25) }, (_, i) => [-s * i * 0.18, -i * 0.18]));
 
-/** Toiles sous le toit : rien au rez-de-chaussée, où elles se confondraient avec la porte et les vitrines. */
-export const cobwebs = (width: number, height: number, front: number): Prim[] => [
-  ...web(width / 2 + 0.25, height - 0.25, front + 0.375, 1, 3), ...web(-width / 2 - 0.25, height - 0.25, front + 0.375, -1, 2.25),
-];
+/** Part d'une toile qui doit toucher le mur : en dessous, elle flotterait. */
+const HELD = 0.85;
+/** Rien sous cette hauteur : les toiles s'y confondraient avec la porte et les vitrines. */
+const ABOVE = 3;
 
-/** Immeuble d'une entreprise : ouvert et fleuri si elle est suivie, volets clos sinon. */
+/**
+ * Deux toiles, dans les angles les plus hauts où elles tiennent vraiment au mur : une fusée, un quai ou une tour en retrait
+ * n'ont pas de façade au même endroit. `walls` : haut des murs. L'enseigne reste lisible.
+ */
+export function cobwebs(model: Model, width: number, walls: number, sign: Building['sign']): Prim[] {
+  const { cells, size: [w, h, d], origin } = voxelize(model, 0.25);
+  /** Face avant du bâtiment à cet endroit ; null s'il n'y a que du vide. */
+  const face = (x: number, y: number): number | null => {
+    const [i, j] = [Math.floor(x / 0.25 + 1e-6) - origin[0], Math.floor(y / 0.25 + 1e-6) - origin[1]];
+    if (i < 0 || j < 0 || i >= w || j >= h) return null;
+    for (let k = d - 1; k >= 0; k--) if (cells[i + w * (k + d * j)] !== 0) return (k + 1 + origin[2]) * 0.25;
+    return null;
+  };
+  return ([[1, 3], [-1, 2.25]] as const).flatMap(([s, size]) => {
+    const spots = web(s, size);
+    let best: Prim[] = [];
+    // Sous le toit, puis plus bas ; un rez-de-chaussée trop court les laisse monter aux étages.
+    const heights = Array.from({ length: h }, (_, i) => walls - 0.125 - i * 0.25);
+    for (const y of [...heights.filter((v) => v > ABOVE + size * 0.6), ...heights.map((v) => 2 * walls - v)]) {
+      for (let inward = 0.125; inward < width / 2 - 0.5; inward += 0.25) {
+        const x = s * (width / 2 - inward);
+        const plane = face(x - s * 0.5, y - 0.5);
+        if (plane === null) continue;
+        const held = spots.flatMap(([dx, dy]): Prim[] => {
+          // Milieu du cube le plus proche : le fil et le mur qui le porte tombent dans la même colonne.
+          const [px, py] = [x + dx, y + dy].map((v) => Math.floor(v * 4 + 1e-6) / 4 + 0.125);
+          const z = face(px, py);
+          if (z === null || Math.abs(z - plane) > 0.3 || py < ABOVE) return [];
+          const named = Math.abs(px) < sign.width / 2 + 0.3 && py > sign.y - 0.25 && py < sign.y + 1.5;
+          return named && z > sign.z - 0.6 ? [] : [box(px, py - 0.125, z + 0.125, 0.25, 0.25, 0.25, WEB)];
+        });
+        if (held.length > best.length) best = held;
+        if (held.length >= spots.length * HELD) return held;
+      }
+    }
+    return best;
+  });
+}
+
+/** Immeuble d'une entreprise, fleuri, ou couvert de poussière si elle n'a jamais répondu. */
 export function companyBuilding(spec: CompanySpec): Building {
-  if (spec.open && spec.industry) return industryBuilding(spec.industry, spec);
-  const { seed, open, size, silent = false } = spec;
+  if (spec.industry) return industryBuilding(spec.industry, spec);
+  const { seed, size, silent = false } = spec;
   const shape = shapeOf(spec);
   // Des milliers d'entreprises, mais quelques dizaines de volumes : chacun n'est taillé qu'une fois.
-  // Volets clos, les façades grises se ressemblent : trois teintes suffisent.
-  const tint = (seed >>> 5) % (open ? PALETTES.length : 3);
-  const [taller, garden] = [(seed >>> 9) % 2, open && !silent && seed % 3 === 0];
+  const tint = (seed >>> 5) % PALETTES.length;
+  const [taller, garden] = [(seed >>> 9) % 2, !silent && seed % 3 === 0];
   const rand = random(tint * 7 + taller);
   const palette = PALETTES[tint];
-  const dull = (color: number) => (silent ? mix(color, DUST, 0.5) : open ? color : mix(color, 0xa7a29b, 0.62));
+  const dull = (color: number) => (silent ? mix(color, DUST, 0.5) : color);
   const wall = dull(palette.wall);
   const trim = dull(palette.trim);
   const roof = dull(palette.roof);
@@ -207,15 +230,14 @@ export function companyBuilding(spec: CompanySpec): Building {
   const height = levels * floorHeight + 0.5;
   const floors = Array.from({ length: levels }, (_, i) => i * floorHeight + 1);
   const front = depth / 2;
-  const options = { frame: trim, open };
+  const options = { frame: trim };
 
   const prims: Prim[] = [footing(width + 0.5, depth + 0.5, dull(0xa39c90)), box(0, 0, 0, width + 0.5, 0.25, depth + 0.5, dull(0xb8b1a4)), box(0, 0, 0, width, height, depth, wall)];
   if (shape === 'office' || shape === 'tower') {
     // Bandeaux vitrés
     for (const y of floors.slice(1)) {
       prims.push(box(0, y - 0.25, 0, width + 0.5, 2, depth + 0.5, trim));
-      if (open) prims.push(box(0, y, 0, width + 0.5, 1.5, depth + 0.5, pick(LIGHTS, rand()), { glow: 'window' }));
-      else prims.push(box(0, y, 0, width + 0.5, 1.5, depth + 0.5, SHUT));
+      prims.push(box(0, y, 0, width + 0.5, 1.5, depth + 0.5, pick(LIGHTS, rand()), { glow: 'window' }));
       for (let x = -width / 2 + 1.25; x < width / 2; x += 2.5) prims.push(...[1, -1].map((s) => box(x, y - 0.25, (s * depth) / 2, 0.25, 2, 0.5, trim)));
       for (let z = -depth / 2 + 1.25; z < depth / 2; z += 2.5) prims.push(...[1, -1].map((s) => box((s * width) / 2, y - 0.25, z, 0.5, 2, 0.25, trim)));
     }
@@ -228,7 +250,7 @@ export function companyBuilding(spec: CompanySpec): Building {
   }
   if (shape === 'shop') {
     prims.push(...pair(...windowAt(width / 2 - 2, 0.75, front, { ...options, width: 2.25, height: 1.75, light: LIGHTS[0] })));
-    if (open) prims.push(...awning(width - 0.5, 3.35, front, accent));
+    prims.push(...awning(width - 0.5, 3.35, front, accent));
   }
   if (shape === 'brick') for (const y of floors.slice(1)) prims.push(box(0, y - 0.75, 0, width + 0.25, 0.25, depth + 0.25, trim));
 
@@ -247,10 +269,11 @@ export function companyBuilding(spec: CompanySpec): Building {
     top += 0.75;
   }
 
-  prims.push(...door(front, accent, open));
-  if (open && !silent) prims.push(...planter(-width / 2 + 1, front + 0.6, accent), ...planter(width / 2 - 1, front + 0.6, accent));
-  if (silent) prims.push(...cobwebs(width, height, front));
-  return { key: `${shape}:${tint}:${levels}:${open}:${silent}`, garden: garden && shape !== 'gable' && shape !== 'loft' ? [width / 4, height + 0.5, 1] : undefined, model: prims, width, depth, accent, height: top, sign: { y: shape === 'shop' ? 4 : 2.85, z: front + 0.3, width: Math.min(width - 1, 7.5) } };
+  prims.push(...door(front, accent));
+  if (!silent) prims.push(...planter(-width / 2 + 1, front + 0.6, accent), ...planter(width / 2 - 1, front + 0.6, accent));
+  const sign = { y: shape === 'shop' ? 4 : 2.85, z: front + 0.3, width: Math.min(width - 1, 7.5) };
+  if (silent) prims.push(...cobwebs(prims, width, height, sign));
+  return { key: `${shape}:${tint}:${levels}:${silent}`, garden: garden && shape !== 'gable' && shape !== 'loft' ? [width / 4, height + 0.5, 1] : undefined, model: prims, width, depth, accent, height: top, sign };
 }
 
 export const ROOF_GARDEN: Model = [round(0, 0.1, 0, 2.2, 1, 1.4, 0x5f9d43), ball(0, 0.6, 0, 1.2, 1.1, 1.2, 0x78b552)];
@@ -268,7 +291,7 @@ const SERVICES: Readonly<Record<ServiceId, () => Omit<Building, 'key'>>> = {
   home() {
     const [w, d, h] = [10, 8, 3.5];
     const front = d / 2;
-    const options = { frame: 0xffffff, open: true, light: 0xffd27a };
+    const options = { frame: 0xffffff, light: 0xffd27a };
     return {
       width: w, depth: d, accent: 0x3f8f8a, height: 8, porch: 2.6, chimney: [0.5, h + 5.6, -2.2], sign: { y: 3, z: front + 1.7, width: 3.5 },
       model: [
@@ -283,7 +306,7 @@ const SERVICES: Readonly<Record<ServiceId, () => Omit<Building, 'key'>>> = {
         ...pair(box(1.75, 0, front + 1.4, 0.25, 2.75, 0.25, 0xffffff)),
         box(0, 2.75, front + 0.8, 4.25, 0.25, 1.75, 0x42291f),
         box(0, 0, front + 0.8, 4.25, 0.12, 1.75, 0xc79a63),
-        ...door(front, 0x3f8f8a, true),
+        ...door(front, 0x3f8f8a),
         ...pair(...windowAt(3.5, 1, front, options)),
         ...pair(...planter(3.5, front + 0.5, 0xff7d9c)),
         ...place([...windowAt(-1.75, 1, w / 2, options), ...windowAt(1.75, 1, w / 2, options), ...windowAt(0, h + 1, w / 2, { ...options, width: 1, height: 1 })], 0, 0, 0, Math.PI / 2),
@@ -296,7 +319,7 @@ const SERVICES: Readonly<Record<ServiceId, () => Omit<Building, 'key'>>> = {
   center() {
     const [w, d, h] = [16, 10, 6.5];
     const front = d / 2;
-    const glass = { frame: 0xffffff, open: true, light: 0xffe0a3, width: 1.5, height: 3.5 };
+    const glass = { frame: 0xffffff, light: 0xffe0a3, width: 1.5, height: 3.5 };
     return {
       width: w, depth: d, accent: 0x2f9e8f, height: 12, porch: 2.4, sign: { y: 4.7, z: front + 2.1, width: 9 },
       emblem: {
@@ -335,8 +358,8 @@ const SERVICES: Readonly<Record<ServiceId, () => Omit<Building, 'key'>>> = {
         ...[-3.75, -1.9, 1.9, 3.75].map((x) => cyl(x, 0.3, front + 1.25, 0.65, 4.5, 0.65, 0xffffff)),
         box(0, 4.75, front + 1, 9, 1, 2, 0xffffff),
         prism(0, 5.75, front + 1, 2.2, 1.75, 9.5, 0x4f7f8f, { turn: [0, Math.PI / 2, 0] }),
-        ...pair(...windowAt(5.75, 1.25, front, { frame: 0xffffff, light: 0xffd27a, open: true, height: 2.5 })),
-        ...allSides(w, d, [1.5], { frame: 0xffffff, open: true, height: 2.25 }, random(4)),
+        ...pair(...windowAt(5.75, 1.25, front, { frame: 0xffffff, light: 0xffd27a, height: 2.5 })),
+        ...allSides(w, d, [1.5], { frame: 0xffffff, height: 2.25 }, random(4)),
         box(0, h, 0, w + 0.5, 0.5, d + 0.5, 0xffffff),
         prism(0, h + 0.5, 0, w, 2.5, d, 0x4f7f8f),
         // Beffroi
@@ -346,14 +369,14 @@ const SERVICES: Readonly<Record<ServiceId, () => Omit<Building, 'key'>>> = {
         ...[0, 1, 2, 3].flatMap((i) => place([
           cyl(0, 0, 0, 2.25, 0.3, 2.25, 0xfffdf5, { turn: [Math.PI / 2, 0, 0]}),
         ].map((p) => ({ ...p, at: [0, h + 4.25, 1.75] as const })), 0, 0, -0.5, (i * Math.PI) / 2)),
-        ...door(front, 0x7a4b2c, true, 0, 0.5),
+        ...door(front, 0x7a4b2c, 0, 0.5),
       ],
     };
   },
   post() {
     const [w, d, h] = [12, 8, 4.5];
     const front = d / 2;
-    const options = { frame: 0xffffff, open: true, light: 0xffd27a };
+    const options = { frame: 0xffffff, light: 0xffd27a };
     return {
       width: w, depth: d, accent: 0x2f5fa8, height: 9, sign: { y: 2.9, z: front + 0.3, width: 6 },
       emblem: { model: ENVELOPE, y: h + 0.7, z: 0, motion: 'sway' },
@@ -361,11 +384,11 @@ const SERVICES: Readonly<Record<ServiceId, () => Omit<Building, 'key'>>> = {
         box(0, 0, 0, w + 0.5, 0.25, d + 0.5, 0xb8b1a4),
         box(0, 0, 0, w, h, d, 0xf6c744),
         box(0, 0, 0, w + 0.1, 1, d + 0.1, 0x2f5fa8),
-        ...allSides(w, d, [1.25], { frame: 0xffffff, open: true }, random(8)),
+        ...allSides(w, d, [1.25], { frame: 0xffffff }, random(8)),
         ...pair(...windowAt(4, 1.25, front, { ...options, width: 2 })),
         box(0, h, 0, w + 0.75, 0.5, d + 0.75, 0x2f5fa8),
         box(0, h + 0.4, 0, w - 0.25, 0.2, d - 0.25, 0x9a958c),
-        ...door(front, 0x2f5fa8, true),
+        ...door(front, 0x2f5fa8),
       ],
     };
   },
@@ -384,13 +407,13 @@ const SERVICES: Readonly<Record<ServiceId, () => Omit<Building, 'key'>>> = {
       model: [
         box(0, 0, 0, w + 0.5, 0.25, d + 0.5, 0xb8a68e),
         box(0, 0, 0, w, h + 1, d, 0x8a5a48),
-        ...allSides(w, d, [1.25], { frame: 0xfdf1dc, open: true }, random(12)),
-        ...pair(...windowAt(3.25, 0.75, front, { frame: 0xfdf1dc, open: true, light: 0xffd27a, width: 2.25, height: 1.75 })),
+        ...allSides(w, d, [1.25], { frame: 0xfdf1dc }, random(12)),
+        ...pair(...windowAt(3.25, 0.75, front, { frame: 0xfdf1dc, light: 0xffd27a, width: 2.25, height: 1.75 })),
         ...awning(w - 0.5, 3.4, front, 0xe0705f),
         box(0, h + 1, 0, w + 0.5, 0.5, d + 0.5, 0xfdf1dc),
         box(0, h + 1.4, 0, w - 0.25, 0.2, d - 0.25, 0x9a958c),
         box(-3.5, h + 1.5, -2.5, 0.75, 1.75, 0.75, 0xa8604a), box(-3.5, h + 3.25, -2.5, 1, 0.25, 1, 0x6b3f33),
-        ...door(front, 0x4a7f6a, true),
+        ...door(front, 0x4a7f6a),
       ],
     };
   },
@@ -410,11 +433,11 @@ const SERVICES: Readonly<Record<ServiceId, () => Omit<Building, 'key'>>> = {
       model: [
         box(0, 0, 0, w + 0.5, 0.25, d + 0.5, 0xb8b1a4),
         box(0, 0, 0, w, h, d, 0x7ca0b5),
-        ...allSides(w, d, [1.25], { frame: 0xe9eef2, open: true }, random(16)),
+        ...allSides(w, d, [1.25], { frame: 0xe9eef2 }, random(16)),
         box(3.25, 0, front - 0.1, 3, 3, 0.35, 0xdfe5ea), ...[0.5, 1.25, 2].map((y) => box(3.25, y, front - 0.05, 3, 0.15, 0.4, 0xb5bfc9)),
-        ...windowAt(-3.5, 1, front, { frame: 0xe9eef2, open: true, light: 0xffd27a, width: 2 }),
+        ...windowAt(-3.5, 1, front, { frame: 0xe9eef2, light: 0xffd27a, width: 2 }),
         ...[-1, 0, 1].map((i) => prism(i * (w / 3), h, 0, d + 0.5, 1.75, w / 3, i ? 0x4b5f70 : 0x5b7184, { turn: [0, Math.PI / 2, 0] })),
-        ...door(front, 0xf2a03d, true, -0.75),
+        ...door(front, 0xf2a03d, -0.75),
       ],
     };
   },

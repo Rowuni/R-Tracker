@@ -58,12 +58,13 @@ describe('entreprises', () => {
     expect(company.phase).toBe('offer');
   });
 
-  it('ne laisse un squelette que là où personne n’a jamais répondu', () => {
+  it('ne laisse un squelette que là où plus personne ne répond', () => {
     const silent = (...phases: string[]) => groupCompanies(phases.map((phase) => makeApp({ company: 'Talweg', status: COMPLETE.columns.find((c) => c.phase === phase)!.id })), COMPLETE)[0].silent;
     expect(silent('ghosted', 'ghosted')).toBe(true);
     expect(silent('ghosted', 'withdrawn')).toBe(true);
-    // Un refus est une réponse, et une candidature en cours peut encore en recevoir une.
-    expect(silent('ghosted', 'rejected')).toBe(false);
+    // Un ancien refus ne change rien : la pancarte annonce « Sans réponse ». Une candidature en cours, elle, peut encore en recevoir une.
+    expect(silent('ghosted', 'rejected')).toBe(true);
+    expect(silent('rejected')).toBe(false);
     expect(silent('ghosted', 'sent')).toBe(false);
     expect(silent('withdrawn')).toBe(false);
   });

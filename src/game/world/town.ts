@@ -15,21 +15,23 @@ import type { Copy } from '../core/pool';
 import { SeeThrough, type Screen } from '../core/see-through';
 import { ball, box, cyl, hash, mix, pair, random, seedOf, type Model } from '../core/model';
 import { ROOF_GARDEN, companyBuilding, serviceBuilding, type Building } from '../models/buildings';
-import { CAMARO, CARS, parkedCar } from '../models/cars';
+import { CAMARO } from '../models/cars';
 import { DUCKLING, GRAPES, HATS, critter, type Species } from '../models/characters';
 import { PAD, frame } from '../models/furniture';
 import {
-  BARREL, BENCH, BOLLARD, BRIDGE_RAIL, BRIDGE_SPAN, BUOY, BUSH, BUS_STOP, CAMPFIRE, CARGO, CRANE, CRATE, FENCE, FOUNTAIN, GAPS, HYDRANGEA, KIOSK, LAMP, LIGHTHOUSE, LILY, LOG, MAILBOX, PALM, PARASOL, REEDS, ROCK,
-  STALL, STALL_STEP, TENT, TREES, TUFT, WAREHOUSE, WHEEL, WHEEL_RIM, WHEEL_STAND, YARDS, beachParasol, bridgeCables, bridgeGate, cabin, containers, flower, flowerbed, gondola, sailboat, towel,
+  BARREL, BENCH, BOLLARD, BRIDGE_RAIL, BRIDGE_SPAN, BUOY, BUS_STOP, CAMPFIRE, CARGO, CRANE, CRATE, FENCE, FOUNTAIN, GAPS, KIOSK, LIGHTHOUSE, LILY, LOG, MAILBOX, PALM, PARASOL, REEDS,
+  STALL, STALL_STEP, TENT, TREES, WAREHOUSE, WHEEL, WHEEL_RIM, WHEEL_STAND, YARDS, beachParasol, bridgeCables, bridgeGate, cabin, containers, flowerbed, gondola, sailboat, towel,
 } from '../models/nature';
 import {
   BOULEVARD, DECKS, DECK_TOP, ESPLANADE, FAR_LOTS, KERB, LIGHTHOUSE_AT, MARINA, PARK, PIER_HEAD, PLAZA, POND, QUAYS, RING, ROAD, SERVICE_SITES, SHORE_LINE, SLOT, WATER_LEVEL, doorstep, within,
   type Layout, type Lot, type Plan, type Rect, type Street,
 } from './layout';
+import { greenery } from './greens';
+import { BUSH_RECIPE, CAR_RECIPES, FLOWER_RECIPES, FROND, HYDRANGEA_RECIPE, LAMP_RECIPE, LARGE, LEAF, PALM_RECIPE, PROP, ROCK_RECIPE, TREE, TREE_RECIPES, TUFT_RECIPE } from './recipes';
 import { LEG, cut, footOf, wayThrough } from './roads';
-import { HORIZON, SECTOR, Sectors, lean, sectorAt, type Item, type Placed, type Recipe } from './sectors';
+import { HORIZON, SECTOR, Sectors, lean, sectorAt, type Item, type Placed, type Recipe, type Standing } from './sectors';
 import { nameplate, type Nameplate } from './signs';
-import { GRASS, RAISED, SIDEWALK, STREET, Surfaces, crosswalks } from './surfaces';
+import { GRASS, RAISED, SIDEWALK, STREET, Surfaces, crosswalks, floorAt } from './surfaces';
 import type { Terrain } from './terrain';
 import { PHASE_ICONS, TONE_COLORS } from './tones';
 import type { RouteUse, Spot, Zone } from './zone';
@@ -37,16 +39,13 @@ import type { RouteUse, Spot, Zone } from './zone';
 const BUILDING: KitOptions = { voxel: 0.25 };
 /** Les lieux publics gardent le détail de leur façade : perron, colonnes et auvent. */
 const LANDMARK: KitOptions = { voxel: 0.25, precise: true };
-const PROP: KitOptions = { voxel: 0.125 };
-const LARGE: KitOptions = { voxel: 0.25 };
-const TREE: KitOptions = { voxel: 0.25, motion: 'sway' };
-const LEAF: KitOptions = { voxel: 0.125, motion: 'sway' };
-const FROND: KitOptions = { voxel: 0.1875, motion: 'sway' };
+/** Colonnes, fusée ou quais : un bâtiment de secteur a des recoins où l'on passe, mais cinq blocs suffisent à le dire. */
+export const COMPANY: KitOptions = { voxel: 0.25, precise: true, blocks: 5 };
 
 /** Un terrain bâti, dans un secteur visible. */
 interface LotState {
   lot: Lot;
-  company: Company | null;
+  company: Company;
   signature: string;
   building: Building;
   /** Place du bâtiment : son milieu au sol, façade vers `lot.yaw`. */
@@ -55,7 +54,7 @@ interface LotState {
   smoke: readonly [number, number, number] | null;
   copies: Copy[];
   /** Pancarte au-dessus du toit : elle s'efface avec le bâtiment. */
-  board: Copy | null;
+  board: Copy;
   colliders: readonly Box[];
   screen: Screen;
   sign: Nameplate | null;
@@ -126,30 +125,21 @@ const boardOf = (icon: IconId, tone: number): Model => [
   ...iconOn(icon, 0.1875, 0, 2.5875 - (iconSize(icon).height * 0.1875) / 2, 0.375, { depth: 1, glow: 'light' }),
 ];
 /** Tapis de la même couleur, de la porte au trottoir. */
-const carpet = (tone: number): Model => [box(0, 0, 0, 2.5, 0.125, 2.25, mix(tone, 0x2b3347, 0.25)), box(0, 0, 0, 2, 0.15, 1.75, tone)];
+const carpet = (tone: number): Model => [box(0, -0.25, 0, 2.5, 0.375, 2.25, mix(tone, 0x2b3347, 0.25)), box(0, -0.25, 0, 2, 0.4, 1.75, tone)];
 
 const sizeOf = ({ applications, rejected, abandoned }: Company): number => applications.length + rejected.length + abandoned.length;
 
-/** Une clé sur un piquet : le bâtiment attend son entreprise. */
-const FOR_RENT: Model = [
+/** Une clé sur un piquet : le terrain attend son entreprise. */
+const FOR_RENT: Recipe = { key: 'for-rent', options: PROP, solid: [0.3, 1.8], model: [
   box(0, 0, 0, 0.18, 1.1, 0.18, 0x7a5236), box(0, 0.9, 0.05, 1.7, 1.1, 0.14, 0xf5ead2), box(0, 0.8, 0, 1.9, 1.3, 0.12, 0x7a5236),
   ...iconOn('key', 0.125, 0, 1.12, 0.18),
-];
+] };
 /** Ce qui change l'allure d'un bâtiment. */
-const signatureOf = (company: Company | null): string => (company ? `${company.key}|${company.name}|${company.phase}|${company.tone}|${Math.min(sizeOf(company), 4)}|${company.silent}|${company.industry}` : '');
+const signatureOf = (company: Company): string => `${company.key}|${company.name}|${company.phase}|${company.tone}|${Math.min(sizeOf(company), 4)}|${company.silent}|${company.industry}`;
 /** Grappes cachées chaque jour. */
 const GRAPES_A_DAY = 15;
 /** Temps accordé aux travaux pendant que l'on joue, par image, en millisecondes. */
 const STREAM = 2.5;
-
-const TREE_RECIPES: readonly Recipe[] = TREES.map((model, i) => ({ key: `tree:${i}`, model, options: TREE, solid: [0.7, 3], hides: [1.4, 4.2] }));
-const PALM_RECIPE: Recipe = { key: 'palm', model: PALM, options: FROND, solid: [0.5, 3] };
-const BUSH_RECIPE: Recipe = { key: 'bush', model: BUSH, options: LEAF, solid: true, reach: 3 };
-const ROCK_RECIPE: Recipe = { key: 'rock', model: ROCK, options: { voxel: 0.1875 }, solid: true, reach: 3 };
-const TUFT_RECIPE: Recipe = { key: 'tuft', model: TUFT, options: { voxel: 0.0625, motion: 'sway' }, shadow: false, reach: 2 };
-const FLOWER_RECIPES: readonly Recipe[] = [0xff8fab, 0xffd166, 0xffffff].map((color, i) => ({ key: `flower:${i}`, model: flower(color), options: { voxel: 0.0625, motion: 'sway' }, shadow: false, reach: 2 }));
-const LAMP_RECIPE: Recipe = { key: 'lamp', model: LAMP, options: PROP, solid: [0.4, 3.5] };
-const CAR_RECIPES: readonly Recipe[] = CARS.map((car, i) => ({ key: `car:${i}`, model: parkedCar(car), options: { voxel: car.voxel }, solid: true, reach: 4 }));
 
 /** Grappe ou caneton encore à trouver. */
 export interface Find extends Point {
@@ -215,6 +205,8 @@ export class Town implements Zone {
   private readonly tenants = new Map<number, Company>();
   private readonly addresses = new Map<string, number>();
   private readonly lots = new Map<number, LotState>();
+  /** Espaces verts, là où aucune entreprise n'est installée. */
+  private readonly greens = new Map<number, { sector: number; standing: readonly Standing[] }>();
   private readonly rising = new Set<LotState>();
   /** Endroits où agir : ceux de toujours, puis ceux des secteurs bâtis. */
   private readonly fixedSpots: Spot[] = [];
@@ -313,7 +305,7 @@ export class Town implements Zone {
     this.version++;
     yield* this.planWalks(this.walkers.filter((w) => this.close(w, p)));
     for (const state of this.lots.values()) {
-      if (state.sign || !state.company || Math.hypot(state.screen.x - p.x, state.screen.z - p.z) > LEGIBLE) continue;
+      if (state.sign || Math.hypot(state.screen.x - p.x, state.screen.z - p.z) > LEGIBLE) continue;
       this.label(state);
       yield;
     }
@@ -321,8 +313,7 @@ export class Town implements Zone {
 
   /** Sol sous les pattes : la pente des rues, ou les marches de l'herbe. */
   height(x: number, z: number): number {
-    const kind = this.surfaces.at(x, z);
-    return kind === GRASS ? this.terrain.height(x, z) : this.terrain.relief(x, z) + RAISED[kind];
+    return floorAt(this.surfaces, this.terrain, x, z);
   }
 
   /** Sol sous ce point, ou le quai qui le recouvre. */
@@ -568,7 +559,7 @@ export class Town implements Zone {
     const corners = [[-16, -16], [16, -16], [-16, 16], [16, 16]].map(([x, z], i) => ({ x, z, yaw: i }));
     this.scatter(TREES[2], 'tree:2', corners, { ...TREE, solid: [0.6, 3], hides: [1.4, 3.8] });
     const beds = [[-12, 0], [12, 0], [-7, 14], [7, 14], [-7, -14], [7, -14]].flatMap(([x, z]) => [-1.5, 0, 1.5].map((k) => ({ x: x + (z ? k : 0), z: z + (x === 12 || x === -12 ? k : 0), yaw: k })));
-    this.scatter(HYDRANGEA, 'hydrangea', beds, { ...LEAF, solid: true });
+    this.sow(HYDRANGEA_RECIPE, beds);
     // Terrasse du café
     this.scatter(PARASOL, 'parasol', [{ x: -17.4, z: -11 }, { x: -17.4, z: -5.8 }], { ...PROP, solid: [2.2, 0.9] });
     this.scatter(BUS_STOP, 'bus-stop', [{ x: 12.5, z: -29.2 }, { x: -13, z: 67.3, yaw: Math.PI }, { x: 47, z: 67.3, yaw: Math.PI }, { x: this.layout.far.gate.x - 12, z: 67.3, yaw: Math.PI }], { ...PROP, solid: true });
@@ -597,7 +588,7 @@ export class Town implements Zone {
         const [x, bz] = [s * 11, z + dz];
         this.solid(flowerbed(9, 10), 'flowerbed', x, bz, 0, LARGE);
         this.scatter(TREES[2], 'tree:2', [-2.6, 2.6].map((k) => ({ x: x + s, z: bz + k, y: 0.45, yaw: k, scale: 0.85 })), { ...TREE, solid: [0.6, 3], hides: [1.4, 3.8] });
-        this.scatter(HYDRANGEA, 'hydrangea', [-3.6, -1.8, 0, 1.8, 3.6].map((k) => ({ x: x - s * 3.2, z: bz + k, y: 0.45, yaw: k })), LEAF);
+        this.sow(HYDRANGEA_RECIPE, [-3.6, -1.8, 0, 1.8, 3.6].map((k) => ({ x: x - s * 3.2, z: bz + k, y: 0.45, yaw: k })));
       }
       this.scatter(BENCH, 'bench', [{ x: s * 5.4, z: z - 11, yaw: -s * (Math.PI / 2) }, { x: s * 5.4, z: z + 5, yaw: -s * (Math.PI / 2) }], { ...PROP, solid: true });
     }
@@ -926,6 +917,17 @@ export class Town implements Zone {
     return car;
   }
 
+  /** La voiture couche ce qui est tendre sous elle ; rend le nombre de buissons écrasés. */
+  trample(x: number, y: number, z: number, radius: number): number {
+    let count = 0;
+    for (const bush of this.colliders.yielding(x, y, z, radius)) {
+      if (!bush.crush?.()) continue;
+      this.effects.puff(bush.x, y + 0.4, bush.z, 0x78b552, 7);
+      count++;
+    }
+    return count;
+  }
+
   /** Entre deux façades voisines : une haie, des vélos, des bacs… plutôt qu'un vide. */
   private buildGaps(): void {
     const places: Placed[][] = GAPS.map(() => []);
@@ -1182,15 +1184,21 @@ export class Town implements Zone {
     // Seuls les bâtiments déjà dressés sont à refaire : les autres naîtront à jour.
     const changed: Lot[] = [];
     for (const state of [...this.lots.values()]) {
-      const company = this.tenants.get(state.lot.index) ?? null;
-      if (state.signature === signatureOf(company)) {
+      const company = this.tenants.get(state.lot.index);
+      if (company && state.signature === signatureOf(company)) {
         state.company = company;
         continue;
       }
-      const appears = company !== null && state.company?.key !== company.key;
       this.clearLot(state);
-      this.buildLot(state.lot, animate && appears);
+      this.fill(state.lot, animate && state.company.key !== company?.key);
       changed.push(state.lot);
+    }
+    for (const index of [...this.greens.keys()]) {
+      if (!this.tenants.has(index)) continue;
+      const lot = this.lotsByIndex.get(index)!;
+      this.clearGreen(index);
+      this.fill(lot, animate);
+      changed.push(lot);
     }
     if (changed.length === 0) return opened;
     this.version++;
@@ -1200,7 +1208,7 @@ export class Town implements Zone {
 
   private *openLots(sector: number): Job {
     for (const lot of this.lotsBySector.get(sector) ?? []) {
-      this.buildLot(lot, false);
+      this.fill(lot, false);
       yield;
     }
     // Le halo de chaque lampadaire, en un seul dessin.
@@ -1212,30 +1220,68 @@ export class Town implements Zone {
     for (const lot of this.lotsBySector.get(sector) ?? []) {
       const state = this.lots.get(lot.index);
       if (state) this.clearLot(state);
+      this.clearGreen(lot.index);
     }
   }
 
-  private buildLot(lot: Lot, rising: boolean): void {
-    const company = this.tenants.get(lot.index) ?? null;
-    const building = companyBuilding({ seed: company ? seedOf(company.key) : seedOf(`vide-${lot.index}`), open: company !== null, silent: company?.silent, size: company ? Math.max(1, sizeOf(company)) : 1, district: lot.district, industry: company?.industry });
+  /** Un bâtiment pour l'entreprise de ce terrain ; de la verdure s'il n'y en a pas. */
+  private fill(lot: Lot, rising: boolean): void {
+    const company = this.tenants.get(lot.index);
+    if (company) this.buildLot(lot, company, rising);
+    else this.plantLot(lot);
+  }
+
+  private plantLot(lot: Lot): void {
+    const items = greenery(lot, { ground: (x, z) => this.ground(x, z), grove: (x, z) => this.grove(x, z) });
+    if (hash(lot.index, 3) < 0.35) {
+      const p = doorstep(lot.x, lot.z, lot.yaw, 0.35);
+      const at = { x: p.x + Math.cos(lot.yaw) * 3.4, z: p.z - Math.sin(lot.yaw) * 3.4 };
+      const y = this.ground(at.x, at.z);
+      items.push({ ...at, y, yaw: lot.yaw, recipe: FOR_RENT });
+      this.setPassing(`lot-${lot.index}`, { id: `lot-${lot.index}`, ...doorstep(at.x, at.z, lot.yaw, 1), y, radius: 1.7, action: { type: 'plot' } });
+    }
+    const sector = sectorAt(lot.x, lot.z);
+    this.greens.set(lot.index, { sector, standing: items.map((item) => this.sectors.stand(sector, item)) });
+  }
+
+  private clearGreen(index: number): void {
+    this.greens.get(index)?.standing.forEach((standing) => this.sectors.lift(standing));
+    if (this.greens.delete(index)) this.setPassing(`lot-${index}`, null);
+  }
+
+  /** Tapis posé sur le trottoir, couché comme lui sur la pente : il ne s'y enfonce nulle part. */
+  private carpetAt(lot: Lot): Matrix4 {
+    const { x, z } = doorstep(lot.x, lot.z, lot.yaw, 1.4);
+    const slope = this.slopeAt(x, z);
+    const middle = this.terrain.relief(x, z);
+    let lift = 0;
+    for (const along of [-1.1, -0.55, 0, 0.55, 1.1]) {
+      for (const across of [-1.25, -0.6, 0, 0.6, 1.25]) {
+        const [dx, dz] = [across * Math.cos(lot.yaw) + along * Math.sin(lot.yaw), along * Math.cos(lot.yaw) - across * Math.sin(lot.yaw)];
+        // L'herbe avance parfois sous le bord du trottoir : elle compte aussi.
+        const floor = Math.max(this.height(x + dx, z + dz), this.terrain.height(x + dx, z + dz));
+        lift = Math.max(lift, floor - (middle + slope[0] * dx + slope[1] * dz) - RAISED[SIDEWALK]);
+      }
+    }
+    return lean(at(x, middle + lift, z, lot.yaw), slope);
+  }
+
+  private buildLot(lot: Lot, company: Company, rising: boolean): void {
+    const building = companyBuilding({ seed: seedOf(company.key), silent: company.silent, size: Math.max(1, sizeOf(company)), district: lot.district, industry: company.industry });
     const key = `company:${building.key}`;
     const { x: cx, z: cz } = doorstep(lot.x, lot.z, lot.yaw, -building.depth / 2);
     // Le seuil est de plain-pied avec le trottoir ; derrière, la colline monte ou descend autour des murs.
     const step = doorstep(lot.x, lot.z, lot.yaw, 1);
     const base = this.terrain.relief(step.x, step.z);
     const place = at(cx, base, cz, lot.yaw);
-    // Colonnes, fusée ou quais : un bâtiment de secteur a des recoins où l'on passe.
-    const options = company?.industry ? LANDMARK : BUILDING;
+    const options = company.industry ? COMPANY : BUILDING;
     const parts: { model: Model; options: KitOptions; key: string; matrix: Matrix4 }[] = [{ model: building.model, options, key, matrix: place }];
     const beside = (x: number, y: number, z: number) => new Matrix4().multiplyMatrices(place, new Matrix4().makeTranslation(x, y, z));
-    let board: { icon: IconId; tone: number } | null = null;
-    if (company) {
-      const tone = TONE_COLORS[company.tone];
-      board = { icon: PHASE_ICONS[company.phase], tone };
-      if (building.garden) parts.push({ model: ROOF_GARDEN, options: BUILDING, key: 'roof-garden', matrix: beside(...building.garden) });
-      parts.push({ model: carpet(tone), options: PROP, key: `carpet:${tone}`, matrix: beside(0, 0, building.depth / 2 + 1.4) });
-      if (company.phase === 'interview' || company.phase === 'offer' || company.phase === 'accepted') parts.push({ model: BALLOONS, options: { ...PROP, motion: 'bob' }, key: 'balloons', matrix: beside(-building.width / 2 - 0.3, 0.4, building.depth / 2 + 0.9) });
-    } else if (hash(lot.index, 3) < 0.35) parts.push({ model: FOR_RENT, options: PROP, key: 'for-rent', matrix: beside(building.width / 2 - 1.4, 0, building.depth / 2 + 1.3) });
+    const tone = TONE_COLORS[company.tone];
+    const icon = PHASE_ICONS[company.phase];
+    if (building.garden) parts.push({ model: ROOF_GARDEN, options: BUILDING, key: 'roof-garden', matrix: beside(...building.garden) });
+    parts.push({ model: carpet(tone), options: PROP, key: `carpet:${tone}`, matrix: this.carpetAt(lot) });
+    if (company.phase === 'interview' || company.phase === 'offer' || company.phase === 'accepted') parts.push({ model: BALLOONS, options: { ...PROP, motion: 'bob' }, key: 'balloons', matrix: beside(-building.width / 2 - 0.3, 0.4, building.depth / 2 + 0.9) });
     const sector = sectorAt(lot.x, lot.z);
     const copies = parts.map((part) => this.sectors.pools.add(part.key, sector, part.matrix, 4, () => this.kit.piece(part.model, part.options, part.key)));
     const twin = () => {
@@ -1253,21 +1299,19 @@ export class Town implements Zone {
     const mouth = building.chimney && beside(...building.chimney).elements;
     const state: LotState = {
       lot, company, signature: signatureOf(company), building, place, copies, sign: null, rising: null, smoke: mouth ? [mouth[12], mouth[13], mouth[14]] : null,
-      board: board && this.sectors.pools.add(`board:${board.icon}:${board.tone}`, sector, boardAt, 4, () => this.kit.piece(boardOf(board.icon, board.tone), { voxel: 0.1875, motion: 'face' }, `board:${board.icon}:${board.tone}`, false)),
+      board: this.sectors.pools.add(`board:${icon}:${tone}`, sector, boardAt, 4, () => this.kit.piece(boardOf(icon, tone), { voxel: 0.1875, motion: 'face' }, `board:${icon}:${tone}`, false)),
       colliders: this.colliders.addFootings(this.kit.footings(building.model, options, key), cx, cz, lot.yaw, 1, base),
       screen: { x: cx, z: cz, hx: building.width / 2, hz: building.depth / 2, yaw: lot.yaw, bottom: base, top: base + building.height, show: (opacity, order) => {
         if (state.rising) return;
         fade(opacity, order);
         if (state.sign) this.kit.fade(state.sign.object, opacity, order);
-        if (state.board) this.sectors.pools.show(state.board, opacity > 0.6);
+        this.sectors.pools.show(state.board, opacity > 0.6);
       } },
     };
     this.screens.add(state.screen);
     this.lots.set(lot.index, state);
     this.setPassing(`lot-${lot.index}`, {
-      id: `lot-${lot.index}`, ...doorstep(lot.x, lot.z, lot.yaw, 1.5), y: base, radius: company ? 2.3 : 1.7,
-      action: company ? { type: 'enter', place: { company: company.key } } : { type: 'closed' },
-      marker: company ? 3.1 : undefined,
+      id: `lot-${lot.index}`, ...doorstep(lot.x, lot.z, lot.yaw, 1.5), y: base, radius: 2.3, action: { type: 'enter', place: { company: company.key } }, marker: 3.1,
     });
     if (!rising) return;
     // Il sort de terre : un double grandit, puis laisse la place au dessin commun.
@@ -1281,7 +1325,7 @@ export class Town implements Zone {
     pivot.scale.setScalar(0.001);
     this.root.add(pivot);
     copies.forEach((copy) => this.sectors.pools.show(copy, false));
-    if (state.board) this.sectors.pools.show(state.board, false);
+    this.sectors.pools.show(state.board, false);
     state.rising = { group: pivot, growth: 0 };
     this.rising.add(state);
   }
@@ -1306,7 +1350,7 @@ export class Town implements Zone {
     state.rising = null;
     this.rising.delete(state);
     state.copies.forEach((copy) => this.sectors.pools.show(copy, true));
-    if (state.board) this.sectors.pools.show(state.board, true);
+    this.sectors.pools.show(state.board, true);
   }
 
   /** Pose les plaques des rues proches, et oublie celles qui sont loin : une à la fois. */
@@ -1362,7 +1406,6 @@ export class Town implements Zone {
   /** Le nom sur la façade, posé seulement quand on peut le lire : une grande ville en a des milliers. */
   private label(state: LotState): void {
     const { company, building, lot } = state;
-    if (!company) return;
     const { y, z, width } = building.sign;
     state.sign = nameplate(this.kit, company.name, width + 0.6, building.accent);
     const { object } = state.sign;
@@ -1388,7 +1431,7 @@ export class Town implements Zone {
     this.unlabel(state);
     const { pools } = this.sectors;
     state.copies.forEach((copy) => pools.show(copy, false));
-    if (state.board) pools.show(state.board, false);
+    pools.show(state.board, false);
     state.colliders.forEach((box) => this.colliders.remove(box));
     this.setPassing(`lot-${state.lot.index}`, null);
     this.lots.delete(state.lot.index);
@@ -1523,9 +1566,10 @@ export class Town implements Zone {
   }
 
   update(dt: number, time: number, player: { x: number; y: number; z: number }, driving = 0): void {
-    const before = this.lots.size;
+    const before = this.lots.size + this.greens.size;
     this.sectors.stream(player, STREAM);
-    if (this.lots.size !== before) this.version++;
+    this.sectors.regrow(dt, (x, z) => Math.hypot(x - player.x, z - player.z) > (driving === 0 ? 1.8 : 3.4));
+    if (this.lots.size + this.greens.size !== before) this.version++;
     if (this.planning) {
       if (advance(this.planning, 3)) this.planning = null;
     } else {
@@ -1535,7 +1579,6 @@ export class Town implements Zone {
     let unnamed: LotState | null = null;
     let nearest = LEGIBLE;
     for (const state of this.lots.values()) {
-      if (!state.company) continue;
       const away = Math.hypot(state.screen.x - player.x, state.screen.z - player.z);
       if (state.sign) {
         if (away > FORGOTTEN) this.unlabel(state);

@@ -3,18 +3,17 @@ import {
 } from 'three';
 import type { MeshData } from './mesh-data';
 import type { Footing } from './colliders';
-import { footingsOf } from './footing';
+import { footingsOf, type Precision } from './footing';
 import type { Model } from './model';
 import type { Piece } from './pool';
 import { meshVoxels, voxelize, type Grid } from './voxel';
 
-export interface KitOptions {
+/** `precise` et `blocks` : finesse des obstacles. */
+export interface KitOptions extends Precision {
   /** Taille d'un cube, en mètres. */
   voxel: number;
   /** Mouvement calculé par la carte graphique. */
   motion?: Motion;
-  /** Obstacles au plus près des murs, sans arrondir les recoins. */
-  precise?: boolean;
 }
 
 /** sway : feuillage dans le vent. face : tourné vers la caméra. bob : monte et descend doucement. flat : posé au ras du sol, sans clignoter. */
@@ -103,7 +102,7 @@ export class Kit {
   private readonly materials = new Map<string, MeshLambertMaterial>();
   private readonly ghosts = new WeakMap<Object3D, Ghost>();
 
-  private shape(model: Model, { voxel, precise }: KitOptions, key?: string): Shape {
+  private shape(model: Model, { voxel, precise, blocks }: KitOptions, key?: string): Shape {
     const known = key === undefined ? undefined : this.cache.get(key);
     if (known) return known;
     let geometry: BufferGeometry | null = null;
@@ -112,7 +111,7 @@ export class Kit {
     if (model.length > 0) {
       grid = voxelize(model, voxel);
       geometry = toGeometry(meshVoxels(grid, voxel));
-      footings = footingsOf(grid, voxel, precise);
+      footings = footingsOf(grid, voxel, { precise, blocks });
     }
     const shape: Shape = { geometry, light: null, grid, footings };
     this.cache.set(key ?? `#${this.cache.size}`, shape);

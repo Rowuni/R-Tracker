@@ -18,7 +18,7 @@ export interface Company {
   tone: Tone;
   /** Colonne de cette étape dans le pipeline. */
   status: string;
-  /** Que des candidatures restées sans réponse : plus personne à l'accueil. Un refus, au moins, est une réponse. */
+  /** Plus aucune nouvelle des candidatures en cours : personne à l'accueil. Un ancien refus n'y change rien. */
   silent: boolean;
   /** Son secteur, s'il se devine : il donne sa forme au bâtiment. */
   industry: Industry | null;
@@ -54,7 +54,7 @@ export function groupCompanies(applications: readonly Application[], pipeline: P
     const inPhase = (phase: Phase) => sorted.filter((app) => pipeline.phaseOf(app.status) === phase);
     const [rejected, abandoned] = [inPhase('rejected'), inPhase('withdrawn')];
     const current = sorted.filter((app) => !rejected.includes(app) && !abandoned.includes(app));
-    const silent = rejected.length === 0 && current.length > 0 && current.every((app) => pipeline.phaseOf(app.status) === 'ghosted' || unanswered.has(app.id));
+    const silent = current.length > 0 && current.every((app) => pipeline.phaseOf(app.status) === 'ghosted' || unanswered.has(app.id));
     return { key, name: apps[0].company, applications: current, silent, rejected, abandoned, phase: pipeline.phaseOf(status), tone: pipeline.get(status).tone, status, industry: industryOf(apps[0].company, apps), place: placeOfCompany(apps) };
   });
 }

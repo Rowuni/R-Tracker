@@ -124,6 +124,18 @@ describe('emprises', () => {
     expect(simplify(passage)).toEqual(passage);
   });
 
+  it('résument une tour ronde en quelques blocs, sans boucher la porte', () => {
+    const plant = [cyl(-3, 0, -3, 5, 8, 5, 0xffffff, { taper: 0.6 }), cyl(3, 0, -3, 5, 8, 5, 0xffffff, { taper: 0.6 }), box(0, 0, 1, 10, 4, 3, 0xffffff), box(-3, 0, 3.5, 2, 4, 2, 0xffffff), box(3, 0, 3.5, 2, 4, 2, 0xffffff)];
+    const grid = voxelize(plant, 0.25);
+    expect(footingsOf(grid, 0.25, { precise: true }).length).toBeGreaterThan(20);
+    for (const blocks of [5, 4]) {
+      const footings = footingsOf(grid, 0.25, { precise: true, blocks });
+      expect(footings.filter((f) => f.top > 0.45).length).toBeLessThanOrEqual(blocks);
+      expect(footings.some((f) => Math.abs(f.x) < f.w / 2 && Math.abs(3.5 - f.z) < f.d / 2)).toBe(false);
+      for (const x of [-3, 3]) expect(footings.some((f) => Math.abs(x - f.x) < f.w / 2 && Math.abs(-3 - f.z) < f.d / 2 && f.top >= 7)).toBe(true);
+    }
+  });
+
   it('ne confondent pas une caisse sur laquelle on saute avec le mur d’à côté', () => {
     const crate = [{ x: 0, z: 0, w: 4, d: 4, top: 6 }, { x: 3, z: 0, w: 2, d: 4, top: 1 }];
     expect(simplify(crate)).toEqual(crate);

@@ -1,4 +1,4 @@
-import type { Footing } from './colliders';
+import { STEP, type Footing } from './colliders';
 import type { Grid } from './voxel';
 
 /** Finesse des emprises : assez pour épouser une façade, assez peu pour rester léger. */
@@ -47,21 +47,53 @@ function union(a: Footing, b: Footing): { box: Footing; spare: number } {
   return { box, spare: box.w * box.d - (a.w * a.d + b.w * b.d - shared) };
 }
 
+/** `precise` : au plus près des murs. `blocks` : pas plus d'obstacles que cela, sans boucher le chemin de la porte. */
+export interface Precision {
+  precise?: boolean;
+  blocks?: number;
+}
+
+/** Marches gardées autour d'un bâtiment simplifié. */
+const LEDGES = 3;
+/** Demi-largeur du passage laissé devant une porte. */
+const DOORWAY = 0.6;
+const stops = ({ top }: Footing): boolean => top > STEP;
+const covers = (f: Footing, x: number, z: number): boolean => Math.abs(x - f.x) < f.w / 2 && Math.abs(z - f.z) < f.d / 2;
+
+/** Points par où l'on arrive tout droit, de la rue jusqu'au milieu de la façade. */
+function approach(footings: readonly Footing[]): [number, number][] {
+  const [front, back] = [Math.max(...footings.map((f) => f.z + f.d / 2)), Math.min(...footings.map((f) => f.z - f.d / 2))];
+  const free: [number, number][] = [];
+  for (let z = front - CELL / 2; z > back; z -= CELL) {
+    const row = [-DOORWAY, 0, DOORWAY].map((x): [number, number] => [x, z]);
+    if (row.some(([x]) => footings.some((f) => stops(f) && covers(f, x, z)))) break;
+    free.push(...row);
+  }
+  return free;
+}
+
 /**
  * Réunit les rectangles tant que l'on n'y perd presque rien : une façade et ses fenêtres deviennent un seul bloc,
  * une voiture trois ou quatre. Personne ne voit la différence, et chaque pas teste dix fois moins d'obstacles.
  */
-export function simplify(footings: readonly Footing[], precise = false): Footing[] {
+export function simplify(footings: readonly Footing[], { precise = false, blocks = Infinity }: Precision = {}): Footing[] {
   const [spareAllowed, share] = precise ? [TIGHT_SPARE, TIGHT_SHARE] : [SPARE, SHARE];
   const boxes = [...footings];
+  const way = blocks < Infinity ? approach(footings) : [];
   for (;;) {
+    // Une tour ronde se découpe en dizaines de marches : au-delà du compte, on réunit quand même les plus proches, sans changer une marche en mur.
+    const walls = boxes.filter(stops).length;
+    const crowded = { walls: walls > blocks, ledges: boxes.length - walls > LEDGES };
     let best: { i: number; j: number; box: Footing; spare: number } | null = null;
     for (let i = 0; i < boxes.length; i++) {
       for (let j = i + 1; j < boxes.length; j++) {
         const [a, b] = [boxes[i], boxes[j]];
-        if (!alike(a, b)) continue;
+        const wall = stops(a);
+        const forced = wall === stops(b) && (wall ? crowded.walls : blocks < Infinity && crowded.ledges);
+        if (!forced && !alike(a, b)) continue;
         const { box, spare } = union(a, b);
-        if (spare > Math.max(spareAllowed, box.w * box.d * share) || (best && spare >= best.spare)) continue;
+        if ((!forced && spare > Math.max(spareAllowed, box.w * box.d * share)) || (best && spare >= best.spare)) continue;
+        if (stops(box) && way.some(([x, z]) => covers(box, x, z))) continue;
         best = { i, j, box, spare };
       }
     }
@@ -75,7 +107,7 @@ export function simplify(footings: readonly Footing[], precise = false): Footing
  * Emprise d'un objet, tirée de ses cubes : ce qu'on voit est ce qui arrête.
  * Les cases voisines de même hauteur sont réunies en rectangles.
  */
-export function footingsOf(grid: Grid, voxel: number, precise = false): Footing[] {
+export function footingsOf(grid: Grid, voxel: number, precision: Precision = {}): Footing[] {
   const { size, origin } = grid;
   const [x0, z0] = [Math.floor((origin[0] * voxel) / CELL + 1e-6), Math.floor((origin[2] * voxel) / CELL + 1e-6)];
   const nx = Math.ceil(((origin[0] + size[0]) * voxel) / CELL - 1e-6) - x0;
@@ -117,5 +149,5 @@ export function footingsOf(grid: Grid, voxel: number, precise = false): Footing[
       footings.push({ x: (x0 + i + w / 2) * CELL, z: (z0 + j + d / 2) * CELL, w: w * CELL, d: d * CELL, top });
     }
   }
-  return simplify(footings, precise);
+  return simplify(footings, precision);
 }

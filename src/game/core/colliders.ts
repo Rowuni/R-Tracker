@@ -9,6 +9,8 @@ export interface Box {
   top: number;
   cos: number;
   sin: number;
+  /** Buisson : une voiture passe dessus et le couche. Faux s'il l'était déjà. */
+  crush?: () => boolean;
 }
 
 /** Emprise au sol d'un objet, dans son propre repère. */
@@ -82,6 +84,11 @@ export class Colliders {
 
   near(x: number, z: number): readonly Box[] {
     return this.cells.get(keyOf(Math.floor(x / CELL), Math.floor(z / CELL))) ?? NONE;
+  }
+
+  /** Buissons touchés par ce cercle. */
+  yielding(x: number, y: number, z: number, radius: number): Box[] {
+    return this.near(x, z).filter((box) => box.crush && y <= box.top && gap(box, x, z) < radius);
   }
 
   /** Repousse un cercle hors des obstacles. */

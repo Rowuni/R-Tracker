@@ -1165,7 +1165,7 @@ export class Engine {
         break;
       case 'drive': this.hopIn(action.car); break;
       case 'sleep': this.sleep(); this.events.onAction(action, spot.id); break;
-      case 'closed': this.audio.play('knock'); this.events.onAction(action, spot.id); break;
+      case 'plot': this.audio.play('paper'); this.events.onAction(action, spot.id); break;
       default: this.events.onAction(action, spot.id);
     }
   }
@@ -1313,12 +1313,16 @@ export class Engine {
     const next = drive({ heading: this.heading, speed: ride.speed, steer: ride.steer }, { gas, turn }, car, dt);
     const [ux, uz] = [Math.sin(next.heading), Math.cos(next.heading)];
     const to = { x: p.x + ux * next.speed * dt, z: p.z + uz * next.speed * dt };
-    const pushed = this.noclip ? to : this.town.colliders.advance(p, p.y, to, next.heading, carBody(car));
+    const body = carBody(car);
+    const crushed = this.noclip ? 0 : body.reduce((sum, { ahead, radius }) => sum + this.town.trample(to.x + ux * ahead, p.y, to.z + uz * ahead, radius + 0.1), 0);
+    if (crushed > 0) this.audio.play('rustle');
+    const pushed = this.noclip ? to : this.town.colliders.advance(p, p.y, to, next.heading, body);
     const ahead = Math.sign(next.speed || 1) * car.length * 0.5;
     const [ground, edge] = [this.town.ground(pushed.x, pushed.z), this.town.ground(pushed.x + ux * ahead, pushed.z + uz * ahead)];
     // Ni dans l'eau, ni contre une falaise.
     const stopped = !this.noclip && (Math.min(ground, edge) < WATER_LEVEL + 0.2 || Math.max(ground, edge) - p.y > 1.1);
-    let { speed } = next;
+    // Un buisson freine à peine.
+    let speed = next.speed * 0.95 ** crushed;
     if (stopped) speed *= -0.25;
     else {
       const done = (pushed.x - p.x) * ux + (pushed.z - p.z) * uz;
@@ -1561,7 +1565,7 @@ export class Engine {
       const distance = Math.hypot(spot.x - x, spot.z - z);
       if (distance > spot.radius || Math.abs((spot.y ?? 0) - y) > 2.5) continue;
       // À distance égale, une voiture puis une porte fermée passent après le reste.
-      const value = distance / spot.radius + (spot.action.type === 'closed' ? 1 : spot.action.type === 'drive' ? 0.6 : 0);
+      const value = distance / spot.radius + (spot.action.type === 'plot' ? 1 : spot.action.type === 'drive' ? 0.6 : 0);
       if (value < score) {
         best = spot;
         score = value;
