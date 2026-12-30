@@ -1,8 +1,11 @@
 import * as XLSX from 'xlsx';
-import { SHEET_ROWS, readWorkbookMatrix, type WorkbookResult } from './workbook-reader';
 import { IMPORT_FIELDS } from '@shared/import/mapping';
-import type { Application } from '@shared/schema';
 import type { Pipeline } from '@shared/pipeline';
+import type { Application } from '@shared/schema';
+import { t } from '@/lib/i18n';
+import { IMPORT_FIELD_LABELS, WORK_MODE_LABELS } from '@/lib/labels';
+import { decodeText } from './text-decode';
+import { SHEET_ROWS, readWorkbookMatrix, type WorkbookResult } from './workbook-reader';
 
 export interface ParsedTable {
   columns: string[];
@@ -161,11 +164,6 @@ export function parsePastedText(text: string): ParsedTable {
   return /^[[{]/.test(content) ? parseJsonText(content) : parseDelimitedText(content);
 }
 
-/** Windows-1252 : export Excel français. */
-export { decodeText } from './text-decode';
-import { decodeText } from './text-decode';
-import { t } from '@/lib/i18n';
-import { IMPORT_FIELD_LABELS, WORK_MODE_LABELS } from '@/lib/labels';
 export type FileKind = 'workbook' | 'csv' | 'json';
 
 export function fileKind(name: string): FileKind | null {

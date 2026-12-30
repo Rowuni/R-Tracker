@@ -97,6 +97,43 @@ const collisionDetection: CollisionDetection = (args) => {
   return draggingColumn ? closestCenter({ ...args, droppableContainers }) : pointerWithin({ ...args, droppableContainers });
 };
 
+/** Glisser une carte change sa colonne ; glisser un en-tête change l'ordre des colonnes. */
+function useBoardDrag(apps: readonly Application[], reorder: (ids: string[]) => void) {
+  const pipeline = usePipeline();
+  const update = useUpdateApplication();
+  const touring = useTutorialOpen();
+  const sensors = useBoardSensors();
+  const [active, setActive] = useState<{ kind: DragKind; id: string } | null>(null);
+  const card = active?.kind === 'card' ? apps.find((a) => a.id === active.id) : undefined;
+
+  const onDragStart = (e: DragStartEvent) => setActive({ kind: kindOf(e.active.data) ?? 'card', id: String(e.active.id) });
+  const onDragEnd = (e: DragEndEvent) => {
+    setActive(null);
+    if (!e.over) return;
+    if (kindOf(e.active.data) === 'column') {
+      const ids = pipeline.columns.map((c) => c.id);
+      const from = ids.indexOf(String(e.active.id).slice(COLUMN_DRAG_PREFIX.length));
+      const to = ids.indexOf(String(e.over.id).slice(COLUMN_DRAG_PREFIX.length));
+      if (from !== -1 && to !== -1 && from !== to) reorder(arrayMove(ids, from, to));
+      return;
+    }
+    const target = String(e.over.id);
+    const app = apps.find((a) => a.id === e.active.id);
+    if (!app || !pipeline.isVisible(target) || target === app.status) return;
+    // La candidature de la visite attend d'être triée.
+    if (touring && app.status === pipeline.inbox.id && tourApplicationIds().includes(app.id)) {
+      toast.info(t('{0} reste dans « {1} » jusqu’au tri de la visite.', app.company, pipeline.inbox.label));
+      return;
+    }
+    update.mutate(
+      { id: app.id, patch: { status: target } },
+      { onSuccess: () => toast.success(`${app.company} → ${pipeline.get(target).label}`) },
+    );
+  };
+
+  return { sensors, card, onDragStart, onDragEnd, onDragCancel: () => setActive(null) };
+}
+
 interface BoardState {
   pipeline: Pipeline;
   collapsed: string[];
@@ -146,15 +183,12 @@ function useColumnActions(
 export function PipelinePage() {
   const { data: apps = NO_APPS, isLoading } = useApplications();
   const pipeline = usePipeline();
-  const update = useUpdateApplication();
   const reorder = useReorderColumns();
   const sheet = useSheetActions();
-  const sensors = useBoardSensors();
-  const touring = useTutorialOpen();
+  const drag = useBoardDrag(apps, reorder.mutate);
   const { byId: reminders } = useReminders();
   const [query, setQuery] = useState('');
   const [minInterest, setMinInterest] = useState(0);
-  const [active, setActive] = useState<{ kind: DragKind; id: string } | null>(null);
   const [sorts, setSorts] = useState<ColumnSorts>({});
   const [collapsed, setCollapsed] = useStoredState<string[]>('collapsed-columns', [], isStringArray);
   const [dialog, setDialog] = useState<ColumnDialogTarget | null>(null);
@@ -170,7 +204,6 @@ export function PipelinePage() {
   );
   const groups = useMemo(() => groupByColumn(matching, sorts, pipeline), [matching, sorts, pipeline]);
   const columnIds = useMemo(() => pipeline.columns.map((c) => columnDragId(c.id)), [pipeline]);
-  const draggedCard = active?.kind === 'card' ? apps.find((a) => a.id === active.id) : undefined;
 
   const actions = useColumnActions(
     { pipeline, collapsed },
@@ -179,31 +212,6 @@ export function PipelinePage() {
       reorder: (ids) => reorder.mutate(ids),
     },
   );
-
-  const onDragStart = (e: DragStartEvent) => setActive({ kind: kindOf(e.active.data) ?? 'card', id: String(e.active.id) });
-  const onDragEnd = (e: DragEndEvent) => {
-    setActive(null);
-    if (!e.over) return;
-    if (kindOf(e.active.data) === 'column') {
-      const ids = pipeline.columns.map((c) => c.id);
-      const from = ids.indexOf(String(e.active.id).slice(COLUMN_DRAG_PREFIX.length));
-      const to = ids.indexOf(String(e.over.id).slice(COLUMN_DRAG_PREFIX.length));
-      if (from !== -1 && to !== -1 && from !== to) reorder.mutate(arrayMove(ids, from, to));
-      return;
-    }
-    const target = String(e.over.id);
-    const app = apps.find((a) => a.id === e.active.id);
-    if (!app || !pipeline.isVisible(target) || target === app.status) return;
-    // La candidature de la visite attend d'être triée.
-    if (touring && app.status === pipeline.inbox.id && tourApplicationIds().includes(app.id)) {
-      toast.info(t('{0} reste dans « {1} » jusqu’au tri de la visite.', app.company, pipeline.inbox.label));
-      return;
-    }
-    update.mutate(
-      { id: app.id, patch: { status: target } },
-      { onSuccess: () => toast.success(`${app.company} → ${pipeline.get(target).label}`) },
-    );
-  };
 
   const filtered = matching.length !== apps.length;
 
@@ -227,11 +235,11 @@ export function PipelinePage() {
         <PageLoader className="flex-1 items-center py-0" />
       ) : (
         <DndContext
-          sensors={sensors}
+          sensors={drag.sensors}
           collisionDetection={collisionDetection}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          onDragCancel={() => setActive(null)}
+          onDragStart={drag.onDragStart}
+          onDragEnd={drag.onDragEnd}
+          onDragCancel={drag.onDragCancel}
         >
           {apps.length === 0 && <EmptyBoard onNew={() => sheet.openNew()} />}
           <div data-tour="board" className="-mx-4 flex min-h-0 flex-1 gap-2.5 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6">
@@ -253,7 +261,7 @@ export function PipelinePage() {
             </SortableContext>
           </div>
           <DragOverlay dropAnimation={null}>
-            {draggedCard && <div className="w-68"><ApplicationCard app={draggedCard} reminder={reminders.get(draggedCard.id)} overlay /></div>}
+            {drag.card && <div className="w-68"><ApplicationCard app={drag.card} reminder={reminders.get(drag.card.id)} overlay /></div>}
           </DragOverlay>
         </DndContext>
       )}

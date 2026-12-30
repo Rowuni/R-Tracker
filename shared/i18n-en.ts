@@ -92,7 +92,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Entreprise': 'Company',
   'Poste': 'Position',
   'Statut': 'Status',
-  'Lien': 'Link',
   'Lieu': 'Location',
   'Mode de travail': 'Work mode',
   'Source': 'Source',
@@ -138,7 +137,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Serveur injoignable : vérifiez que l’application est bien démarrée.': 'Server unreachable: check that the app is running.',
   'Réponse inattendue du serveur ({0})': 'Unexpected server response ({0})',
   'Une erreur inattendue est survenue': 'An unexpected error occurred',
-  'Le lien doit être une adresse web (https://…)': 'The link must be a web address (https://…)',
 
   // Accord en nombre (pluralize)
   'candidature': 'application',
@@ -198,7 +196,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Paramètres': 'Settings',
   'Trouver': 'Find',
   'Suivre': 'Track',
-  'Trier': 'Sort',
   'Navigation': 'Navigation',
   'Navigation principale': 'Main navigation',
   'Actions': 'Actions',
@@ -289,7 +286,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Objectif atteint {0} semaines d’affilée': 'Goal reached {0} weeks in a row',
   'Régler les objectifs': 'Set goals',
   '/ {0} cette semaine': '/ {0} this week',
-  '{0} cette semaine': '{0} this week',
   'objectif {0}': 'goal {0}',
   'Actions à mener': 'To do',
   '{0} à mener maintenant': '{0} due now',
@@ -341,7 +337,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Trouver des offres avec une IA': 'Find offers with an AI',
   'Dans {0}, décrivez une fois ce que vous cherchez : métier, ville, dates, et l’importance de chaque critère.':
     'In {0}, describe once what you are looking for: role, city, dates, and how much each criterion matters.',
-  'Trier les offres': 'Sort offers',
   'Raccourcis clavier': 'Keyboard shortcuts',
 
   // Pipeline et colonnes
@@ -545,7 +540,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Poste non précisé': 'Position not specified',
   'Début': 'Start',
   'Fiche': 'Details',
-  'ouvrir l’annonce': 'open the job ad',
   '{0} ouvrir l’annonce': '{0} open the job ad',
   '{0}{1}{2}{3} décider': '{0}{1}{2}{3} decide',
   '{0}…{1} noter': '{0}…{1} rate',
@@ -1149,11 +1143,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Aucune nouvelle version à installer.': 'No new version to install.',
   'Une installation est déjà en cours.': 'An installation is already in progress.',
   'Téléchargement impossible : êtes-vous connecté à Internet ?': 'Download failed: are you connected to the Internet?',
-  'Le fichier téléchargé ne correspond pas à celui publié : rien n’a été installé.': 'The downloaded file does not match the published one: nothing was installed.',
-  'Archive illisible : rien n’a été installé.': 'Unreadable archive: nothing was installed.',
-  'Impossible d’écrire dans le dossier de R-Tracker ({0}) : téléchargez la nouvelle version à la main.': 'Cannot write to the R-Tracker folder ({0}): download the new version manually.',
-  'La nouvelle version ne démarre pas sur cet ordinateur : rien n’a été changé.': 'The new version does not start on this computer: nothing was changed.',
-  'Impossible de remplacer le programme ({0}) : téléchargez la nouvelle version à la main.': 'Cannot replace the program ({0}): download the new version manually.',
   'Versions expérimentales': 'Experimental versions',
   'Code de test': 'Test code',
   'Donné par Rowuni aux personnes qui essaient une nouveauté.': 'Given by Rowuni to people who try out something new.',
@@ -1349,7 +1338,6 @@ export const EN: Readonly<Record<string, string>> = {
   'Lagon': 'Lagoon',
   'Lancez {0}, puis tapez {1} : « r-tracker » doit apparaître comme connecté. Il le reste dans tous vos projets.': 'Run {0}, then type {1}: “r-tracker” should show as connected. It stays connected in all your projects.',
   'Le menu': 'The menu',
-  'Le pipeline': 'The pipeline',
   'Le tableau de bord': 'The dashboard',
   'Les chemins du bloc sont ceux de R-Tracker sur cet ordinateur : ils sont remplis pour vous, ne les modifiez pas. Si vous déplacez R-Tracker, revenez copier le nouveau bloc. R-Tracker n’a pas besoin d’être ouvert pendant la conversation.': 'The paths in the block are those of R-Tracker on this computer: they are filled in for you, do not change them. If you move R-Tracker, come back and copy the new block. R-Tracker does not need to be open during the conversation.',
   'Lisez sa réponse': 'Read its answer',
