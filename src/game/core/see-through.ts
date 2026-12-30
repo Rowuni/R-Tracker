@@ -1,3 +1,5 @@
+import type { Box } from './colliders';
+
 type Vec = readonly [number, number, number];
 
 /** Quelque chose d'assez grand pour cacher le renard. */
@@ -10,6 +12,8 @@ export interface Screen {
   yaw?: number;
   bottom: number;
   top: number;
+  /** Ses volumes, un par un : perché sur un toit, le renard n'est caché que par ce qui dépasse. */
+  parts?: readonly Box[];
   /** Montre l'objet plus ou moins : 1, plein ; vers 0, transparent. `order` : rang de dessin, du plus loin au plus proche. */
   show: (opacity: number, order: number) => void;
 }
@@ -43,6 +47,15 @@ export function crosses({ x, z, hx, hz, yaw = 0, bottom, top }: Omit<Screen, 'sh
   return true;
 }
 
+/** Vrai si le renard est au-dessus de cet objet, sur un toit ou en vol. */
+const perched = ({ x, z, hx, hz, yaw = 0, bottom }: Screen, [px, py, pz]: Vec): boolean => {
+  const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+  return py > bottom + 1.5 && Math.abs((px - x) * cos - (pz - z) * sin) < hx + 0.5 && Math.abs((px - x) * sin + (pz - z) * cos) < hz + 0.5;
+};
+/** Vrai si un de ses volumes passe devant le renard ; un peu sous le sommet, pour ne pas compter le toit sous ses pattes. */
+const hides = (parts: readonly Box[], camera: Vec, [x, y, z]: Vec): boolean =>
+  parts.some((box) => crosses({ x: box.x, z: box.z, hx: box.hx, hz: box.hz, yaw: Math.atan2(box.sin, box.cos), bottom: -Infinity, top: box.top - 0.2 }, camera, [x, y + 0.8, z]));
+
 /** Efface en douceur, et en entier, les bâtiments et les arbres placés entre la caméra et le renard. */
 export class SeeThrough {
   private readonly screens = new Map<Screen, { opacity: number; order: number }>();
@@ -73,7 +86,7 @@ export class SeeThrough {
       const close = away - screen.hx - screen.hz < reach;
       if (!close && state.opacity === 1) return;
       const inside = close && crosses(screen, camera, camera);
-      const hidden = close && targets.some((target) => crosses(screen, camera, target));
+      const hidden = close && (screen.parts && perched(screen, subject) ? hides(screen.parts, camera, subject) : targets.some((target) => crosses(screen, camera, target)));
       const wanted = inside ? INSIDE : hidden ? FAINT : 1;
       const changed = state.opacity !== wanted;
       if (changed) {

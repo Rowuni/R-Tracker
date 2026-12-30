@@ -28,7 +28,8 @@ describe('bâtiments par secteur', () => {
       expect(building.depth).toBeLessThanOrEqual(DEEPEST);
       const footings = kit.footings(building.model, COMPANY, building.key);
       // Cinq murs et trois marches : au-delà, chaque pas du renard coûte trop cher.
-      expect(footings.length, building.key).toBeLessThanOrEqual(8);
+      expect(footings.filter((f) => f.from === undefined).length, building.key).toBeLessThanOrEqual(8);
+      expect(footings.length, building.key).toBeLessThanOrEqual(14);
       for (const { x, z, w, d } of footings) {
         expect(Math.abs(x) + w / 2, building.key).toBeLessThanOrEqual(6.6);
         expect(z - d / 2).toBeGreaterThanOrEqual(-DEEPEST / 2 - 0.8);

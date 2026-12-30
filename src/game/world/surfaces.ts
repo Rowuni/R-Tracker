@@ -72,7 +72,7 @@ export class Surfaces {
     const cells = new Uint8Array((side + 2) ** 2);
     for (let j = -1; j <= side; j++) {
       for (let i = -1; i <= side; i++) cells[i + 1 + (j + 1) * (side + 2)] = this.at(x0 + (i + 0.5) * TILE, z0 + (j + 0.5) * TILE);
-      if (j % 16 === 0) yield;
+      if (j % 8 === 0) yield;
     }
     return cells;
   }
@@ -102,7 +102,7 @@ export class Surfaces {
       data.triangle(p, s, t);
     };
     for (let j = 0; j < side; j++) {
-      if (j % 16 === 0) yield;
+      if (j % 8 === 0) yield;
       const [z, south] = [z0 + j * TILE, z0 + (j + 1) * TILE];
       for (let i = 0; i < side;) {
         const kind = kindAt(i, j);

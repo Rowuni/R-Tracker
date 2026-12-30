@@ -1,6 +1,7 @@
 import { isTypingTarget } from '@/hooks/use-hotkeys';
 
 import { KEY_ACTIONS, type KeyAction, type Keys } from './keys';
+import { PAD_BUTTONS, PAD_TWINS } from './pad';
 
 export type Command = 'interact' | 'jump' | 'map' | 'menu' | 'view' | 'turn' | 'sniff' | 'rocket' | 'new' | 'console';
 
@@ -11,14 +12,19 @@ const FIXED: Readonly<Record<string, KeyAction | 'menu' | 'console'>> = {
   ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'interact', Escape: 'menu', Backquote: 'console',
 };
 const isMove = (action: string): action is Move => action in MOVES;
-/** Boutons d'une manette standard : A, B, X, Y, gâchettes hautes, puis les autres. */
-const BUTTONS: readonly (Command | null)[] = ['interact', 'jump', 'sniff', 'map', 'turn', 'turn', null, null, 'map', 'menu', null, 'view', 'rocket'];
+/** Ce que fait chaque bouton d'une manette standard. */
+const BUTTONS: ReadonlyMap<number, Command> = new Map([
+  ...Object.entries(PAD_BUTTONS).map(([action, button]) => [button, action as Command] as const),
+  ...Object.entries(PAD_TWINS).map(([button, action]) => [Number(button), action] as const),
+]);
 
 /** Ce que fait la manette quand une fenêtre est ouverte. */
 export type PadKey = 'confirm' | 'back' | 'previous' | 'next';
 const PAD_KEYS: Readonly<Record<number, PadKey>> = { 0: 'confirm', 1: 'back', 9: 'back', 12: 'previous', 14: 'previous', 13: 'next', 15: 'next' };
 
 const DEAD_ZONE = 0.18;
+/** Stick assez poussé pour dire que l'on joue à la manette : au repos, un vieux stick dérive. */
+const USED = 0.35;
 
 /** Clavier, souris et manette, ramenés à une direction et à quelques commandes. */
 export class Input {
@@ -35,14 +41,16 @@ export class Input {
   private readonly onCommand: (command: Command) => void;
   private readonly onTap: (x: number, y: number) => void;
   private readonly onPad: (key: PadKey) => void;
+  private readonly onPadUsed: (id: string) => void;
   private drag: { id: number; x: number; y: number; moved: number; time: number } | null = null;
   private bound: Keys | null = null;
   private readonly abort = new AbortController();
 
-  constructor(element: HTMLElement, keys: Keys, onCommand: (command: Command) => void, onTap: (x: number, y: number) => void, onPad: (key: PadKey) => void) {
+  constructor(element: HTMLElement, keys: Keys, onCommand: (command: Command) => void, onTap: (x: number, y: number) => void, onPad: (key: PadKey) => void, onPadUsed: (id: string) => void) {
     this.keys = new Map();
     this.bind(keys);
     this.onPad = onPad;
+    this.onPadUsed = onPadUsed;
     this.element = element;
     this.onCommand = onCommand;
     this.onTap = onTap;
@@ -70,9 +78,9 @@ export class Input {
     this.held?.clear();
   }
 
-  /** Vrai tant que la touche de cette action est enfoncée. */
-  holds(action: KeyAction): boolean {
-    return [...this.held.values()].includes(action);
+  /** Vrai tant que la touche ou le bouton de cette action est enfoncé. */
+  holds(action: Exclude<Command, 'menu' | 'console'>): boolean {
+    return this.enabled && ([...this.held.values()].includes(action) || this.pressed.has(PAD_BUTTONS[action]));
   }
 
   private readonly keyDown = (e: KeyboardEvent): void => {
@@ -120,12 +128,14 @@ export class Input {
     let y = 0;
     let run = false;
     const pad = typeof navigator.getGamepads === 'function' ? navigator.getGamepads().find((p) => p !== null && p.connected) : null;
+    if (pad?.axes.some((axis) => Math.abs(axis) > USED)) this.onPadUsed(pad.id);
     pad?.buttons.forEach((button, i) => {
       const fresh = button.pressed && !this.pressed.has(i);
       if (button.pressed) this.pressed.add(i);
       else this.pressed.delete(i);
       if (!fresh) return;
-      const command = BUTTONS[i];
+      this.onPadUsed(pad.id);
+      const command = BUTTONS.get(i);
       if (!this.enabled && PAD_KEYS[i]) this.onPad(PAD_KEYS[i]);
       else if (this.enabled && command) this.onCommand(command);
     });

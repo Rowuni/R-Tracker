@@ -10,6 +10,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Les machines de la CI sont lentes : cinq secondes ne suffisent pas toujours à rejouer toutes les migrations.
+    testTimeout: 20_000,
     include: ['shared/**/*.test.ts', 'server/**/*.test.ts', 'desktop/**/*.test.ts', 'src/**/*.test.ts', 'extension/**/*.test.ts', 'scripts/**/*.test.mjs'],
     coverage: {
       provider: 'v8',

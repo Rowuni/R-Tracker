@@ -14,8 +14,9 @@ import { DECKS, ESPLANADE, KERB, PIER_HEAD, PLAZA, POND, PORT, QUAYS, ROAD, SERV
 import type { Terrain } from '../world/terrain';
 import { PHASE_ICONS, TONE_COLORS } from '../world/tones';
 import { PixelIcon } from './pixels';
-import { labelOf } from './keys';
-import { FAR_HINT, FAR_NAME, PORT_HINT, PORT_NAME, SERVICE_HINTS, SERVICE_NAMES } from './texts';
+import type { Keys } from '../core/keys';
+import { signOf, useDevice } from './device';
+import { FAR_CLOSED, FAR_HINT, FAR_NAME, PORT_HINT, PORT_NAME, SERVICE_HINTS, SERVICE_NAMES } from './texts';
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
@@ -222,8 +223,7 @@ const PORT_MARK = { x: PORT.x - 6, z: PORT.z + 4 } as const;
 
 interface MinimapProps extends MapProps {
   size: MapSize;
-  /** Touche qui ouvre le plan. */
-  mapKey: string;
+  keys: Keys;
   /** Montre aussi les grappes et les canetons. */
   nose: boolean;
   /** Rue où l'on se trouve, s'il y en a une. */
@@ -233,8 +233,9 @@ interface MinimapProps extends MapProps {
 }
 
 /** Plan en haut de l'écran, centré sur le joueur, à la taille qu'on veut. */
-export function Minimap({ engine, companies, lots, size: mapSize, mapKey, nose, street, onResize, onOpen }: MinimapProps) {
+export function Minimap({ engine, companies, lots, size: mapSize, keys, nose, street, onResize, onOpen }: MinimapProps) {
   const { side: pixels, range } = SIZES[mapSize];
+  const device = useDevice();
   const step = (by: number) => onResize(MAP_SIZES[MAP_SIZES.indexOf(mapSize) + by] ?? mapSize);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -311,7 +312,7 @@ export function Minimap({ engine, companies, lots, size: mapSize, mapKey, nose, 
   return (
     <div className="g-card pointer-events-auto relative max-w-[46vw] overflow-hidden" style={{ width: pixels }}>
       <div className="relative max-h-[60vh]" style={{ aspectRatio: 1 }}>
-        <button type="button" onClick={onOpen} title={t('Plan de la ville ({0})', labelOf(mapKey))} aria-label={t('Plan de la ville')} className="block size-full -outline-offset-4!">
+        <button type="button" onClick={onOpen} title={t('Plan de la ville ({0})', signOf('map', keys, device))} aria-label={t('Plan de la ville')} className="block size-full -outline-offset-4!">
           <canvas ref={ref} width={pixels * 2} height={pixels * 2} className="size-full" />
         </button>
         <div className="absolute right-1 bottom-1 flex">
@@ -345,6 +346,8 @@ interface Stop {
   z: number;
   color: number;
   icon: IconId;
+  /** Encore fermé : ni bus, ni guide. */
+  locked?: boolean;
   /** Colonne du pipeline ; absente pour les lieux de la ville. */
   status?: string;
 }
@@ -357,20 +360,20 @@ export function TownMap({ engine, companies, lots, onTravel, onGuide }: TownMapP
   const [query, setQuery] = useState('');
   const [hovered, setHovered] = useState<string | null>(null);
   const [column, setColumn] = useState<string | null>(null);
-  const { layout } = engine;
+  const { layout, open } = engine;
   const pipeline = usePipeline();
   const stops = useMemo<Stop[]>(() => {
     const places: Omit<Stop, 'text'>[] = [
       ...SERVICE_SITES.map(({ id, x, z, yaw }) => ({ key: id, name: SERVICE_NAMES[id], hint: SERVICE_HINTS[id], icon: id, target: { service: id }, x: x - Math.sin(yaw) * 5, z: z - Math.cos(yaw) * 5, color: 0xfff8ea })),
       { key: 'port', name: PORT_NAME, hint: PORT_HINT, icon: 'port', target: { spot: 'port' }, ...PORT_MARK, color: 0xfff8ea },
-      { key: 'far', name: FAR_NAME, hint: FAR_HINT, icon: 'bridge', target: { spot: 'far' }, x: layout.bridge.x, z: layout.bridge.z, color: 0xfff8ea },
+      { key: 'far', name: FAR_NAME, hint: open ? FAR_HINT : FAR_CLOSED, icon: open ? 'bridge' : 'lock', locked: !open, target: { spot: 'far' }, x: layout.bridge.x, z: layout.bridge.z, color: 0xfff8ea },
       ...companyMarks(companies, lots, layout).map(({ company, ...mark }) => ({
         ...mark, key: `c-${company.key}`, name: company.name, icon: PHASE_ICONS[company.phase], target: { company: company.key }, status: company.status,
         hint: [pipeline.get(company.status).label, t('Rue {0}', company.place.label), ...[...company.applications, ...company.rejected, ...company.abandoned].slice(0, 6).map((a) => a.position)].filter(Boolean).join(' · '),
       })),
     ];
     return places.map((place) => ({ ...place, text: normalizeText(`${place.name} ${place.hint}`) }));
-  }, [companies, lots, layout, pipeline]);
+  }, [companies, lots, layout, open, pipeline]);
   /** Légende : les colonnes de la personne, avec leurs couleurs, et combien d'entreprises y sont. */
   const legend = useMemo(() => {
     const counts = new Map<string, number>();
@@ -402,8 +405,10 @@ export function TownMap({ engine, companies, lots, onTravel, onGuide }: TownMapP
             <li key={s.key} onMouseEnter={() => setHovered(s.key)} onMouseLeave={() => setHovered(null)} className={cn('flex items-center gap-2 p-2', hovered === s.key && 'bg-(--g-soft)')}>
               <span aria-hidden className="grid size-8 shrink-0 place-items-center border-2 border-(--g-ink)" style={{ background: css(s.color) }}><PixelIcon id={s.icon} className="size-6" /></span>
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{s.name}</p><p className="truncate text-xs text-(--g-dim)">{s.hint}</p></div>
+              {!s.locked && <>
               <button type="button" className="g-btn g-btn-small g-btn-icon !w-8" onClick={() => onGuide(s.target)} aria-label={t('Me guider vers {0}', s.name)} title={t('Me guider')}><MapPin /></button>
               <button type="button" className="g-btn g-btn-small g-btn-icon !w-8" onClick={() => onTravel(s.target)} aria-label={t('Prendre le bus vers {0}', s.name)} title={t('Prendre le bus')}><Bus /></button>
+              </>}
             </li>
           ))}
           {shown.length > LISTED && <li className="py-3 text-center text-sm text-(--g-dim)">{t('Et {0} autres. Cherchez par nom.', shown.length - LISTED)}</li>}
@@ -580,7 +585,7 @@ function Atlas({ engine, stops, shown, hovered, onHover, onTravel }: AtlasProps)
           const moved = drag.current?.moved ?? 0;
           drag.current = null;
           const stop = moved <= 4 ? under(e) : null;
-          if (stop) onTravel(stop.target);
+          if (stop && !stop.locked) onTravel(stop.target);
         }}
         onPointerCancel={() => { drag.current = null; }}
         onPointerLeave={() => { if (!drag.current) onHover(null); }}

@@ -1,4 +1,4 @@
-import { box, cyl, pair, place, round, type Model, type Prim } from '../core/model';
+import { ball, box, cyl, pair, place, round, type Model, type Prim } from '../core/model';
 
 /** Une voiture que l'on peut conduire. Elle regarde vers +z. */
 export interface Car {
@@ -16,6 +16,8 @@ export interface Car {
   seat: { y: number; z: number };
   /** Un moteur qui gronde. */
   muscle: boolean;
+  /** Un vélo : deux roues, pas de moteur, et l'on se penche dans les virages. */
+  bike?: true;
 }
 
 const TIRE = 0x23202a;
@@ -79,12 +81,46 @@ const camaro: Car = {
   ],
 };
 
-/** Du plus courant au plus rare. */
-export const CARS: readonly Car[] = [0xd9655b, 0x4a8fbf, 0xf2b632, 0x5f9d6f, 0xe9ecef].map(cityCar).concat(camaro);
-/** La dernière : elle ne dort pas en ville tous les jours. */
-export const CAMARO = CARS.length - 1;
+type Spot = readonly [y: number, z: number];
+/** Tube du cadre, entre deux points vus de côté. */
+const tube = ([y0, z0]: Spot, [y1, z1]: Spot, color: number, width = 0.09): Prim => {
+  const length = Math.hypot(y1 - y0, z1 - z0);
+  return box(0, (y0 + y1) / 2 - length / 2, (z0 + z1) / 2, width, length, width, color, { turn: [Math.atan2(z1 - z0, y1 - y0), 0, 0] });
+};
+const RIM = 0.44;
+const bikeWheel: Model = [
+  ...Array.from({ length: 22 }, (_, i) => {
+    const a = (i / 22) * Math.PI * 2;
+    return box(0, Math.sin(a) * (RIM - 0.05) - 0.05, Math.cos(a) * (RIM - 0.05), 0.1, 0.1, 0.1, TIRE);
+  }),
+  ...[0, 1, 2].map((i) => box(0, -RIM + 0.08, 0, 0.0625, (RIM - 0.08) * 2, 0.0625, 0xd5dbe3, { turn: [(i / 3) * Math.PI, 0, 0] })), box(0, -0.07, 0, 0.19, 0.14, 0.14, 0x8f99a8),
+];
+/** Vélo de ville, son panier et sa sonnette. */
+const bicycle = (color: number): Car => {
+  const [rear, front, crank, saddle, head, bars]: Spot[] = [[RIM, -0.75], [RIM, 0.85], [0.5, -0.2], [1.02, -0.36], [1, 0.6], [1.26, 0.54]];
+  return {
+    voxel: 0.0625, width: 0.7, length: 2.5, top: 13, push: 7, seat: { y: 0.74, z: -0.12 }, muscle: false, bike: true,
+    axle: { x: 0, front: front[1], rear: rear[1], radius: RIM },
+    wheel: bikeWheel,
+    body: [
+      tube(rear, crank, color), tube(rear, saddle, color), tube(crank, saddle, color, 0.11), tube(crank, head, color, 0.11), tube(saddle, head, color, 0.11), tube(front, head, 0xd5dbe3), tube(head, bars, 0xd5dbe3),
+      box(0, 1.02, -0.38, 0.25, 0.09, 0.38, 0x5b3a26), box(0, 1.24, 0.52, 0.69, 0.07, 0.07, 0xd5dbe3), ...pair(box(0.32, 1.22, 0.47, 0.13, 0.1, 0.19, 0x5b3a26)), ball(0.17, 1.29, 0.52, 0.1, 0.1, 0.1, 0xf2c14e),
+      // Panier d'osier, porte-bagages et feux
+      box(0, 0.92, 0.88, 0.5, 0.32, 0.38, 0xc08a50), box(0, 1, 0.88, 0.38, 0.26, 0.26, 0, { cut: true }), box(0, 1.1, 0.88, 0.52, 0.0625, 0.4, 0x9a6936), box(0, 0.94, -0.78, 0.25, 0.0625, 0.44, 0x8f99a8), box(0, 0.8, 1.08, 0.13, 0.13, 0.07, 0xffe9a8, { glow: 'light' }), box(0, 0.86, -1.02, 0.13, 0.1, 0.07, 0xff3b30, { glow: 'light' }),
+      ...pair(box(0.13, 0.46, -0.2, 0.13, 0.09, 0.19, 0x37414f)),
+    ],
+  };
+};
+
+const CITY_CARS: readonly Car[] = [0xd9655b, 0x4a8fbf, 0xf2b632, 0x5f9d6f, 0xe9ecef].map(cityCar);
+/** Elle ne dort pas en ville tous les jours. */
+export const CAMARO = CITY_CARS.length;
+const BICYCLES: readonly Car[] = [0x2f9e8f, 0xf2842b, 0xd8433f, 0xf5efe2].map(bicycle);
+/** Tout ce qui se conduit : les voitures, du plus courant au plus rare, puis les vélos. */
+export const CARS: readonly Car[] = [...CITY_CARS, camaro, ...BICYCLES];
+export const BIKES: readonly number[] = BICYCLES.map((_, i) => CAMARO + 1 + i);
 
 /** Voiture à l'arrêt, d'un seul bloc. */
 export const parkedCar = ({ body, wheel, axle: { x, front, rear, radius } }: Car): Model => [
-  ...body, ...[front, rear].flatMap((z) => [-1, 1].flatMap((s) => place(wheel, s * x, radius, z))),
+  ...body, ...[front, rear].flatMap((z) => (x === 0 ? [0] : [-1, 1]).flatMap((s) => place(wheel, s * x, radius, z))),
 ];

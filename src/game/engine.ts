@@ -4,6 +4,7 @@ import { Actor } from './core/actor';
 import { GameAudio } from './core/audio';
 import { carBody, drive } from './core/drive';
 import { Effects } from './core/effects';
+import { DASH, FLOAT, fly } from './core/flight';
 import { Input, type Command, type PadKey } from './core/input';
 import { Kit } from './core/kit';
 import { ColliderView, FrameClock } from './core/debug';
@@ -13,12 +14,13 @@ import { Notebook, notebookRect } from './core/notebook';
 import { PageHole } from './core/page-hole';
 import { ISO_FOV, ISO_PITCH, aside, blend, distanceOf, ease, facing, heightAt, nearestCorner, positionOf, readable, screenRect, turnBetween, type ScreenRect, type Shot, type Surface } from './core/shot';
 import { Trail } from './core/trail';
-import { CAMARO, CARS } from './models/cars';
-import { DUCKLING, HATS, HAT_AT, foxRig } from './models/characters';
+import { BIKES, CAMARO, CARS } from './models/cars';
+import { DUCKLING, HATS, HAT_AT, PROPELLER, PROPELLER_AT, foxRig } from './models/characters';
 import { ARROW } from './models/furniture';
 import type { Target } from './quests';
 import type { Save, TimeMode, ViewMode } from './save';
 import type { City } from './world/addresses';
+import { GARAGE_STOP } from './world/hub';
 import { PORT_STOP, SERVICE_SITES, WATER_LEVEL, createLayout, doorstep, type Layout } from './world/layout';
 import { Room, type RoomData } from './world/room';
 import { Sky, Water } from './world/sky';
@@ -52,11 +54,25 @@ export interface EngineEvents {
   onOpened(company: string): void;
   /** Manette, quand une fenêtre est ouverte. */
   onPad(key: PadKey): void;
-  onFar(): void;
-  /** Au volant, ou descendu de voiture. */
-  onRide(riding: boolean): void;
+  /** Une manette sert à jouer ; `id` : son nom, d'après le navigateur. */
+  onPadUsed(id: string): void;
+  /** Demi-tour : l'eau est trop froide, le vent trop fort, ou l'autre île encore fermée. */
+  onFar(why: Limit): void;
+  /** En vol, ou posé. */
+  onFly(flying: boolean): void;
+  /** Au volant, à vélo, ou descendu. */
+  onRide(riding: 'car' | 'bike' | null): void;
+  /** Ce que contient désormais le garage. */
+  onGarage(kind: number | null): void;
   /** Nom de la rue où l'on vient d'entrer ; null ailleurs. */
   onStreet(name: string | null): void;
+}
+
+export type Limit = 'water' | 'wind' | 'bridge';
+
+/** Les adresses, et si le pont mène à l'autre île. */
+export interface CityPlan extends City {
+  open: boolean;
 }
 
 export type Outfit = Pick<Save, 'hat' | 'coat' | 'scarf'>;
@@ -128,6 +144,10 @@ const ARRIVAL = 170;
 /** Au-delà, un trajet se prolonge avant que la traînée ne s'arrête. */
 const PROLONG = 45;
 const SWIM = 3.8;
+/** Jusqu'où l'on s'éloigne du rivage à la nage, puis dans les airs, en mètres. */
+const [OFFSHORE, ALOFT] = [20, 75];
+/** Touche de saut encore tenue quand l'élan retombe sous cette vitesse : on décolle. */
+const LIFT_OFF = 3;
 const JUMP = 8.6;
 const GRAVITY = 23;
 const RADIUS = 0.48;
@@ -146,6 +166,9 @@ const SAME_PLACE: Partial<Record<PanelId, PanelId>> = { export: 'import', backup
 const SCENT_STEP = 1.3;
 /** À partir de cette largeur, un tableau laisse au renard la place de s'asseoir à côté. */
 const WIDE = 2.5;
+
+/** Ce qui autorise le son dans un navigateur. */
+const GESTURES = ['keydown', 'pointerdown'] as const;
 
 /** Le jeu lui-même, sans rien savoir de React : il reçoit des données et annonce ce qui se passe. */
 export class Engine {
@@ -168,6 +191,11 @@ export class Engine {
   private actor!: Actor;
   private outfit: Outfit | null = null;
   private hat: Group | null = null;
+  /** Hélice de la casquette, si le renard la porte. */
+  private blades: Group | null = null;
+  private flying = false;
+  /** Recul de la caméra en vol, de 0 à 1. */
+  private soar = 0;
   terrain!: Terrain;
   private town!: Town;
   private sky!: Sky;
@@ -177,7 +205,7 @@ export class Engine {
   private place: Place | null = null;
   private zone!: Zone;
   private companies: readonly Company[] = [];
-  private city: City = { lots: {}, size: [1, 1] };
+  private city: CityPlan = { lots: {}, size: [1, 1], open: true };
   /** Ville plus grande, bâtie en arrière-plan pendant que l'on joue. */
   private works: { job: Job<World>; announce: boolean } | null = null;
   private disposed = false;
@@ -188,6 +216,9 @@ export class Engine {
   private seek: { from: Point; to: Point; extend: boolean } | null = null;
   private legEnd: Point | null = null;
   private ride: Ride | null = null;
+  private garage: number | null;
+  /** Mètres roulés depuis le dernier cliquetis de la chaîne. */
+  private chain = 0;
   readonly deeds: Deeds = { walked: 0, ran: 0, looked: 0, jumped: 0, sniffed: 0 };
   private readonly boxes = new ColliderView();
   private readonly clock = new FrameClock();
@@ -274,6 +305,7 @@ export class Engine {
     this.day = day;
     this.foundGrapes = save.grapes.day === day ? save.grapes.found : [];
     this.foundDucklings = save.ducklings;
+    this.garage = save.garage;
     this.timeMode = save.time;
     this.kit = new Kit();
     this.effects = new Effects();
@@ -300,13 +332,13 @@ export class Engine {
     this.scene.add(this.marker, this.line.object, this.boxes.object);
     this.shot = this.origin = this.base(0);
 
-    this.input = new Input(canvas, save.keys, (command) => this.command(command), (x, y) => this.tap(x, y), (key) => events.onPad(key));
+    this.input = new Input(canvas, save.keys, (command) => this.command(command), (x, y) => this.tap(x, y), (key) => events.onPad(key), (id) => events.onPadUsed(id));
     this.input.enabled = false;
     this.observer = new ResizeObserver(() => this.resize());
   }
 
   /** Bâtit la ville sans figer la page, puis prépare la carte graphique : au lever du rideau, tout est prêt. */
-  async load(companies: readonly Company[], city: City, onProgress: (done: number) => void): Promise<boolean> {
+  async load(companies: readonly Company[], city: CityPlan, onProgress: (done: number) => void): Promise<boolean> {
     const { save } = this;
     const alive = () => !this.disposed;
     this.companies = companies;
@@ -335,6 +367,7 @@ export class Engine {
     if (!alive()) return false;
     onProgress(1);
     document.addEventListener('visibilitychange', this.onVisibility);
+    for (const gesture of GESTURES) window.addEventListener(gesture, this.wake);
     this.last = performance.now();
     this.frame = requestAnimationFrame(this.loop);
     this.input.enabled = !this.paused;
@@ -345,14 +378,15 @@ export class Engine {
 
   private *construct(layout: Layout, companies: readonly Company[], { lots }: City, onProgress: (done: number) => void = () => undefined, shift = 0): Job<World> {
     const terrain = createTerrain(layout);
-    // Une partie enregistrée au large, ou dans une ville qui a changé de forme, repart de la place.
-    if (!this.town && terrain.shore(this.player.x, this.player.z) > 8) {
+    // Une partie enregistrée au large, sur l'île encore fermée, ou dans une ville qui a changé de forme, repart de la place.
+    if (!this.town && (terrain.shore(this.player.x, this.player.z) > 8 || (!this.city.open && this.player.x < layout.bridge.x))) {
       this.player.set(0, 0, 13);
       this.heading = Math.PI;
     }
-    const town = new Town(this.kit, layout, terrain, this.effects, this.day);
+    const town = new Town(this.kit, layout, terrain, this.effects, this.day, this.city.open);
     town.setCompanies(companies, lots, false);
     yield* town.build();
+    town.setGarage(this.garage);
     town.hideGrapes(this.foundGrapes);
     town.hideDucklings(this.foundDucklings);
     onProgress(0.12);
@@ -410,7 +444,7 @@ export class Engine {
   }
 
   /** `announce` : montre les nouvelles entreprises en train d'apparaître. */
-  setCompanies(companies: readonly Company[], city: City, announce: boolean): void {
+  setCompanies(companies: readonly Company[], city: CityPlan, announce: boolean): void {
     const [before, addresses] = [this.companies, this.city];
     this.companies = companies;
     this.city = city;
@@ -420,6 +454,12 @@ export class Engine {
       const shift = layout.far.town.east - this.layout.far.town.east;
       this.works = { job: announce ? this.construct(layout, before, addresses, undefined, shift) : this.construct(layout, companies, city, undefined, shift), announce };
     } else this.works = null;
+    if (city.open !== addresses.open) {
+      this.town.setBridge(city.open, announce);
+      if (city.open && announce) this.audio.play('build');
+      if (!city.open && !this.room) this.settle();
+      this.lineStale = true;
+    }
     this.populate(announce);
   }
 
@@ -431,7 +471,7 @@ export class Engine {
     }
     this.lineStale = true;
     // Bâtiment apparu à l'endroit où se trouve le joueur.
-    if (this.room === null) this.settle();
+    if (this.room === null && !this.flying) this.settle();
   }
 
   /** Avance les travaux d'agrandissement ; à la fin, la nouvelle ville remplace l'ancienne. */
@@ -488,6 +528,9 @@ export class Engine {
 
   /** Pose le joueur au sol, hors des murs. */
   private settle(): void {
+    // L'autre île vient de se refermer : une autre recherche, ou une base d'essai.
+    if (!this.room && !this.city.open && this.player.x < this.layout.bridge.x) this.player.set(0, 0, 13);
+    this.setFlying(false);
     const { x, z } = this.zone.colliders.pushBody(this.player.x, this.player.y, this.player.z, this.heading);
     this.player.x = x;
     this.player.z = z;
@@ -511,6 +554,19 @@ export class Engine {
     this.hat = this.kit.object(HATS[hat], { voxel: 0.0625 }, `hat:${hat}`);
     this.hat.position.set(...HAT_AT);
     this.actor.bone('head').add(this.hat);
+    this.blades = null;
+    if (hat === 'propeller') {
+      this.blades = this.kit.object(PROPELLER, { voxel: 0.0625 }, 'propeller');
+      this.blades.position.set(...PROPELLER_AT);
+      this.hat.add(this.blades);
+    } else this.setFlying(false);
+  }
+
+  private setFlying(flying: boolean): void {
+    if (flying === this.flying) return;
+    this.flying = flying;
+    if (!flying) this.audio.propeller(null);
+    this.events.onFly(flying);
   }
 
   configure({ sound, music, shadows, time, keys, owned }: Pick<Save, 'sound' | 'music' | 'shadows' | 'time' | 'keys' | 'owned'>): void {
@@ -541,6 +597,9 @@ export class Engine {
     this.audio.suspend(document.hidden);
     this.last = performance.now();
   };
+
+  /** Le premier geste suffit à lancer la musique, même si l'on ne fait que marcher. */
+  private readonly wake = (): void => this.audio.unlock();
 
   /** Change de sujet : la caméra glisse vers lui, le monde continue. */
   show(view: View | null): void {
@@ -696,8 +755,10 @@ export class Engine {
     }
     // La vitesse élargit la vue.
     const fov = (aspect < 1 ? 60 : FOV) + Math.min(14, speed * 0.42);
-    if (this.ride) return { x: focus.x, y: focus.y + 1.6, z: focus.z, yaw: this.yaw, pitch: this.pitch, height: heightAt(Math.max(this.distance, 8.5), fov), fov };
-    return { x: focus.x, y: focus.y + 1.35, z: focus.z, yaw: this.yaw, pitch: this.pitch, height: heightAt(this.distance, fov), fov };
+    if (this.ride) return { x: focus.x, y: focus.y + 1.6, z: focus.z, yaw: this.yaw, pitch: this.pitch, height: heightAt(Math.max(this.distance, CARS[this.ride.kind].bike ? 6.5 : 8.5), fov), fov };
+    // En vol, un peu de recul : on voit la ville sous ses pattes.
+    this.soar += ((this.flying ? 1 : 0) - this.soar) * Math.min(1, dt * 1.8);
+    return { x: focus.x, y: focus.y + 1.35, z: focus.z, yaw: this.yaw, pitch: this.pitch, height: heightAt(this.distance * (1 + this.soar * 0.35), fov), fov };
   }
 
   private isoShot(dt: number, dyaw: number, dzoom: number): Shot {
@@ -714,7 +775,8 @@ export class Engine {
 
   /** Piste du renard : vers le but choisi, sinon vers la trouvaille la plus proche. */
   private sniff(): void {
-    if (this.paused || this.scent.length > 0 || this.nose) return;
+    // En vol, cette touche fait descendre.
+    if (this.paused || this.flying || this.scent.length > 0 || this.nose) return;
     this.audio.play('sniff');
     this.deeds.sniffed++;
     const { x, z } = this.player;
@@ -751,6 +813,7 @@ export class Engine {
   cheat({ noclip = this.noclip, haste = this.haste }: { noclip?: boolean; haste?: number }): void {
     // On retombe sur ses pattes, hors des murs où l'on se trouvait.
     if (this.noclip && !noclip) this.settle();
+    if (noclip) this.setFlying(false);
     this.noclip = noclip;
     this.haste = haste;
   }
@@ -787,19 +850,26 @@ export class Engine {
     return true;
   }
 
-  /** Fait apparaître une voiture devant le renard, pour la console. */
-  summon(rare: boolean): boolean {
+  /** Fait apparaître une voiture ou un vélo devant le renard, pour la console. */
+  summon(what: 'car' | 'camaro' | 'bike'): boolean {
     if (this.room || this.ride) return false;
     const { x, z } = this.player;
     const [ux, uz] = [Math.sin(this.heading), Math.cos(this.heading)];
-    this.town.park({ x: x + ux * 4.5, z: z + uz * 4.5, yaw: this.heading + Math.PI / 2, kind: rare ? CAMARO : Math.floor(Math.random() * CAMARO) }, true);
-    this.effects.puff(x + ux * 4.5, 0.5, z + uz * 4.5, 0xffffff, 20);
+    const kind = what === 'camaro' ? CAMARO : what === 'bike' ? BIKES[Math.floor(Math.random() * BIKES.length)] : Math.floor(Math.random() * CAMARO);
+    const away = what === 'bike' ? 2.6 : 4.5;
+    this.town.park({ x: x + ux * away, z: z + uz * away, yaw: this.heading + Math.PI / 2, kind }, true);
+    this.effects.puff(x + ux * away, 0.5, z + uz * away, 0xffffff, 20);
     return true;
   }
 
   /** Vitesse au volant, en m/s ; 0 à pied. */
   get speed(): number {
     return this.ride?.speed ?? 0;
+  }
+
+  /** Le pont mène à l'autre île. */
+  get open(): boolean {
+    return this.city.open;
   }
 
   stats(): Stats {
@@ -895,7 +965,7 @@ export class Engine {
     }
     // Un long trajet se cherche par étapes : la suivante s'ajoute avant que le renard n'arrive au bout.
     const more = !this.lineStale && this.legEnd !== null && line.end !== null && line.length < PROLONG;
-    if ((this.lineStale || more) && (this.grounded || line.empty) && this.time - this.laidAt > 0.4) this.lay(goal, more);
+    if ((this.lineStale || more) && (this.grounded || this.flying || line.empty) && this.time - this.laidAt > 0.4) this.lay(goal, more);
     line.update(this.time, player);
   }
 
@@ -923,6 +993,7 @@ export class Engine {
   travel(target: { x: number; z: number; yaw?: number }): void {
     this.fade(() => {
       this.hopOff(false);
+      this.setFlying(false);
       this.closeRoom();
       this.player.set(target.x, 1, target.z);
       this.heading = target.yaw ?? this.heading;
@@ -976,11 +1047,13 @@ export class Engine {
     const company = 'company' in place ? this.companies.find((c) => c.key === place.company) : undefined;
     if ('company' in place && !company) return;
     const { door } = this;
+    this.setFlying(false);
     this.closeRoom();
     this.door = door ?? this.doorOf(place);
     this.roomKit = new Kit();
     this.room = new Room(this.roomKit, 'service' in place ? place : { company: company! }, this.data);
     this.place = place;
+    this.audio.enter('service' in place ? place.service : null);
     this.zone = this.room;
     this.scene.add(this.room.root);
     this.town.root.visible = this.sky.root.visible = this.water.mesh.visible = false;
@@ -1002,6 +1075,7 @@ export class Engine {
     this.room = null;
     this.roomKit = null;
     this.place = null;
+    this.audio.enter(null);
     this.door = null;
     this.nose = null;
     this.seek = null;
@@ -1034,6 +1108,7 @@ export class Engine {
   /** Retour à la case départ, sans rideau : la partie recommence. */
   goHome(): void {
     this.hopOff(false);
+    this.setFlying(false);
     this.closeRoom();
     this.player.set(0, 0, 13);
     this.heading = Math.PI;
@@ -1083,17 +1158,18 @@ export class Engine {
     const parked = this.town.unpark(id);
     if (!parked) return;
     const { kind, x, z, yaw } = parked;
-    const { body, wheel, voxel, axle, seat } = CARS[kind];
+    const { body, wheel, voxel, axle, seat, bike } = CARS[kind];
     const root = new Group();
     root.rotation.order = 'YXZ';
     root.add(this.kit.object(body, { voxel }, `body:${kind}`));
-    const wheels = [axle.front, axle.rear].flatMap((ahead) => [-1, 1].map((side) => {
+    const wheels = [axle.front, axle.rear].flatMap((ahead) => (bike ? [0] : [-1, 1]).map((side) => {
       const [hub, tire] = [new Group(), this.kit.object(wheel, { voxel }, `wheel:${kind}`)];
       hub.position.set(side * axle.x, axle.radius, ahead);
       hub.add(tire);
       root.add(hub);
       return { hub, tire, front: ahead > 0 };
     }));
+    this.setFlying(false);
     this.scene.add(root);
     this.ride = { kind, root, wheels, speed: 0, steer: 0, spin: 0, pitch: 0, roll: 0 };
     this.player.set(x, this.town.ground(x, z), z);
@@ -1104,31 +1180,35 @@ export class Engine {
     this.setSpot(null);
     this.root.position.set(0, seat.y, seat.z);
     root.add(this.root);
-    this.followers.forEach((duck) => { duck.root.visible = false; });
-    this.audio.play('door');
+    // En voiture, les canetons montent à l'arrière ; à vélo, ils suivent en volant.
+    this.followers.forEach((duck) => { duck.root.visible = bike === true; });
+    this.audio.play(bike ? 'bell' : 'door');
+    this.chain = 0;
     this.reroute();
-    this.events.onRide(true);
+    this.events.onRide(bike ? 'bike' : 'car');
   }
 
-  /** Descend, et laisse la voiture garée là. */
-  private hopOff(aloud = true): void {
+  /** Descend, et laisse le véhicule garé là ; `keep` faux : il est déjà rangé ailleurs. */
+  private hopOff(aloud = true, keep = true): void {
     const { ride, player, heading } = this;
     if (!ride) return;
     this.ride = null;
     const { x, z } = player;
-    const { width, length } = CARS[ride.kind];
+    const { width, length, bike } = CARS[ride.kind];
     this.scene.remove(ride.root);
     this.scene.add(this.root);
-    this.town.park({ x, z, yaw: heading, kind: ride.kind }, true);
+    if (keep) this.town.park({ x, z, yaw: heading, kind: ride.kind }, true);
     this.audio.engine(null);
     this.reroute();
-    if (aloud) this.audio.play('door');
-    this.events.onRide(false);
-    this.followers.forEach((duck) => {
-      duck.root.visible = true;
-      duck.root.position.copy(player);
-    });
-    this.trail.length = 0;
+    if (aloud) this.audio.play(bike ? 'step' : 'door');
+    this.events.onRide(null);
+    if (!bike) {
+      this.followers.forEach((duck) => {
+        duck.root.visible = true;
+        duck.root.position.copy(player);
+      });
+      this.trail.length = 0;
+    }
     // À gauche si la place est libre, sinon à droite, sinon derrière.
     const aside = width / 2 + 0.95;
     const places = [[aside, 0], [-aside, 0], [0, -length / 2 - 1.1], [0, length / 2 + 1.1]].map(([right, ahead]) => ({ x: x + right * Math.cos(heading) + ahead * Math.sin(heading), z: z - right * Math.sin(heading) + ahead * Math.cos(heading) }));
@@ -1138,6 +1218,25 @@ export class Engine {
     this.settle();
   }
 
+  /** Range le véhicule que l'on conduit, sort celui qui dort au garage, ou échange les deux. */
+  private useGarage(): void {
+    const { ride, garage } = this;
+    if (!ride && garage === null) return;
+    this.audio.play('open');
+    this.fade(() => {
+      this.hopOff(false, false);
+      this.garage = ride?.kind ?? null;
+      this.town.setGarage(this.garage);
+      this.events.onGarage(this.garage);
+      this.player.set(GARAGE_STOP.x, 0, GARAGE_STOP.z + 0.6);
+      this.heading = 0;
+      this.yaw = Math.PI;
+      if (garage !== null) this.hopIn(this.town.park({ x: GARAGE_STOP.x, z: GARAGE_STOP.z + 0.6, yaw: 0, kind: garage }, true));
+      else this.settle();
+      this.focus.copy(this.player);
+    });
+  }
+
   private get root(): Group {
     return this.actor.root;
   }
@@ -1145,7 +1244,8 @@ export class Engine {
   interact(): void {
     const { spot } = this;
     if (this.ride && !this.paused && !this.transition) {
-      this.hopOff();
+      if (spot?.action.type === 'garage') this.useGarage();
+      else this.hopOff();
       return;
     }
     if (this.paused || !spot || this.transition) return;
@@ -1164,6 +1264,10 @@ export class Engine {
         }
         break;
       case 'drive': this.hopIn(action.car); break;
+      case 'garage':
+        if (action.stored) this.useGarage();
+        else this.events.onAction(action, spot.id);
+        break;
       case 'sleep': this.sleep(); this.events.onAction(action, spot.id); break;
       case 'plot': this.audio.play('paper'); this.events.onAction(action, spot.id); break;
       default: this.events.onAction(action, spot.id);
@@ -1349,6 +1453,14 @@ export class Engine {
     this.swimming = false;
     this.grounded = true;
     this.velocity.set(0, 0, 0);
+    if (car.bike) {
+      this.chain += Math.abs(speed) * dt;
+      if (this.chain > 1.1 && gas > 0) {
+        this.chain = 0;
+        this.audio.play('chain');
+      }
+      return;
+    }
     // Démarrage en trombe, ou virage serré : un peu de fumée.
     if (car.muscle && ((gas > 0 && speed > 0.5 && speed < 9) || (Math.abs(turn) > 0.5 && speed > 15))) this.effects.puff(p.x - ux * 1.9, p.y, p.z - uz * 1.9, 0xe9e6df, 2);
     this.audio.engine(Math.min(1, Math.abs(speed) / car.top), car.muscle);
@@ -1357,13 +1469,13 @@ export class Engine {
   private placeRide({ root, wheels, steer, spin, pitch, roll, speed, kind }: Ride): void {
     const { x, y, z } = this.player;
     root.position.set(x, y, z);
-    // La caisse penche dans les virages et se cabre à l'accélération.
-    root.rotation.set(pitch, this.heading, roll + MathUtils.clamp(steer * speed * 0.006, -0.05, 0.05));
+    // La caisse penche dans les virages et se cabre à l'accélération ; un vélo, lui, se couche vers l'intérieur.
+    const { seat, bike } = CARS[kind];
+    root.rotation.set(pitch, this.heading, roll + (bike ? MathUtils.clamp(-steer * speed * 0.16, -0.42, 0.42) : MathUtils.clamp(steer * speed * 0.006, -0.05, 0.05)));
     for (const { hub, tire, front } of wheels) {
       if (front) hub.rotation.y = -steer;
       tire.rotation.x = spin;
     }
-    const { seat } = CARS[kind];
     this.root.position.set(0, seat.y, seat.z);
     this.root.rotation.y = 0;
   }
@@ -1396,7 +1508,7 @@ export class Engine {
       }
     }
     const amount = Math.hypot(dx, dz);
-    const top = (this.swimming ? SWIM : fast ? RUN * (this.boots ? BOOTS : 1) : WALK) * this.haste * (this.noclip && fast ? 2 : 1);
+    const top = (this.flying ? (fast ? DASH : FLOAT) : this.swimming ? SWIM : fast ? RUN * (this.boots ? BOOTS : 1) : WALK) * this.haste * (this.noclip && fast ? 2 : 1);
     this.pace += (amount * top - this.pace) * Math.min(1, dt * 11);
     if (amount > 0.05) this.heading += turnBetween(this.heading, Math.atan2(dx, dz)) * Math.min(1, dt * 12);
 
@@ -1454,17 +1566,25 @@ export class Engine {
     const out = this.terrain.shore(this.player.x, this.player.z);
     const { x, z } = this.player;
     const { town, far, bridge } = this.layout;
+    // Pont fermé : ni à la nage, ni en volant.
+    if (!this.city.open && x < bridge.x && before.x >= bridge.x) {
+      this.turnBack(before, 'bridge');
+      return;
+    }
     // Jetée et port avancent dans la mer, et un bras de mer sépare les deux îles : on peut y nager.
     const strait = x < town.west && x > far.town.east && Math.abs(z - bridge.z) < 70;
-    const limit = strait || (x > -45 && x < 112 && z > 60) ? 54 : 20;
+    const limit = this.flying ? ALOFT : strait || (x > -45 && x < 112 && z > 60) ? 54 : OFFSHORE;
     if (out < limit || out < this.terrain.shore(before.x, before.z)) return;
+    this.turnBack(before, this.flying ? 'wind' : 'water');
+  }
+
+  private turnBack(before: Point, why: Limit): void {
     this.player.x = before.x;
     this.player.z = before.z;
     this.walkTo = null;
-    if (this.time - this.warnedAt > 6) {
-      this.warnedAt = this.time;
-      this.events.onFar();
-    }
+    if (this.time - this.warnedAt <= 6) return;
+    this.warnedAt = this.time;
+    this.events.onFar(why);
   }
 
   /** Sans collisions : la touche de saut monte, celle du flair descend. */
@@ -1476,9 +1596,33 @@ export class Engine {
     this.grounded = true;
   }
 
+  /** Sous l'hélice : la touche de saut fait monter, celle du flair redescendre. */
+  private glideOn(dt: number): void {
+    const p = this.player;
+    const climb = (this.input.holds('jump') ? 1 : 0) - (this.input.holds('sniff') ? 1 : 0);
+    const floor = Math.max(this.zone.height(p.x, p.z), this.zone.colliders.floor(p.x, p.y, p.z, RADIUS));
+    const { y, speed, landed } = fly({ y: p.y, speed: this.velocity.y }, climb, floor, WATER_LEVEL - 0.42, dt);
+    p.y = y;
+    this.velocity.y = speed;
+    this.grounded = this.swimming = false;
+    this.audio.propeller(Math.min(1, (climb > 0 ? 0.7 : 0.2) + this.pace / (DASH * 2)));
+    if (!landed) return;
+    this.setFlying(false);
+    if (y > WATER_LEVEL - 0.42) {
+      this.grounded = true;
+      this.audio.play('step');
+      this.effects.puff(p.x, p.y, p.z, 0xe8dcc4, 8);
+    }
+  }
+
   private fall(dt: number): void {
     if (this.noclip) {
       this.hover(dt);
+      return;
+    }
+    if (this.blades && !this.flying && !this.room && !this.grounded && !this.swimming && this.velocity.y < LIFT_OFF && this.input.holds('jump')) this.setFlying(true);
+    if (this.flying) {
+      this.glideOn(dt);
       return;
     }
     const p = this.player;
@@ -1527,16 +1671,25 @@ export class Engine {
     const { root } = this;
     if (this.ride) {
       this.placeRide(this.ride);
-      // Assis au volant, il suit la route du regard.
-      this.actor.update(dt, this.time, { speed: 0, driving: true });
+      const { bike } = CARS[this.ride.kind];
+      // Assis au volant, il suit la route du regard ; à vélo, il pédale.
+      this.actor.update(dt, this.time, bike ? { speed: Math.abs(this.ride.speed), cycling: true } : { speed: 0, driving: true });
+      if (this.blades) this.blades.rotation.y += dt * (1.2 + Math.abs(this.ride.speed) * 0.7);
+      if (bike) this.leadDucks(dt);
       return;
     }
     root.position.copy(this.player);
     root.rotation.y = this.heading;
-    this.actor.update(dt, this.time, { speed: this.pace, swimming: this.swimming, airborne: !this.grounded && !this.swimming, attentive: this.view !== null });
+    this.actor.update(dt, this.time, { speed: this.pace, swimming: this.swimming, airborne: !this.grounded && !this.swimming, flying: this.flying, attentive: this.view !== null });
+    if (this.blades) this.blades.rotation.y += dt * (this.flying ? 24 : 1.2 + this.pace * 0.7);
     if (this.beside) this.stepAside(root, this.beside);
+    this.leadDucks(dt);
+  }
+
+  /** Les canetons marchent dans les pas du renard ; s'il vole ou file à vélo, ils battent des ailes derrière lui. */
+  private leadDucks(dt: number): void {
     if (this.followers.length === 0) return;
-    // Les canetons marchent dans les pas du renard.
+    const fast = this.ride !== null && Math.abs(this.ride.speed) > 4;
     const latest = this.trail[0];
     if (!latest || latest.distanceTo(this.player) > 0.25) this.trail.unshift(this.player.clone());
     this.trail.length = Math.min(this.trail.length, 60);
@@ -1552,8 +1705,10 @@ export class Engine {
         duck.root.rotation.y += turnBetween(duck.root.rotation.y, Math.atan2(goal.x - at.x, goal.z - at.z)) * Math.min(1, dt * 10);
       }
       const surface = Math.max(this.zone.height(at.x, at.z), WATER_LEVEL - 0.08, Math.min(goal.y + 0.3, this.zone.colliders.floor(at.x, goal.y + 0.3, at.z, 0.2)));
-      at.y += (surface - at.y) * Math.min(1, dt * 12);
-      duck.update(dt, this.time, { speed: gap > 0.15 ? 4 : 0 });
+      // Chacun à sa hauteur, un peu en désordre ; ensuite, ils se posent en douceur.
+      const aloft = this.flying ? Math.max(surface, goal.y - 0.3 + Math.sin(this.time * 3 + i * 2) * 0.16) : fast ? surface + 0.9 + Math.sin(this.time * 4 + i * 2) * 0.14 : surface;
+      at.y += (aloft - at.y) * Math.min(1, dt * (at.y - surface > 0.6 ? 4 : 12));
+      duck.update(dt, this.time, { speed: gap > 0.15 ? 4 : 0, flying: at.y > surface + 0.3 });
     });
   }
 
@@ -1565,13 +1720,16 @@ export class Engine {
       const distance = Math.hypot(spot.x - x, spot.z - z);
       if (distance > spot.radius || Math.abs((spot.y ?? 0) - y) > 2.5) continue;
       // À distance égale, une voiture puis une porte fermée passent après le reste.
+      // Au volant, on ne s'arrête que devant le garage.
+      if (this.ride && spot.action.type !== 'garage') continue;
       const value = distance / spot.radius + (spot.action.type === 'plot' ? 1 : spot.action.type === 'drive' ? 0.6 : 0);
       if (value < score) {
         best = spot;
         score = value;
       }
     }
-    this.setSpot(this.paused || this.transition || this.ride ? null : best);
+    if (best?.action.type === 'garage') best = this.town.garageSpot(this.ride !== null);
+    this.setSpot(this.paused || this.transition ? null : best);
     this.marker.visible = best?.marker !== undefined && !this.view && !this.ride;
     if (best?.marker !== undefined) {
       this.marker.position.set(best.x, (best.y ?? 0) + best.marker + Math.sin(this.time * 4) * 0.1, best.z);
@@ -1662,6 +1820,7 @@ export class Engine {
     this.boxes.dispose();
     cancelAnimationFrame(this.frame);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    for (const gesture of GESTURES) window.removeEventListener(gesture, this.wake);
     this.observer.disconnect();
     this.input.dispose();
     this.audio.dispose();

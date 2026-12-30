@@ -1,8 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 import { createApplication, resetData, test } from './helpers';
+import { skipDrawing } from './no-gpu';
 
-test.beforeEach(async ({ page, request }) => {
+test.beforeEach(async ({ page, request }, { tags }) => {
   await resetData(request);
+  if (!tags.includes('@dessin')) await skipDrawing(page);
   // Une partie déjà commencée, en plein jour et sans bruit.
   await page.addInitScript(() => {
     if (!localStorage.getItem('r-tracker:game')) localStorage.setItem('r-tracker:game', JSON.stringify({ met: true, time: 'day', music: false, sound: false, shadows: false }));
@@ -24,6 +26,14 @@ async function walkTo(page: Page, key: string, action: string): Promise<void> {
     await expect(button).toBeVisible({ timeout: 150 });
   }).toPass({ timeout: 15_000, intervals: [0] });
 }
+
+test('dessine la ville, même sans carte graphique', { tag: '@dessin' }, async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/jeu');
+  await ready(page);
+  // Une image vide, ou d'une seule couleur, ne pèserait presque rien.
+  await expect.poll(async () => (await page.locator('canvas.touch-none').screenshot({ timeout: 60_000 })).length, { timeout: 60_000 }).toBeGreaterThan(100_000);
+});
 
 test('de la page Jeu à une entreprise, au clavier, puis change de vue sans quitter la ville', async ({ page, request }) => {
   await createApplication(request, { company: 'Globex', position: 'Stage Data' });
@@ -318,6 +328,37 @@ test('prend le volant d’une voiture, puis en descend', async ({ page }) => {
   await expect(page.getByText('km/h')).toHaveCount(0);
 });
 
+test('enfourche un vélo, le range au garage et l’y retrouve à la visite suivante', async ({ page }) => {
+  await page.goto('/jeu');
+  await ready(page);
+  await page.keyboard.press('Backquote');
+  const command = page.getByRole('textbox', { name: 'Commande' });
+  await command.fill('voiture vélo');
+  await command.press('Enter');
+  await page.keyboard.press('Escape');
+  await walkTo(page, 'KeyW', 'Enfourcher le vélo');
+  await page.keyboard.press('KeyE');
+  await expect(page.getByText('km/h')).toBeVisible();
+
+  const goToGarage = () => canvasOf(page).evaluate((canvas) => {
+    const { engine } = canvas as unknown as { engine: { player: { x: number; z: number }; town: { fixedSpots: { id: string; x: number; z: number }[] } } };
+    const { x, z } = engine.town.fixedSpots.find(({ id }) => id === 'garage')!;
+    Object.assign(engine.player, { x, z });
+  });
+  await goToGarage();
+  await expect(page.getByText('Ranger au garage')).toBeVisible();
+  await page.keyboard.press('KeyE');
+  await expect(page.getByText('km/h')).toHaveCount(0);
+  await expect(page.getByText('Sortir du garage')).toBeVisible();
+
+  await page.reload();
+  await ready(page);
+  await goToGarage();
+  await expect(page.getByText('Sortir du garage')).toBeVisible();
+  await page.keyboard.press('KeyE');
+  await expect(page.getByText('km/h')).toBeVisible();
+});
+
 test('agrandit le plan à la molette et n’y montre qu’une colonne', async ({ page, request }) => {
   await createApplication(request, { company: 'Globex', position: 'Stage Data' });
   await page.goto('/jeu');
@@ -355,4 +396,73 @@ test('une série de dix questions au café rapporte de l’XP', async ({ page })
   expect(asked.size).toBe(10);
   await expect(panel.getByText('Dix questions, dix réponses !')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('r-tracker:game')!) as { trained: number }).trained)).toBe(1);
+});
+
+test('la casquette à hélice s’achète au marché, puis fait voler et se poser', async ({ page }) => {
+  await page.addInitScript(() => {
+    const save = JSON.parse(localStorage.getItem('r-tracker:game')!) as Record<string, unknown>;
+    if (!save.grapes) localStorage.setItem('r-tracker:game', JSON.stringify({ ...save, plan: 4, grapes: { day: '', found: [], total: 30 } }));
+  });
+  await page.goto('/jeu');
+  await ready(page);
+  await act(page, { type: 'panel', panel: 'shop' });
+  await page.getByRole('button', { name: /^Acheter Casquette à hélice/ }).click();
+  await expect(page.getByText('Dehors, gardez Espace enfoncé pour vous envoler.').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const height = () => canvasOf(page).evaluate((canvas) => (canvas as unknown as { engine: { player: { y: number } } }).engine.player.y);
+  await page.keyboard.down('Space');
+  await expect.poll(height, { timeout: 15_000 }).toBeGreaterThan(5);
+  await page.keyboard.up('Space');
+  await expect(page.getByText('Se poser')).toBeVisible();
+  // Sans toucher à rien, on reste en l'air.
+  await page.waitForTimeout(600);
+  expect(await height()).toBeGreaterThan(5);
+  await page.keyboard.down('KeyF');
+  await expect(page.getByText('Se poser')).toHaveCount(0, { timeout: 15_000 });
+  await page.keyboard.up('KeyF');
+  expect(await height()).toBeLessThan(1);
+});
+
+test('l’autre île ouvre à la première candidature abandonnée', async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Globex', position: 'Stage Data' });
+  await page.goto('/jeu');
+  await ready(page);
+  await page.keyboard.press('KeyC');
+  const island = page.getByRole('button', { name: 'Prendre le bus vers Île des Dossiers classés' });
+  await expect(page.getByText('Ouvre à la première candidature refusée ou abandonnée')).toBeVisible();
+  await expect(island).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await act(page, { type: 'application', company: 'globex', id });
+  await page.locator('[data-game-window]').getByLabel('Étape').selectOption({ label: 'Abandonnée' });
+  await expect(page.getByText('Le pont vers l’autre île est ouvert')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyC');
+  await expect(island).toBeVisible();
+});
+
+test('affiche les boutons de la manette dès que l’on s’en sert, puis revient au clavier', async ({ page }) => {
+  await page.addInitScript(() => {
+    const pad = { id: 'DualSense Wireless Controller (Vendor: 054c)', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+    Object.assign(window, { pad });
+    navigator.getGamepads = () => [pad] as unknown as (Gamepad | null)[];
+  });
+  await page.goto('/jeu');
+  await ready(page);
+  const press = async (button: number) => {
+    const set = (pressed: boolean) => page.evaluate(([i, on]) => { (window as unknown as { pad: { buttons: { pressed: boolean }[] } }).pad.buttons[i as number].pressed = on as boolean; }, [button, pressed] as const);
+    await set(true);
+    await page.waitForTimeout(250);
+    await set(false);
+  };
+  await expect(page.getByTitle('Menu (Échap)')).toBeVisible();
+  await press(9);
+  await expect(page.getByRole('heading', { name: 'Pause' })).toBeVisible();
+  await expect(page.getByTitle('Fermer (○)')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Manette' })).toHaveAttribute('aria-pressed', 'true');
+  await press(1);
+  await expect(page.getByRole('heading', { name: 'Pause' })).toHaveCount(0);
+  await expect(page.getByTitle('Menu (Options)')).toBeVisible();
+  await page.keyboard.press('KeyA');
+  await expect(page.getByTitle('Menu (Échap)')).toBeVisible();
 });

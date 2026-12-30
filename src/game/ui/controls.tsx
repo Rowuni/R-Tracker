@@ -1,8 +1,10 @@
-import { Gamepad2, Keyboard, Menu, RotateCcw } from 'lucide-react';
+import { Gamepad2, Keyboard, RotateCcw } from 'lucide-react';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { t } from '@/lib/i18n';
 import { DEFAULT_KEYS, KEY_ACTIONS, canBind, rebind, type KeyAction, type Keys } from '../core/keys';
+import { buttonLabel, buttonTint, PAD_BUTTONS, brandOf, type PadBrand } from '../core/pad';
+import { PadSign, useDevice } from './device';
 import { labelOf } from './keys';
 
 type Device = 'keyboard' | 'mouse' | 'pad';
@@ -24,7 +26,6 @@ function MouseIcon({ part, className }: { part?: MousePart; className?: string }
 }
 
 const Key = ({ children }: { children: ReactNode }) => <kbd className="g-key">{children}</kbd>;
-const Pad = ({ children, color }: { children: ReactNode; color?: string }) => <kbd className="g-key !rounded-full" style={color ? { background: color } : undefined}>{children}</kbd>;
 
 /** Le nom de chaque action, dans l'ordre où elles s'affichent. */
 export const ACTION_LABELS: Readonly<Record<KeyAction, string>> = {
@@ -38,18 +39,23 @@ const MOUSE: readonly [MousePart, string][] = [
   ['wheel', t('Rapprocher ou éloigner')],
 ];
 
-const PAD: readonly [ReactNode, string][] = [
-  [<Pad key="l">L</Pad>, t('Se déplacer, courir à fond')],
-  [<Pad key="r">R</Pad>, t('Tourner la vue')],
-  [<Pad key="a" color="#a9dc9a">A</Pad>, t('Agir, valider')],
-  [<Pad key="b" color="#f2a59b">B</Pad>, t('Sauter, revenir')],
-  [<Pad key="x" color="#a7c9f2">X</Pad>, t('Flairer une piste')],
-  [<Pad key="y" color="#f5dc88">Y</Pad>, t('Plan')],
-  [<><Key>LB</Key><Key>RB</Key></>, t('Quart de tour')],
-  [<Pad key="r3">R3</Pad>, t('Changer de vue')],
-  [<Key key="up">↑</Key>, t('Tirer une fusée')],
-  [<Key key="s"><Menu className="size-3.5" /></Key>, t('Pause')],
-];
+/** Les boutons, avec les noms de cette marque de manette. */
+function padRows(brand: PadBrand): [ReactNode, string][] {
+  const sign = (button: number) => <PadSign key={button} label={buttonLabel(brand, button)} tint={buttonTint(brand, button)} />;
+  return [
+    [<PadSign key="l" label="L" />, t('Se déplacer, courir à fond')],
+    [<PadSign key="r" label="R" />, t('Tourner la vue')],
+    [sign(PAD_BUTTONS.interact), t('Agir, valider')],
+    [sign(PAD_BUTTONS.jump), t('Sauter, revenir')],
+    [sign(PAD_BUTTONS.sniff), t('Flairer une piste')],
+    [sign(PAD_BUTTONS.map), t('Plan')],
+    [<>{sign(4)}{sign(5)}</>, t('Quart de tour')],
+    [sign(PAD_BUTTONS.view), t('Changer de vue')],
+    [sign(PAD_BUTTONS.rocket), t('Tirer une fusée')],
+    [sign(PAD_BUTTONS.new), t('Nouvelle candidature')],
+    [sign(PAD_BUTTONS.menu), t('Pause')],
+  ];
+}
 
 const Row = ({ sign, children }: { sign: ReactNode; children: string }) => (
   <div className="contents"><dt className="flex justify-end gap-1">{sign}</dt><dd>{children}</dd></div>
@@ -63,7 +69,8 @@ const TABS: readonly [Device, string, ReactNode][] = [
   ['pad', t('Manette'), <Gamepad2 key="p" />],
 ];
 
-const hasPad = (): boolean => typeof navigator.getGamepads === 'function' && navigator.getGamepads().some((pad) => pad?.connected);
+/** Marque de la manette branchée, même si l'on joue au clavier. */
+const pluggedIn = (): PadBrand => brandOf((typeof navigator.getGamepads === 'function' && navigator.getGamepads().find((pad) => pad?.connected)?.id) || '');
 
 interface ControlsProps {
   keys: Keys;
@@ -72,7 +79,8 @@ interface ControlsProps {
 
 /** Les commandes, une manière de jouer à la fois. Celles du clavier se changent d'un clic. */
 export function Controls({ keys, onKeys }: ControlsProps) {
-  const [device, setDevice] = useState<Device>(() => (hasPad() ? 'pad' : 'keyboard'));
+  const inHand = useDevice();
+  const [device, setDevice] = useState<Device>(() => (inHand === 'keyboard' ? 'keyboard' : 'pad'));
   return (
     <div>
       <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={t('Commandes')}>
@@ -83,7 +91,7 @@ export function Controls({ keys, onKeys }: ControlsProps) {
       {device === 'keyboard' ? <Keymap keys={keys} onKeys={onKeys} /> : (
         <dl className={GRID}>
           {device === 'mouse' && MOUSE.map(([part, label]) => <Row key={part} sign={<MouseIcon part={part} />}>{label}</Row>)}
-          {device === 'pad' && PAD.map(([sign, label]) => <Row key={label} sign={sign}>{label}</Row>)}
+          {device === 'pad' && padRows(inHand === 'keyboard' ? pluggedIn() : inHand).map(([sign, label]) => <Row key={label} sign={sign}>{label}</Row>)}
         </dl>
       )}
     </div>

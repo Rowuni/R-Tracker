@@ -168,13 +168,19 @@ class Pool {
   }
 }
 
+/** Décor posé à l'origine, qui ne bouge jamais : three.js n'a pas à recalculer sa place à chaque image. */
+export function freeze(group: Group): void {
+  group.matrixAutoUpdate = false;
+  group.updateMatrixWorld = () => undefined;
+}
+
 /** Réserve d'objets : un modèle répété mille fois ne coûte qu'un dessin. */
 export class Pools {
   readonly root = new Group();
   private readonly pools = new Map<string, Pool>();
 
   constructor() {
-    this.root.matrixAutoUpdate = false;
+    freeze(this.root);
   }
 
   add(key: string, sector: number, matrix: Matrix4, reach: Reach, piece: () => Piece): Copy {

@@ -7,9 +7,10 @@ import { finish } from '../core/job';
 import { Kit } from '../core/kit';
 import { INDUSTRIES } from '../industries';
 import { pace, type Point } from '../core/nav';
-import { CAMARO } from '../models/cars';
+import { BIKES, CAMARO } from '../models/cars';
+import { GARAGE_BAY, GARAGE_STOP } from './hub';
 import { TROPHY_ICONS, showcase, slotOf } from '../models/showcase';
-import { PORT_STOP, SERVICE_SITES, FAR_LOTS, createLayout, doorstep } from './layout';
+import { PORT_STOP, SERVICE_SITES, FAR_LOTS, WATER_LEVEL, createLayout, doorstep } from './layout';
 import { Room, type RoomData } from './room';
 import { STREET, Surfaces } from './surfaces';
 import { createTerrain } from './terrain';
@@ -148,6 +149,28 @@ describe('ville', { timeout: SLOW }, () => {
     expect(town.unpark(id)).toBeNull();
   });
 
+  it('garde un véhicule au garage, et laisse la place de s’arrêter devant', () => {
+    const bay = () => town.colliders.free(GARAGE_BAY.x, 0, GARAGE_BAY.z, 0.4);
+    expect(bay()).toBe(true);
+    expect(town.garageSpot(true).action).toEqual({ type: 'garage', riding: true, stored: false });
+    town.setGarage(CAMARO);
+    expect(town.stored).toBe(CAMARO);
+    expect(bay()).toBe(false);
+    expect(town.colliders.free(GARAGE_STOP.x, 0, GARAGE_STOP.z, 1.1)).toBe(true);
+    expect(town.garageSpot(false)).toBe(town.garageSpot(false));
+    expect(town.garageSpot(false).action).toEqual({ type: 'garage', riding: false, stored: true });
+    town.setGarage(null);
+    expect(bay()).toBe(true);
+  });
+
+  it('attache des vélos en ville : on les enfourche, on ne prend pas leur volant', () => {
+    const bikes = town.spots.filter((s) => s.action.type === 'drive' && s.action.bike);
+    expect(bikes.length).toBeGreaterThan(3);
+    const id = town.park({ x: 0, z: 7, yaw: 0, kind: BIKES[0] }, true);
+    expect(town.spots.find((s) => s.id === id)?.action).toMatchObject({ type: 'drive', bike: true });
+    town.unpark(id);
+  });
+
   it('laisse une voiture coucher un buisson, qui repousse une fois la place libre', () => {
     const bush = town.colliders.around(0, 0, 90).find((box) => box.crush)!;
     const { x, z } = bush;
@@ -163,8 +186,8 @@ describe('ville', { timeout: SLOW }, () => {
     expect(blocked()).toBe(true);
   });
 
-  it('couche une fleur de la place sur les pavés, pas dessous', () => {
-    const flower = [...town.sectors.standings()].find(({ item }) => item.recipe.soft && Math.abs(item.x) < 15 && Math.abs(item.z) < 15)!;
+  it('couche une fleur plantée sous un trottoir sur les pavés, pas dessous', () => {
+    const flower = [...town.sectors.standings()].find(({ item }) => item.recipe.soft && (item.y ?? 0) < town.height(item.x, item.z) - 0.05)!;
     const { x, z } = flower.item;
     const matrix = () => { const { pool, sector, index } = flower.copy; return pool.matrixOf(sector, index); };
     expect(matrix()[13]).toBeLessThan(town.height(x, z));
@@ -194,6 +217,70 @@ describe('ville', { timeout: SLOW }, () => {
     const addresses = { ...lots, nouvelle: 2 };
     expect(town.setCompanies([...companies, more], addresses, true)).toEqual(['nouvelle']);
     expect(town.setCompanies([...companies, more], addresses, true)).toEqual([]);
+  });
+});
+
+describe('pont fermé', { timeout: SLOW }, () => {
+  const layout = createLayout();
+  const { bridge } = layout;
+  let town: Town;
+  beforeAll(() => {
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) });
+    town = new Town(new Kit(), layout, createTerrain(layout), new Effects(), '2026-12-30', false);
+    finish(town.build());
+    town.hideGrapes([]);
+    town.hideDucklings([]);
+  }, SLOW);
+  afterAll(() => vi.unstubAllGlobals());
+
+  /** Traverse le pont vers l'ouest ; rend l'endroit où l'on s'arrête. */
+  const cross = (z: number, y: number) => {
+    let p = { x: bridge.x + bridge.w / 2 + 3, z };
+    for (let i = 0; i < 80; i++) p = town.colliders.advance(p, y, { x: p.x - 0.16, z: p.z }, -Math.PI / 2);
+    return p.x;
+  };
+
+  it('arrête le renard, même en sautant, et l’explique', () => {
+    for (const z of [-4, -1.5, 0, 2, 4]) for (const y of [0.1, 1.8]) expect(cross(bridge.z + z, y), `${z} ; ${y}`).toBeGreaterThan(bridge.x + bridge.w / 2 - 3);
+    expect(town.spots.some((s) => s.action.type === 'bridge')).toBe(true);
+  });
+
+  it('garde en ville tout ce qu’il y a à trouver', () => {
+    expect(town.finds).toHaveLength(20);
+    expect(town.finds.filter((find) => find.x < bridge.x)).toEqual([]);
+    const spots = town.finds.map(({ x, z }) => `${x.toFixed(1)} ; ${z.toFixed(1)}`);
+    expect(new Set(spots).size).toBe(20);
+    for (const { x, z } of town.finds) expect(town.height(x, z), `${x} ; ${z}`).toBeGreaterThan(-4);
+  });
+
+  it('s’ouvre, puis ne retient plus personne', () => {
+    town.setBridge(true, true);
+    expect(cross(bridge.z, 0.1)).toBeLessThan(bridge.x + bridge.w / 2 - 6);
+    expect(town.spots.some((s) => s.action.type === 'bridge')).toBe(false);
+  });
+});
+
+describe('lacs', { timeout: SLOW }, () => {
+  const layout = createLayout([30, 8]);
+  const terrain = createTerrain(layout);
+  const lakes = [layout.near, layout.far].flatMap((plan) => plan.blocks.flatMap((block) => terrain.basin(block) ?? []));
+
+  it('remplissent les grandes cours, avec un îlot au milieu des plus vastes', () => {
+    expect(lakes.length).toBeGreaterThan(8);
+    for (const { x, z, reach, island } of lakes) {
+      const middle = island ? reach * 0.6 : 0;
+      expect(terrain.height(x + middle, z), `${x} ; ${z}`).toBeLessThan(WATER_LEVEL);
+      if (island) expect(terrain.height(x, z)).toBeGreaterThan(0);
+    }
+  });
+
+  it('ne mouillent ni les rues, ni les maisons', () => {
+    for (const lot of layout.lots) {
+      for (const [across, back] of [[-6, -1], [6, -1], [-6, -10], [6, -10]]) {
+        const p = doorstep(lot.x, lot.z, lot.yaw, back);
+        expect(terrain.lake(p.x + across * Math.cos(lot.yaw), p.z - across * Math.sin(lot.yaw))).toBeLessThan(-2);
+      }
+    }
   });
 });
 

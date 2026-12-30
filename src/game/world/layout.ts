@@ -94,13 +94,14 @@ export function createLayout([count, farCount]: Size = FIRST): Layout {
   const near = QUARTERS[0].plan(count);
   const east = near.town.west - MARGIN - STRAIT - FAR_COAST;
   const far = QUARTERS[1].plan(farCount, east - 8);
-  const [start, end] = [near.town.west - MARGIN + BRIDGE_HEAD, east + FAR_COAST - BRIDGE_HEAD];
+  // Sur la grille des pavés : la rue s'arrête là où le tablier commence, sans jour ni chevauchement.
+  const [start, end] = [near.town.west - MARGIN + BRIDGE_HEAD, east + FAR_COAST - BRIDGE_HEAD].map((x) => Math.round(x * 2) / 2);
   const road = (a: number, b: number): Rect => ({ x: (a + b) / 2, z: BOULEVARD, w: b - a, d: ROAD });
   const camp = Math.min(...far.nodes.filter((n) => Math.abs(n.z - BOULEVARD) < 1).map((n) => n.x)) + 26;
   drawn = {
     id, near, far, town: near.town, lots: [...near.lots, ...far.lots],
     bridge: { x: (start + end) / 2, z: BOULEVARD, w: start - end, d: 11 },
-    causeways: [road(start - 1, near.gate.x + 1), road(far.gate.x - 1, end + 1)],
+    causeways: [road(start, near.gate.x + 1), road(far.gate.x - 1, end)],
     camp: { x: camp, z: BOULEVARD + 35, w: 26, d: 16 },
   };
   return drawn;

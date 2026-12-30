@@ -1,4 +1,5 @@
 import { Matrix4, Vector3 } from 'three';
+import { finish, type Job } from './job';
 import type { Model, Prim } from './model';
 import { LAYER_CODES, MeshData, linear, matrixOf, type Layer } from './mesh-data';
 
@@ -102,7 +103,10 @@ const lightAt = (a: number, b: number, corner: number): number => (a + b === 2 ?
 export const buildVoxels = (model: Model, voxel: number): MeshData => (model.length === 0 ? new MeshData() : meshVoxels(voxelize(model, voxel), voxel));
 
 /** `shaded` faux : sans ombre dans les creux. Les faces se rejoignent alors bien mieux, et de loin personne ne le voit. */
-export function meshVoxels({ cells, size, origin, palette }: Grid, voxel: number, shaded = true): MeshData {
+export const meshVoxels = (grid: Grid, voxel: number, shaded = true): MeshData => finish(meshJob(grid, voxel, shaded));
+
+/** La même chose en six étapes, une par côté : un immeuble entier d'un coup ferait sauter une image. */
+export function* meshJob({ cells, size, origin, palette }: Grid, voxel: number, shaded = true): Job<MeshData> {
   const data = new MeshData();
   // Une case vide tout autour : lire une voisine ne demande plus de vérifier que l'on reste dans la grille.
   const [w, h, d] = [size[0] + 2, size[1] + 2, size[2] + 2];
@@ -115,83 +119,88 @@ export function meshVoxels({ cells, size, origin, palette }: Grid, voxel: number
   const n = [0, 0, 0];
   const corners = new Uint32Array(4);
 
-  for (let axis = 0; axis < 3; axis++) {
+  /** Toutes les faces tournées d'un côté. */
+  const pass = (axis: number, direction: number): void => {
     const u = (axis + 1) % 3;
     const v = (axis + 2) % 3;
     const [step, su, sv] = [strides[axis], strides[u], strides[v]];
     const [nu, nv] = [size[u], size[v]];
     const mask = new Int32Array(nu * nv);
-    for (const direction of [1, -1]) {
-      const ahead = direction * step;
-      for (let slice = 0; slice < size[axis]; slice++) {
-        let any = false;
-        for (let j = 0; j < nv; j++) {
-          // Boucle la plus lue de la ville, des centaines de milliers de tours par bâtiment : rien n'y est alloué.
-          let at = (slice + 1) * step + (j + 1) * sv + su;
-          for (let i = 0; i < nu; i++, at += su) {
-            const color = grid[at];
-            const f = at + ahead;
-            if (color === 0 || grid[f] !== 0) continue;
-            any = true;
-            if (!shaded) {
-              mask[i + j * nu] = (color << 8) | 255;
-              continue;
-            }
-            const left = grid[f - su] === 0 ? 0 : 1;
-            const right = grid[f + su] === 0 ? 0 : 1;
-            const low = grid[f - sv] === 0 ? 0 : 1;
-            const high = grid[f + sv] === 0 ? 0 : 1;
-            mask[i + j * nu] = (color << 8) | lightAt(left, low, grid[f - su - sv]) | (lightAt(right, low, grid[f + su - sv]) << 2) | (lightAt(right, high, grid[f + su + sv]) << 4) | (lightAt(left, high, grid[f - su + sv]) << 6);
+    const ahead = direction * step;
+    for (let slice = 0; slice < size[axis]; slice++) {
+      let any = false;
+      for (let j = 0; j < nv; j++) {
+        // Boucle la plus lue de la ville, des centaines de milliers de tours par bâtiment : rien n'y est alloué.
+        let at = (slice + 1) * step + (j + 1) * sv + su;
+        for (let i = 0; i < nu; i++, at += su) {
+          const color = grid[at];
+          const f = at + ahead;
+          if (color === 0 || grid[f] !== 0) continue;
+          any = true;
+          if (!shaded) {
+            mask[i + j * nu] = (color << 8) | 255;
+            continue;
           }
-        }
-        if (!any) continue;
-        for (let j = 0; j < nv; j++) {
-          for (let i = 0; i < nu;) {
-            const value = mask[i + j * nu];
-            if (value === 0) {
-              i++;
-              continue;
-            }
-            const ao = value & 255;
-            const a0 = ao & 3;
-            const a1 = (ao >> 2) & 3;
-            const a2 = (ao >> 4) & 3;
-            const a3 = (ao >> 6) & 3;
-            let width = 1;
-            let height = 1;
-            if (a0 === a1 && a1 === a2 && a2 === a3) {
-              while (i + width < nu && mask[i + width + j * nu] === value) width++;
-              grow: while (j + height < nv) {
-                for (let k = 0; k < width; k++) if (mask[i + k + (j + height) * nu] !== value) break grow;
-                height++;
-              }
-            }
-            for (let dj = 0; dj < height; dj++) mask.fill(0, i + (j + dj) * nu, i + width + (j + dj) * nu);
-
-            const { rgb: [r, g, b], code } = colors[(value >> 8) - 1];
-            point[axis] = (slice + (direction > 0 ? 1 : 0) + origin[axis]) * voxel;
-            n[axis] = direction;
-            n[u] = n[v] = 0;
-            for (let k = 0; k < 4; k++) {
-              point[u] = (i + (k === 1 || k === 2 ? width : 0) + origin[u]) * voxel;
-              point[v] = (j + (k > 1 ? height : 0) + origin[v]) * voxel;
-              const shade = code === 1 ? SHADES[(ao >> (k * 2)) & 3] : 1;
-              corners[k] = data.vertex(point[0], point[1], point[2], n[0], n[1], n[2], r * shade, g * shade, b * shade, code);
-            }
-            // Coupe le carré dans le sens qui garde un ombrage régulier.
-            const split = a0 + a2 >= a1 + a3 ? 0 : 1;
-            const [p, q, s, t] = [corners[split], corners[split + 1], corners[split + 2 & 3], corners[split + 3 & 3]];
-            if (direction > 0) {
-              data.triangle(p, q, s);
-              data.triangle(p, s, t);
-            } else {
-              data.triangle(t, s, p);
-              data.triangle(s, q, p);
-            }
-            i += width;
-          }
+          const left = grid[f - su] === 0 ? 0 : 1;
+          const right = grid[f + su] === 0 ? 0 : 1;
+          const low = grid[f - sv] === 0 ? 0 : 1;
+          const high = grid[f + sv] === 0 ? 0 : 1;
+          mask[i + j * nu] = (color << 8) | lightAt(left, low, grid[f - su - sv]) | (lightAt(right, low, grid[f + su - sv]) << 2) | (lightAt(right, high, grid[f + su + sv]) << 4) | (lightAt(left, high, grid[f - su + sv]) << 6);
         }
       }
+      if (!any) continue;
+      for (let j = 0; j < nv; j++) {
+        for (let i = 0; i < nu;) {
+          const value = mask[i + j * nu];
+          if (value === 0) {
+            i++;
+            continue;
+          }
+          const ao = value & 255;
+          const a0 = ao & 3;
+          const a1 = (ao >> 2) & 3;
+          const a2 = (ao >> 4) & 3;
+          const a3 = (ao >> 6) & 3;
+          let width = 1;
+          let height = 1;
+          if (a0 === a1 && a1 === a2 && a2 === a3) {
+            while (i + width < nu && mask[i + width + j * nu] === value) width++;
+            grow: while (j + height < nv) {
+              for (let k = 0; k < width; k++) if (mask[i + k + (j + height) * nu] !== value) break grow;
+              height++;
+            }
+          }
+          for (let dj = 0; dj < height; dj++) mask.fill(0, i + (j + dj) * nu, i + width + (j + dj) * nu);
+
+          const { rgb: [r, g, b], code } = colors[(value >> 8) - 1];
+          point[axis] = (slice + (direction > 0 ? 1 : 0) + origin[axis]) * voxel;
+          n[axis] = direction;
+          n[u] = n[v] = 0;
+          for (let k = 0; k < 4; k++) {
+            point[u] = (i + (k === 1 || k === 2 ? width : 0) + origin[u]) * voxel;
+            point[v] = (j + (k > 1 ? height : 0) + origin[v]) * voxel;
+            const shade = code === 1 ? SHADES[(ao >> (k * 2)) & 3] : 1;
+            corners[k] = data.vertex(point[0], point[1], point[2], n[0], n[1], n[2], r * shade, g * shade, b * shade, code);
+          }
+          // Coupe le carré dans le sens qui garde un ombrage régulier.
+          const split = a0 + a2 >= a1 + a3 ? 0 : 1;
+          const [p, q, s, t] = [corners[split], corners[split + 1], corners[split + 2 & 3], corners[split + 3 & 3]];
+          if (direction > 0) {
+            data.triangle(p, q, s);
+            data.triangle(p, s, t);
+          } else {
+            data.triangle(t, s, p);
+            data.triangle(s, q, p);
+          }
+          i += width;
+        }
+      }
+    }
+  };
+  for (let axis = 0; axis < 3; axis++) {
+    for (const direction of [1, -1]) {
+      pass(axis, direction);
+      yield;
     }
   }
   return data;

@@ -12,6 +12,11 @@ describe('partie enregistrée', () => {
     expect(parseSave(raw)).toEqual(parseSave(null));
   });
 
+  it('garde ce qui dort au garage, sauf un véhicule qui n’existe pas', () => {
+    expect(parseSave(JSON.stringify({ plan: 4, garage: 5 })).garage).toBe(5);
+    expect(parseSave(JSON.stringify({ plan: 4, garage: 99 })).garage).toBeNull();
+  });
+
   it('ne perd que les champs abîmés', () => {
     const save = parseSave(JSON.stringify({ plan: 4, view: 'iso', hat: 'inconnu', lots: { 1: { talweg: 4 } }, position: { x: 'loin' }, grapes: { day: '2026-11-12', found: [2], total: 9 } }));
     expect(save).toMatchObject({ view: 'iso', hat: 'none', lots: { 1: { talweg: 4 } }, position: null, grapes: { total: 9 } });
@@ -53,7 +58,7 @@ describe('partie enregistrée', () => {
 });
 
 describe('chapeaux', () => {
-  const start = { level: 1, grapes: 0, ducklings: 0, gift: false };
+  const start = { level: 1, grapes: 0, ducklings: 0, gift: false, owned: [] };
   it('se gagnent par le niveau, les raisins, les canetons ou le sage', () => {
     expect(hatUnlocked('none', start)).toBe(true);
     expect(hatUnlocked('mandarin', start)).toBe(false);
@@ -63,6 +68,8 @@ describe('chapeaux', () => {
     expect(hatUnlocked('flower', { ...start, grapes: 10 })).toBe(true);
     expect(hatUnlocked('pirate', { ...start, ducklings: 4 })).toBe(false);
     expect(hatUnlocked('pirate', { ...start, ducklings: 5 })).toBe(true);
+    expect(hatUnlocked('propeller', { ...start, level: 99, grapes: 999 })).toBe(false);
+    expect(hatUnlocked('propeller', { ...start, owned: ['hat-propeller'] })).toBe(true);
   });
 });
 
@@ -80,6 +87,14 @@ describe('marché aux raisins', () => {
   it('refuse ce qui est trop cher ou déjà acheté', () => {
     expect(buy(rich(4), ware('scarf-red'))).toBeNull();
     expect(buy({ ...rich(50), owned: ['scarf-red'] }, ware('scarf-red'))).toBeNull();
+  });
+
+  it('vend la casquette à hélice, la coiffe, et la garde au rechargement', () => {
+    const before = rich(31);
+    const after = { ...before, ...buy(before, ware('hat-propeller')) };
+    expect(after).toMatchObject({ hat: 'propeller', owned: ['hat-propeller'] });
+    expect(parseSave(JSON.stringify(after)).hat).toBe('propeller');
+    expect(parseSave(JSON.stringify({ ...after, owned: [] })).hat).toBe('none');
   });
 
   it('vend les fusées par trois, autant de fois qu’on veut', () => {

@@ -150,8 +150,18 @@ export const HATS = {
     }),
     ball(0, 0.04, 0.27, 0.12, 0.12, 0.08, 0xe0445a),
   ],
+  // Quartiers de couleur, visière et petit mât : l'hélice tourne à part.
+  propeller: [
+    ball(0, -0.12, -0.02, 0.6, 0.44, 0.62, 0xd8433f),
+    ball(0, -0.12, -0.02, 0.22, 0.45, 0.64, 0xffc531), ball(0, -0.12, -0.02, 0.62, 0.45, 0.2, 0xffc531),
+    box(0, 0.04, 0.36, 0.44, 0.06, 0.34, 0x2f5fa8, { turn: [0.12, 0, 0] }),
+    cyl(0, 0.3, -0.02, 0.07, 0.26, 0.07, 0x2b3347),
+  ],
 } as const satisfies Record<string, Model>;
 export type HatId = keyof typeof HATS;
+/** Hélice de la casquette, posée en haut de son mât. */
+export const PROPELLER: Model = [...pair(box(0.31, -0.03, 0, 0.5, 0.0625, 0.19, 0x3fa77c)), box(0, -0.06, 0, 0.13, 0.125, 0.13, 0xffc531)];
+export const PROPELLER_AT = [0, 0.56, -0.02] as const;
 
 export type Species = 'owl' | 'turtle' | 'pigeon' | 'otter' | 'beaver' | 'axolotl' | 'rabbit' | 'cat' | 'frog' | 'bear' | 'raccoon' | 'penguin' | 'panda' | 'mochi' | 'hedgehog' | 'skeleton';
 
@@ -328,7 +338,9 @@ export function critter(species: Species, industry: Industry | null = null): Rig
 }
 
 export const DUCKLING: Rig = {
-  body: { pivot: [0, 0, 0], model: [round(0, 0.08, -0.02, 0.34, 0.28, 0.44, 0xffd84d), cone(0, 0.22, -0.26, 0.14, 0.16, 0.14, 0xffc928, { turn: [-1, 0, 0]}), ...pair(ball(0.17, 0.12, -0.02, 0.08, 0.18, 0.28, 0xffc928))] },
+  body: { pivot: [0, 0, 0], model: [round(0, 0.08, -0.02, 0.34, 0.28, 0.44, 0xffd84d), cone(0, 0.22, -0.26, 0.14, 0.16, 0.14, 0xffc928, { turn: [-1, 0, 0]})] },
+  wingL: { pivot: [0.16, 0.3, 0], model: [box(0.04, -0.2, -0.03, 0.0625, 0.2, 0.32, 0xffc928), box(0.04, -0.32, -0.06, 0.0625, 0.13, 0.2, 0xf2b01e)] },
+  wingR: { pivot: [-0.16, 0.3, 0], model: [box(-0.04, -0.2, -0.03, 0.0625, 0.2, 0.32, 0xffc928), box(-0.04, -0.32, -0.06, 0.0625, 0.13, 0.2, 0xf2b01e)] },
   head: { pivot: [0, 0.32, 0.12], model: [ball(0, 0, 0.02, 0.28, 0.27, 0.28, 0xffe066), box(0, 0.08, 0.18, 0.12, 0.06, 0.12, 0xff8f2e), ...pair(ball(0.1, 0.14, 0.11, 0.055, 0.065, 0.05, INK))] },
   legL: { pivot: [0.08, 0.12, 0], model: [box(0, -0.12, 0.03, 0.08, 0.12, 0.12, 0xff8f2e)] },
   legR: { pivot: [-0.08, 0.12, 0], model: [box(0, -0.12, 0.03, 0.08, 0.12, 0.12, 0xff8f2e)] },

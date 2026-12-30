@@ -22,13 +22,15 @@ import { formatNumber, pluralize } from '@/lib/format';
 import { setPlaying } from '@/lib/game-mode';
 import { t } from '@/lib/i18n';
 import { useApplications, useEvents, useGameProgress, usePipeline, useSearches, useSettings } from '@/lib/queries';
-import { groupCompanies, isOver, type Company } from '../companies';
-import { COMMANDS, COMMAND_INFO, TRIAL_INFO, findTrial, nameOf, parseCommand, trialName } from '../console';
+import { groupCompanies, hasClosedFile, isOver, type Company } from '../companies';
+import { COMMANDS, COMMAND_INFO, TRIAL_INFO, findSong, findTrial, nameOf, parseCommand, trialName } from '../console';
 import type { Command } from '../core/input';
 import type { ScreenRect } from '../core/shot';
-import { Engine, type View } from '../engine';
+import { Engine, type Limit, type View } from '../engine';
 import { interceptLinks } from '../links';
 import { SERIES_XP } from '../questions';
+import { CITY_SONGS } from '../core/hours';
+import { ROOM_SONGS } from '../core/rooms';
 import { parseSong } from '../core/song';
 import type { HatId } from '../models/characters';
 import { computeQuests, readyToSend, type QuestId, type Target } from '../quests';
@@ -43,8 +45,9 @@ import { BrowserPanel, hasBrowser } from './browser-panel';
 import { Console, Meter, type Line } from './console';
 import { Controls } from './controls';
 import { EmbeddedApp } from './embedded-app';
-import { Clock, CornerButtons, Dashboard, DialogueBox, PlaceBanner, Prompt, QuestList, Rockets, Status } from './hud';
-import { labelOf, readKeyboard } from './keys';
+import { Clock, CornerButtons, Dashboard, DialogueBox, FlightCard, PlaceBanner, Prompt, QuestList, Rockets, Status } from './hud';
+import { signOf, useDevice, takePad, watchKeyboard } from './device';
+import { readKeyboard } from './keys';
 import { Minimap, TownMap } from './map';
 import { pressPad } from './pad';
 import { pickText } from './pick-file';
@@ -110,7 +113,7 @@ const OUTRO: Dialogue = {
   name: t('La ville est à vous'),
   lines: [
     t('Le centre d’emploi sert à attraper des offres, la Poste à relancer, le café à s’entraîner, et votre maison à tout ranger. Touchez un objectif, en haut à gauche, et la traînée jaune vous y mène.'),
-    t('Croquez des raisins, Châtaigne les échange au marché. Les voitures garées se conduisent. De l’autre côté du pont, l’île garde les dossiers classés. Voici cinq grappes pour commencer !'),
+    t('Croquez des raisins, Châtaigne les échange au marché. Les voitures garées se conduisent. Au bout du pont, une île garde les dossiers classés, et n’ouvre qu’au premier refus ou abandon. Voici cinq grappes pour commencer !'),
   ],
   choices: [{ label: t('C’est parti !'), do: null }],
 };
@@ -122,6 +125,8 @@ interface Seen {
   steps: ReadonlyMap<string, { status: string; phase: Phase }>;
   /** Entreprises de l'île d'en face, et de la ville. */
   far: ReadonlyMap<string, boolean>;
+  /** Le pont était ouvert. */
+  open: boolean;
 }
 
 /** Le jeu, sur la vraie base ou sur une base d'essai choisie dans la console. */
@@ -191,7 +196,8 @@ function City({ trial, onBase, onRestart }: CityProps) {
   const [layers, setLayers] = useState<readonly Layer[]>(() => (save.met ? [] : [{ kind: 'intro' }]));
   const [action, setAction] = useState<Action | null>(null);
   const [place, setPlace] = useState<Place | null>(null);
-  const [riding, setRiding] = useState(false);
+  const [riding, setRiding] = useState<'car' | 'bike' | null>(null);
+  const [flying, setFlying] = useState(false);
   const [street, setStreet] = useState<string | null>(null);
   /** Étape de la visite ; null : pas de visite en cours. */
   const [tour, setTour] = useState<number | null>(null);
@@ -221,8 +227,10 @@ function City({ trial, onBase, onRestart }: CityProps) {
   );
   const companies = useMemo(() => groupCompanies(applications, pipeline, unanswered), [applications, pipeline, unanswered]);
   const town = useMemo(() => {
-    const { lots: known, sizes } = loadSave();
-    return settleCity(companies.map((c) => ({ key: c.key, far: isOver(c), place: c.place.key, city: c.place.city })), search === null ? {} : { lots: known[search], size: sizes[search] });
+    const { lots: known, sizes, opened } = loadSave();
+    const city = settleCity(companies.map((c) => ({ key: c.key, far: isOver(c), place: c.place.key, city: c.place.city })), search === null ? {} : { lots: known[search], size: sizes[search] });
+    // Le pont, une fois ouvert, le reste : un dossier remis en cours ne referme pas l'île.
+    return { ...city, open: hasClosedFile(companies) || (search !== null && opened.includes(String(search))) };
   }, [companies, search]);
   const { lots } = town;
   const quests = useMemo(
@@ -248,8 +256,8 @@ function City({ trial, onBase, onRestart }: CityProps) {
 
   const change = useCallback((patch: Partial<Save> | ((save: Save) => Partial<Save>)) => setSave((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) })), []);
   useEffect(() => {
-    // Terrains et position s'enregistrent à part, sans redessiner l'interface.
-    const { lots: _lots, sizes: _sizes, position: _position, ...rest } = save;
+    // Terrains, pont et position s'enregistrent à part, sans redessiner l'interface.
+    const { lots: _lots, sizes: _sizes, position: _position, opened: _opened, ...rest } = save;
     updateSave(rest);
   }, [save]);
 
@@ -286,6 +294,7 @@ function City({ trial, onBase, onRestart }: CityProps) {
     if (engine) updateSave({ position: engine.outside });
   }, [engine]);
 
+  const sayClosed = () => toast(t('L’autre île est encore fermée'), { id: 'bridge', icon: <PixelIcon id="lock" />, description: t('Elle garde les dossiers classés, et ouvre à la première candidature refusée ou abandonnée. Rien ne presse !') });
   const onAction = useEffectEvent((next: Action, spot: string) => {
     switch (next.type) {
       case 'panel': openPanel(next.panel); break;
@@ -301,6 +310,8 @@ function City({ trial, onBase, onRestart }: CityProps) {
       case 'plot':
         toast(t('Un coin de verdure, pour l’instant'), { id: `plot-${spot}`, icon: <PixelIcon id="key" />, description: t('Ajoutez une candidature puis une entreprise s’installera ici !') });
         break;
+      case 'bridge': sayClosed(); break;
+      case 'garage': toast(t('Le garage est vide'), { id: 'garage', icon: <PixelIcon id="car" />, description: t('Arrêtez-vous devant en voiture ou à vélo pour l’y ranger. Il y sera encore à votre retour.') }); break;
       case 'sleep': toast(t('Une bonne sieste, et tout va mieux.'), { id: 'sleep', icon: <PixelIcon id="home" /> }); break;
     }
   });
@@ -325,11 +336,17 @@ function City({ trial, onBase, onRestart }: CityProps) {
     change({ ducklings: found });
     toast.success(found.length === 5 ? t('Les cinq canetons sont réunis !') : t('Un caneton vous suit, {0} sur 5', found.length), { icon: <PixelIcon id="duckling" /> });
   });
-  const onFar = useEffectEvent(() => toast(t('L’eau est trop froide par là-bas. Demi-tour !'), { id: 'far', icon: <PixelIcon id="port" /> }));
+  const onFar = useEffectEvent((why: Limit) => {
+    if (why === 'bridge') sayClosed();
+    else if (why === 'wind') toast(t('Le vent souffle trop fort au large. Demi-tour !'), { id: 'far', icon: <PixelIcon id="propeller" /> });
+    else toast(t('L’eau est trop froide par là-bas. Demi-tour !'), { id: 'far', icon: <PixelIcon id="port" /> });
+  });
 
   const onOpened = useEffectEvent((company: string) => toast(t('{0} ouvre ses portes en ville', placeName({ company }, companies)), {
     id: `opened-${company}`, icon: <PixelIcon id="folder" />, action: { label: t('Me guider'), onClick: () => guide({ company }) },
   }));
+
+  const guideTo = useEffectEvent((target: Target) => guide(target));
 
   const initial = useRef({ roomData, companies, town });
   useEffect(() => {
@@ -349,8 +366,8 @@ function City({ trial, onBase, onRestart }: CityProps) {
         save: loadSave(), day: todayISO(), data: initial.current.roomData,
         events: {
           onPrompt: setAction, onPlace: setPlace, onStage: setStage,
-          onAction: (a, spot) => onAction(a, spot), onCommand: (c) => onCommand(c), onGrapes: (i) => onGrapes(i), onDuckling: (i) => onDuckling(i), onFar: () => onFar(),
-          onArrive: () => setDestination(null), onOpened: (company) => onOpened(company), onPad: pressPad, onRide: setRiding, onStreet: setStreet,
+          onAction: (a, spot) => onAction(a, spot), onCommand: (c) => onCommand(c), onGrapes: (i) => onGrapes(i), onDuckling: (i) => onDuckling(i), onFar: (why) => onFar(why),
+          onArrive: () => setDestination(null), onOpened: (company) => onOpened(company), onPad: pressPad, onPadUsed: takePad, onRide: setRiding, onGarage: (garage) => change({ garage }), onFly: setFlying, onStreet: setStreet,
         },
       });
       created = city;
@@ -364,7 +381,7 @@ function City({ trial, onBase, onRestart }: CityProps) {
       created?.dispose();
       setEngine(null);
     };
-  }, [ready, trial]);
+  }, [ready, trial, change]);
 
   useEffect(() => {
     if (!engine) return undefined;
@@ -382,11 +399,18 @@ function City({ trial, onBase, onRestart }: CityProps) {
     engine.refreshRoom(roomData);
     const steps = new Map(applications.map((a) => [a.id, { status: a.status, phase: pipeline.phaseOf(a.status) }]));
     const far = new Map(companies.map((c) => [c.key, lots[c.key] >= FAR_LOTS]));
-    seen.current = { search, steps, far };
+    seen.current = { search, steps, far, open: town.open };
+    const { opened } = loadSave();
+    if (town.open && !opened.includes(String(search))) updateSave({ opened: [...opened, String(search)] });
     updateSave({ lots: { ...loadSave().lots, [search]: lots }, sizes: { ...loadSave().sizes, [search]: [...town.size] } });
     if (!same) return;
     const moved = companies.find((c) => before.far.has(c.key) && before.far.get(c.key) !== far.get(c.key));
-    if (moved) {
+    if (town.open && !before.open) {
+      toast(t('Le pont vers l’autre île est ouvert'), {
+        id: 'bridge', duration: 9000, icon: <PixelIcon id="bridge" />, description: moved ? t('{0} s’y installe, et ses dossiers y restent consultables.', moved.name) : t('Les entreprises sans candidature en cours s’y installeront.'),
+        action: { label: t('Me guider'), onClick: () => guideTo({ spot: 'far' }) },
+      });
+    } else if (moved) {
       toast(isOver(moved) ? t('{0} s’installe sur l’autre île', moved.name) : t('{0} revient en ville', moved.name), {
         id: `moved-${moved.key}`, icon: <PixelIcon id="bridge" />, description: isOver(moved) ? t('Plus aucune candidature en cours, mais ses dossiers y restent consultables.') : t('Une candidature y est de nouveau en cours.'),
       });
@@ -436,7 +460,7 @@ function City({ trial, onBase, onRestart }: CityProps) {
     if (progress.level <= before.level) return;
     engine.celebrate('small');
     const hat = (Object.keys(HAT_RULES) as HatId[]).find((id) => {
-      const state = { grapes: 0, ducklings: 0, gift: false };
+      const state = { grapes: 0, ducklings: 0, gift: false, owned: [] };
       return 'level' in HAT_RULES[id] && hatUnlocked(id, { ...state, level: progress.level }) && !hatUnlocked(id, { ...state, level: before.level });
     });
     toast.success(t('Niveau {0} !', progress.level), { icon: <PixelIcon id="hall" />, description: hat && t('Nouveau dans votre garde-robe, {0}', HAT_NAMES[hat]) });
@@ -498,7 +522,8 @@ function City({ trial, onBase, onRestart }: CityProps) {
     if (!patch) return;
     change(patch);
     engine?.audio.play('pick');
-    if (ware.id === 'rocket') toast.success(t('Trois fusées en poche !'), { icon: <PixelIcon id="rocket" />, description: t('Sortez, et appuyez sur {0} pour en tirer une.', labelOf(save.keys.rocket)) });
+    if (ware.id === 'rocket') toast.success(t('Trois fusées en poche !'), { icon: <PixelIcon id="rocket" />, description: t('Sortez, et appuyez sur {0} pour en tirer une.', signOf('rocket', save.keys, device)) });
+    else if (ware.id === 'hat-propeller') toast.success(t('{0}, c’est à vous !', wareText(ware.id).name), { duration: 9000, icon: <PixelIcon id="propeller" />, description: t('Dehors, gardez {0} enfoncé pour vous envoler.', signOf('jump', save.keys, device)) });
     else toast.success(t('{0}, c’est à vous !', wareText(ware.id).name), { icon: <PixelIcon id="shop" /> });
   };
 
@@ -569,17 +594,23 @@ function City({ trial, onBase, onRestart }: CityProps) {
         say(t('Toute la garde-robe est ouverte.'));
         break;
       case 'party': say(engine.fireworks(14) ? t('Pan !') : t('Il faut être dehors.')); break;
-      case 'car': say(engine.summon(/^(?:camaro|zl1|bleue?|blue)$/i.test(argument.trim())) ? t('Elle est garée devant vous.') : t('Il faut être dehors, et à pied.')); break;
-      case 'song':
+      case 'car': say(engine.summon(/^(?:camaro|zl1|bleue?|blue)$/i.test(argument.trim()) ? 'camaro' : /^(?:v[ée]lo|bike)$/i.test(argument.trim()) ? 'bike' : 'car') ? t('Elle est garée devant vous.') : t('Il faut être dehors, et à pied.')); break;
+      case 'song': {
+        const named = findSong(argument);
         if (/^(?:ville|city)$/i.test(argument.trim())) {
           engine.audio.setSong(null);
-          say(t('La musique de la ville est de retour.'));
-        } else pickText('.json,application/json', (text) => {
+          say(t('La musique suit de nouveau l’heure.'));
+        } else if (named) {
+          engine.audio.setSong(named);
+          say(t('Vous écoutez {0}.', { ...CITY_SONGS, ...ROOM_SONGS }[named].name));
+        } else if (argument.trim() !== '') usage();
+        else pickText('.json,application/json', (text) => {
           const song = parseSong(text);
           if (song) engine.audio.setSong(song);
           say(song ? t('Vous écoutez {0}.', song.name) : t('Ce fichier n’est pas un morceau du compositeur.'));
         });
         break;
+      }
       case 'tour':
         setConsoleOpen(false);
         setLayers([{ kind: 'intro' }]);
@@ -612,6 +643,8 @@ function City({ trial, onBase, onRestart }: CityProps) {
   };
 
   const openOffer = useEffectEvent((url: string) => push({ kind: 'browser', url }));
+  const device = useDevice();
+  useEffect(() => watchKeyboard(), []);
   useEffect(() => (hasBrowser() ? interceptLinks((url) => openOffer(url)) : undefined), []);
 
   const choose = (choice: Choice) => {
@@ -681,13 +714,13 @@ function City({ trial, onBase, onRestart }: CityProps) {
     if (index < layers.length - 1) return null;
     switch (layer.kind) {
       case 'talk':
-        return <DialogueBox key={index} actKey={save.keys.interact} onChoice={choose} onLetter={talk} dialogue={dialogueFor(layer.npc, { companies, quests, progress, waiting, ready: toSend, due: reminders.dueCount, grapes: save.grapes.total, ducklings: save.ducklings.length, gift: save.gift, applications: applications.length, purse: purse(save), keys: { map: labelOf(save.keys.map), sniff: labelOf(save.keys.sniff), view: labelOf(save.keys.view) } })} />;
+        return <DialogueBox key={index} keys={save.keys} onChoice={choose} onLetter={talk} dialogue={dialogueFor(layer.npc, { companies, quests, progress, waiting, ready: toSend, due: reminders.dueCount, grapes: save.grapes.total, ducklings: save.ducklings.length, gift: save.gift, applications: applications.length, purse: purse(save), keys: { map: signOf('map', save.keys, device), sniff: signOf('sniff', save.keys, device), view: signOf('view', save.keys, device) } })} />;
       case 'reception': {
         const company = companyOf(layer.company);
-        return company && <DialogueBox key={index} actKey={save.keys.interact} onChoice={choose} onLetter={talk} dialogue={receptionDialogue(company, (status) => pipeline.get(status).label, titleOf)} />;
+        return company && <DialogueBox key={index} keys={save.keys} onChoice={choose} onLetter={talk} dialogue={receptionDialogue(company, (status) => pipeline.get(status).label, titleOf)} />;
       }
-      case 'intro': return <DialogueBox key={index} actKey={save.keys.interact} dialogue={INTRO} onChoice={(choice) => closeIntro(choice.do === null)} onLetter={talk} />;
-      case 'outro': return <DialogueBox key={index} actKey={save.keys.interact} dialogue={OUTRO} onChoice={closeOutro} onLetter={talk} />;
+      case 'intro': return <DialogueBox key={index} keys={save.keys} dialogue={INTRO} onChoice={(choice) => closeIntro(choice.do === null)} onLetter={talk} />;
+      case 'outro': return <DialogueBox key={index} keys={save.keys} dialogue={OUTRO} onChoice={closeOutro} onLetter={talk} />;
       case 'wardrobe': return <Panel key={index} place="side" title={PANEL_NAMES.wardrobe} onClose={pop}><Wardrobe save={save} level={progress?.level ?? 1} onWear={change} /></Panel>;
       case 'shop': return <Panel key={index} place="side" title={PANEL_NAMES.shop} onClose={pop}><Shop save={save} onBuy={purchase} /></Panel>;
       case 'report': return engine && <Panel key={index} title={t('Signaler un bug')} onClose={pop}><ReportPanel details={technical(engine, save)} /></Panel>;
@@ -716,23 +749,24 @@ function City({ trial, onBase, onRestart }: CityProps) {
               <QuestList quests={quests} tracked={save.tracked} onTrack={track} destination={destination && targetName(destination, companies)} onForget={() => setDestination(null)} />
             </div>
             <div className="flex flex-col items-end gap-3">
-              <Minimap engine={engine} companies={companies} lots={lots} size={save.minimap} mapKey={save.keys.map} nose={save.owned.includes('nose')} street={place === null ? street : null} onResize={(minimap) => change({ minimap })} onOpen={() => push({ kind: 'map' })} />
-              {save.rockets > 0 && <Rockets count={save.rockets} rocketKey={save.keys.rocket} onFire={fire} />}
-              <CornerButtons newKey={save.keys.new} onMenu={() => push({ kind: 'menu' })} onNew={() => openPanel('new')} />
+              <Minimap engine={engine} companies={companies} lots={lots} size={save.minimap} keys={save.keys} nose={save.owned.includes('nose')} street={place === null ? street : null} onResize={(minimap) => change({ minimap })} onOpen={() => push({ kind: 'map' })} />
+              {save.rockets > 0 && <Rockets count={save.rockets} keys={save.keys} onFire={fire} />}
+              <CornerButtons keys={save.keys} onMenu={() => push({ kind: 'menu' })} onNew={() => openPanel('new')} />
             </div>
           </div>
           {place && <div className="absolute inset-x-2 top-5 grid justify-items-center max-sm:top-auto max-sm:bottom-6"><PlaceBanner key={JSON.stringify(place)} icon={placeIcon(place)}>{placeName(place, companies)}</PlaceBanner></div>}
-          {(riding || tour !== null) && (
+          {(riding !== null || flying || tour !== null) && (
             <div className="absolute inset-x-3 bottom-4 flex flex-col items-center gap-4 sm:bottom-6">
-              {riding && <Dashboard speed={() => engine.speed} outKey={save.keys.interact} onOut={() => engine.interact()} />}
+              {riding && <Dashboard icon={riding} speed={() => engine.speed} keys={save.keys} onOut={() => engine.interact()} />}
+              {flying && <FlightCard keys={save.keys} />}
               {tour !== null && <Tutorial key={tour} engine={engine} step={tour} keys={save.keys} state={{ place, closed }} onStep={stepTour} onQuit={quitTour} />}
             </div>
           )}
-          {action && <Prompt text={promptFor(action, companies, titleOf, (status) => pipeline.get(status).label)} actKey={save.keys.interact} onPress={() => engine.interact()} anchor={anchor} />}
+          {action && <Prompt text={promptFor(action, companies, titleOf, (status) => pipeline.get(status).label)} keys={save.keys} onPress={() => engine.interact()} anchor={anchor} />}
         </div>
       )}
       {reading && stage && <PageExit rect={stage} onClose={pop} />}
-      {layers.map(renderPanel)}
+      {engine && layers.map(renderPanel)}
       {engine && (meter !== 'off' || trial) && (
         <div className="pointer-events-none absolute bottom-3 left-3 z-30 flex flex-col items-start gap-2">
           {meter !== 'off' && <Meter engine={engine} detailed={meter === 'stats'} />}
@@ -755,7 +789,7 @@ function findPlace(text: string, companies: readonly Company[], engine: Engine):
   if (wanted === '') return null;
   const places: [string, Target][] = [
     ...SERVICE_SITES.map(({ id }): [string, Target] => [targetName({ service: id }, []), { service: id }]),
-    [targetName({ spot: 'port' }, []), { spot: 'port' }], [FAR_NAME, { spot: 'far' }], ...companies.map((c): [string, Target] => [c.name, { company: c.key }]),
+    [targetName({ spot: 'port' }, []), { spot: 'port' }], ...(engine.open ? [[FAR_NAME, { spot: 'far' }] as [string, Target]] : []), ...companies.map((c): [string, Target] => [c.name, { company: c.key }]),
   ];
   const named = places.map(([name, target]) => [normalizeText(name), target] as const);
   const found = named.find(([name]) => name.startsWith(wanted)) ?? named.find(([name]) => name.includes(wanted));

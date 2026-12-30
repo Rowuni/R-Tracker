@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PLAIN, SongPlayer, frequencyOf, parseSong, readSong, stepOf, type Song } from './song';
+import { GameAudio } from './audio';
+import { CITY_SONGS, PERIODS, periodAt } from './hours';
+import { ROOM_SONGS } from './rooms';
+import { midi, theme } from './score';
 import { CITY_SONG } from './tune';
 
 const SONG: Song = {
@@ -23,7 +27,8 @@ function recorder() {
     createBuffer: (_: number, length: number) => ({ getChannelData: () => new Float32Array(length) }),
     createOscillator: () => {
       const self = node();
-      self.start = vi.fn((at: number) => played.push({ at, frequency: self.frequency.setValueAtTime.mock.calls[0][0] as number }));
+      // L'oscillateur d'un vibrato n'a pas de note à lui : il ne compte pas.
+      self.start = vi.fn((at: number) => { for (const [frequency] of self.frequency.setValueAtTime.mock.calls.slice(0, 1) as [number][]) played.push({ at, frequency }); });
       return self;
     },
   };
@@ -70,6 +75,65 @@ describe('morceaux', () => {
     for (const text of ['', '{', '[]', '{"format":"autre","tracks":[]}', JSON.stringify({ ...SONG, tracks: Array(40).fill(SONG.tracks[0]) })]) expect(parseSong(text)).toBeNull();
     const notes = Array.from({ length: 5000 }, () => SONG.tracks[0].notes[0]);
     expect(readSong({ ...SONG, tracks: [{ ...SONG.tracks[0], notes }] })).toBeNull();
+  });
+
+  it('donne une musique à chaque moment de la vraie journée', () => {
+    expect([0, 5, 6, 11, 12, 17, 18, 23].map(periodAt)).toEqual(['night', 'night', 'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening']);
+    expect(CITY_SONGS.afternoon).toBe(CITY_SONG);
+    // Le compositeur doit pouvoir les ouvrir sans rien y changer.
+    for (const period of PERIODS) expect(readSong(JSON.parse(JSON.stringify(CITY_SONGS[period])))).toEqual(CITY_SONGS[period]);
+  });
+
+  it('donne à chaque lieu public sa musique, que le compositeur sait ouvrir', () => {
+    for (const song of Object.values(ROOM_SONGS)) {
+      expect(readSong(JSON.parse(JSON.stringify(song)))).toEqual(song);
+      for (const { notes } of song.tracks) expect(notes.every(({ at }) => at >= 0 && at < song.length)).toBe(true);
+    }
+    expect(new Set(Object.values(ROOM_SONGS).map(({ name }) => name)).size).toBe(6);
+  });
+
+  it('lit un thème écrit en lettres, et refuse une mesure fausse', () => {
+    expect([midi('A4'), midi('F#5'), midi('Bb4')]).toEqual([69, 78, 70]);
+    expect(theme(['C5/2 -/2 E5/4'], 0.2).map(({ at, pitch, length }) => [at, pitch, length])).toEqual([[0, 72, 2], [4, 76, 4]]);
+    expect(() => theme(['C5/2'], 0.2)).toThrow('Mesure 1');
+    expect(() => midi('H2')).toThrow('illisible');
+  });
+
+  it('change de musique quand l’heure tourne, et garde celle que l’on a choisie', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 29, 11, 59, 50) });
+    const { context, clock } = recorder();
+    const real = { ...context, state: 'running', destination: {}, resume: vi.fn(), suspend: vi.fn(), close: vi.fn() };
+    vi.stubGlobal('AudioContext', function AudioContext() { return Object.defineProperty(real, 'currentTime', { get: () => clock.currentTime, configurable: true }); });
+    const audio = new GameAudio();
+    const wait = (seconds: number) => { for (let i = 0; i < seconds * 5; i++) { clock.currentTime += 0.2; vi.advanceTimersByTime(200); } };
+    try {
+      audio.unlock();
+      wait(2);
+      expect(audio.playing).toBe(CITY_SONGS.morning);
+      wait(12);
+      expect(audio.playing).toBe(CITY_SONGS.afternoon);
+      audio.enter('cafe');
+      wait(1);
+      expect(audio.playing).toBe(ROOM_SONGS.cafe);
+      audio.enter(null);
+      wait(1);
+      expect(audio.playing).toBe(CITY_SONGS.afternoon);
+      audio.setSong('night');
+      wait(1);
+      expect(audio.playing).toBe(CITY_SONGS.night);
+      audio.setSong(SONG);
+      audio.enter('hall');
+      wait(1);
+      expect(audio.playing).toBe(SONG);
+      audio.enter(null);
+      audio.setSong(null);
+      wait(1);
+      expect(audio.playing).toBe(CITY_SONGS.afternoon);
+    } finally {
+      audio.dispose();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it('garde la musique de la ville telle qu’elle était', () => {

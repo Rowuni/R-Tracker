@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DEFAULT_KEYS, validKeys } from './core/keys';
+import { CARS } from './models/cars';
 import { COATS, HATS, SCARVES, type CoatId, type HatId, type ScarfId } from './models/characters';
 import { QUEST_IDS } from './quests';
 
@@ -53,6 +54,10 @@ const saveSchema = z.object({
   /** Grappes dépensées au marché, et ce qu'elles ont payé. */
   spent: z.number().int().min(0).catch(0),
   owned: z.array(z.string()).catch([]),
+  /** Véhicule rangé au garage. */
+  garage: z.number().int().min(0).max(CARS.length - 1).nullable().catch(null),
+  /** Recherches dont le pont vers l'autre île s'est ouvert : il ne se referme plus. */
+  opened: z.array(z.string()).catch([]),
 });
 export type Save = z.infer<typeof saveSchema>;
 
@@ -79,7 +84,7 @@ export function parseSave(raw: string | null): Save {
   value = upgrade(value);
   const parsed = saveSchema.safeParse(value);
   const save = parsed.success ? parsed.data : saveSchema.parse({});
-  return hatUnlocked(save.hat, { level: Infinity, grapes: Infinity, ducklings: Infinity, gift: save.gift }) ? save : { ...save, hat: 'none' };
+  return hatUnlocked(save.hat, { level: Infinity, grapes: Infinity, ducklings: Infinity, gift: save.gift, owned: save.owned }) ? save : { ...save, hat: 'none' };
 }
 
 /** Pendant l'essai d'une base de la console, la vraie partie est mise de côté : celle-ci ne s'enregistre pas. */
@@ -132,7 +137,7 @@ export function updateSave(patch: Partial<Save>): void {
   storeSave({ ...loadSave(), ...patch });
 }
 
-export type HatRule = { level: number } | { grapes: number } | { ducklings: number } | { gift: true };
+export type HatRule = { level: number } | { grapes: number } | { ducklings: number } | { gift: true } | { ware: WareId };
 /** Ce qu'il faut pour porter chaque couvre-chef. */
 export const HAT_RULES: Readonly<Record<HatId, HatRule>> = {
   none: { level: 1 },
@@ -144,6 +149,7 @@ export const HAT_RULES: Readonly<Record<HatId, HatRule>> = {
   pirate: { ducklings: 5 },
   topHat: { level: 7 },
   crown: { level: 10 },
+  propeller: { ware: 'hat-propeller' },
 };
 
 export interface HatState {
@@ -151,6 +157,8 @@ export interface HatState {
   grapes: number;
   ducklings: number;
   gift: boolean;
+  /** Ce qui a été acheté au marché. */
+  owned: readonly string[];
 }
 
 /** Marque de la console : tous les couvre-chefs sont ouverts. */
@@ -161,10 +169,11 @@ export function hatUnlocked(id: HatId, state: HatState): boolean {
   if ('level' in rule) return state.level >= rule.level;
   if ('grapes' in rule) return state.grapes >= rule.grapes;
   if ('gift' in rule) return state.gift;
+  if ('ware' in rule) return state.owned.includes(rule.ware);
   return state.ducklings >= rule.ducklings;
 }
 
-export type WareId = `scarf-${ScarfId}` | `coat-${CoatId}` | 'nose' | 'boots' | 'rocket';
+export type WareId = `scarf-${ScarfId}` | `coat-${CoatId}` | 'nose' | 'boots' | 'rocket' | 'hat-propeller';
 export interface Ware {
   id: WareId;
   price: number;
@@ -178,6 +187,7 @@ export const WARES: readonly Ware[] = [
   { id: 'nose', price: 12 },
   { id: 'boots', price: 20 },
   { id: 'scarf-gold', price: 20 },
+  { id: 'hat-propeller', price: 30 },
   { id: 'coat-silver', price: 25 }, { id: 'coat-arctic', price: 35 }, { id: 'coat-sakura', price: 45 },
 ];
 
@@ -193,6 +203,7 @@ export function buy(save: Save, { id, price }: Ware): Partial<Save> | null {
 
 /** Ce que porte le renard en enfilant cet article. */
 export function wearing(id: WareId): Partial<Save> {
+  if (id === 'hat-propeller') return { hat: 'propeller' };
   if (id.startsWith('scarf-')) return { scarf: id.slice('scarf-'.length) as ScarfId };
   if (id.startsWith('coat-')) return { coat: id.slice('coat-'.length) as CoatId };
   return {};

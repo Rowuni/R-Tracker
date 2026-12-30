@@ -4,7 +4,7 @@ import { advance, type Job } from '../core/job';
 import { at, type Kit, type KitOptions } from '../core/kit';
 import type { Model } from '../core/model';
 import type { Point } from '../core/nav';
-import { HIDDEN, NEAR, Pools, type Copy, type Reach } from '../core/pool';
+import { freeze, HIDDEN, NEAR, Pools, type Copy, type Reach } from '../core/pool';
 import type { Screen, SeeThrough } from '../core/see-through';
 import { floorAt, paintGeometry, type Surfaces } from './surfaces';
 import { groundGeometry, type Terrain } from './terrain';
@@ -191,7 +191,9 @@ export class Sectors {
 
   /** À chaque image : continue les travaux devant le renard, et oublie ce qui est loin derrière. */
   stream(p: Point, budget: number): void {
-    const until = performance.now() + budget;
+    // Au loin, rien ne presse : le chantier prend moins de temps sur chaque image.
+    const calm = this.work !== null && distanceTo(this.work.key, p) > HORIZON * 0.75;
+    const until = performance.now() + (calm ? budget * 0.6 : budget);
     for (;;) {
       const left = until - performance.now();
       if (left <= 0) return;
@@ -211,7 +213,7 @@ export class Sectors {
     const sector: Sector = {
       key, x0, z0, bounds: new Box3(new Vector3(x0 - 4, -5, z0 - 4), new Vector3(x0 + SECTOR + 4, 60, z0 + SECTOR + 4)), ground: new Group(), geometries: [], standing: [], level: HIDDEN,
     };
-    sector.ground.matrixAutoUpdate = false;
+    freeze(sector.ground);
     sector.ground.visible = false;
     this.built.set(key, sector);
     this.root.add(sector.ground);

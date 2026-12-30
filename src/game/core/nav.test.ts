@@ -56,6 +56,19 @@ describe('ce qui cache le renard', () => {
     expect(crosses(tower(), [0, 30, 6], [0, 9, 4])).toBe(false);
   });
 
+  it('laisse voir le toit sur lequel il est posé, sauf si une tour passe devant', () => {
+    const show = vi.fn();
+    const screens = new SeeThrough();
+    const part = (z: number, hz: number, top: number) => ({ x: 0, z, hx: 4, hz, top, cos: 1, sin: 0 });
+    // Un socle de 5 m, et une tour de 20 m sur sa moitié nord.
+    screens.add({ x: 0, z: 0, hx: 4, hz: 4, bottom: 0, top: 20, parts: [part(0, 4, 5), part(-2, 2, 20)], show });
+    const settle = (camera: readonly [number, number, number]) => { for (let i = 0; i < 120; i++) screens.update(0.016, camera, [0, 5, 2]); };
+    settle([0, 9, 12]);
+    expect(show).not.toHaveBeenCalled();
+    settle([0, 9, -12]);
+    expect(show.mock.lastCall![0]).toBeLessThan(0.2);
+  });
+
   it('s’efface en entier et peu à peu, puis revient', () => {
     const show = vi.fn();
     const screens = new SeeThrough();

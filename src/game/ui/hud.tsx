@@ -8,7 +8,8 @@ import { LOCALE, t } from '@/lib/i18n';
 import type { Quest, QuestId } from '../quests';
 import type { IconId } from '../core/bitmap';
 import { kmh } from '../core/drive';
-import { labelOf } from './keys';
+import type { Keys } from '../core/keys';
+import { KeySign, signOf, useDevice } from './device';
 import { PixelIcon } from './pixels';
 import { questTitle, type Choice, type Dialogue } from './texts';
 
@@ -126,44 +127,47 @@ export function QuestList({ quests, tracked, onTrack, destination, onForget }: Q
   );
 }
 
-export function CornerButtons({ newKey, onMenu, onNew }: { newKey: string; onMenu: () => void; onNew: () => void }) {
+export function CornerButtons({ keys, onMenu, onNew }: { keys: Keys; onMenu: () => void; onNew: () => void }) {
+  const device = useDevice();
   return (
     <div className="pointer-events-auto flex gap-2">
-      <button type="button" className="g-btn g-btn-icon" onClick={onNew} title={t('Nouvelle candidature ({0})', labelOf(newKey))} aria-label={t('Nouvelle candidature')}><Plus /></button>
-      <button type="button" className="g-btn g-btn-icon" onClick={onMenu} title={t('Menu (Échap)')} aria-label={t('Menu')}><Menu /></button>
+      <button type="button" className="g-btn g-btn-icon" onClick={onNew} title={t('Nouvelle candidature ({0})', signOf('new', keys, device))} aria-label={t('Nouvelle candidature')}><Plus /></button>
+      <button type="button" className="g-btn g-btn-icon" onClick={onMenu} title={t('Menu ({0})', signOf('menu', keys, device))} aria-label={t('Menu')}><Menu /></button>
     </div>
   );
 }
 
 /** Ce que fait la touche d'action : une bulle accrochée à l'objet, que le moteur déplace avec lui. */
-export function Prompt({ text, actKey, onPress, anchor }: { text: string; actKey: string; onPress: () => void; anchor: (element: HTMLElement | null) => void }) {
+export function Prompt({ text, keys, onPress, anchor }: { text: string; keys: Keys; onPress: () => void; anchor: (element: HTMLElement | null) => void }) {
   return (
     <div ref={anchor} className="absolute top-0 left-0 max-w-[calc(100%-1rem)]">
       <button key={text} type="button" onClick={onPress} className="g-btn g-pop pointer-events-auto relative max-w-full !min-h-11 text-base after:absolute after:top-full after:left-1/2 after:mt-[3px] after:size-2 after:-translate-x-1/2 after:bg-(--g-ink)">
-        <span className="g-key">{labelOf(actKey)}</span> <span className="truncate">{text}</span>
+        <KeySign action="interact" keys={keys} /> <span className="truncate">{text}</span>
       </button>
     </div>
   );
 }
 
 /** Fusées en poche, et la touche qui en tire une. */
-export function Rockets({ count, rocketKey, onFire }: { count: number; rocketKey: string; onFire: () => void }) {
+export function Rockets({ count, keys, onFire }: { count: number; keys: Keys; onFire: () => void }) {
+  const title = t('Tirer une fusée ({0})', signOf('rocket', keys, useDevice()));
   return (
-    <button type="button" onClick={onFire} className="g-btn pointer-events-auto !gap-1.5 !px-2.5" title={t('Tirer une fusée ({0})', labelOf(rocketKey))} aria-label={t('Tirer une fusée ({0})', labelOf(rocketKey))}>
-      <PixelIcon id="rocket" className="size-6" /> <span className="tabular-nums">{count}</span> <span className="g-key">{labelOf(rocketKey)}</span>
+    <button type="button" onClick={onFire} className="g-btn pointer-events-auto !gap-1.5 !px-2.5" title={title} aria-label={title}>
+      <PixelIcon id="rocket" className="size-6" /> <span className="tabular-nums">{count}</span> <KeySign action="rocket" keys={keys} />
     </button>
   );
 }
 
 interface DashboardProps {
+  icon: 'car' | 'bike';
   /** Vitesse du moment, en m/s. */
   speed: () => number;
-  outKey: string;
+  keys: Keys;
   onOut: () => void;
 }
 
 /** Compteur de vitesse, tant que l'on conduit. */
-export function Dashboard({ speed, outKey, onOut }: DashboardProps) {
+export function Dashboard({ icon, speed, keys, onOut }: DashboardProps) {
   const [shown, setShown] = useState(0);
   const read = useEffectEvent(() => setShown(kmh(speed())));
   useEffect(() => {
@@ -172,9 +176,20 @@ export function Dashboard({ speed, outKey, onOut }: DashboardProps) {
   }, []);
   return (
     <div className="g-card g-rise pointer-events-auto flex items-center gap-4 px-4 py-2">
-      <PixelIcon id="car" className="size-9" />
+      <PixelIcon id={icon} className="size-9" />
       <p className="min-w-24 text-right font-display text-3xl font-extrabold tabular-nums">{shown} <span className="text-sm font-semibold">km/h</span></p>
-      <button type="button" onClick={onOut} className="flex items-center gap-1.5 text-xs font-semibold"><span className="g-key">{labelOf(outKey)}</span> {t('Descendre')}</button>
+      <button type="button" onClick={onOut} className="flex items-center gap-1.5 text-xs font-semibold"><KeySign action="interact" keys={keys} /> {t('Descendre')}</button>
+    </div>
+  );
+}
+
+/** Les deux touches utiles en vol, tant que l'hélice tourne. */
+export function FlightCard({ keys }: { keys: Keys }) {
+  return (
+    <div className="g-card g-rise flex items-center gap-4 px-4 py-2 text-sm font-semibold">
+      <PixelIcon id="propeller" className="size-9" />
+      <span className="flex items-center gap-1.5"><KeySign action="jump" keys={keys} /> {t('Monter')}</span>
+      <span className="flex items-center gap-1.5"><KeySign action="sniff" keys={keys} /> {t('Se poser')}</span>
     </div>
   );
 }
@@ -183,8 +198,8 @@ const LETTER_MS = 22;
 
 interface DialogueBoxProps {
   dialogue: Dialogue;
-  /** Touche d'action : elle valide aussi une réponse. */
-  actKey: string;
+  /** La touche d'action valide aussi une réponse. */
+  keys: Keys;
   onChoice: (choice: Choice) => void;
   onLetter: () => void;
 }
@@ -193,7 +208,8 @@ interface DialogueBoxProps {
  * Bulle de dialogue : le texte s'écrit lettre à lettre, puis les réponses se choisissent.
  * Elle prend dès l'ouverture la place de sa plus longue réplique et de ses réponses : rien ne bouge ensuite.
  */
-export function DialogueBox({ dialogue, actKey, onChoice, onLetter }: DialogueBoxProps) {
+export function DialogueBox({ dialogue, keys, onChoice, onLetter }: DialogueBoxProps) {
+  const device = useDevice();
   const [line, setLine] = useState(0);
   const [shown, setShown] = useState(0);
   const text = dialogue.lines[line] ?? '';
@@ -231,7 +247,7 @@ export function DialogueBox({ dialogue, actKey, onChoice, onLetter }: DialogueBo
     if (step !== undefined && choices.length > 0) {
       e.preventDefault();
       choices[(index + step + choices.length) % choices.length].focus();
-    } else if (e.code === actKey) {
+    } else if (e.code === keys.interact) {
       e.preventDefault();
       (document.activeElement as HTMLElement | null)?.click();
     }
@@ -248,7 +264,7 @@ export function DialogueBox({ dialogue, actKey, onChoice, onLetter }: DialogueBo
           <div className={cn('flex flex-wrap items-end justify-end gap-2', !answering && 'invisible')}>
             {dialogue.choices.map((choice, i) => <button key={choice.label} type="button" data-choice onClick={() => onChoice(choice)} className={cn('g-btn', i === 0 && dialogue.choices.length > 1 && 'g-btn-main')}>{choice.label}</button>)}
           </div>
-          {!answering && <button type="button" data-next onClick={advance} className="g-btn g-btn-small self-end justify-self-end">{t('Suite')}</button>}
+          {!answering && <button type="button" data-next onClick={advance} className="g-btn g-btn-small self-end justify-self-end">{device !== 'keyboard' && <KeySign action="interact" keys={keys} />} {t('Suite')}</button>}
         </div>
       </div>
     </div>

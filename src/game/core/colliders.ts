@@ -7,6 +7,8 @@ export interface Box {
   hx: number;
   hz: number;
   top: number;
+  /** Ce qui dépasse d'un toit : sans effet pour qui se trouve plus bas. */
+  from?: number;
   cos: number;
   sin: number;
   /** Buisson : une voiture passe dessus et le couche. Faux s'il l'était déjà. */
@@ -20,6 +22,7 @@ export interface Footing {
   w: number;
   d: number;
   top: number;
+  from?: number;
 }
 
 const CELL = 8;
@@ -44,8 +47,8 @@ export class Colliders {
     return this.boxes.size;
   }
 
-  add(x: number, z: number, width: number, depth: number, top: number, yaw = 0): Box {
-    const box: Box = { x, z, hx: width / 2, hz: depth / 2, top, cos: Math.cos(yaw), sin: Math.sin(yaw) };
+  add(x: number, z: number, width: number, depth: number, top: number, yaw = 0, from?: number): Box {
+    const box: Box = { x, z, hx: width / 2, hz: depth / 2, top, from, cos: Math.cos(yaw), sin: Math.sin(yaw) };
     this.boxes.add(box);
     this.eachCell(box, (key) => {
       const list = this.cells.get(key);
@@ -60,7 +63,7 @@ export class Colliders {
     const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
     return footings.map((f) => {
       const [lx, lz] = [f.x * scale, f.z * scale];
-      return this.add(x + lx * cos + lz * sin, z - lx * sin + lz * cos, f.w * scale, f.d * scale, y + f.top * scale, yaw);
+      return this.add(x + lx * cos + lz * sin, z - lx * sin + lz * cos, f.w * scale, f.d * scale, y + f.top * scale, yaw, f.from === undefined ? undefined : y + f.from * scale);
     });
   }
 
@@ -97,7 +100,7 @@ export class Colliders {
     for (let pass = 0; pass < PASSES; pass++) {
       let moved = false;
       for (const box of this.near(x, z)) {
-        if (y > box.top - STEP) continue;
+        if (y > box.top - STEP || (box.from !== undefined && y < box.from)) continue;
         const { cos, sin, hx, hz } = box;
         const dx = (x - box.x) * cos - (z - box.z) * sin;
         const dz = (x - box.x) * sin + (z - box.z) * cos;
@@ -152,7 +155,7 @@ export class Colliders {
 
   /** Vrai si un cercle posé ici ne touche rien. */
   free(x: number, y: number, z: number, radius: number): boolean {
-    return !this.near(x, z).some((box) => y <= box.top - STEP && gap(box, x, z) < radius);
+    return !this.near(x, z).some((box) => y <= box.top - STEP && (box.from === undefined || y >= box.from) && gap(box, x, z) < radius);
   }
 
   /** Dessus de l'obstacle sous les pattes, s'il y en a un. */

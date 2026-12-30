@@ -9,7 +9,7 @@ const LENGTH = CHORDS.length * BAR;
 
 const every = (steps: number, make: (at: number) => Omit<Note, 'at'>): Note[] => Array.from({ length: LENGTH / steps }, (_, i) => ({ at: i * steps, ...make(i * steps) }));
 
-/** La musique de la ville : une grille d'accords calme, et des notes tirées au sort à chaque passage. */
+/** La musique de la ville, l'après-midi : une grille d'accords calme, et des notes tirées au sort à chaque passage. */
 export const CITY_SONG: Song = {
   format: 'r-tracker-song', version: 1, name: 'R-Tracker City', bpm: 60 / 0.72, division: 2, length: LENGTH,
   tracks: [

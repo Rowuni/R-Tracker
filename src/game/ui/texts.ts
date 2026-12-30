@@ -5,7 +5,7 @@ import { type Company } from '../companies';
 import type { IconId } from '../core/bitmap';
 import type { ServiceId } from '../models/buildings';
 import type { CoatId, HatId, ScarfId } from '../models/characters';
-import { HAT_RULES, type TimeMode, type WareId } from '../save';
+import { HAT_RULES, WARES, type TimeMode, type WareId } from '../save';
 import type { Quest, QuestId, Target } from '../quests';
 import { DUCKLINGS } from '../quests';
 import type { Action, NpcId, PanelId, Place } from '../world/zone';
@@ -34,6 +34,8 @@ export const PORT_NAME = t('Port');
 export const PORT_HINT = t('Importer, exporter, sauvegarder');
 export const FAR_NAME = t('Île des Dossiers classés');
 export const FAR_HINT = t('Entreprises sans candidature en cours, camp au bord de l’eau');
+
+export const FAR_CLOSED = t('Ouvre à la première candidature refusée ou abandonnée');
 
 export const PANEL_NAMES: Readonly<Record<PanelId, string>> = {
   pipeline: t('Pipeline'),
@@ -80,10 +82,11 @@ export function promptFor(action: Action, companies: readonly Company[], titleOf
     case 'talk': return t('Parler');
     case 'reception': return t('Parler à l’accueil');
     case 'application': return t('Ouvrir le dossier {0}', titleOf(action.id));
-    case 'plot': return t('Lire la pancarte');
+    case 'plot': case 'bridge': return t('Lire la pancarte');
     case 'duckling': return t('Recueillir le caneton');
     case 'sleep': return t('Faire une sieste');
-    case 'drive': return t('Prendre le volant');
+    case 'drive': return action.bike ? t('Enfourcher le vélo') : t('Prendre le volant');
+    case 'garage': return action.riding ? (action.stored ? t('Échanger avec celui du garage') : t('Ranger au garage')) : action.stored ? t('Sortir du garage') : t('Garage vide');
   }
 }
 
@@ -237,7 +240,7 @@ export function dialogueFor(npc: NpcId, context: DialogueContext): Dialogue {
         lines: [
           grapes === 0
             ? t('Ici, tout se paie en raisin ! Quinze grappes mûrissent chaque jour en ville. Votre flair devrait vous aider.')
-            : t('Vous avez {0} en poche. Écharpes, pelages, bottes de course… et des fusées, pour les grands jours !', pluralize(purse, 'grappe')),
+            : t('Vous avez {0} en poche. Écharpes, pelages, bottes de course, des fusées pour les grands jours, et même une casquette qui vole !', pluralize(purse, 'grappe')),
         ],
         choices: [{ label: t('Voir l’étal'), do: { panel: 'shop' } }, BYE],
       };
@@ -291,6 +294,7 @@ export const HAT_NAMES: Readonly<Record<HatId, string>> = {
   pirate: t('Tricorne'),
   topHat: t('Haut-de-forme'),
   crown: t('Couronne'),
+  propeller: t('Casquette à hélice'),
 };
 
 export const COAT_NAMES: Readonly<Record<CoatId, string>> = { fox: t('Renard roux'), silver: t('Renard argenté'), arctic: t('Renard polaire'), sakura: t('Renard cerisier') };
@@ -301,6 +305,7 @@ const TOOLS: Readonly<Partial<Record<WareId, { name: string; hint: string }>>> =
   rocket: { name: t('Trois fusées'), hint: t('À tirer dehors, quand vous voulez') },
   nose: { name: t('Nez fin'), hint: t('Grappes et canetons s’affichent sur le petit plan') },
   boots: { name: t('Bottes de course'), hint: t('Vous courez un tiers plus vite') },
+  'hat-propeller': { name: t('Casquette à hélice'), hint: t('Pour voler tout autour de l’île') },
 };
 export function wareText(id: WareId): { name: string; hint: string } {
   const tool = TOOLS[id];
@@ -315,6 +320,7 @@ export function hatRule(id: HatId): string {
   if ('level' in rule) return t('Niveau {0}', rule.level);
   if ('grapes' in rule) return t('{0} grappes ramassées', rule.grapes);
   if ('gift' in rule) return t('Un cadeau, à l’étang');
+  if ('ware' in rule) return t('{0} grappes au marché', WARES.find((ware) => ware.id === rule.ware)?.price ?? 0);
   return t('Les {0} canetons retrouvés', rule.ducklings);
 }
 

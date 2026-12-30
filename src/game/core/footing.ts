@@ -53,6 +53,13 @@ export interface Precision {
   blocks?: number;
 }
 
+/** Deux blocs que l'on peut réunir, et ce que cela couvre en trop. */
+interface Pairing {
+  with: Footing;
+  box: Footing;
+  spare: number;
+}
+
 /** Marches gardées autour d'un bâtiment simplifié. */
 const LEDGES = 3;
 /** Demi-largeur du passage laissé devant une porte. */
@@ -79,28 +86,108 @@ function approach(footings: readonly Footing[]): [number, number][] {
 export function simplify(footings: readonly Footing[], { precise = false, blocks = Infinity }: Precision = {}): Footing[] {
   const [spareAllowed, share] = precise ? [TIGHT_SPARE, TIGHT_SHARE] : [SPARE, SHARE];
   const boxes = [...footings];
+  /** Meilleure réunion de chaque bloc avec un de ceux qui le suivent. Une réunion n'en change que quelques-unes : inutile de tout recalculer. */
+  let rows: (Pairing | null)[] | null = null;
+  let mood = '';
   const way = blocks < Infinity ? approach(footings) : [];
   for (;;) {
     // Une tour ronde se découpe en dizaines de marches : au-delà du compte, on réunit quand même les plus proches, sans changer une marche en mur.
     const walls = boxes.filter(stops).length;
     const crowded = { walls: walls > blocks, ledges: boxes.length - walls > LEDGES };
-    let best: { i: number; j: number; box: Footing; spare: number } | null = null;
-    for (let i = 0; i < boxes.length; i++) {
-      for (let j = i + 1; j < boxes.length; j++) {
-        const [a, b] = [boxes[i], boxes[j]];
-        const wall = stops(a);
-        const forced = wall === stops(b) && (wall ? crowded.walls : blocks < Infinity && crowded.ledges);
-        if (!forced && !alike(a, b)) continue;
-        const { box, spare } = union(a, b);
-        if ((!forced && spare > Math.max(spareAllowed, box.w * box.d * share)) || (best && spare >= best.spare)) continue;
-        if (stops(box) && way.some(([x, z]) => covers(box, x, z))) continue;
-        best = { i, j, box, spare };
-      }
-    }
-    if (!best) return boxes;
-    boxes.splice(best.j, 1);
-    boxes[best.i] = best.box;
+    /** Réunion de deux blocs, si elle est permise et meilleure que `than`. */
+    const pair = (a: Footing, b: Footing, than: Pairing | null): Pairing | null => {
+      const wall = stops(a);
+      const forced = wall === stops(b) && (wall ? crowded.walls : blocks < Infinity && crowded.ledges);
+      if (!forced && !alike(a, b)) return than;
+      const { box, spare } = union(a, b);
+      if ((!forced && spare > Math.max(spareAllowed, box.w * box.d * share)) || (than && spare >= than.spare)) return than;
+      return stops(box) && way.some(([x, z]) => covers(box, x, z)) ? than : { with: b, box, spare };
+    };
+    const search = (i: number): Pairing | null => {
+      let found: Pairing | null = null;
+      for (let j = i + 1; j < boxes.length; j++) found = pair(boxes[i], boxes[j], found);
+      return found;
+    };
+    const now = `${crowded.walls}:${crowded.ledges}`;
+    if (!rows || mood !== now) rows = boxes.map((_, i) => search(i));
+    mood = now;
+    let i = -1;
+    rows.forEach((row, k) => { if (row && (i === -1 || row.spare < rows![i]!.spare)) i = k; });
+    if (i === -1) return boxes;
+    const first: Footing = boxes[i];
+    const { with: second, box }: Pairing = rows[i]!;
+    const j = boxes.indexOf(second);
+    boxes.splice(j, 1);
+    rows.splice(j, 1);
+    boxes[i] = box;
+    rows = rows.map((row, k) => (k === i || row?.with === first || row?.with === second ? search(k) : k < i ? pair(boxes[k], box, row) : row));
   }
+}
+
+/** Hauteurs lues dans les cubes, une par case. */
+interface Heights {
+  tops: Float32Array;
+  nx: number;
+  nz: number;
+  x0: number;
+  z0: number;
+}
+/** Un toit est à la hauteur qu'atteint au moins cette part de sa surface ; plus haut, c'est autre chose qui dépasse. */
+const ROOF = 0.35;
+/** Ce qui dépasse compte à partir de cette hauteur, et de cette surface : un mât ou une antenne n'arrête personne. */
+const [ABOVE, BROAD] = [0.8, 1.2];
+/** Étages d'un même bâtiment : un socle, une tour, et ce qui la coiffe. */
+const TIERS = 2;
+
+/** Hauteur de toit de ces cases. */
+function roofOf(cells: readonly number[], tops: Float32Array): number {
+  const sorted = cells.map((cell) => tops[cell]).sort((a, b) => b - a);
+  return sorted[Math.floor(sorted.length * ROOF)];
+}
+
+/** Réunit les cases qui se touchent. */
+function patches(cells: readonly number[], nx: number): number[][] {
+  const left = new Set(cells);
+  const found: number[][] = [];
+  for (const first of cells) {
+    if (!left.delete(first)) continue;
+    const patch = [first];
+    for (const cell of patch) {
+      const i = cell % nx;
+      for (const next of [i > 0 ? cell - 1 : -1, i < nx - 1 ? cell + 1 : -1, cell - nx, cell + nx]) if (left.delete(next)) patch.push(next);
+    }
+    found.push(patch);
+  }
+  return found;
+}
+
+/**
+ * Ramène un bloc à la hauteur de son toit, et pose dessus ce qui dépasse vraiment. Au sol, rien ne change ;
+ * en volant, on ne se cogne pas au-dessus d'un toit, et l'on s'y pose.
+ */
+function tiers(box: Footing, { tops, nx, nz, x0, z0 }: Heights): Footing[] {
+  if (box.top <= TALL) return [box];
+  const range = (middle: number, length: number, from: number, count: number) => [Math.max(0, Math.round((middle - length / 2) / CELL) - from), Math.min(count, Math.round((middle + length / 2) / CELL) - from)];
+  const [[i0, i1], [j0, j1]] = [range(box.x, box.w, x0, nx), range(box.z, box.d, z0, nz)];
+  let cells: number[] = [];
+  for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) if (tops[i + j * nx] > 0) cells.push(i + j * nx);
+  if (cells.length === 0) return [box];
+  const base = { ...box, top: roofOf(cells, tops) };
+  const stack: Footing[] = [];
+  let levels = [{ cells, top: base.top }];
+  for (let tier = 0; tier < TIERS; tier++) {
+    levels = levels.flatMap(({ cells: under, top }) => {
+      cells = under.filter((cell) => tops[cell] > top + ABOVE);
+      return patches(cells, nx).filter((patch) => patch.length * CELL * CELL >= BROAD).map((patch) => {
+        const [is, js] = [patch.map((cell) => cell % nx), patch.map((cell) => Math.floor(cell / nx))];
+        const [west, east, north, south] = [Math.min(...is), Math.max(...is) + 1, Math.min(...js), Math.max(...js) + 1];
+        const roof = roofOf(patch, tops);
+        stack.push({ x: (x0 + (west + east) / 2) * CELL, z: (z0 + (north + south) / 2) * CELL, w: (east - west) * CELL, d: (south - north) * CELL, top: roof, from: top - STEP });
+        return { cells: patch, top: roof };
+      });
+    });
+  }
+  return [base, ...stack];
 }
 
 /**
@@ -123,6 +210,7 @@ export function footingsOf(grid: Grid, voxel: number, precision: Precision = {})
       for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) tops[i + j * nx] = Math.max(tops[i + j * nx], top);
     }
   }
+  const heights: Heights = { tops: tops.slice(), nx, nz, x0, z0 };
   const kind = (i: number, j: number) => {
     const top = tops[i + j * nx];
     return top > TALL ? Infinity : top;
@@ -149,5 +237,5 @@ export function footingsOf(grid: Grid, voxel: number, precision: Precision = {})
       footings.push({ x: (x0 + i + w / 2) * CELL, z: (z0 + j + d / 2) * CELL, w: w * CELL, d: d * CELL, top });
     }
   }
-  return simplify(footings, precision);
+  return simplify(footings, precision).flatMap((box) => tiers(box, heights));
 }

@@ -136,6 +136,22 @@ describe('emprises', () => {
     }
   });
 
+  it('suivent le toit, pas l’antenne ; une tour a son propre bloc, sans effet au sol', () => {
+    const podium = [box(0, 0, 0, 8, 6, 8, 0xffffff), box(-2, 6, -2, 4, 14, 4, 0xffffff), box(3, 6, 3, 0.25, 8, 0.25, 0xffffff)];
+    const footings = footingsOf(voxelize(podium, 0.25), 0.25, { precise: true, blocks: 5 });
+    expect(footings).toEqual([
+      { x: 0, z: 0, w: 8, d: 8, top: 6 },
+      { x: -2, z: -2, w: 4, d: 4, top: 20, from: 5.55 },
+    ]);
+    const colliders = new Colliders();
+    colliders.addFootings(footings, 0, 0);
+    // Au-dessus du socle, l'air est libre, et l'on s'y pose ; la tour, elle, arrête.
+    expect(colliders.free(2.5, 7, 2.5, 0.4)).toBe(true);
+    expect(colliders.floor(2.5, 7, 2.5, 0.48)).toBe(6);
+    expect(colliders.free(-2, 7, -2, 0.4)).toBe(false);
+    expect(colliders.free(-2, 0, -2, 0.4)).toBe(false);
+  });
+
   it('ne confondent pas une caisse sur laquelle on saute avec le mur d’à côté', () => {
     const crate = [{ x: 0, z: 0, w: 4, d: 4, top: 6 }, { x: 3, z: 0, w: 2, d: 4, top: 1 }];
     expect(simplify(crate)).toEqual(crate);

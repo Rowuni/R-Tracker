@@ -19,7 +19,7 @@ import { COATS, HATS, SCARVES, type CoatId, type HatId, type ScarfId } from '../
 import { TROPHY_ICONS } from '../models/showcase';
 import { readyToSend } from '../quests';
 import { ALL_HATS, HAT_RULES, WARES, hatUnlocked, purse, type Save, type Ware, type WareId } from '../save';
-import { labelOf } from './keys';
+import { signOf, useDevice } from './device';
 import { PixelIcon } from './pixels';
 import { COAT_NAMES, FOLDER_NAMES, HAT_NAMES, PANEL_NAMES, SCARF_NAMES, hatRule, wareText, type Folder } from './texts';
 
@@ -259,7 +259,7 @@ const wareColors = (id: WareId): readonly [number, number] | null => {
 };
 
 export function Wardrobe({ save, level, onWear }: WardrobeProps) {
-  const state = { level, grapes: save.grapes.total, ducklings: save.ducklings.length, gift: save.gift };
+  const state = { level, grapes: save.grapes.total, ducklings: save.ducklings.length, gift: save.gift, owned: save.owned };
   const priceOf = (id: WareId): string | null => {
     const ware = WARES.find((w) => w.id === id);
     return ware && !save.owned.includes(id) ? t('{0} grappes au marché', ware.price) : null;
@@ -286,7 +286,7 @@ export function Wardrobe({ save, level, onWear }: WardrobeProps) {
   );
 }
 
-const WARE_ICONS: Readonly<Partial<Record<WareId, IconId>>> = { rocket: 'rocket', nose: 'fox', boots: 'mouse' };
+const WARE_ICONS: Readonly<Partial<Record<WareId, IconId>>> = { rocket: 'rocket', nose: 'fox', boots: 'mouse', 'hat-propeller': 'propeller' };
 
 interface ShopProps {
   save: Save;
@@ -296,6 +296,13 @@ interface ShopProps {
 /** L'étal du marché : les grappes ramassées en ville s'y échangent. */
 export function Shop({ save, onBuy }: ShopProps) {
   const pocket = purse(save);
+  const device = useDevice();
+  /** À quoi sert l'article ; une fois acheté, comment s'en servir. */
+  const helpOf = (id: WareId, hint: string): string => {
+    if (id === 'rocket' && save.rockets > 0) return t('Vous en avez {0}. Dehors, appuyez sur {1}.', save.rockets, signOf('rocket', save.keys, device));
+    if (id === 'hat-propeller' && save.owned.includes(id)) return t('Dehors, gardez {0} enfoncé pour vous envoler.', signOf('jump', save.keys, device));
+    return hint;
+  };
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <p role="status" className="flex shrink-0 items-center gap-2 border-b-3 border-(--g-line) px-4 py-2.5 font-display font-bold"><PixelIcon id="grapes" className="size-7" /> {t('{0} en poche', pluralize(pocket, 'grappe'))}</p>
@@ -308,7 +315,7 @@ export function Shop({ save, onBuy }: ShopProps) {
           return (
             <li key={ware.id} className="flex items-center gap-3 border-2 border-(--g-line) bg-white p-2.5">
               {colors ? <Swatch main={colors[0]} accent={colors[1]} /> : icon && <PixelIcon id={icon} className="size-10 shrink-0" />}
-              <div className="min-w-0 flex-1"><p className="text-sm leading-tight font-semibold">{name}</p><p className="text-xs text-(--g-dim)">{ware.id === 'rocket' && save.rockets > 0 ? t('Vous en avez {0}. Dehors, appuyez sur {1}.', save.rockets, labelOf(save.keys.rocket)) : hint}</p></div>
+              <div className="min-w-0 flex-1"><p className="text-sm leading-tight font-semibold">{name}</p><p className="text-xs text-(--g-dim)">{helpOf(ware.id, hint)}</p></div>
               {owned
                 ? <span className="flex items-center gap-1 text-sm font-semibold text-(--g-teal)"><Check className="size-4" /> {t('À vous')}</span>
                 : <button type="button" className={cn('g-btn g-btn-small shrink-0', pocket >= ware.price && 'g-btn-main')} disabled={pocket < ware.price} onClick={() => onBuy(ware)} aria-label={t('Acheter {0} pour {1}', name, pluralize(ware.price, 'grappe'))}>{ware.price} <PixelIcon id="grapes" /></button>}

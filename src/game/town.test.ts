@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createPipeline } from '@shared/pipeline';
 import type { Reminder } from '@shared/rules';
 import { PIPELINE, makeApp } from '../../test/fixtures';
-import { groupCompanies, isOver } from './companies';
+import { groupCompanies, hasClosedFile, isOver } from './companies';
 import { DUCKLINGS, computeQuests, readyToSend, type QuestInput } from './quests';
 import { settleCity, type City, type Resident } from './world/addresses';
 import { FAR_LOTS, KERB, SHORE_LINE, SERVICE_SITES, createLayout, doorstep, toSegment, type Lot } from './world/layout';
@@ -29,6 +29,14 @@ describe('entreprises', () => {
     const over = (...phases: string[]) => isOver(groupCompanies(phases.map((phase) => makeApp({ company: 'Talweg', status: phaseColumn(phase) })), PIPELINE)[0]);
     expect(over('rejected', 'withdrawn')).toBe(true);
     expect(over('rejected', 'sent')).toBe(false);
+  });
+
+  it('ouvre le pont au premier refus ou abandon, même si l’entreprise a encore une candidature en cours', () => {
+    const open = (...phases: string[]) => hasClosedFile(groupCompanies(phases.map((phase) => makeApp({ company: 'Talweg', status: phaseColumn(phase) })), PIPELINE));
+    expect(open()).toBe(false);
+    expect(open('sent', 'interview')).toBe(false);
+    expect(open('sent', 'rejected')).toBe(true);
+    expect(open('withdrawn')).toBe(true);
   });
 
   it('prend la pancarte de la candidature la plus avancée', () => {

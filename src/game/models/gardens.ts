@@ -76,3 +76,20 @@ export const SCARECROW: Model = [
 ];
 /** Champignons au pied des arbres. */
 export const MUSHROOMS: Model = [[0, 0, 0.55, 0xd8433f], [0.45, 0.2, 0.4, 0xd8433f], [-0.3, 0.35, 0.35, 0xc79a63]].flatMap(([x, z, s, color]) => [cyl(x, 0, z, s * 0.4, s * 0.7, s * 0.4, 0xf7ead0), ball(x, s * 0.45, z, s, s * 0.6, s, color), ball(x + s * 0.2, s * 0.8, z + s * 0.2, s * 0.22, s * 0.2, s * 0.22, 0xffffff)]);
+
+/** Saule pleureur, au bord des lacs. */
+export const WILLOW: Model = [
+  cyl(0, 0, 0, 0.75, 2.75, 0.75, 0x7a5a40, { taper: 0.7 }), ball(0, 2.25, 0, 3.75, 2.25, 3.75, 0x7fb552), ball(0.4, 3.25, 0.2, 2.5, 1.5, 2.5, 0x9acb66),
+  ...Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; const long = 1.75 + (i % 3) * 0.45; return box(Math.cos(a) * 1.8, 3.1 - long, Math.sin(a) * 1.8, 0.4, long, 0.4, i % 2 ? 0x8fc25c : 0x74a94a); }),
+];
+/** Ponton de bois, long de 7, vers +z. */
+export const JETTY: Model = [
+  ...Array.from({ length: 14 }, (_, i) => box(0, 0.05, -3.25 + i * 0.5, 2, 0.2, 0.45, i % 2 ? 0xb5835a : 0xa87750)), ...pair(...[-1, 1.25, 3.1].map((z) => cyl(0.95, -2.5, z, 0.3, 3.4, 0.3, 0x7a5236))), box(0.6, 0.25, 2.9, 0.125, 1.5, 0.125, 0x37414f), box(0.6, 1.75, 2.9, 0.38, 0.38, 0.38, 0xffe3a0, { glow: 'light' }),
+];
+/** Barque et ses rames, étrave vers +z. */
+export const ROWBOAT: Model = [
+  round(0, -0.4, 0, 1.5, 0.9, 3.4, 0xd8433f), round(0, 0, 0, 1.1, 0.75, 2.9, 0, { cut: true }), round(0, -0.3, 0, 1.1, 0.4, 2.9, 0xc79a63), ...[-0.7, 0.6].map((z) => box(0, 0.2, z, 1.25, 0.125, 0.4, 0xe3c08d)), ...pair(box(0.95, 0.35, 0.1, 1.5, 0.1, 0.1, 0xc79a63, { turn: [0, 0.35, -0.2] })),
+];
+/** Cygne, et une famille de canards : ils flottent. */
+export const SWAN: Model = [round(0, 0, 0, 0.9, 0.6, 1.4, 0xffffff), cone(0, 0.35, -0.75, 0.5, 0.5, 0.4, 0xf1f3f6, { turn: [-0.5, 0, 0] }), box(0, 0.4, 0.65, 0.27, 1, 0.27, 0xffffff), round(0, 1.25, 0.75, 0.38, 0.35, 0.5, 0xffffff), box(0, 1.3, 1.06, 0.2, 0.14, 0.25, 0xff8f2e), box(0, 1.42, 0.98, 0.27, 0.1, 0.1, 0x2b3347), ...pair(round(0.42, 0.15, -0.05, 0.2, 0.5, 1.05, 0xf1f3f6))];
+export const DUCKS: Model = [[0, 0, 0.9, 0x8a5f3e], [-0.35, -1, 0.5, 0xffd84d], [0.3, -1.25, 0.5, 0xffd84d], [-0.05, -1.7, 0.5, 0xffd84d]].flatMap(([x, z, s, color], i) => [round(x, 0, z, 0.5 * s, 0.42 * s, 0.85 * s, color), ball(x, 0.3 * s, z + 0.35 * s, 0.4 * s, 0.42 * s, 0.4 * s, i ? 0xffe066 : 0x2f7f5a), box(x, 0.42 * s, z + 0.6 * s, 0.19, 0.0625, 0.19, 0xff8f2e)]);

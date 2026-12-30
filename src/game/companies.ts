@@ -32,6 +32,9 @@ const RANK: readonly Phase[] = ['accepted', 'offer', 'interview', 'responded', '
 /** Plus rien en cours : que des refus et des abandons. */
 export const isOver = ({ applications }: Company): boolean => applications.length === 0;
 
+/** Une première candidature refusée ou abandonnée ouvre le pont vers l'autre île. */
+export const hasClosedFile = (companies: readonly Company[]): boolean => companies.some(({ rejected, abandoned }) => rejected.length + abandoned.length > 0);
+
 /**
  * Une entreprise par bâtiment, dans l'ordre d'arrivée : les plus anciennes sont au plus près du centre.
  * `unanswered` : candidatures sans nouvelles depuis trop longtemps, même si aucune colonne ne sert à les classer.

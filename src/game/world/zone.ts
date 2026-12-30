@@ -18,9 +18,12 @@ export type Action =
   | { type: 'reception'; company: string }
   | { type: 'application'; company: string; id: string }
   | { type: 'plot' }
+  | { type: 'bridge' }
   | { type: 'duckling'; index: number }
   | { type: 'sleep' }
-  | { type: 'drive'; car: string };
+  | { type: 'drive'; car: string; bike?: boolean }
+  /** `riding` : on arrive au volant ; `stored` : le garage est occupé. */
+  | { type: 'garage'; riding: boolean; stored: boolean };
 
 /** Endroit où une touche déclenche quelque chose. */
 export interface Spot {

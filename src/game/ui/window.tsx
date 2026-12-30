@@ -2,7 +2,9 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { t } from '@/lib/i18n';
+import { DEFAULT_KEYS } from '../core/keys';
 import type { ScreenRect } from '../core/shot';
+import { CloseSign, signOf, useDevice } from './device';
 
 interface GamePageProps {
   title: string;
@@ -32,6 +34,7 @@ export function GamePage({ title, rect, children, hidden = false }: GamePageProp
 
 /** Bouton de sortie, posé au bord de la page, dans le décor. */
 export function PageExit({ rect, onClose }: { rect: ScreenRect; onClose: () => void }) {
+  const device = useDevice();
   const beside = rect.left >= 60;
   return (
     <button
@@ -40,9 +43,9 @@ export function PageExit({ rect, onClose }: { rect: ScreenRect; onClose: () => v
       style={beside ? { left: rect.left + rect.width + 14, top: rect.top } : { right: 10, top: Math.max(6, rect.top - 46) }}
       onClick={onClose}
       aria-label={t('Fermer')}
-      title={t('Fermer (Échap)')}
+      title={t('Fermer ({0})', signOf('close', DEFAULT_KEYS, device))}
     >
-      <X />
+      <CloseSign><X /></CloseSign>
     </button>
   );
 }
@@ -63,11 +66,12 @@ const PLACES = {
 
 /** Petit panneau du jeu, sans assombrir la ville. */
 export function Panel({ title, onClose, children, place = 'center', hidden = false }: PanelProps) {
+  const device = useDevice();
   return (
     <section aria-label={title} data-game-window className={cn('g-card g-rise absolute z-30 flex flex-col overflow-hidden', PLACES[place], hidden && 'hidden')}>
       <header className="flex shrink-0 items-center gap-2 border-b-4 border-(--g-ink) bg-(--g-soft) py-2 pr-2 pl-4">
         <h2 className="min-w-0 flex-1 truncate font-display text-lg font-bold">{title}</h2>
-        <button type="button" className="g-btn g-btn-small g-btn-icon !w-8" onClick={onClose} aria-label={t('Fermer')} title={t('Fermer (Échap)')}><X /></button>
+        <button type="button" className="g-btn g-btn-small g-btn-icon !w-8" onClick={onClose} aria-label={t('Fermer')} title={t('Fermer ({0})', signOf('close', DEFAULT_KEYS, device))}><CloseSign><X /></CloseSign></button>
       </header>
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </section>

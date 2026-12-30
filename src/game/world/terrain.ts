@@ -3,8 +3,8 @@ import { hash, mix } from '../core/model';
 import { MeshData, linear } from '../core/mesh-data';
 import { toGeometry } from '../core/kit';
 import type { Job } from '../core/job';
-import { MARGIN, POND, SHORE_LINE, SOUTH_EDGE, WATER_LEVEL, smooth, type Layout, type Plan, type Rect } from './layout';
-import { depths } from './plan';
+import { MARGIN, POND, SHORE_LINE, SOUTH_EDGE, WATER_LEVEL, smooth, type Layout, type Plan, type Point, type Rect } from './layout';
+import { depths, type Block } from './plan';
 
 const CORNER = 34;
 const FAR_MARGIN = 50;
@@ -46,6 +46,14 @@ function noise(x: number, z: number): number {
   return a * (1 - v) + b * v;
 }
 
+/** Lac au milieu d'un grand pâté de maisons. */
+export interface Basin extends Point {
+  /** Distance de son milieu à la rive, à peu près. */
+  reach: number;
+  /** Assez grand pour un îlot. */
+  island: boolean;
+}
+
 export interface Terrain {
   islands: readonly [Island, Island];
   /** Emprise des deux îles et du bras de mer. */
@@ -58,6 +66,10 @@ export interface Terrain {
   height(x: number, z: number): number;
   /** Pente des buttes, sans marches : ce que suivent les rues. */
   relief(x: number, z: number): number;
+  /** Mètres à l'intérieur du rivage d'un lac ; négatif au-dehors, -Infinity s'il n'y en a pas. */
+  lake(x: number, z: number): number;
+  /** Le lac de ce pâté de maisons, s'il est assez grand pour en avoir un. */
+  basin(block: Block): Basin | null;
   /** Distance à ce qui est construit, 0 dedans. */
   outskirts(x: number, z: number): number;
 }
@@ -76,6 +88,9 @@ const [FINE, COARSE] = [0.125, 0.5];
 const YARD = 23;
 /** Côté d'une case où l'on retient la distance aux rues. */
 const COARSE_CELL = 8;
+
+/** Un lac commence derrière les jardins, à cette distance des rues ; il lui faut au moins cette largeur, et bien plus pour un îlot. */
+const [BANK, POOL, VAST] = [25.5, 8, 21];
 
 /** Une butte est plate au sommet : ses quatre versants se multiplient, ce qui l'abaisse un peu. */
 const HUMP = 1.12;
@@ -107,15 +122,43 @@ export function createTerrain(layout: Layout): Terrain {
     }
     return distance;
   };
+  /** Distance à la rue la plus proche, lissée entre les cases. */
+  const fromStreet = (x: number, z: number): number => {
+    const [i, j] = [Math.floor(x / COARSE_CELL), Math.floor(z / COARSE_CELL)];
+    const [u, v] = [x / COARSE_CELL - i, z / COARSE_CELL - j];
+    return (toStreet(i, j) * (1 - u) + toStreet(i + 1, j) * u) * (1 - v) + (toStreet(i, j + 1) * (1 - u) + toStreet(i + 1, j + 1) * u) * v;
+  };
+  const basins = new Map<Block, Basin | null>();
+  const basin = (block: Block): Basin | null => {
+    let found = basins.get(block);
+    if (found !== undefined) return found;
+    found = null;
+    if (block.hill === 0) {
+      const [xs, zs] = [block.corners.map((c) => c.x), block.corners.map((c) => c.z)];
+      let deepest = { x: 0, z: 0, away: 0 };
+      for (let i = Math.ceil(Math.min(...xs) / COARSE_CELL); i * COARSE_CELL < Math.max(...xs); i++) {
+        for (let j = Math.ceil(Math.min(...zs) / COARSE_CELL); j * COARSE_CELL < Math.max(...zs); j++) {
+          const p = { x: i * COARSE_CELL, z: j * COARSE_CELL };
+          if (planAt(p.x).blockAt(p.x, p.z) === block && toStreet(i, j) > deepest.away) deepest = { ...p, away: toStreet(i, j) };
+        }
+      }
+      const reach = deepest.away - BANK;
+      if (reach >= POOL) found = { x: deepest.x, z: deepest.z, reach, island: reach >= VAST };
+    }
+    basins.set(block, found);
+    return found;
+  };
+  const lake = (x: number, z: number): number => {
+    const block = planAt(x).blockAt(x, z);
+    // La rive ondule un peu : une cour carrée ne fait pas un lac carré.
+    return block && basin(block) ? fromStreet(x, z) - BANK + (noise(x / 11 + 3, z / 11 + 8) - 0.5) * 4 : -Infinity;
+  };
   const outskirts = (x: number, z: number): number => {
     // Au milieu d'un pâté de maisons, on est toujours en ville.
     if (planAt(x).blockAt(x, z)) return 0;
     let nearest = Infinity;
     for (const r of flat) nearest = Math.min(nearest, Math.hypot(Math.max(Math.abs(x - r.x) - r.w / 2, 0), Math.max(Math.abs(z - r.z) - r.d / 2, 0)));
-    const [i, j] = [Math.floor(x / COARSE_CELL), Math.floor(z / COARSE_CELL)];
-    const [u, v] = [x / COARSE_CELL - i, z / COARSE_CELL - j];
-    const street = (toStreet(i, j) * (1 - u) + toStreet(i + 1, j) * u) * (1 - v) + (toStreet(i, j + 1) * (1 - u) + toStreet(i + 1, j + 1) * u) * v;
-    return Math.min(nearest, Math.max(0, street - YARD));
+    return Math.min(nearest, Math.max(0, fromStreet(x, z) - YARD));
   };
   /** Hauteur, et marche à laquelle l'arrondir. */
   const raw = (x: number, z: number): [number, number] => {
@@ -123,6 +166,11 @@ export function createTerrain(layout: Layout): Terrain {
     const pond = Math.hypot(x - POND.x, (z - POND.z) * 1.15);
     if (pond < POND.r + 3) return [-1.9 * smooth(POND.r + 2.5, POND.r - 2.5, pond), COARSE];
     if (d > -13) return [-3.6 + 3.6 * smooth(9, -13, d), COARSE];
+    const inside = lake(x, z);
+    if (inside > -2) {
+      const { x: cx, z: cz, island } = basin(planAt(x).blockAt(x, z)!)!;
+      return [-2.8 * smooth(-2, 7, inside) + (island ? 3.4 * smooth(7, 3.2, Math.hypot(x - cx, z - cz)) : 0), COARSE];
+    }
     const out = outskirts(x, z);
     const base = relief(x, z);
     if (out < 5) return [base, FINE];
@@ -148,7 +196,7 @@ export function createTerrain(layout: Layout): Terrain {
     if (inside) heights[at] = h;
     return h;
   };
-  return { islands, bounds, west: town.west, shore, outskirts, height, relief };
+  return { islands, bounds, west: town.west, shore, lake, basin, outskirts, height, relief };
 }
 
 const GRASS = [0x86bf5a, 0x7ab552, 0x93c965];
@@ -159,7 +207,7 @@ const SNOW = 0xf2f6fa;
 /** Teinte par grandes taches ; la matière nuance ensuite chaque cube. */
 function groundColor(terrain: Terrain, x: number, z: number, h: number): number {
   if (h < WATER_LEVEL - 0.3) return mix(0xcdbb86, 0x5f9aa0, smooth(-1.2, -3.6, h));
-  if (terrain.shore(x, z) > -9.5 || (z > SHORE_LINE && x > terrain.west) || (h < -0.25 && z > 0 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 4)) return mix(SAND, 0xe4cb8d, 0.3);
+  if (terrain.shore(x, z) > -9.5 || (z > SHORE_LINE && x > terrain.west) || (h < -0.25 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 4)) return mix(SAND, 0xe4cb8d, 0.3);
   if (h > 25 + noise(x / 7, z / 7) * 4) return SNOW;
   if (h > 13 + noise(x / 11, z / 11) * 5) return mix(ROCK, 0x8d9b7c, 0.35);
   return mix(GRASS[Math.floor(noise(x / 9, z / 9) * 2.99)], 0xa7d470, 0.12);
@@ -173,7 +221,10 @@ export function* groundGeometry(terrain: Terrain, x0: number, z0: number, size: 
   const side = size + 2;
   const heights = new Float32Array(side * side);
   const at = (i: number, j: number): number => heights[i + 1 + (j + 1) * side];
-  for (let j = -1; j <= size; j++) for (let i = -1; i <= size; i++) heights[i + 1 + (j + 1) * side] = terrain.height(x0 + i + 0.5, z0 + j + 0.5);
+  for (let j = -1; j <= size; j++) {
+    if (j % 16 === 0) yield;
+    for (let i = -1; i <= size; i++) heights[i + 1 + (j + 1) * side] = terrain.height(x0 + i + 0.5, z0 + j + 0.5);
+  }
   yield;
   const data = new MeshData();
   const quad = (points: readonly (readonly [number, number, number])[], n: readonly [number, number, number], color: number, shade = 1) => {
@@ -184,7 +235,7 @@ export function* groundGeometry(terrain: Terrain, x0: number, z0: number, size: 
   };
   const tints = new Uint32Array(size);
   for (let j = 0; j < size; j++) {
-    if (j % 16 === 0) yield;
+    if (j % 8 === 0) yield;
     const z = z0 + j;
     for (let i = 0; i < size; i++) tints[i] = at(i, j) < SUNK ? 0 : groundColor(terrain, x0 + i + 0.5, z + 0.5, at(i, j));
     const hidden = (i: number) => at(i, j) < SUNK || covered[i + j * size] === 1;

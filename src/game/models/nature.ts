@@ -1,3 +1,4 @@
+import { iconOn } from '../core/bitmap';
 import { ball, box, cone, cyl, mix, pair, place, prism, round, type Model, type Prim } from '../core/model';
 
 const TRUNK = 0x7a5236;
@@ -68,12 +69,6 @@ export const BENCH: Model = [
   box(0, 0.42, 0.02, 1.9, 0.1, 0.55, 0xb57a48),
   box(0, 0.62, -0.26, 1.9, 0.36, 0.1, 0xa56b3c, { turn: [-0.15, 0, 0] }),
 ];
-export const PARASOL: Model = [
-  cyl(0, 0, 0, 0.1, 2.5, 0.1, 0xf0ead8),
-  cone(0, 2, 0, 2.7, 0.75, 2.7, 0xff7f5c),
-  cyl(0, 0.75, 0, 1.3, 0.1, 1.3, 0xfdf6e3),
-  ...pair(cyl(1, 0, 0.2, 0.5, 0.48, 0.5, 0x8fc7b8)),
-];
 export const CRATE: Model = [
   box(0, 0, 0, 1, 1, 1, 0xc08a50),
   ...pair(box(0.44, 0, 0, 0.14, 1.03, 1.05, 0x9a6936)),
@@ -82,21 +77,6 @@ export const CRATE: Model = [
 export const BARREL: Model = [cyl(0, 0, 0, 0.8, 1.05, 0.8, 0x9a6238), cyl(0, 0.2, 0, 0.86, 0.1, 0.86, 0x4b5563), cyl(0, 0.76, 0, 0.86, 0.1, 0.86, 0x4b5563)];
 export const MAILBOX: Model = [box(0, 0, 0, 0.12, 0.8, 0.12, 0x7a5236), box(0, 0.75, 0, 0.42, 0.4, 0.62, 0xf2b632), box(0, 0.9, 0.32, 0.28, 0.06, 0.03, 0x4a3b20), box(0.25, 0.95, -0.05, 0.05, 0.3, 0.18, 0xd8433f)];
 export const FENCE: Model = [box(-0.75, 0, 0, 0.14, 0.9, 0.14, 0xf5efe2), box(0.75, 0, 0, 0.14, 0.9, 0.14, 0xf5efe2), box(0, 0.28, 0, 1.6, 0.12, 0.08, 0xf5efe2), box(0, 0.62, 0, 1.6, 0.12, 0.08, 0xf5efe2)];
-
-export const FOUNTAIN: Model = [
-  cyl(0, 0, 0, 7, 0.6, 7, 0xd9d3c5),
-  cyl(0, 0.35, 0, 6.2, 0.3, 6.2, 0x5fc2dc),
-  cyl(0, 0.3, 0, 1.1, 1.6, 1.1, 0xe7e1d3, { taper: 0.8 }),
-  cyl(0, 1.8, 0, 3, 0.35, 3, 0xd9d3c5, { taper: 1.25 }),
-  cyl(0, 2.06, 0, 3.1, 0.14, 3.1, 0x7fd6ea),
-  // Un raton laveur de pierre, sa mandarine entre les pattes
-  round(0, 2.15, 0, 0.9, 0.95, 0.8, 0xa9adb5),
-  round(0, 2.95, 0.06, 0.95, 0.7, 0.75, 0xb7bbc3),
-  ...pair(box(0.22, 3.2, 0.4, 0.26, 0.2, 0.16, 0x6f7480), cone(0.32, 3.55, 0, 0.26, 0.3, 0.2, 0x8a8f9a)),
-  box(0, 3.05, 0.46, 0.26, 0.16, 0.16, 0xe7e1d3),
-  ball(0, 2.45, 0.5, 0.36, 0.34, 0.36, 0xff8f2e),
-  round(0.3, 2.2, -0.5, 0.34, 0.34, 0.5, 0x8a8f9a), round(0.38, 2.25, -0.8, 0.3, 0.3, 0.26, 0x6f7480),
-];
 
 export const LIGHTHOUSE: Model = [
   cyl(0, 0, 0, 6, 1.2, 6, 0x9a9da6),
@@ -212,6 +192,16 @@ export const bridgeGate = (span: number): Model => [
   ...[-1, 1].flatMap((s) => [box(0, -4, (s * span) / 2, 1.25, 15, 1.25, 0xd9544a), box(0, 11, (s * span) / 2, 1.5, 0.5, 1.5, 0x8f3f38), box(0, -4, (s * span) / 2, 2.25, 4, 2.25, 0x9a9da6)]),
   box(0, 8.75, 0, 0.75, 1, span, 0xd9544a), box(0, 6.25, 0, 0.5, 0.5, span, 0xd9544a),
 ];
+/** Barrière du pont, en travers du tablier : elle attend le premier dossier classé. */
+export const bridgeBarrier = (span: number): Model => [
+  ...[-1, 1].map((s) => box(0, 0, s * (span / 2 - 0.5), 0.75, 1.75, 0.75, 0x5d6475)), ...[-1, 1].map((s) => box(0, 1.75, s * (span / 2 - 0.5), 0.5, 0.375, 0.5, 0xffc531, { glow: 'light' })),
+  ...Array.from({ length: Math.round(span - 1.5) }, (_, i) => box(0, 0.95, i - Math.round(span - 1.5) / 2 + 0.5, 0.25, 0.5, 1, i % 2 ? 0xfffaf0 : 0xd8433f)),
+];
+/** Panneau au cadenas, tourné vers ceux qui arrivent. */
+export const BRIDGE_NOTICE: Model = [
+  ...pair(box(0.9, 0, 0, 0.1875, 3.4, 0.1875, 0x7a5236)), box(0, 1.6, 0, 2.625, 2.25, 0.1875, 0x7a5236), box(0, 1.79, 0.09, 2.25, 1.875, 0.1875, 0xf5ead2),
+  ...iconOn('lock', 0.125, 0, 2.1, 0.22),
+];
 /** Haubans : du haut du portique au tablier, vers +x et -x. */
 export const bridgeCables = (span: number): Model => [-1, 1].flatMap((s) => [-1, 1].flatMap((side) => [6, 11, 16].map((reach) => {
   const length = Math.hypot(reach, 9.5);
@@ -224,23 +214,17 @@ export const CAMPFIRE: Model = [
   cone(0, 0.05, 0, 0.8, 1.2, 0.8, 0xff9a3d, { glow: 'light' }), cone(0, 0.05, 0, 0.45, 0.8, 0.45, 0xffe08a, { glow: 'light' }),
 ];
 
-/** Vélo vu de côté, le guidon vers +x : deux roues ajourées pour qu'on le reconnaisse de loin. */
-const bicycle = (z: number, color: number): Model => [
-  ...[-0.7, 0.7].flatMap((x) => [
-    box(x, 0, z, 0.5, 0.125, 0.125, 0x37414f), box(x, 0.875, z, 0.5, 0.125, 0.125, 0x37414f),
-    ...[-1, 1].flatMap((s) => [box(x + s * 0.44, 0.25, z, 0.125, 0.5, 0.125, 0x37414f), box(x + s * 0.32, 0.125, z, 0.125, 0.125, 0.125, 0x37414f), box(x + s * 0.32, 0.75, z, 0.125, 0.125, 0.125, 0x37414f)]),
-    box(x, 0.44, z, 0.125, 0.125, 0.2, 0xe9ecef),
-  ]),
-  box(-0.35, 0.44, z, 0.7, 0.125, 0.125, color), box(0.05, 0.95, z, 0.9, 0.125, 0.125, color), box(0.6, 0.45, z, 0.125, 0.95, 0.125, color), box(-0.3, 0.44, z, 0.125, 0.8, 0.125, color), box(0.18, 0.4, z, 0.125, 0.72, 0.125, color, { turn: [0, 0, -0.75] }),
-  box(-0.32, 1.2, z, 0.4, 0.125, 0.25, 0x5b3a26), box(0.6, 1.35, z, 0.125, 0.125, 0.62, 0x5b3a26), box(0.85, 1.05, z, 0.3, 0.3, 0.4, 0xc08a50),
-];
+/** Arceaux où s'attachent deux vélos, côte à côte. */
+export const BIKE_RACK: Model = [-0.55, 0.55].flatMap((x) => [box(x, 0, -0.3, 0.125, 0.75, 0.125, 0x8f99a8), box(x, 0, 0.3, 0.125, 0.75, 0.125, 0x8f99a8), box(x, 0.7, 0, 0.125, 0.125, 0.725, 0x8f99a8)]);
 
+/** Rang des arceaux parmi ce qui suit. */
+export const RACK = 1;
 /** Ce qui remplit les vides entre deux façades, large de 2,5 au plus. */
 export const GAPS: readonly Model[] = [
   // Haie et portillon
   [round(-0.8, 0, 0, 0.95, 1.2, 0.7, 0x5f9d43), round(0.8, 0, 0, 0.95, 1.2, 0.7, 0x5f9d43), box(0, 0.12, 0, 0.7, 0.9, 0.12, 0xf5efe2), box(0, 0.45, 0.06, 0.7, 0.12, 0.12, 0xd8cfb8)],
-  // Vélos attachés
-  [...bicycle(0.3, 0x2f9e8f), ...bicycle(-0.4, 0xf2842b)],
+  // Arceaux : deux vrais vélos y sont posés
+  BIKE_RACK,
   // Bacs de tri
   [[-0.75, 0x2f9e8f], [0, 0xf2b632], [0.75, 0x4a8fbf]].flatMap(([x, color]) => [box(x, 0.1, 0, 0.6, 0.95, 0.62, color), box(x, 1.05, 0.02, 0.68, 0.12, 0.72, mix(color, 0x2b3347, 0.35))]),
   // Jardinière et son arbuste

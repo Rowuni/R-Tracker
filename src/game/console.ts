@@ -2,6 +2,8 @@ import { normalizeText } from '@shared/text';
 import { TRIAL_KINDS, type TrialKind } from '@shared/trials';
 import { pluralize } from '@/lib/format';
 import { LANG, t } from '@/lib/i18n';
+import { PERIODS, type Period } from './core/hours';
+import type { ServiceId } from './models/buildings';
 
 export const COMMANDS = ['help', 'fps', 'stats', 'noclip', 'speed', 'time', 'tp', 'where', 'boxes', 'grapes', 'unlock', 'party', 'car', 'song', 'tour', 'restart', 'bases', 'base', 'home', 'clear', 'close'] as const;
 export type CommandId = (typeof COMMANDS)[number];
@@ -26,8 +28,8 @@ export const COMMAND_INFO: Readonly<Record<CommandId, CommandInfo>> = {
   grapes: { names: ['raisins', 'grapes'], argument: '50', hint: t('Ajoute des grappes à votre poche') },
   unlock: { names: ['debloquer', 'unlock'], hint: t('Ouvre toute la garde-robe et le marché') },
   party: { names: ['fete', 'party'], hint: t('Tire un feu d’artifice') },
-  car: { names: ['voiture', 'car', 'auto'], argument: t('camaro, ou rien'), hint: t('Gare une voiture devant le renard') },
-  song: { names: ['musique', 'music', 'song'], argument: t('ville, ou rien'), hint: t('Joue un morceau du compositeur, ou remet la musique de la ville') },
+  car: { names: ['voiture', 'car', 'auto'], argument: t('camaro, vélo, ou rien'), hint: t('Gare une voiture devant le renard') },
+  song: { names: ['musique', 'music', 'song'], argument: t('soirée, mairie, ville, ou rien'), hint: t('Joue la musique d’un moment de la journée ou d’un lieu, ou un morceau du compositeur ; « ville » suit l’heure') },
   tour: { names: ['tuto', 'tutorial', 'visite', 'tour'], hint: t('Relance la visite de la ville, sans rien effacer') },
   restart: { names: ['recommencer', 'restart', 'reset'], argument: t('oui'), hint: t('Efface la partie (raisins, tenues, canetons), pas vos candidatures, puis lance la visite') },
   bases: { names: ['bases', 'bases', 'db', 'dbs'], hint: t('Liste des bases d’essai') },
@@ -91,6 +93,17 @@ export function parseCommand(line: string): Typed | null {
   const parts = argument.split(/[\s;]+/).filter(Boolean).map((part) => Number(part.replace(',', '.')));
   return { id, argument, numbers: parts.every(Number.isFinite) ? parts : [] };
 }
+
+const PERIOD_NAMES: Readonly<Record<Period, readonly string[]>> = {
+  morning: ['matin', 'morning'], afternoon: ['apresmidi', 'aprem', 'afternoon'], evening: ['soiree', 'soir', 'evening'], night: ['nuit', 'night'],
+};
+/** Lieux qui ont leur musique, tels qu'on les tape. */
+const ROOM_NAMES: Readonly<Record<ServiceId, readonly string[]>> = {
+  home: ['maison', 'home'], center: ['emploi', 'centre', 'job'], hall: ['mairie', 'hall'], post: ['poste', 'post'], cafe: ['cafe'], workshop: ['atelier', 'workshop'],
+};
+/** « soirée », « mairie » : le moment de la journée ou le lieu que cela désigne. */
+export const findSong = (name: string): Period | ServiceId | null =>
+  PERIODS.find((period) => PERIOD_NAMES[period].includes(plain(name))) ?? (Object.keys(ROOM_NAMES) as ServiceId[]).find((room) => ROOM_NAMES[room].includes(plain(name))) ?? null;
 
 /** Complète la commande, ou le nom d'une base ; null s'il n'y a rien à ajouter. */
 export function complete(line: string): string | null {

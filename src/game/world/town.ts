@@ -15,18 +15,21 @@ import type { Copy } from '../core/pool';
 import { SeeThrough, type Screen } from '../core/see-through';
 import { ball, box, cyl, hash, mix, pair, random, seedOf, type Model } from '../core/model';
 import { ROOF_GARDEN, companyBuilding, serviceBuilding, type Building } from '../models/buildings';
-import { CAMARO } from '../models/cars';
+import { BIKES, CAMARO } from '../models/cars';
 import { DUCKLING, GRAPES, HATS, critter, type Species } from '../models/characters';
 import { PAD, frame } from '../models/furniture';
 import {
-  BARREL, BENCH, BOLLARD, BRIDGE_RAIL, BRIDGE_SPAN, BUOY, BUS_STOP, CAMPFIRE, CARGO, CRANE, CRATE, FENCE, FOUNTAIN, GAPS, KIOSK, LIGHTHOUSE, LILY, LOG, MAILBOX, PALM, PARASOL, REEDS,
-  STALL, STALL_STEP, TENT, TREES, WAREHOUSE, WHEEL, WHEEL_RIM, WHEEL_STAND, YARDS, beachParasol, bridgeCables, bridgeGate, cabin, containers, flowerbed, gondola, sailboat, towel,
+  BARREL, BENCH, BOLLARD, BRIDGE_NOTICE, BRIDGE_RAIL, BRIDGE_SPAN, BUOY, BUS_STOP, CAMPFIRE, CARGO, CRANE, CRATE, FENCE, GAPS, KIOSK, LIGHTHOUSE, LILY, LOG, MAILBOX, PALM, REEDS,
+  RACK, STALL, STALL_STEP, TENT, TREES, WAREHOUSE, WHEEL, WHEEL_RIM, WHEEL_STAND, YARDS, beachParasol, bridgeBarrier, bridgeCables, bridgeGate, cabin, containers, flowerbed, gondola, sailboat, towel,
 } from '../models/nature';
 import {
   BOULEVARD, DECKS, DECK_TOP, ESPLANADE, FAR_LOTS, KERB, LIGHTHOUSE_AT, MARINA, PARK, PIER_HEAD, PLAZA, POND, QUAYS, RING, ROAD, SERVICE_SITES, SHORE_LINE, SLOT, WATER_LEVEL, doorstep, within,
   type Layout, type Lot, type Plan, type Rect, type Street,
 } from './layout';
 import { greenery } from './greens';
+import { GARAGE_BAY, GARAGE_STOP, HOME_GROUNDS, homeItems, mosaicGeometry, onRack, plazaItems, type Ready } from './hub';
+import { lakeside } from './lakes';
+import { PlazaLife } from './plaza-life';
 import { BUSH_RECIPE, CAR_RECIPES, FLOWER_RECIPES, FROND, HYDRANGEA_RECIPE, LAMP_RECIPE, LARGE, LEAF, PALM_RECIPE, PROP, ROCK_RECIPE, TREE, TREE_RECIPES, TUFT_RECIPE } from './recipes';
 import { LEG, cut, footOf, wayThrough } from './roads';
 import { HORIZON, SECTOR, Sectors, lean, sectorAt, type Item, type Placed, type Recipe, type Standing } from './sectors';
@@ -57,6 +60,8 @@ interface LotState {
   board: Copy;
   colliders: readonly Box[];
   screen: Screen;
+  /** La pancarte elle-même, quand le renard est perché derrière. */
+  boardScreen: Screen;
   sign: Nameplate | null;
   /** Bâtiment qui sort de terre : un objet à part, le temps de l'animation. */
   rising: { group: Group; growth: number } | null;
@@ -181,9 +186,15 @@ class Taken {
   }
 }
 
-/** La ville : décor du centre, un bâtiment par entreprise, habitants et trouvailles. Le reste se bâtit autour du renard. */
 const STEPS_ASIDE = [0, 1.5, -1.5, 3, -3].flatMap((dx) => [0, 1.5, -1.5].map((dz) => [dx, dz] as const)).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 
+interface Design {
+  building: Building;
+  options: KitOptions;
+  key: string;
+}
+
+/** La ville : décor du centre, un bâtiment par entreprise, habitants et trouvailles. Le reste se bâtit autour du renard. */
 export class Town implements Zone {
   readonly root = new Group();
   readonly colliders = new Colliders();
@@ -247,8 +258,16 @@ export class Town implements Zone {
   private smokeIn = 0;
   private readonly chimneys: (readonly [number, number, number])[] = [];
   private readonly day: string;
+  /** Le pont mène à l'autre île ; faux tant qu'aucun dossier n'est classé. */
+  private open: boolean;
+  private life: PlazaLife | null = null;
+  /** Ce qui dort dans le garage de la maison. */
+  private garage: { kind: number; item: Item } | null = null;
+  private readonly garageSpots = new Map<string, Spot>();
+  private barrier: { groups: Group[]; boxes: Box[] } | null = null;
 
-  constructor(kit: Kit, layout: Layout, terrain: Terrain, effects: Effects, day = '') {
+  constructor(kit: Kit, layout: Layout, terrain: Terrain, effects: Effects, day = '', open = true) {
+    this.open = open;
     this.kit = kit;
     this.layout = layout;
     this.terrain = terrain;
@@ -288,7 +307,7 @@ export class Town implements Zone {
   /** Dresse le plan et le décor du centre, étape par étape : l'écran se redessine entre deux. */
   *build(): Job {
     const steps = [
-      this.buildPaving, this.buildServices, this.buildPlaza, this.buildEsplanade, this.buildPromenade, this.buildBeach, this.buildPort, this.buildPark, this.buildBridge, this.buildCamp, this.buildFinds, this.buildStreets, this.buildGaps, this.buildYards,
+      this.buildPaving, this.buildServices, this.buildPlaza, this.buildHome, this.buildEsplanade, this.buildPromenade, this.buildBeach, this.buildPort, this.buildPark, this.buildBridge, this.buildCamp, this.buildFinds, this.buildStreets, this.buildGaps, this.buildYards,
     ];
     for (const step of steps) {
       step.call(this);
@@ -428,6 +447,11 @@ export class Town implements Zone {
   /** Objet unique qui arrête le renard, là où sont ses cubes. */
   private solid(model: Model, key: string, x: number, z: number, yaw = 0, options: KitOptions = PROP, y = 0): Group {
     this.colliders.addFootings(this.kit.footings(model, options, key), x, z, yaw, 1, y);
+    return this.fixed(model, key, x, z, yaw, options, y);
+  }
+
+  /** Objet unique qui ne bougera plus. */
+  private fixed(model: Model, key: string, x: number, z: number, yaw: number, options: KitOptions, y = 0): Group {
     const object = this.put(model, x, z, yaw, options, key, y);
     object.updateMatrix();
     object.matrixAutoUpdate = false;
@@ -460,33 +484,36 @@ export class Town implements Zone {
     });
     // Rues et trottoirs viennent avec leur secteur ; ici, ce qui n'existe qu'une fois. Un bon centimètre entre deux couches : en dessous, elles clignotent.
     const { bridge } = this.layout;
-    const dashes = Array.from({ length: Math.floor(bridge.w / 3.6) }, (_, i) => box(bridge.x - bridge.w / 2 + 1.8 + i * 3.6, 0, bridge.z, 1.6, DECK_TOP + 0.045, 0.18, 0xf3efe2));
+    const dashes = Array.from({ length: Math.floor(bridge.w / 3.6) }, (_, i) => box(bridge.x - bridge.w / 2 + 1.8 + i * 3.6, 0, bridge.z, 1.6, RAISED[STREET] + 0.025, 0.18, 0xf3efe2));
+    // De plain-pied avec la rue qui le prolonge : une chaussée, et un trottoir de chaque côté.
+    const path = (bridge.d - ROAD) / 2;
+    const paths = [-1, 1].map((s): Rect => ({ ...bridge, z: bridge.z + s * ((ROAD + path) / 2), d: path }));
     const layers: Model[] = [
-      Array.from({ length: 6 }, (_, i) => cyl(0, -0.3, 0, 30 - i * 4.4, 0.41 + i * 0.015, 30 - i * 4.4, i % 2 ? 0xe9d9b8 : 0xd9b98a)),
       [-3.75, 3.75].map((x) => slab({ ...ESPLANADE, x, w: 0.5 }, 0.11, 0xc98d6a)),
       // Quais : la dalle, puis un bord plus sombre au ras de l'eau
       QUAYS.flatMap((r) => [slab(r, DECK_TOP, 0xcfc8ba, 4.2), slab({ ...r, w: r.w + 0.5, d: r.d + 0.5 }, DECK_TOP - 0.03, 0x9a958c, 4.2)]),
       planks,
-      // Le pont : un tablier, puis la chaussée
-      [slab(bridge, DECK_TOP, 0xd8d0c0, 0.9), slab({ ...bridge, d: ROAD }, DECK_TOP + 0.025, 0x6d7280, 0.5), ...dashes],
+      [...paths.map((r) => slab(r, RAISED[SIDEWALK], 0xd8d0c0, 0.9)), slab({ ...bridge, d: ROAD }, RAISED[STREET], 0x6d7280, 0.9), ...dashes],
     ];
-    for (const model of layers) {
-      const geometry = toGeometry(buildPlain(model));
+    for (const [geometry, voxel] of [...layers.map((model) => [toGeometry(buildPlain(model)), 0.5] as const), [mosaicGeometry(), 0.25] as const]) {
       this.owned.push(geometry);
-      const mesh = new Mesh(geometry, this.kit.material({ voxel: 0.5 }));
+      const mesh = new Mesh(geometry, this.kit.material({ voxel }));
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       this.root.add(mesh);
     }
     // Quais et pontons portent le renard, au-dessus de l'eau.
-    for (const { x, z, w, d } of [...QUAYS, ...DECKS, this.layout.bridge]) this.colliders.add(x, z, w, d, DECK_TOP);
+    for (const { x, z, w, d } of [...QUAYS, ...DECKS]) this.colliders.add(x, z, w, d, DECK_TOP);
+    for (const { x, z, w, d } of paths) this.colliders.add(x, z, w, d, RAISED[SIDEWALK]);
+    this.colliders.add(bridge.x, bridge.z, bridge.w, ROAD, RAISED[STREET]);
   }
 
   /** Dresse un bâtiment public : son volume, ses obstacles et son écran transparent. */
   private erect(building: Building, x: number, z: number, yaw: number): Group {
     const { x: cx, z: cz } = doorstep(x, z, yaw, -building.depth / 2);
-    const group = this.solid(building.model, building.key, cx, cz, yaw, LANDMARK);
-    this.screens.add({ x: cx, z: cz, hx: building.width / 2, hz: building.depth / 2, yaw, bottom: 0, top: building.height, show: (opacity, order) => this.kit.fade(group, opacity, order) });
+    const parts = this.colliders.addFootings(this.kit.footings(building.model, LANDMARK, building.key), cx, cz, yaw);
+    const group = this.fixed(building.model, building.key, cx, cz, yaw, LANDMARK);
+    this.screens.add({ parts, x: cx, z: cz, hx: building.width / 2, hz: building.depth / 2, yaw, bottom: 0, top: building.height, show: (opacity, order) => this.kit.fade(group, opacity, order) });
     return group;
   }
 
@@ -553,17 +580,57 @@ export class Town implements Zone {
   }
 
   private buildPlaza(): void {
-    this.solid(FOUNTAIN, 'fountain', 0, 0);
-    const ring = [0, 1, 2, 3].map((i) => (i * Math.PI) / 2 + Math.PI / 4);
-    this.scatter(BENCH, 'bench', ring.map((a) => ({ x: Math.sin(a) * 9, z: Math.cos(a) * 9, yaw: a + Math.PI })), { ...PROP, solid: true });
-    const corners = [[-16, -16], [16, -16], [-16, 16], [16, 16]].map(([x, z], i) => ({ x, z, yaw: i }));
-    this.scatter(TREES[2], 'tree:2', corners, { ...TREE, solid: [0.6, 3], hides: [1.4, 3.8] });
-    const beds = [[-12, 0], [12, 0], [-7, 14], [7, 14], [-7, -14], [7, -14]].flatMap(([x, z]) => [-1.5, 0, 1.5].map((k) => ({ x: x + (z ? k : 0), z: z + (x === 12 || x === -12 ? k : 0), yaw: k })));
-    this.sow(HYDRANGEA_RECIPE, beds);
-    // Terrasse du café
-    this.scatter(PARASOL, 'parasol', [{ x: -17.4, z: -11 }, { x: -17.4, z: -5.8 }], { ...PROP, solid: [2.2, 0.9] });
+    this.settleIn(plazaItems());
+    this.life = new PlazaLife(this.kit, ({ x, z }) => this.colliders.free(x, 0.1, z, 0.5));
+    this.root.add(this.life.root);
     this.scatter(BUS_STOP, 'bus-stop', [{ x: 12.5, z: -29.2 }, { x: -13, z: 67.3, yaw: Math.PI }, { x: 47, z: 67.3, yaw: Math.PI }, { x: this.layout.far.gate.x - 12, z: 67.3, yaw: Math.PI }], { ...PROP, solid: true });
     this.market();
+  }
+
+  /** Inscrit au plan ce qui se trouve à un endroit précis, et les vélos qui y attendent. */
+  private settleIn({ items, bikes }: { items: readonly Item[]; bikes: readonly Ready[] }): void {
+    for (const item of items) {
+      this.sectors.plan(item);
+      this.taken.add(item.x, item.z, 1.2);
+    }
+    for (const bike of bikes) this.park(bike);
+  }
+
+  /** La maison du renard : son jardin clôturé et son garage. */
+  private buildHome(): void {
+    const { x, z, w, d } = HOME_GROUNDS;
+    // Rien ne pousse tout seul dans un jardin tenu.
+    for (let dx = -w / 2; dx <= w / 2; dx += 3) for (let dz = -d / 2; dz <= d / 2; dz += 3) this.taken.add(x + dx, z + dz, 2.4);
+    this.settleIn(homeItems());
+    this.addSpot({ id: 'garage', ...GARAGE_STOP, radius: 3.4, action: { type: 'garage', riding: false, stored: false }, marker: 2.6 });
+  }
+
+  /** Ce que propose le garage, au volant ou à pied : toujours le même objet pour une même situation. */
+  garageSpot(riding: boolean): Spot {
+    const stored = this.garage !== null;
+    const key = `${riding}:${stored}`;
+    let spot = this.garageSpots.get(key);
+    if (!spot) {
+      spot = { ...this.fixedSpots.find((s) => s.id === 'garage')!, action: { type: 'garage', riding, stored } };
+      this.garageSpots.set(key, spot);
+    }
+    return spot;
+  }
+
+  get stored(): number | null {
+    return this.garage?.kind ?? null;
+  }
+
+  /** Range un véhicule au garage, ou le vide. */
+  setGarage(kind: number | null): void {
+    if (kind === this.stored) return;
+    if (this.garage) this.sectors.uproot(this.garage.item);
+    this.garage = null;
+    if (kind === null) return;
+    const item: Item = { ...GARAGE_BAY, yaw: 0, y: 0.13, recipe: CAR_RECIPES[kind] };
+    this.sectors.plan(item);
+    this.sectors.settle(item);
+    this.garage = { kind, item };
   }
 
   /** L'étal où les raisins s'échangent. */
@@ -660,6 +727,36 @@ export class Town implements Zone {
       this.screens.add({ x: x + s * w * 0.21, z, hx: 1.5, hz: span / 2 + 1, bottom: 5.5, top: 11, show: (opacity, order) => this.kit.fade(group, opacity, order) });
       this.light([{ x: x + s * w * 0.4, z: z - 4.6, y: DECK_TOP }, { x: x + s * w * 0.1, z: z + 4.6, y: DECK_TOP }]);
     }
+    if (!this.open) this.closeBridge();
+  }
+
+  /** Barrière à l'entrée du pont, côté ville, et le panneau qui dit pourquoi. */
+  private closeBridge(): void {
+    const { x, z, w, d } = this.layout.bridge;
+    const at = x + w / 2 - 3;
+    const notice = { x: at + 1.5, z: z + 3.6 };
+    this.barrier = {
+      groups: [this.put(bridgeBarrier(d), at, z, 0, LARGE, 'bridge-barrier', DECK_TOP), this.put(BRIDGE_NOTICE, notice.x, notice.z, Math.PI / 2, PROP, 'bridge-notice', DECK_TOP)],
+      // Trop haut pour sauter par-dessus.
+      boxes: [this.colliders.add(at, z, 0.75, d, DECK_TOP + 4), this.colliders.add(notice.x, notice.z, 0.4, 2.6, DECK_TOP + 3.8)],
+    };
+    this.setPassing('bridge', { id: 'bridge', x: at + 2.4, z, y: DECK_TOP, radius: 5.6, action: { type: 'bridge' }, marker: 2.6, face: { x: at, y: DECK_TOP + 1, z } });
+  }
+
+  /** Ouvre ou ferme le pont ; `animate` : la barrière part dans un nuage de poussière. */
+  setBridge(open: boolean, animate: boolean): void {
+    if (open === this.open) return;
+    this.open = open;
+    if (!open) this.closeBridge();
+    else if (this.barrier) {
+      const { groups, boxes } = this.barrier;
+      if (animate) for (const k of [-4, -2, 0, 2, 4]) this.effects.puff(groups[0].position.x, DECK_TOP + 0.8, groups[0].position.z + k, 0xe8dcc4, 10);
+      groups.forEach((group) => this.root.remove(group));
+      boxes.forEach((box) => this.colliders.remove(box));
+      this.barrier = null;
+      this.setPassing('bridge', null);
+    }
+    this.version++;
   }
 
   /** Au bout de l'île d'en face : trois tentes autour d'un feu. */
@@ -892,7 +989,7 @@ export class Town implements Zone {
   park(car: Parked, fresh = false): string {
     const id = `car-${this.rides++}`;
     const { x, z, yaw, kind } = car;
-    const spot: Spot = { id, x, z, y: 0, radius: 2.7, action: { type: 'drive', car: id } };
+    const spot: Spot = { id, x, z, y: 0, radius: 2.7, action: { type: 'drive', car: id, ...(BIKES.includes(kind) && { bike: true }) } };
     const item: Item = {
       x, z, yaw, y: this.ground(x, z), slope: this.slopeAt(x, z), recipe: CAR_RECIPES[kind],
       onShow: () => {
@@ -953,17 +1050,26 @@ export class Town implements Zone {
         }
       }
     }
+    for (const rack of places[RACK]) for (const bike of onRack(rack, rack.yaw!, (salt) => hash(rack.x, rack.z, salt))) this.park(bike);
     GAPS.forEach((model, i) => this.scatter(model, `gap:${i}`, places[i], { ...PROP, solid: true, reach: 3 }));
     this.sow(BUSH_RECIPE, bushes.filter(({ x, z }) => this.free(x, z, 0)));
   }
 
-  /** Au milieu des pâtés de maisons : potagers, balançoires, cabanons et arbres. */
+  /** Au milieu des pâtés de maisons : un lac s'il y a la place, et autour des potagers, des balançoires, des cabanons et des arbres. */
   private buildYards(): void {
     const places: Placed[][] = YARDS.map(() => []);
     for (const plan of this.plans) {
       for (const block of plan.blocks) {
         const [xs, zs] = [block.corners.map((c) => c.x), block.corners.map((c) => c.z)];
         const [west, north] = [Math.min(...xs), Math.min(...zs)];
+        const basin = this.terrain.basin(block);
+        if (basin) {
+          const banks = { lake: (x: number, z: number) => this.terrain.lake(x, z), ground: (x: number, z: number) => this.ground(x, z) };
+          for (const item of lakeside(basin, banks)) {
+            this.sectors.plan(item);
+            this.taken.add(item.x, item.z, 1.6);
+          }
+        }
         for (let x = west + SLOT; x < Math.max(...xs); x += SLOT) {
           for (let z = north + SLOT; z < Math.max(...zs); z += SLOT) {
             // Derrière les maisons, jamais entre elles et la rue.
@@ -986,7 +1092,7 @@ export class Town implements Zone {
 
   /** Vrai si rien n'est construit ici : on peut y planter un arbre. */
   private free(x: number, z: number, margin: number): boolean {
-    if (this.surfaces.at(x, z, margin) !== GRASS) return false;
+    if (this.surfaces.at(x, z, margin) !== GRASS || this.terrain.lake(x, z) > -1.2 - margin) return false;
     if ([...QUAYS, ...DECKS, this.layout.bridge].some((r) => within(r, x, z, margin)) || within(ESPLANADE, x, z, margin)) return false;
     if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2 + margin) return false;
     if (z > SHORE_LINE - 1 && x < 0 && x > this.layout.town.west) return false;
@@ -1056,7 +1162,7 @@ export class Town implements Zone {
       return [street.beside(from, walk), street.beside(to, walk), street.beside(to, -walk), street.beside(from, -walk)];
     };
     const tours = [
-      loop(-14, 14, -17.5, 17.5), loop(-5.5, 5.5, -7, 7), loop(-28.6, 28.6, -28.6, 28.6), loop(37, 80, 80, 80.4),
+      loop(-7.5, 7.5, -16, 16), loop(-4.6, 4.6, -4.6, 4.6), loop(-28.6, 28.6, -28.6, 28.6), loop(37, 80, 80, 80.4),
       loop(-18, 20, 73, 77.6), stroll(near, 60, -RING), stroll(near, -60, -RING),
       loop(-1.5, 1.5, 32, 108), stroll(near, 60, -80), loop(-72, -44, 57.2, 66),
       stroll(island, island.gate.x - 40, BOULEVARD), loop(camp.x - 11, camp.x + 11, camp.z + 5.5, camp.z + 6.5),
@@ -1208,7 +1314,15 @@ export class Town implements Zone {
 
   private *openLots(sector: number): Job {
     for (const lot of this.lotsBySector.get(sector) ?? []) {
-      this.fill(lot, false);
+      const company = this.tenants.get(lot.index);
+      if (company) {
+        const design = this.designOf(lot, company);
+        yield;
+        yield* this.kit.prepare(design.building.model, design.options, design.key);
+        // Le temps de le dessiner, l'entreprise a pu changer.
+        if (this.tenants.get(lot.index) === company) this.buildLot(lot, company, false, design);
+        else this.fill(lot, false);
+      } else this.fill(lot, false);
       yield;
     }
     // Le halo de chaque lampadaire, en un seul dessin.
@@ -1266,15 +1380,18 @@ export class Town implements Zone {
     return lean(at(x, middle + lift, z, lot.yaw), slope);
   }
 
-  private buildLot(lot: Lot, company: Company, rising: boolean): void {
+  /** Le bâtiment d'une entreprise sur ce terrain, et la finesse de ses obstacles. */
+  private designOf(lot: Lot, company: Company): Design {
     const building = companyBuilding({ seed: seedOf(company.key), silent: company.silent, size: Math.max(1, sizeOf(company)), district: lot.district, industry: company.industry });
-    const key = `company:${building.key}`;
+    return { building, options: company.industry ? COMPANY : BUILDING, key: `company:${building.key}` };
+  }
+
+  private buildLot(lot: Lot, company: Company, rising: boolean, { building, options, key }: Design = this.designOf(lot, company)): void {
     const { x: cx, z: cz } = doorstep(lot.x, lot.z, lot.yaw, -building.depth / 2);
     // Le seuil est de plain-pied avec le trottoir ; derrière, la colline monte ou descend autour des murs.
     const step = doorstep(lot.x, lot.z, lot.yaw, 1);
     const base = this.terrain.relief(step.x, step.z);
     const place = at(cx, base, cz, lot.yaw);
-    const options = company.industry ? COMPANY : BUILDING;
     const parts: { model: Model; options: KitOptions; key: string; matrix: Matrix4 }[] = [{ model: building.model, options, key, matrix: place }];
     const beside = (x: number, y: number, z: number) => new Matrix4().multiplyMatrices(place, new Matrix4().makeTranslation(x, y, z));
     const tone = TONE_COLORS[company.tone];
@@ -1297,18 +1414,21 @@ export class Town implements Zone {
     const over = building.board ? beside(...building.board).elements : null;
     const boardAt = over ? at(over[12], over[13], over[14]) : at(cx, base + building.height + 0.9, cz);
     const mouth = building.chimney && beside(...building.chimney).elements;
+    const volumes = this.colliders.addFootings(this.kit.footings(building.model, options, key), cx, cz, lot.yaw, 1, base);
     const state: LotState = {
       lot, company, signature: signatureOf(company), building, place, copies, sign: null, rising: null, smoke: mouth ? [mouth[12], mouth[13], mouth[14]] : null,
       board: this.sectors.pools.add(`board:${icon}:${tone}`, sector, boardAt, 4, () => this.kit.piece(boardOf(icon, tone), { voxel: 0.1875, motion: 'face' }, `board:${icon}:${tone}`, false)),
-      colliders: this.colliders.addFootings(this.kit.footings(building.model, options, key), cx, cz, lot.yaw, 1, base),
-      screen: { x: cx, z: cz, hx: building.width / 2, hz: building.depth / 2, yaw: lot.yaw, bottom: base, top: base + building.height, show: (opacity, order) => {
+      colliders: volumes,
+      screen: { parts: volumes, x: cx, z: cz, hx: building.width / 2, hz: building.depth / 2, yaw: lot.yaw, bottom: base, top: base + building.height, show: (opacity, order) => {
         if (state.rising) return;
         fade(opacity, order);
         if (state.sign) this.kit.fade(state.sign.object, opacity, order);
         this.sectors.pools.show(state.board, opacity > 0.6);
       } },
+      boardScreen: { x: boardAt.elements[12], z: boardAt.elements[14], hx: 1.7, hz: 1.7, bottom: boardAt.elements[13], top: boardAt.elements[13] + 4.3, show: (opacity) => { if (!state.rising) this.sectors.pools.show(state.board, opacity > 0.6); } },
     };
     this.screens.add(state.screen);
+    this.screens.add(state.boardScreen);
     this.lots.set(lot.index, state);
     this.setPassing(`lot-${lot.index}`, {
       id: `lot-${lot.index}`, ...doorstep(lot.x, lot.z, lot.yaw, 1.5), y: base, radius: 2.3, action: { type: 'enter', place: { company: company.key } }, marker: 3.1,
@@ -1428,6 +1548,7 @@ export class Town implements Zone {
   private clearLot(state: LotState): void {
     this.settleLot(state);
     this.screens.remove(state.screen);
+    this.screens.remove(state.boardScreen);
     this.unlabel(state);
     const { pools } = this.sectors;
     state.copies.forEach((copy) => pools.show(copy, false));
@@ -1455,13 +1576,13 @@ export class Town implements Zone {
     this.twins = [];
   }
 
-  /** Cachettes du jour, proches du centre : les mêmes toute la journée, différentes le lendemain. */
+  /** Cachettes du jour, proches du centre : les mêmes toute la journée, différentes le lendemain. Tant que le pont est fermé, toutes sont en ville. */
   private grapeSpots(): (Point & { y?: number })[] {
     const rand = random(seedOf(this.day));
     const { layout } = this;
     const { town, far, camp } = layout;
     const spots: (Point & { y?: number })[] = [
-      { x: camp.x + 4, z: camp.z + 5 }, { x: 49, z: 80.1, y: 2.1 }, { x: 6.5, z: 122, y: DECK_TOP }, { x: 23, z: 100, y: DECK_TOP }, { x: POND.x, z: POND.z, y: -1 }, { x: 94.5, z: 104, y: DECK_TOP },
+      this.open ? { x: camp.x + 4, z: camp.z + 5 } : { x: PARK.x + 20, z: PARK.z + 7 }, { x: 49, z: 80.1, y: 2.1 }, { x: 6.5, z: 122, y: DECK_TOP }, { x: 23, z: 100, y: DECK_TOP }, { x: POND.x, z: POND.z, y: -1 }, { x: 94.5, z: 104, y: DECK_TOP },
     ];
     const between = (a: number, b: number) => a + rand() * (b - a);
     const near = { west: Math.max(town.west, -170), east: Math.min(town.east, 170), north: Math.max(town.north, -170) };
@@ -1471,7 +1592,7 @@ export class Town implements Zone {
       const i = spots.length;
       let spot = { x: 0, z: 13 };
       for (let attempt = 0; attempt < 60; attempt++) {
-        if (i > 12) spot = { x: between(Math.max(far.town.west, far.town.east - 150), far.town.east), z: between(Math.max(far.town.north, BOULEVARD - 110), BOULEVARD + 20) };
+        if (this.open && i > 12) spot = { x: between(Math.max(far.town.west, far.town.east - 150), far.town.east), z: between(Math.max(far.town.north, BOULEVARD - 110), BOULEVARD + 20) };
         else if (i % 3 === 0) {
           const street = streets[Math.floor(rand() * streets.length)];
           spot = street.beside(between(4, street.length - 4), (rand() - 0.5) * 11);
@@ -1526,7 +1647,7 @@ export class Town implements Zone {
       const spots = Array.from({ length: 80 }, (_, i) => ({ x: x + Math.cos(i * 2.4) * Math.sqrt(i) * 5, z: z + Math.sin(i * 2.4) * Math.sqrt(i) * 5 }));
       return spots.find((p) => this.surfaces.at(p.x, p.z, 2) === GRASS && layout.near.blockAt(p.x, p.z) && this.vacant(p.x, p.z)) ?? { x, z };
     };
-    return [{ x: POND.x + 9.6, z: POND.z + 3 }, { x: -6, z: 122 }, garden(58, -78), garden(-50, -95), { x: camp.x - 9, z: camp.z + 5 }];
+    return [{ x: POND.x + 9.6, z: POND.z + 3 }, { x: -6, z: 122 }, garden(58, -78), garden(-50, -95), this.open ? { x: camp.x - 9, z: camp.z + 5 } : garden(12, -104)];
   }
 
   hideDucklings(found: readonly number[]): void {
@@ -1633,6 +1754,7 @@ export class Town implements Zone {
         object.position.set(rim.position.x + Math.cos(a) * WHEEL.radius, rim.position.y + Math.sin(a) * WHEEL.radius, rim.position.z);
       });
     }
+    this.life?.update(dt, time, player);
     this.shine(dt, time, night, player);
   }
 
@@ -1691,6 +1813,7 @@ export class Town implements Zone {
   dispose(): void {
     [...this.plaques.keys()].forEach((street) => this.unpost(street));
     this.sectors.dispose();
+    this.life?.dispose();
     this.owned.forEach((resource) => resource.dispose());
     this.root.clear();
   }

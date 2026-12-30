@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
+import { skipDrawing } from '../no-gpu';
 
 const EXE = process.env.R_TRACKER_EXE ? resolve(process.env.R_TRACKER_EXE) : undefined;
 const PORT = 3299;
@@ -46,6 +47,7 @@ test('le navigateur du jeu attrape une offre, sans accès à R-Tracker', async (
   const page = await app.firstWindow();
   await page.waitForURL(`http://localhost:${PORT}/**`);
   await page.evaluate(() => localStorage.setItem('r-tracker:game', JSON.stringify({ met: true, time: 'day', music: false, sound: false })));
+  await skipDrawing(page);
   await page.goto(`http://localhost:${PORT}/jeu`);
   await page.locator('.game[data-ready]').waitFor({ timeout: 40_000 });
 

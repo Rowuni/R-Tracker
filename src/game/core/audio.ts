@@ -1,16 +1,27 @@
 import { SongPlayer, type Song } from './song';
-import { CITY_SONG } from './tune';
+import type { ServiceId } from '../models/buildings';
+import { CITY_SONGS, periodAt, type Period } from './hours';
+import { ROOM_SONGS } from './rooms';
 
 /** Sons et musique fabriqués à la volée : aucun fichier audio. */
 
-type Sound = 'step' | 'jump' | 'pick' | 'open' | 'close' | 'talk' | 'success' | 'splash' | 'quack' | 'build' | 'sniff' | 'paper' | 'whistle' | 'boom' | 'door' | 'thud' | 'rustle';
+type Sound = 'step' | 'jump' | 'pick' | 'open' | 'close' | 'talk' | 'success' | 'splash' | 'quack' | 'build' | 'sniff' | 'paper' | 'whistle' | 'boom' | 'door' | 'thud' | 'rustle' | 'chain' | 'bell';
+
+/** Entre deux moments de la journée, la musique s'éteint pendant que la suivante arrive, en secondes. */
+const FADE = 5;
+/** En passant une porte, c'est plus rapide. */
+const DOOR_FADE = 1.6;
 
 export class GameAudio {
   private context: AudioContext | null = null;
   private output: GainNode | null = null;
   private musicOutput: GainNode | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
-  private song: Song = CITY_SONG;
+  /** Lieu public où se trouve le renard : il a sa propre musique. */
+  private room: ServiceId | null = null;
+  private fade = FADE;
+  /** Morceau choisi à la main ; null : celui du lieu, ou de l'heure qu'il est. */
+  private chosen: Song | null = null;
   private player: SongPlayer | null = null;
   private sound = true;
   private music = true;
@@ -18,6 +29,7 @@ export class GameAudio {
   private soft = false;
   /** Moteur de la voiture que l'on conduit : une boucle d'explosions douces, et le souffle de la route. */
   private motor: { hum: AudioBufferSourceNode; road: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; wind: GainNode; muscle: boolean } | null = null;
+  private rotor: { blades: AudioBufferSourceNode; gain: GainNode } | null = null;
   private readonly loops = new Map<string, AudioBuffer>();
 
   /** Un navigateur n'autorise le son qu'après un geste. */
@@ -122,6 +134,8 @@ export class GameAudio {
         for (let i = 0; i < 14; i++) setTimeout(() => this.noise(0.035, 0.1 + Math.random() * 0.12, 5200), 220 + Math.random() * 900);
         break;
       case 'door': this.noise(0.12, 0.4, 420); this.tone(110, now, 0.1, 0.25, 'sine', 0.6); break;
+      case 'chain': this.noise(0.03, 0.05, 3600); break;
+      case 'bell': [0, 0.13].forEach((late) => { this.tone(2093, now + late, 0.5, 0.06); this.tone(3136, now + late, 0.35, 0.03); }); break;
       case 'thud': this.noise(0.18, 0.5, 300); this.tone(90, now, 0.14, 0.35, 'sine', 0.5); break;
       case 'build': [196, 262, 330, 392].forEach((f, i) => this.tone(f, now + i * 0.09, 0.2, 0.18, 'square', 1.02)); break;
     }
@@ -185,6 +199,43 @@ export class GameAudio {
     return source;
   }
 
+  /** Une seconde d'hélice : un souffle doux, battu par les pales. */
+  private rotorLoop(): AudioBuffer {
+    const { sampleRate } = this.context!;
+    const buffer = this.context!.createBuffer(1, sampleRate, sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < sampleRate; i++) {
+      const time = i / sampleRate;
+      last = last * 0.93 + (Math.random() * 2 - 1) * 0.07;
+      const beat = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(2 * Math.PI * 13 * time)) ** 2;
+      data[i] = (last * 2.2 + Math.sin(2 * Math.PI * 96 * time) * 0.22) * beat;
+    }
+    const peak = data.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+    for (let i = 0; i < sampleRate; i++) data[i] /= peak;
+    return buffer;
+  }
+
+  /** Lance, règle ou arrête l'hélice de la casquette. `effort` : de 0, en plané, à 1. */
+  propeller(effort: number | null): void {
+    const { context, output } = this;
+    if (effort === null || !this.sound || !context || !output || this.quiet) {
+      if (!this.rotor || !context) return;
+      this.rotor.gain.gain.setTargetAtTime(0, context.currentTime, 0.12);
+      this.rotor.blades.stop(context.currentTime + 0.7);
+      this.rotor = null;
+      return;
+    }
+    if (!this.rotor) {
+      const [blades, gain] = [this.loop('rotor', () => this.rotorLoop()), context.createGain()];
+      gain.gain.value = 0;
+      blades.connect(gain).connect(output);
+      this.rotor = { blades, gain };
+    }
+    this.rotor.blades.playbackRate.setTargetAtTime(0.95 + effort * 0.3, context.currentTime, 0.2);
+    this.rotor.gain.gain.setTargetAtTime(0.034 + effort * 0.022, context.currentTime, 0.2);
+  }
+
   /** Allume, règle ou coupe le moteur. `effort` : de 0, au ralenti, à 1. */
   engine(effort: number | null, muscle = false): void {
     const { context, output } = this;
@@ -219,23 +270,45 @@ export class GameAudio {
     wind.gain.setTargetAtTime(effort ** 1.6 * 0.06, at, 0.25);
   }
 
-  /** Change de musique ; null : celle de la ville. */
-  setSong(song: Song | null): void {
-    this.song = song ?? CITY_SONG;
+  /** Entre dans un lieu public, ou en sort. */
+  enter(room: ServiceId | null): void {
+    if (room === this.room) return;
+    this.room = room;
+    this.fade = DOOR_FADE;
+  }
+
+  /** Change de musique : un morceau, celle d'un moment de la journée ou d'un lieu, ou null pour suivre le jeu. */
+  setSong(song: Song | Period | ServiceId | null): void {
+    this.chosen = typeof song === 'string' ? { ...CITY_SONGS, ...ROOM_SONGS }[song] : song;
     this.player?.stop();
     this.player = null;
+  }
+
+  /** Ce que l'on entend en ce moment. */
+  get playing(): Song | null {
+    return this.player?.song ?? null;
   }
 
   /** Prépare les prochaines notes, un peu d'avance. */
   private compose(): void {
     const { context, musicOutput } = this;
     if (!context || !musicOutput || !this.music || this.quiet || context.state !== 'running') return;
-    this.player ??= new SongPlayer(context, musicOutput, this.song, context.currentTime + 0.3);
+    // L'heure de l'ordinateur, même si le joueur garde sa ville de jour ou de nuit.
+    const song = this.chosen ?? (this.room ? ROOM_SONGS[this.room] : CITY_SONGS[periodAt(new Date().getHours())]);
+    let wait = 0.3;
+    if (this.player && this.player.song !== song) {
+      this.player.stop(this.fade);
+      this.player = null;
+      wait = this.fade / 2;
+      this.fade = FADE;
+    }
+    this.player ??= new SongPlayer(context, musicOutput, song, context.currentTime + wait);
     this.player.pull(context.currentTime + 0.6);
   }
 
   dispose(): void {
     this.engine(null);
+    this.propeller(null);
     if (this.timer) clearInterval(this.timer);
     void this.context?.close();
     this.context = null;

@@ -212,7 +212,7 @@ export class SongPlayer {
   readonly step: number;
   private readonly context: BaseAudioContext;
   private readonly output: GainNode;
-  private readonly song: Song;
+  readonly song: Song;
   private readonly lines: readonly GainNode[];
   /** Notes de chaque pas, par piste. */
   private readonly sheet: readonly (readonly [number, Note])[][];
@@ -256,9 +256,9 @@ export class SongPlayer {
     return (((this.cursor - (this.due - now) / this.step) % this.song.length) + this.song.length) % this.song.length;
   }
 
-  /** Coupe le son, notes déjà lancées comprises. */
-  stop(): void {
-    this.output.gain.setTargetAtTime(0, this.context.currentTime, 0.02);
-    setTimeout(() => this.output.disconnect(), 200);
+  /** Coupe le son, notes déjà lancées comprises ; `fade` : en combien de secondes il s'éteint. */
+  stop(fade = 0.1): void {
+    this.output.gain.setTargetAtTime(0, this.context.currentTime, fade / 5);
+    setTimeout(() => this.output.disconnect(), fade * 2000);
   }
 }

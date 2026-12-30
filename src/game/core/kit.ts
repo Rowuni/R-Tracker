@@ -4,9 +4,10 @@ import {
 import type { MeshData } from './mesh-data';
 import type { Footing } from './colliders';
 import { footingsOf, type Precision } from './footing';
+import type { Job } from './job';
 import type { Model } from './model';
 import type { Piece } from './pool';
-import { meshVoxels, voxelize, type Grid } from './voxel';
+import { meshJob, meshVoxels, voxelize, type Grid } from './voxel';
 
 /** `precise` et `blocks` : finesse des obstacles. */
 export interface KitOptions extends Precision {
@@ -116,6 +117,19 @@ export class Kit {
     const shape: Shape = { geometry, light: null, grid, footings };
     this.cache.set(key ?? `#${this.cache.size}`, shape);
     return shape;
+  }
+
+  /** Prépare un modèle par petites étapes : le poser ensuite ne coûte presque rien. */
+  *prepare(model: Model, { voxel, precise, blocks }: KitOptions, key: string): Job {
+    if (model.length === 0 || this.cache.has(key)) return;
+    const grid = voxelize(model, voxel);
+    yield;
+    const geometry = toGeometry(yield* meshJob(grid, voxel));
+    const light = toGeometry(yield* meshJob(grid, voxel, false));
+    const footings = footingsOf(grid, voxel, { precise, blocks });
+    // Posé d'un coup entre-temps : cette version-là sert déjà.
+    if (this.cache.has(key)) return;
+    this.cache.set(key, { geometry, light, grid: null, footings });
   }
 
   /** Emprise au sol d'un modèle, tirée de ses cubes. */
