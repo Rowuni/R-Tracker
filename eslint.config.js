@@ -14,6 +14,10 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
       'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
       eqeqeq: ['error', 'always', { null: 'ignore' }],
+      'no-restricted-syntax': ['error', {
+        selector: 'Program > :not(ImportDeclaration) ~ ImportDeclaration',
+        message: 'Les imports vont en haut du fichier.',
+      }],
     },
   },
   {
@@ -25,11 +29,11 @@ export default tseslint.config(
     languageOptions: { globals: { chrome: 'readonly' } },
   },
   {
-    files: ['src/**/*.tsx'],
+    files: ['src/**/*.{ts,tsx}'],
     ...reactHooks.configs.flat.recommended,
   },
   {
-    files: ['scripts/**', 'bin/**', 'test/**', 'e2e/**', 'server/index.ts', 'server/mcp/main.ts', '**/*.test.ts', '**/*.test.tsx'],
+    files: ['scripts/**', 'bin/**', 'test/**', 'e2e/**', 'server/index.ts', '**/*.test.ts', '**/*.test.tsx'],
     rules: { 'no-console': 'off' },
   },
 );

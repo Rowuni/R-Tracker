@@ -11,7 +11,7 @@ const PAIRING_KEY = 'extensionToken';
 const USED_KEY = 'usedSignInCodes';
 
 export const SIGN_IN_TTL_MS = 60 * 60_000;
-export const MIN_TOKEN_LENGTH = 32;
+const MIN_TOKEN_LENGTH = 32;
 
 const secretSchema = z.string().min(MIN_TOKEN_LENGTH);
 const usedSchema = z.record(z.string(), z.number());

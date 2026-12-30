@@ -181,6 +181,7 @@ export const EN_GAME: Readonly<Record<string, string>> = {
   'S’entraîner': 'Practise',
   'S’entraîner aux questions d’entretien': 'Practise interview questions',
   'Temps restant': 'Time left',
+  'Trier les offres': 'Sort offers',
   'Un coin de verdure, pour l’instant': 'A patch of green, for now',
   'Toujours oui. Demandez par exemple à quoi ressemble une semaine, et comment on saura que le stage est réussi.': 'Always yes. Ask for example what a week looks like, and how everyone will know the internship went well.',
   'Tourner la vue': 'Turn the view',

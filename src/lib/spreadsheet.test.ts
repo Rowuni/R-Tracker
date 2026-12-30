@@ -7,7 +7,6 @@ import {
   ParseError,
   applicationsToCsv,
   buildWorkbook,
-  decodeText,
   fileKind,
   loadFile,
   neutralizeFormula,
@@ -19,6 +18,7 @@ import {
   type WorkerLike,
   tableFromMatrix,
 } from './spreadsheet';
+import { decodeText } from './text-decode';
 
 function workbookBuffer(rows: unknown[][], extraSheet?: string): Uint8Array {
   const wb = XLSX.utils.book_new();

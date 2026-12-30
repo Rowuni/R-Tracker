@@ -22,6 +22,12 @@ export interface BackupDeps {
 
 const DEMO_ID = 'demo-';
 
+/** Garde le premier de chaque identifiant. */
+function uniqueById<T extends { id: string }>(items: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter(({ id }) => !seen.has(id) && seen.add(id));
+}
+
 function columnsOf(backup: Backup): readonly PipelineColumn[] {
   const columns = backup.version === 1 ? LEGACY_COLUMNS : (backup.columns ?? []);
   const pipeline = createPipeline(columns);
@@ -104,22 +110,15 @@ export function createBackupService(deps: BackupDeps) {
         columns.replaceAll(restoredColumns);
         searches.replaceAll(restoredSearches.list);
         searches.setActive(restoredSearches.active);
-        const ids = new Set<string>();
-        for (const app of backup.applications) {
-          if (ids.has(app.id)) continue;
-          const searchId = app.searchId !== undefined && searchIds.has(app.searchId) ? app.searchId : restoredSearches.active;
-          applications.insert(app, searchId);
-          ids.add(app.id);
+        const restored = uniqueById(backup.applications);
+        for (const app of restored) {
+          applications.insert(app, app.searchId !== undefined && searchIds.has(app.searchId) ? app.searchId : restoredSearches.active);
         }
-        const validEvents = backup.events.filter((e) => ids.has(e.applicationId));
-        const eventIds = new Set<string>();
-        for (const event of validEvents) {
-          if (eventIds.has(event.id)) continue;
-          events.insert(event);
-          eventIds.add(event.id);
-        }
+        const ids = new Set(restored.map((app) => app.id));
+        const restoredEvents = uniqueById(backup.events.filter((e) => ids.has(e.applicationId)));
+        for (const event of restoredEvents) events.insert(event);
         if (backup.settings) settings.set({ ...settings.get(), ...backup.settings });
-        return { applications: ids.size, events: eventIds.size };
+        return { applications: restored.length, events: restoredEvents.length };
       });
     },
 
