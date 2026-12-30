@@ -3,10 +3,7 @@ import { finish, type Job } from './job';
 import type { Model, Prim } from './model';
 import { LAYER_CODES, MeshData, linear, matrixOf, type Layer } from './mesh-data';
 
-/**
- * Point local, chaque axe allant de -0,5 à 0,5. Un poteau ou un œil d'un ou deux cubes n'a pas d'arrondi :
- * il disparaîtrait, le centre de ses cubes étant dans les angles.
- */
+/** Point local, de -0,5 à 0,5 sur chaque axe. Trop fin, un objet n'a pas d'arrondi : il disparaîtrait. */
 function inside({ kind, size, taper = 1 }: Prim, voxel: number, x: number, y: number, z: number): boolean {
   const E = 0.5 + 1e-6;
   if (Math.abs(x) > E || Math.abs(y) > E || Math.abs(z) > E) return false;
@@ -119,7 +116,6 @@ export function* meshJob({ cells, size, origin, palette }: Grid, voxel: number, 
   const n = [0, 0, 0];
   const corners = new Uint32Array(4);
 
-  /** Toutes les faces tournées d'un côté. */
   const pass = (axis: number, direction: number): void => {
     const u = (axis + 1) % 3;
     const v = (axis + 2) % 3;

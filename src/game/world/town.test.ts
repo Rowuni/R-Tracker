@@ -163,6 +163,30 @@ describe('ville', { timeout: SLOW }, () => {
     expect(bay()).toBe(true);
   });
 
+  it('laisse de la place devant chaque arrêt de bus, où l’on peut attendre', () => {
+    for (const stop of town.stops) {
+      const spot = town.spots.find((s) => s.id === `bus-${stop.id}`);
+      expect(spot?.action).toEqual({ type: 'bus', stop: stop.id });
+      expect(town.colliders.free(spot!.x, town.ground(spot!.x, spot!.z), spot!.z, 0.3), stop.id).toBe(true);
+    }
+  });
+
+  it('fait nager un habitant poussé à l’eau, qui remonte tout seul', () => {
+    type Swimmer = { actor: { root: { position: { x: number; y: number; z: number; set: (x: number, y: number, z: number) => void } } }; path: readonly Point[]; swimming?: boolean };
+    const walker = (town as unknown as { walkers: Swimmer[] }).walkers.find((w) => w.path.some((p) => p.z > 90))!;
+    const { position } = walker.actor.root;
+    position.set(3.6, 0, 98);
+    const [nobody, step] = [{ x: 300, z: -300 }, 1 / 30];
+    const update = (i: number) => (town as unknown as { walk: (w: Swimmer, dt: number, time: number, player: Point, driving: number) => void }).walk(walker, step, i * step, nobody, 0);
+    update(0);
+    expect(walker.swimming).toBe(true);
+    // Il flotte, au lieu de couler hors de vue.
+    expect(position.y).toBeGreaterThan(WATER_LEVEL - 1);
+    for (let i = 1; i < 60 / step && walker.swimming; i++) update(i);
+    expect(walker.swimming).toBe(false);
+    expect(position.y).toBeGreaterThan(WATER_LEVEL);
+  });
+
   it('attache des vélos en ville : on les enfourche, on ne prend pas leur volant', () => {
     const bikes = town.spots.filter((s) => s.action.type === 'drive' && s.action.bike);
     expect(bikes.length).toBeGreaterThan(3);

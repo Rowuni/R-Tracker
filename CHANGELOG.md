@@ -11,17 +11,20 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
   - chaque entreprise suivie a son bâtiment, surmonté d'une pancarte qui montre l'étape. Celles qui n'ont jamais répondu prennent la poussière. Les entreprises sans candidature en cours sont sur une seconde île, au bout d'un pont ;
   - de grandes avenues et des rues qui serpentent entre elles, chacune au nom d'une ville ou d'un arrondissement de vos candidatures. Les entreprises du même endroit y sont voisines ;
   - quand le secteur d'une entreprise est clair, son bâtiment, son intérieur et son hôte lui ressemblent : 14 secteurs, de la finance aux télécoms, et trois architectures pour chacun ;
+  - plus de 700 entreprises et administrations sont reconnues à leur nom : leur bâtiment est celui de leur secteur, même sans étiquette ;
+  - le dossier d'une candidature montre le chemin parcouru, l'essentiel en un coup d'œil, l'historique et un bloc-notes à remplir sur place ;
   - au centre d'emploi, une borne cherche à la main et un automate ouvre la **Recherche IA**, avec votre profil et vos prompts ;
   - les pages de R-Tracker s'affichent sur les tableaux et les écrans de la ville, sans arrêter le jeu. La vue suit le renard, ou passe en isométrique avec **V** ;
   - dans l'application de bureau, un navigateur intégré permet de chercher une offre, de l'ajouter au suivi et de postuler sans sortir du jeu ;
   - niveau, XP et 16 succès calculés d'après vos candidatures ([#18](https://github.com/Rowuni/R-Tracker/issues/18)). Un refus rapporte autant qu'une autre réponse. Rien n'en apparaît hors du jeu ;
-  - une musique pour chaque moment de la vraie journée, matin, après-midi, soirée et nuit, et une pour chaque lieu public ;
-  - une casquette à hélice, à acheter au marché, pour voler autour de l'île ;
+  - une musique pour chaque moment de la vraie journée, matin, après-midi, soirée et nuit, et une pour la mairie ;
+  - une casquette à hélice, à acheter au marché, pour voler autour de l'île en sautant deux fois ;
+  - des abribus qui mènent en bus à sept endroits de la ville ;
   - l'île des dossiers classés ouvre à la première candidature refusée ou abandonnée ;
   - au clavier ou à la manette : les touches affichées sont celles de l'appareil que l'on utilise (Xbox, PlayStation ou Nintendo) ;
   - une visite guidée au premier lancement, à faire en jouant ;
   - un café pour s'entraîner aux entretiens : 50 questions, par séries de dix, contre de l'XP de jeu ;
-  - des voitures et des vélos que l'on peut conduire. Le garage de la maison en garde un d'une partie à l'autre ;
+  - des voitures, avec un turbo, et des vélos que l'on peut conduire. Le garage de la maison en garde un d'une partie à l'autre ;
   - sept sortes d'espaces verts, du petit lac au verger, là où aucune entreprise n'est encore installée, et de grands lacs au milieu des pâtés de maisons ;
   - des grappes de raisin à ramasser, puis à échanger au marché contre des écharpes, des pelages, des bottes de course ou des fusées ;
   - touches du clavier modifiables, et bouton **Signaler un bug** dans le menu Pause, avec ou sans compte GitHub.

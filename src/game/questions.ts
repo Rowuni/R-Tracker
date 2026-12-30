@@ -58,9 +58,7 @@ export const QUESTIONS: readonly Question[] = [
   { ask: t('Y a-t-il une chose que vous auriez aimé que l’on vous demande ?'), tip: t('Gardez une réussite en réserve pour cette question. C’est le moment de la raconter.') },
 ];
 
-/** Questions d'une série. */
 export const SERIES = 10;
-/** XP d'une série terminée. */
 export const SERIES_XP = 20;
 
 /** Tire une série au hasard : aucune question ne revient tant que le paquet n'est pas épuisé. */

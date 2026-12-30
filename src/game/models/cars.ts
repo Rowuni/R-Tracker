@@ -1,3 +1,4 @@
+import { textModel } from '../core/bitmap';
 import { ball, box, cyl, pair, place, round, type Model, type Prim } from '../core/model';
 
 /** Une voiture que l'on peut conduire. Elle regarde vers +z. */
@@ -14,7 +15,6 @@ export interface Car {
   push: number;
   /** Hauteur du renard au volant : sa tête dépasse du toit. */
   seat: { y: number; z: number };
-  /** Un moteur qui gronde. */
   muscle: boolean;
   /** Un vélo : deux roues, pas de moteur, et l'on se penche dans les virages. */
   bike?: true;
@@ -56,7 +56,7 @@ const muscleWheel: Model = [
 
 /** Coupé américain de 2017 : long capot noir au milieu, regard plissé, calandre immense et aileron. */
 const camaro: Car = {
-  voxel: 0.0625, width: 2, length: 4.75, top: 34, push: 19, seat: { y: 0.42, z: -0.85 }, muscle: true,
+  voxel: 0.0625, width: 2, length: 4.75, top: 140 / 3.6, push: 20, seat: { y: 0.42, z: -0.85 }, muscle: true,
   axle: { x: 0.88, front: 1.5, rear: -1.45, radius: 0.375 },
   wheel: muscleWheel,
   body: [
@@ -95,11 +95,10 @@ const bikeWheel: Model = [
   }),
   ...[0, 1, 2].map((i) => box(0, -RIM + 0.08, 0, 0.0625, (RIM - 0.08) * 2, 0.0625, 0xd5dbe3, { turn: [(i / 3) * Math.PI, 0, 0] })), box(0, -0.07, 0, 0.19, 0.14, 0.14, 0x8f99a8),
 ];
-/** Vélo de ville, son panier et sa sonnette. */
 const bicycle = (color: number): Car => {
   const [rear, front, crank, saddle, head, bars]: Spot[] = [[RIM, -0.75], [RIM, 0.85], [0.5, -0.2], [1.02, -0.36], [1, 0.6], [1.26, 0.54]];
   return {
-    voxel: 0.0625, width: 0.7, length: 2.5, top: 13, push: 7, seat: { y: 0.74, z: -0.12 }, muscle: false, bike: true,
+    voxel: 0.0625, width: 0.7, length: 2.5, top: 35 / 3.6, push: 7, seat: { y: 0.74, z: -0.12 }, muscle: false, bike: true,
     axle: { x: 0, front: front[1], rear: rear[1], radius: RIM },
     wheel: bikeWheel,
     body: [
@@ -112,15 +111,32 @@ const bicycle = (color: number): Car => {
   };
 };
 
+/** Voiture rare provisoire : pour choisir son modèle, remplacer `body` et `wheel`, sans changer sa place dans `CARS`. */
+const mystery = (color: number, { width, length, height, top, push, muscle }: Pick<Car, 'width' | 'length' | 'top' | 'push' | 'muscle'> & { height: number }): Car => {
+  const [half, cabin] = [length / 2, height * 0.45];
+  return {
+    voxel: 0.125, width, length, top, push, muscle, seat: { y: height * 0.42, z: -0.6 },
+    axle: { x: width / 2 - 0.12, front: half - 0.85, rear: 0.85 - half, radius: 0.375 },
+    wheel: muscleWheel,
+    body: [
+      box(0, 0.25, 0, width, height - cabin, length, color), box(0, 0.25, 0, width + 0.02, 0.25, length + 0.02, COAL), box(0, 0.25 + height - cabin, -0.25, width - 0.25, cabin, length * 0.45, GLASS), box(0, 0.125 + height, -0.25, width - 0.25, 0.125, length * 0.42, color),
+      ...pair(box(width / 2 - 0.3, height * 0.42, half, 0.38, 0.19, 0.125, 0xf4fbff, { glow: 'light' }), box(width / 2 - 0.3, height * 0.42, -half, 0.38, 0.19, 0.125, 0xff2a2a, { glow: 'light' })),
+      ...textModel(['?'], 0.125, 0xffc531, { glow: 'light' }).map((p): Prim => ({ ...p, at: [p.at[0], p.at[1] + height + 0.25, p.at[2] - 0.25] })),
+    ],
+  };
+};
+
 const CITY_CARS: readonly Car[] = [0xd9655b, 0x4a8fbf, 0xf2b632, 0x5f9d6f, 0xe9ecef].map(cityCar);
 /** Elle ne dort pas en ville tous les jours. */
 export const CAMARO = CITY_CARS.length;
 const BICYCLES: readonly Car[] = [0x2f9e8f, 0xf2842b, 0xd8433f, 0xf5efe2].map(bicycle);
-/** Tout ce qui se conduit : les voitures, du plus courant au plus rare, puis les vélos. */
-export const CARS: readonly Car[] = [...CITY_CARS, camaro, ...BICYCLES];
+/** Un coupé bas, puis un grand tout-terrain : modèles provisoires. */
+const MYSTERIES: readonly Car[] = [mystery(0x8b5cf6, { width: 2, length: 4.5, height: 1.25, top: 28, push: 16, muscle: true }), mystery(0x3fa77c, { width: 2.25, length: 4.75, height: 2, top: 23, push: 13, muscle: true })];
+/** Tout ce qui se conduit. Le garage retient ce rang : on n'ajoute qu'à la fin. */
+export const CARS: readonly Car[] = [...CITY_CARS, camaro, ...BICYCLES, ...MYSTERIES];
 export const BIKES: readonly number[] = BICYCLES.map((_, i) => CAMARO + 1 + i);
+export const RARES: readonly number[] = [CAMARO, ...MYSTERIES.map((_, i) => CAMARO + 1 + BICYCLES.length + i)];
 
-/** Voiture à l'arrêt, d'un seul bloc. */
 export const parkedCar = ({ body, wheel, axle: { x, front, rear, radius } }: Car): Model => [
   ...body, ...[front, rear].flatMap((z) => (x === 0 ? [0] : [-1, 1]).flatMap((s) => place(wheel, s * x, radius, z))),
 ];

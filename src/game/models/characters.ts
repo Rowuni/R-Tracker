@@ -10,7 +10,6 @@ export interface Part {
 }
 export type Rig = Readonly<Record<string, Part>>;
 
-
 const INK = 0x2a1d17;
 const WHITE = 0xffffff;
 
@@ -36,7 +35,7 @@ const foxEar = (x: number): Part => ({
   model: [cone(0, 0, 0, 0.34, 0.5, 0.22, FOX_FUR), cone(0, 0.03, 0.07, 0.2, 0.3, 0.12, FOX_DARK), cone(0, 0.27, 0, 0.17, 0.24, 0.14, FOX_DARK)],
 });
 
-/** Le renard de R-Tracker, tel que la nature l'a fait : ce qu'il porte vient de la garde-robe. Il regarde vers +z. */
+/** Le renard, sans rien sur lui. Il regarde vers +z. */
 const FOX: Rig = {
   body: {
     pivot: [0, 0.4, -0.35],
@@ -159,11 +158,11 @@ export const HATS = {
   ],
 } as const satisfies Record<string, Model>;
 export type HatId = keyof typeof HATS;
-/** Hélice de la casquette, posée en haut de son mât. */
 export const PROPELLER: Model = [...pair(box(0.31, -0.03, 0, 0.5, 0.0625, 0.19, 0x3fa77c)), box(0, -0.06, 0, 0.13, 0.125, 0.13, 0xffc531)];
 export const PROPELLER_AT = [0, 0.56, -0.02] as const;
 
-export type Species = 'owl' | 'turtle' | 'pigeon' | 'otter' | 'beaver' | 'axolotl' | 'rabbit' | 'cat' | 'frog' | 'bear' | 'raccoon' | 'penguin' | 'panda' | 'mochi' | 'hedgehog' | 'skeleton';
+export const SPECIES = ['owl', 'turtle', 'pigeon', 'otter', 'beaver', 'axolotl', 'rabbit', 'cat', 'frog', 'bear', 'raccoon', 'penguin', 'panda', 'mochi', 'hedgehog', 'skeleton'] as const;
+export type Species = (typeof SPECIES)[number];
 
 interface Look {
   fur: number;

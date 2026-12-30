@@ -1,9 +1,10 @@
 /** Un morceau est une liste de notes, jouées par des sons fabriqués à la volée. Ce fichier ne dépend de rien : le compositeur l'utilise tel quel. */
 
-export const WAVES = ['sine', 'triangle', 'square', 'sawtooth'] as const;
+const SIMPLE = ['sine', 'triangle', 'square', 'sawtooth'] as const;
+export const WAVES = [...SIMPLE, 'piano', 'metal'] as const;
 export type Wave = (typeof WAVES)[number];
 /** Percussions, dans l'ordre de leur numéro : la hauteur d'une note de batterie. */
-export const DRUMS = ['kick', 'snare', 'clap', 'hat', 'tom'] as const;
+export const DRUMS = ['kick', 'snare', 'clap', 'hat', 'tom', 'anvil', 'steam'] as const;
 
 export interface Note {
   /** Départ, en pas depuis le début ; une fraction décale légèrement la note. */
@@ -65,7 +66,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const within = (value: unknown, low: number, high: number, fallback: number): number => (typeof value === 'number' && Number.isFinite(value) ? Math.min(high, Math.max(low, value)) : fallback);
 const words = (value: unknown, fallback: string): string => (typeof value === 'string' && value.trim() !== '' ? value.trim().slice(0, 80) : fallback);
 
-/** Lit un morceau venu d'un fichier, et ramène chaque valeur dans des bornes sûres ; null si ce n'en est pas un. */
+/** Ramène chaque valeur dans des bornes sûres ; null si ce n'est pas un morceau. */
 export function readSong(value: unknown): Song | null {
   if (!isRecord(value) || value.format !== 'r-tracker-song' || !Array.isArray(value.tracks) || value.tracks.length > LIMITS.tracks) return null;
   const length = Math.round(within(value.length, 1, LIMITS.length, 32));
@@ -93,7 +94,6 @@ export function readSong(value: unknown): Song | null {
   return { format: 'r-tracker-song', version: 1, name: words(value.name, 'Sans titre'), bpm: within(value.bpm, 20, 300, 90), division: Math.round(within(value.division, 1, 8, 2)), length, tracks };
 }
 
-/** Lit le texte d'un fichier enregistré par le compositeur. */
 export function parseSong(text: string): Song | null {
   try {
     return readSong(JSON.parse(text));
@@ -139,21 +139,85 @@ function thump(context: BaseAudioContext, output: AudioNode, at: number, length:
   oscillator.stop(at + length + 0.02);
 }
 
+type Harmonic = readonly [ratio: number, volume: number];
+
+/** Du métal frappé : ses harmoniques ne tombent pas juste, et les plus aigus s'éteignent d'abord. */
+function ring(context: BaseAudioContext, output: AudioNode, frequency: number, at: number, seconds: number, volume: number, partials: readonly Harmonic[]): void {
+  for (const [ratio, share] of partials) {
+    const [oscillator, gain] = [context.createOscillator(), context.createGain()];
+    const end = at + seconds / Math.sqrt(ratio);
+    oscillator.frequency.setValueAtTime(Math.min(frequency * ratio, 16_000), at);
+    gain.gain.setValueAtTime(SILENCE, at);
+    gain.gain.exponentialRampToValueAtTime(Math.max(SILENCE, volume * share), at + 0.002);
+    gain.gain.exponentialRampToValueAtTime(SILENCE, end);
+    oscillator.connect(gain).connect(output);
+    oscillator.start(at);
+    oscillator.stop(end + 0.02);
+  }
+}
+
+const strings = new WeakMap<BaseAudioContext, PeriodicWave>();
+function stringOf(context: BaseAudioContext): PeriodicWave {
+  let wave = strings.get(context);
+  if (!wave) {
+    const harmonics = [0, 1, 0.55, 0.32, 0.24, 0.13, 0.09, 0.02, 0.05, 0.03, 0.02];
+    wave = context.createPeriodicWave(new Float32Array(harmonics.length), new Float32Array(harmonics));
+    strings.set(context, wave);
+  }
+  return wave;
+}
+
+/** Un son vif qui s'assourdit, plus long dans les graves, étouffé quand on lâche la touche. */
+function press(context: BaseAudioContext, output: AudioNode, pitch: number, at: number, seconds: number, volume: number): void {
+  const frequency = frequencyOf(pitch);
+  const [felt, gain] = [context.createBiquadFilter(), context.createGain()];
+  const [end, fade] = [at + seconds, 0.75 * 2 ** ((60 - pitch) / 22)];
+  felt.type = 'lowpass';
+  // Une touche enfoncée plus fort sonne plus clair.
+  felt.frequency.setValueAtTime(Math.min(9000, frequency * 3 + 1200 + volume * 9000), at);
+  felt.frequency.exponentialRampToValueAtTime(Math.min(4000, frequency * 1.6 + 350), at + Math.max(0.3, fade));
+  gain.gain.setValueAtTime(SILENCE, at);
+  gain.gain.exponentialRampToValueAtTime(Math.max(SILENCE, volume), at + 0.005);
+  gain.gain.setTargetAtTime(0, at + 0.006, fade);
+  gain.gain.setTargetAtTime(0, end, 0.07);
+  // Deux cordes à peine désaccordées, comme sur un vrai piano.
+  for (const detune of [-2.5, 2.5]) {
+    const string = context.createOscillator();
+    string.setPeriodicWave(stringOf(context));
+    string.frequency.setValueAtTime(frequency, at);
+    string.detune.value = detune;
+    string.connect(felt);
+    string.start(at);
+    string.stop(end + 0.45);
+  }
+  felt.connect(gain).connect(output);
+}
+
 function strike(context: BaseAudioContext, output: AudioNode, drum: number, at: number, volume: number): void {
   switch (DRUMS[Math.round(drum)]) {
     case 'kick': thump(context, output, at, 0.22, volume, 130, 42); break;
     case 'snare': hiss(context, output, at, 0.16, volume * 0.7, 'highpass', 1400); thump(context, output, at, 0.1, volume * 0.5, 210, 150); break;
     case 'clap': [0, 0.012, 0.026].forEach((late) => hiss(context, output, at + late, late === 0.026 ? 0.14 : 0.02, volume * 0.8, 'bandpass', 1500)); break;
     case 'tom': thump(context, output, at, 0.3, volume, 190, 85); break;
+    case 'anvil': ring(context, output, 620, at, 0.7, volume * 0.6, [[1, 1], [2.32, 0.7], [3.86, 0.5], [6.1, 0.35]]); hiss(context, output, at, 0.04, volume * 0.5, 'bandpass', 3200); break;
+    case 'steam': hiss(context, output, at, 0.55, volume * 0.4, 'bandpass', 4200); break;
     default: hiss(context, output, at, 0.05, volume * 0.5, 'highpass', 7000);
   }
 }
 
-/** Joue une note d'une piste, `seconds` durant. */
 export function sing(context: BaseAudioContext, output: AudioNode, { sound, attack, sustain, slide, vibrato }: Track, pitch: number, at: number, seconds: number, volume: number): void {
   if (volume <= 0) return;
   if (sound === 'drums') {
     strike(context, output, pitch, at, volume);
+    return;
+  }
+  // Deux cordes par touche : moitié moins fort chacune.
+  if (sound === 'piano') {
+    press(context, output, pitch, at, seconds, volume * 0.5);
+    return;
+  }
+  if (sound === 'metal') {
+    ring(context, output, frequencyOf(pitch), at, Math.max(0.12, seconds), volume, [[1, 1], [2.76, 0.4], [5.4, 0.18]]);
     return;
   }
   const [oscillator, gain] = [context.createOscillator(), context.createGain()];
@@ -214,7 +278,6 @@ export class SongPlayer {
   private readonly output: GainNode;
   readonly song: Song;
   private readonly lines: readonly GainNode[];
-  /** Notes de chaque pas, par piste. */
   private readonly sheet: readonly (readonly [number, Note])[][];
   private cursor: number;
   private due: number;

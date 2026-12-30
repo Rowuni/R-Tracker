@@ -2,7 +2,9 @@ import { normalizeText } from '@shared/text';
 import { TRIAL_KINDS, type TrialKind } from '@shared/trials';
 import { pluralize } from '@/lib/format';
 import { LANG, t } from '@/lib/i18n';
-import { PERIODS, type Period } from './core/hours';
+import { CITY_SONGS, PERIODS, type Period } from './core/hours';
+import { ROOM_SONGS } from './core/rooms';
+import type { Song } from './core/song';
 import type { ServiceId } from './models/buildings';
 
 export const COMMANDS = ['help', 'fps', 'stats', 'noclip', 'speed', 'time', 'tp', 'where', 'boxes', 'grapes', 'unlock', 'party', 'car', 'song', 'tour', 'restart', 'bases', 'base', 'home', 'clear', 'close'] as const;
@@ -28,7 +30,7 @@ export const COMMAND_INFO: Readonly<Record<CommandId, CommandInfo>> = {
   grapes: { names: ['raisins', 'grapes'], argument: '50', hint: t('Ajoute des grappes à votre poche') },
   unlock: { names: ['debloquer', 'unlock'], hint: t('Ouvre toute la garde-robe et le marché') },
   party: { names: ['fete', 'party'], hint: t('Tire un feu d’artifice') },
-  car: { names: ['voiture', 'car', 'auto'], argument: t('camaro, vélo, ou rien'), hint: t('Gare une voiture devant le renard') },
+  car: { names: ['voiture', 'car', 'auto'], argument: t('camaro, rare, vélo, ou rien'), hint: t('Gare une voiture devant le renard') },
   song: { names: ['musique', 'music', 'song'], argument: t('soirée, mairie, ville, ou rien'), hint: t('Joue la musique d’un moment de la journée ou d’un lieu, ou un morceau du compositeur ; « ville » suit l’heure') },
   tour: { names: ['tuto', 'tutorial', 'visite', 'tour'], hint: t('Relance la visite de la ville, sans rien effacer') },
   restart: { names: ['recommencer', 'restart', 'reset'], argument: t('oui'), hint: t('Efface la partie (raisins, tenues, canetons), pas vos candidatures, puis lance la visite') },
@@ -39,7 +41,6 @@ export const COMMAND_INFO: Readonly<Record<CommandId, CommandInfo>> = {
   close: { names: ['fermer', 'close', 'exit'], hint: t('Ferme la console') },
 };
 
-/** Le nom montré, dans la langue de l'interface. */
 export const nameOf = (id: CommandId): string => COMMAND_INFO[id].names[LANG === 'fr' ? 0 : 1];
 
 interface TrialInfo {
@@ -65,6 +66,8 @@ export const TRIAL_INFO: Readonly<Record<TrialKind, TrialInfo>> = {
   crowded: { names: ['foule', 'crowded'], hint: t('Quatre-vingt-dix candidatures chez deux entreprises') },
   names: { names: ['noms', 'names'], hint: t('Noms d’entreprises très longs, très courts ou étrangers') },
   sectors: { names: ['secteurs', 'sectors', 'batiments', 'buildings'], hint: t('Tous les bâtiments d’entreprise, une rue par secteur') },
+  brands: { names: ['marques', 'brands', 'entreprises', 'connues'], hint: t('Des entreprises connues, chacune avec son bâtiment') },
+  island: { names: ['ile', 'island', 'test', 'labo'], hint: t('L’île d’essai, avec tous les bâtiments, personnages, véhicules et décors à la suite') },
   complete: { names: ['succes', 'complete', 'complet'], hint: t('Tous les succès, ou presque') },
 };
 export const trialName = (kind: TrialKind): string => TRIAL_INFO[kind].names[LANG === 'fr' ? 0 : 1];
@@ -97,13 +100,15 @@ export function parseCommand(line: string): Typed | null {
 const PERIOD_NAMES: Readonly<Record<Period, readonly string[]>> = {
   morning: ['matin', 'morning'], afternoon: ['apresmidi', 'aprem', 'afternoon'], evening: ['soiree', 'soir', 'evening'], night: ['nuit', 'night'],
 };
-/** Lieux qui ont leur musique, tels qu'on les tape. */
 const ROOM_NAMES: Readonly<Record<ServiceId, readonly string[]>> = {
   home: ['maison', 'home'], center: ['emploi', 'centre', 'job'], hall: ['mairie', 'hall'], post: ['poste', 'post'], cafe: ['cafe'], workshop: ['atelier', 'workshop'],
 };
-/** « soirée », « mairie » : le moment de la journée ou le lieu que cela désigne. */
-export const findSong = (name: string): Period | ServiceId | null =>
-  PERIODS.find((period) => PERIOD_NAMES[period].includes(plain(name))) ?? (Object.keys(ROOM_NAMES) as ServiceId[]).find((room) => ROOM_NAMES[room].includes(plain(name))) ?? null;
+/** « soirée », « mairie » : la musique de ce moment ou de ce lieu ; null s'il n'en a pas. */
+export function findSong(name: string): Song | null {
+  const period = PERIODS.find((p) => PERIOD_NAMES[p].includes(plain(name)));
+  const room = (Object.keys(ROOM_NAMES) as ServiceId[]).find((r) => ROOM_NAMES[r].includes(plain(name)));
+  return period ? CITY_SONGS[period] : (room && ROOM_SONGS[room]) ?? null;
+}
 
 /** Complète la commande, ou le nom d'une base ; null s'il n'y a rien à ajouter. */
 export function complete(line: string): string | null {

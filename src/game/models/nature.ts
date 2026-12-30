@@ -1,4 +1,4 @@
-import { iconOn } from '../core/bitmap';
+import { iconOn, textModel } from '../core/bitmap';
 import { ball, box, cone, cyl, mix, pair, place, prism, round, type Model, type Prim } from '../core/model';
 
 const TRUNK = 0x7a5236;
@@ -144,7 +144,6 @@ export const WAREHOUSE: Model = [
   box(0, 0, -4.5, 1.25, 2.5, 0.5, 0x37414f), ...[-1, 1].flatMap((s) => [-2, 2].map((z) => box(s * 7, 2.25, z, 0.5, 1.25, 1.75, 0xffd27a, { glow: 'window' }))),
 ];
 
-/** Cabine de plage rayée. */
 export const cabin = (color: number): Model => [
   ...Array.from({ length: 8 }, (_, i) => box(-0.875 + i * 0.25, 0.25, 0, 0.25, 2, 1.75, i % 2 ? 0xfffaf0 : color)),
   box(0, 0, 0, 2.25, 0.25, 2, 0xb58658), prism(0, 2.25, 0, 2.25, 1, 2.5, mix(color, 0x2b3347, 0.2), { turn: [0, Math.PI / 2, 0] }), box(0, 0.25, 0.85, 0.75, 1.6, 0.25, mix(color, 0x2b3347, 0.35)),
@@ -171,15 +170,14 @@ export const gondola = (color: number): Model => [box(0, -1.6, 0, 1.3, 0.7, 1.1,
 export const BUS_STOP: Model = [
   ...pair(box(1.6, 0, -0.5, 0.12, 2.4, 0.12, 0x37414f), box(1.6, 0, 0.5, 0.12, 2.4, 0.12, 0x37414f)), box(0, 2.4, 0, 3.8, 0.15, 1.6, 0x2f9e8f), box(0, 0.5, -0.55, 3.1, 1.6, 0.08, 0xbfe9f5),
   box(0, 0.45, -0.2, 2.4, 0.1, 0.45, 0xb57a48), ...pair(box(1, 0, -0.2, 0.1, 0.45, 0.4, 0x37414f)),
-  cyl(2.3, 0, 0.4, 0.12, 2.6, 0.12, 0x37414f), box(2.3, 2.3, 0.4, 0.7, 0.7, 0.12, 0x2f5fa8), box(2.3, 2.45, 0.47, 0.42, 0.35, 0.06, 0xfffaf0),
+  cyl(2.5, 0, 0.375, 0.125, 2.25, 0.125, 0x37414f), box(2.5, 2.25, 0.375, 1.25, 1.5, 0.125, 0x2f5fa8), box(2.5, 2.9375, 0.4375, 1.0625, 0.75, 0.125, 0xfffaf0), ...iconOn('bus', 0.0625, 2.5, 2.96875, 0.53125),
+  ...textModel(['BUS'], 0.0625, 0xfffaf0).map((p): Prim => ({ ...p, at: [p.at[0] + 2.5, p.at[1] + 2.375, p.at[2] + 0.4375] })),
 ];
-/** Kiosque à glaces de la promenade. */
 export const KIOSK: Model = [
   box(0, 0, 0, 2.75, 1.1, 2.25, 0xff8fab), box(0, 1.1, 0, 3, 0.15, 2.5, 0xfffaf0), box(0, 1.25, -0.9, 2.75, 1.25, 0.25, 0xffd3df), ...pair(box(1.25, 1.25, 0.9, 0.2, 1.25, 0.2, 0xfffaf0)),
   ...[-3, -2, -1, 0, 1, 2, 3].map((i) => box(i * 0.45, 2.5, 0, 0.45, 0.2, 3, i % 2 ? 0xff8fab : 0xfffaf0)),
   cone(0, 2.75, 0, 0.9, 1.2, 0.9, 0xd9a566, { turn: [Math.PI, 0, 0] }), ball(0, 3.7, 0, 1.1, 0.9, 1.1, 0xfff1d6), ball(0, 4.3, 0, 0.8, 0.7, 0.8, 0xff8fab),
 ];
-/** Massif planté, bordé de pierre. */
 export const flowerbed = (w: number, d: number): Model => [box(0, 0, 0, w, 0.4, d, 0xcfc6b4), box(0, 0.1, 0, w - 0.5, 0.4, d - 0.5, 0x7ab552)];
 
 /** Travée du pont, longue de 6 le long de x : garde-corps et poutres. */

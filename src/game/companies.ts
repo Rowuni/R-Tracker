@@ -1,6 +1,7 @@
 import type { Phase, Pipeline, Tone } from '@shared/pipeline';
 import type { Application } from '@shared/schema';
 import { normalizeText } from '@shared/text';
+import { brandOf, type Brand } from './brands';
 import { industryOf, type Industry } from './industries';
 import { placeOfCompany, type Locality } from './places';
 
@@ -22,11 +23,12 @@ export interface Company {
   silent: boolean;
   /** Son secteur, s'il se devine : il donne sa forme au bâtiment. */
   industry: Industry | null;
+  /** L'entreprise connue qui porte ce nom : elle a son propre bâtiment. */
+  brand?: Brand | null;
   /** Son lieu : il donne son nom à la rue. */
   place: Locality;
 }
 
-/** Du plus avancé au moins avancé. */
 const RANK: readonly Phase[] = ['accepted', 'offer', 'interview', 'responded', 'sent', 'prospect', 'ghosted', 'rejected', 'withdrawn'];
 
 /** Plus rien en cours : que des refus et des abandons. */
@@ -35,11 +37,8 @@ export const isOver = ({ applications }: Company): boolean => applications.lengt
 /** Une première candidature refusée ou abandonnée ouvre le pont vers l'autre île. */
 export const hasClosedFile = (companies: readonly Company[]): boolean => companies.some(({ rejected, abandoned }) => rejected.length + abandoned.length > 0);
 
-/**
- * Une entreprise par bâtiment, dans l'ordre d'arrivée : les plus anciennes sont au plus près du centre.
- * `unanswered` : candidatures sans nouvelles depuis trop longtemps, même si aucune colonne ne sert à les classer.
- */
-export function groupCompanies(applications: readonly Application[], pipeline: Pipeline, unanswered: ReadonlySet<string> = new Set()): Company[] {
+/** Une entreprise par bâtiment, les plus anciennes près du centre. `unanswered` : candidatures sans nouvelles depuis trop longtemps. `branded` : les entreprises connues ont leur propre bâtiment. */
+export function groupCompanies(applications: readonly Application[], pipeline: Pipeline, unanswered: ReadonlySet<string> = new Set(), branded = false): Company[] {
   const groups = new Map<string, Application[]>();
   // Comparaison simple : ce sont des dates ISO, et il peut y en avoir des dizaines de milliers.
   const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -58,6 +57,7 @@ export function groupCompanies(applications: readonly Application[], pipeline: P
     const [rejected, abandoned] = [inPhase('rejected'), inPhase('withdrawn')];
     const current = sorted.filter((app) => !rejected.includes(app) && !abandoned.includes(app));
     const silent = current.length > 0 && current.every((app) => pipeline.phaseOf(app.status) === 'ghosted' || unanswered.has(app.id));
-    return { key, name: apps[0].company, applications: current, silent, rejected, abandoned, phase: pipeline.phaseOf(status), tone: pipeline.get(status).tone, status, industry: industryOf(apps[0].company, apps), place: placeOfCompany(apps) };
+    const brand = branded ? brandOf(apps[0].company) : null;
+    return { key, name: apps[0].company, brand, applications: current, silent, rejected, abandoned, phase: pipeline.phaseOf(status), tone: pipeline.get(status).tone, status, industry: industryOf(apps[0].company, apps), place: placeOfCompany(apps) };
   });
 }

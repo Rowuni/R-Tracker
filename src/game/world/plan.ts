@@ -71,7 +71,6 @@ export class Street extends Line {
   readonly ends: readonly [number, number];
   /** Grande avenue droite, ou petite rue sinueuse. */
   readonly avenue: boolean;
-  /** Ses terrains, dans l'ordre de la rue. */
   readonly lots: readonly number[];
   readonly middle: Point;
 
@@ -97,7 +96,6 @@ export interface Lot extends Point {
   side: 1 | -1;
 }
 
-/** Carrefour, et les rues qui s'y rejoignent. */
 export interface Junction extends Point {
   streets: readonly number[];
 }

@@ -6,7 +6,6 @@ import { FAR_LOTS, SLOT, type Lot } from './layout';
 import { BENCH_RECIPE, BUSH_RECIPE, FLOWER_RECIPES, HYDRANGEA_RECIPE, LEAF, PROP, REEDS_RECIPE, ROCK_RECIPE, TREE, TREE_RECIPES, TUFT_RECIPE } from './recipes';
 import type { Item, Recipe } from './sectors';
 
-/** Espace vert d'un terrain sans entreprise. */
 export type Theme = 'lake' | 'garden' | 'grove' | 'playground' | 'zen' | 'orchard' | 'bandstand';
 /** Dans cet ordre le long d'une rue : deux voisins ne se ressemblent jamais. */
 const ROUND: readonly Theme[] = ['lake', 'garden', 'grove', 'playground', 'zen', 'orchard', 'bandstand'];
@@ -24,6 +23,8 @@ const RECIPES = {
   apple: prop('apple', APPLE_TREE, { options: TREE, solid: [0.6, 3], hides: [1.3, 3.6] }), mushrooms: prop('mushrooms', MUSHROOMS, { options: { voxel: 0.0625 }, solid: undefined, shadow: false, reach: 2 }),
   vegetables: prop('vegetables', YARDS[0]), picnic: prop('picnic', YARDS[1]), swing: prop('swing', YARDS[4]), reeds: { ...REEDS_RECIPE, options: LEAF },
 } satisfies Record<string, Recipe>;
+
+export const GREEN_RECIPES: readonly Recipe[] = Object.values(RECIPES);
 
 export interface Soil {
   ground: (x: number, z: number) => number;

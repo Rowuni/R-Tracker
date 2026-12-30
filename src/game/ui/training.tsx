@@ -15,7 +15,6 @@ function draw(): readonly number[] {
   return series;
 }
 
-/** Entraînement : dix questions au hasard, un temps pour répondre à voix haute, puis un conseil. */
 export function Training({ onFinish, onClose }: { onFinish: () => void; onClose: () => void }) {
   const [series, setSeries] = useState(draw);
   const [step, setStep] = useState(0);

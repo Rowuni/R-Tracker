@@ -7,15 +7,15 @@ import { formatNumber } from '@/lib/format';
 import { LOCALE, t } from '@/lib/i18n';
 import type { Quest, QuestId } from '../quests';
 import type { IconId } from '../core/bitmap';
-import { kmh } from '../core/drive';
+import { kmh, type Turbo } from '../core/drive';
 import type { Keys } from '../core/keys';
 import { KeySign, signOf, useDevice } from './device';
+import { labelOf } from './keys';
 import { PixelIcon } from './pixels';
 import { questTitle, type Choice, type Dialogue } from './texts';
 
 interface StatusProps {
   progress: Progress | null;
-  /** Grappes encore en poche. */
   purse: number;
 }
 
@@ -61,7 +61,6 @@ export function shortWeekday(date: Date): string {
   return `${name[0].toUpperCase()}${name.slice(1)}.`;
 }
 
-/** Date et heure du moment, celles de l'ordinateur. */
 export function Clock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -148,7 +147,6 @@ export function Prompt({ text, keys, onPress, anchor }: { text: string; keys: Ke
   );
 }
 
-/** Fusées en poche, et la touche qui en tire une. */
 export function Rockets({ count, keys, onFire }: { count: number; keys: Keys; onFire: () => void }) {
   const title = t('Tirer une fusée ({0})', signOf('rocket', keys, useDevice()));
   return (
@@ -162,14 +160,19 @@ interface DashboardProps {
   icon: 'car' | 'bike';
   /** Vitesse du moment, en m/s. */
   speed: () => number;
+  turbo: () => Turbo | null;
   keys: Keys;
   onOut: () => void;
 }
 
-/** Compteur de vitesse, tant que l'on conduit. */
-export function Dashboard({ icon, speed, keys, onOut }: DashboardProps) {
+export function Dashboard({ icon, speed, turbo, keys, onOut }: DashboardProps) {
   const [shown, setShown] = useState(0);
-  const read = useEffectEvent(() => setShown(kmh(speed())));
+  const [boost, setBoost] = useState<Turbo | null>(null);
+  const device = useDevice();
+  const read = useEffectEvent(() => {
+    setShown(kmh(speed()));
+    setBoost(turbo());
+  });
   useEffect(() => {
     const timer = setInterval(() => read(), 100);
     return () => clearInterval(timer);
@@ -178,6 +181,14 @@ export function Dashboard({ icon, speed, keys, onOut }: DashboardProps) {
     <div className="g-card g-rise pointer-events-auto flex items-center gap-4 px-4 py-2">
       <PixelIcon id={icon} className="size-9" />
       <p className="min-w-24 text-right font-display text-3xl font-extrabold tabular-nums">{shown} <span className="text-sm font-semibold">km/h</span></p>
+      {boost && (
+        <div className="w-32 text-xs font-semibold">
+          <p className="mb-1 flex items-center gap-1.5">{device === 'keyboard' ? <kbd className="g-key">{labelOf(keys.run)}</kbd> : <KeySign action="jump" keys={keys} />} {t('Turbo')}</p>
+          <div role="meter" aria-label={t('Réserve du turbo')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(boost.charge * 100)} className="h-3 border-2 border-(--g-ink) bg-white">
+            <div className={cn('h-full', boost.spent ? 'bg-(--g-line)' : boost.on ? 'bg-[#ffc531]' : 'bg-(--g-orange)')} style={{ width: `${boost.charge * 100}%` }} />
+          </div>
+        </div>
+      )}
       <button type="button" onClick={onOut} className="flex items-center gap-1.5 text-xs font-semibold"><KeySign action="interact" keys={keys} /> {t('Descendre')}</button>
     </div>
   );
@@ -204,10 +215,7 @@ interface DialogueBoxProps {
   onLetter: () => void;
 }
 
-/**
- * Bulle de dialogue : le texte s'écrit lettre à lettre, puis les réponses se choisissent.
- * Elle prend dès l'ouverture la place de sa plus longue réplique et de ses réponses : rien ne bouge ensuite.
- */
+/** Le texte s'écrit lettre à lettre. La bulle prend d'emblée la place de sa plus longue réplique : rien ne bouge ensuite. */
 export function DialogueBox({ dialogue, keys, onChoice, onLetter }: DialogueBoxProps) {
   const device = useDevice();
   const [line, setLine] = useState(0);

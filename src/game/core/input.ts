@@ -12,7 +12,6 @@ const FIXED: Readonly<Record<string, KeyAction | 'menu' | 'console'>> = {
   ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'interact', Escape: 'menu', Backquote: 'console',
 };
 const isMove = (action: string): action is Move => action in MOVES;
-/** Ce que fait chaque bouton d'une manette standard. */
 const BUTTONS: ReadonlyMap<number, Command> = new Map([
   ...Object.entries(PAD_BUTTONS).map(([action, button]) => [button, action as Command] as const),
   ...Object.entries(PAD_TWINS).map(([button, action]) => [Number(button), action] as const),
@@ -79,6 +78,11 @@ export class Input {
   }
 
   /** Vrai tant que la touche ou le bouton de cette action est enfoncé. */
+  /** Turbo : la touche pour courir, ou le bouton de saut de la manette, qui ne sert à rien d'autre au volant. */
+  get boosting(): boolean {
+    return this.enabled && ([...this.held.values()].includes('run') || this.pressed.has(PAD_BUTTONS.jump));
+  }
+
   holds(action: Exclude<Command, 'menu' | 'console'>): boolean {
     return this.enabled && ([...this.held.values()].includes(action) || this.pressed.has(PAD_BUTTONS[action]));
   }

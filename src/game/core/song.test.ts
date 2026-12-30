@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PLAIN, SongPlayer, frequencyOf, parseSong, readSong, stepOf, type Song } from './song';
+import { DRUMS, PLAIN, SongPlayer, WAVES, frequencyOf, parseSong, readSong, stepOf, type Song } from './song';
 import { GameAudio } from './audio';
 import { CITY_SONGS, PERIODS, periodAt } from './hours';
 import { ROOM_SONGS } from './rooms';
@@ -19,11 +19,11 @@ function recorder() {
   const played: { at: number; frequency: number }[] = [];
   const param = () => ({ value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(), setTargetAtTime: vi.fn() });
   const node = () => {
-    const self = { gain: param(), frequency: param(), detune: param(), pan: param(), delayTime: param(), type: '', connect: (to: unknown) => to, disconnect: vi.fn(), start: vi.fn(), stop: vi.fn() };
+    const self = { gain: param(), frequency: param(), detune: param(), pan: param(), delayTime: param(), type: '', setPeriodicWave: vi.fn(), connect: (to: unknown) => to, disconnect: vi.fn(), start: vi.fn(), stop: vi.fn() };
     return self;
   };
   const context = {
-    currentTime: 0, sampleRate: 100, createGain: node, createBiquadFilter: node, createStereoPanner: node, createDelay: node, createBufferSource: node,
+    currentTime: 0, sampleRate: 100, createPeriodicWave: vi.fn(() => ({})), createGain: node, createBiquadFilter: node, createStereoPanner: node, createDelay: node, createBufferSource: node,
     createBuffer: (_: number, length: number) => ({ getChannelData: () => new Float32Array(length) }),
     createOscillator: () => {
       const self = node();
@@ -44,6 +44,23 @@ describe('morceaux', () => {
     expect(played.map(({ at }) => at)).toEqual([1, 1.5, 2.25, 3, 3.5]);
     expect(played[0].frequency).toBeCloseTo(440);
     expect(played[2].frequency).toBeCloseTo(880);
+  });
+
+  it('fait sonner chaque timbre et chaque percussion', () => {
+    for (const sound of WAVES) {
+      const { context, played } = recorder();
+      new SongPlayer(context, context.createGain(), { ...SONG, tracks: [{ ...PLAIN, name: 'A', sound, notes: [{ at: 0, pitch: 69, length: 2, volume: 0.5 }] }] }, 0.1).pull(1);
+      expect(played.length, sound).toBeGreaterThan(0);
+      // Le métal ajoute ses harmoniques au-dessus de la note.
+      expect(Math.min(...played.map(({ frequency }) => frequency)), sound).toBeCloseTo(440);
+    }
+    const { context } = recorder();
+    const hits = vi.spyOn(context, 'createGain');
+    const notes = DRUMS.map((_, pitch) => ({ at: 0, pitch, length: 1, volume: 0.5 }));
+    const player = new SongPlayer(context, context.createGain(), { ...SONG, tracks: [{ ...PLAIN, name: 'B', sound: 'drums', notes }] }, 0.1);
+    const before = hits.mock.calls.length;
+    player.pull(1);
+    expect(hits.mock.calls.length - before).toBeGreaterThanOrEqual(DRUMS.length);
   });
 
   it('tire au sort les notes facultatives et leur hauteur', () => {
@@ -84,12 +101,12 @@ describe('morceaux', () => {
     for (const period of PERIODS) expect(readSong(JSON.parse(JSON.stringify(CITY_SONGS[period])))).toEqual(CITY_SONGS[period]);
   });
 
-  it('donne à chaque lieu public sa musique, que le compositeur sait ouvrir', () => {
+  it('la musique d’un lieu s’ouvre dans le compositeur', () => {
     for (const song of Object.values(ROOM_SONGS)) {
       expect(readSong(JSON.parse(JSON.stringify(song)))).toEqual(song);
       for (const { notes } of song.tracks) expect(notes.every(({ at }) => at >= 0 && at < song.length)).toBe(true);
     }
-    expect(new Set(Object.values(ROOM_SONGS).map(({ name }) => name)).size).toBe(6);
+    expect(new Set(Object.values(ROOM_SONGS).map(({ name }) => name)).size).toBe(Object.keys(ROOM_SONGS).length);
   });
 
   it('lit un thème écrit en lettres, et refuse une mesure fausse', () => {
@@ -114,11 +131,14 @@ describe('morceaux', () => {
       expect(audio.playing).toBe(CITY_SONGS.afternoon);
       audio.enter('cafe');
       wait(1);
-      expect(audio.playing).toBe(ROOM_SONGS.cafe);
+      expect(audio.playing).toBe(CITY_SONGS.afternoon);
+      audio.enter('hall');
+      wait(1);
+      expect(audio.playing).toBe(ROOM_SONGS.hall);
       audio.enter(null);
       wait(1);
       expect(audio.playing).toBe(CITY_SONGS.afternoon);
-      audio.setSong('night');
+      audio.setSong(CITY_SONGS.night);
       wait(1);
       expect(audio.playing).toBe(CITY_SONGS.night);
       audio.setSong(SONG);

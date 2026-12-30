@@ -16,7 +16,6 @@ export const GARAGE_MODEL: Model = [
   // Pneus empilés dans un coin
   ...[0, 0.25, 0.5].map((y) => cyl(2.2, y + 0.125, -1.6, 0.75, 0.25, 0.75, 0x23202a)),
 ];
-/** Allée du garage à la rue, puis dalles du jardin. */
 export const DRIVEWAY: Model = [box(0, -0.4, 0, 5.25, 0.48, 2, 0xcfc8ba), ...pair(box(1.1, -0.4, 0, 0.75, 0.5, 2, 0xb9b3a6))];
 export const FLAGSTONE: Model = [round(0, -0.3, 0, 1.25, 0.38, 0.9, 0xcfc8ba)];
 
@@ -24,12 +23,9 @@ export const FLAGSTONE: Model = [round(0, -0.3, 0, 1.25, 0.38, 0.9, 0xcfc8ba)];
 export const PICKET: Model = [
   box(0, 0.3, -0.06, 2, 0.125, 0.07, WHITE), box(0, 0.72, -0.06, 2, 0.125, 0.07, WHITE), ...[-0.84, -0.5, -0.17, 0.17, 0.5, 0.84].flatMap((x) => [box(x, 0, 0, 0.19, 0.94, 0.07, WHITE), box(x, 0.94, 0, 0.07, 0.125, 0.07, WHITE)]),
 ];
-/** Portillon ouvert entre deux poteaux, une lanterne sur chacun. */
 export const GATE: Model = [...pair(box(0.95, 0, 0, 0.3, 1.4, 0.3, WHITE), box(0.95, 1.4, 0, 0.25, 0.3, 0.25, 0xffe3a0, { glow: 'light' }), box(0.95, 1.7, 0, 0.38, 0.125, 0.38, IRON)), ...[0.1, 0.35, 0.6, 0.85].map((z) => box(-0.85, 0.1, -z - 0.1, 0.07, 0.95, 0.15, 0x3f8f8a)), box(-0.85, 0.6, -0.55, 0.07, 0.125, 0.9, 0x2f7f78)];
-/** Haie taillée derrière la clôture, longue de 2. */
 export const HEDGE: Model = [box(0, 0, 0, 2, 1.15, 0.75, 0x4e8f4a), box(0, 1.1, 0, 1.75, 0.125, 0.5, 0x6fae4a), ...[-0.6, 0.1, 0.7].map((x, i) => ball(x, 0.5 + (i % 2) * 0.35, 0.34, 0.3, 0.3, 0.2, i % 2 ? 0xffffff : 0xffc2d4))];
 
-/** Terrasse de bois, sa table dressée, quatre chaises et un parasol. */
 export const DECK: Model = [
   ...Array.from({ length: 11 }, (_, i) => box(0, -0.25, -2.5 + i * 0.5, 8, 0.5, 0.45, i % 2 ? PLANK : 0xb98a5e)),
   box(-1.4, 0.95, 0, 2.25, 0.125, 1.25, WHITE), ...pair(box(0.9, 0.25, 0.45, 0.125, 0.75, 0.125, WHITE), box(0.9, 0.25, -0.45, 0.125, 0.75, 0.125, WHITE)).map((p): Prim => ({ ...p, at: [p.at[0] - 1.4, p.at[1], p.at[2]] })),
@@ -42,16 +38,13 @@ export const DECK: Model = [
   box(2.4, 0.25, 1.6, 2.5, 0.5, 1, 0xb98a5e), box(2.4, 0.7, 1.6, 2.4, 0.25, 0.9, 0xf5efe2), box(2.4, 0.75, 2.05, 2.5, 0.7, 0.25, 0xb98a5e), box(1.8, 0.95, 1.75, 0.6, 0.5, 0.25, 0xe8722a), box(3, 0.95, 1.75, 0.6, 0.5, 0.25, 0x3f8f8a),
 ];
 
-/** Bassin de baignade bordé de bois, une échelle et une bouée canard. On peut y sauter. */
 export const POOL: Model = [
   box(0, -0.75, 0, 8.5, 1.05, 5.5, 0xd9b98a), box(0, 0.125, 0, 7.5, 0.5, 4.5, 0, { cut: true }), box(0, -0.75, 0, 7.5, 0.875, 4.5, 0x63cbe0), ...[-2.6, -0.9, 0.9, 2.6].map((x) => box(x, -0.7, 0, 0.25, 0.835, 4.5, 0x7fd8ea)),
   ...[-0.35, 0.35].map((z) => box(3.6, 0.125, z, 0.1, 1.1, 0.1, 0xe9ecef)), ...[0.4, 0.8].map((y) => box(3.6, y, 0, 0.1, 0.0625, 0.7, 0xe9ecef)),
   cyl(-1.7, 0.125, 0.6, 1.25, 0.32, 1.25, 0xffd84d), cyl(-1.7, 0.125, 0.6, 0.6, 0.4, 0.6, 0, { cut: true }), ball(-1.7, 0.4, 1.2, 0.5, 0.5, 0.5, 0xffe066), box(-1.7, 0.55, 1.5, 0.25, 0.125, 0.25, 0xff8f2e),
 ];
-/** Chaise longue et sa serviette. */
 export const LOUNGER: Model = [box(0, 0.25, 0.2, 0.8, 0.125, 1.6, WHITE), box(0, 0.45, -0.75, 0.8, 0.125, 0.8, WHITE, { turn: [0.6, 0, 0] }), box(0, 0.35, 0.3, 0.6, 0.07, 1.3, 0x4a8fbf), ...pair(box(0.3, 0, 0.8, 0.1, 0.25, 0.1, WHITE), box(0.3, 0, -0.4, 0.1, 0.25, 0.1, WHITE))];
 
-/** Le grand chêne et sa cabane, une échelle et une balançoire. */
 export const TREEHOUSE: Model = [
   cyl(0, 0, 0, 1.5, 4.5, 1.5, 0x7a5236, { taper: 0.75 }), ...pair(box(1.1, 3.5, 0, 1.9, 0.4, 0.4, 0x7a5236, { turn: [0, 0, 0.35] })), ball(-1.8, 4, -0.6, 3.6, 2.75, 3.6, 0x6fae4a), ball(1.9, 4.25, -0.9, 3.5, 2.75, 3.4, 0x5f9d43), ball(0, 5.5, -0.8, 4.4, 3, 4, 0x86c257),
   // Plancher, cabane et toit
@@ -61,11 +54,9 @@ export const TREEHOUSE: Model = [
   box(2.05, 1.1, 0, 0.0625, 2.9, 0.0625, 0xd9b98a), ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return box(2.05, 0.85 + Math.sin(a) * 0.38, Math.cos(a) * 0.38, 0.25, 0.25, 0.25, 0x23202a); }),
 ];
 
-/** Hamac entre deux poteaux, un coussin et un livre oublié. */
 export const HAMMOCK: Model = [
   ...pair(box(2.1, 0, 0, 0.25, 2, 0.25, WOOD)), ...Array.from({ length: 15 }, (_, i) => { const t = i / 7 - 1; return box(t * 1.75, 0.65 + 0.85 * t * t, 0, 0.27, 0.1, 1 - 0.35 * t * t, i % 2 ? WHITE : 0xe8722a); }), box(-1, 0.95, 0, 0.44, 0.25, 0.6, 0x3f8f8a), box(0.2, 0.77, 0.1, 0.32, 0.07, 0.25, 0xd8433f),
 ];
-/** Foyer de pierre et ses deux rondins. */
 export const FIRE_PIT: Model = [
   ...Array.from({ length: 9 }, (_, i) => ball(Math.cos(i * 0.7) * 0.75, 0, Math.sin(i * 0.7) * 0.75, 0.45, 0.38, 0.45, i % 2 ? 0x9a9da6 : 0x868a95)), cone(0, 0.1, 0, 0.75, 0.9, 0.75, 0xff9a3d, { glow: 'light' }), cone(0, 0.1, 0, 0.4, 0.6, 0.4, 0xffe08a, { glow: 'light' }),
   ...pair(cyl(1.7, 0, 0, 0.5, 0.45, 0.5, 0x8a5f3e), cyl(1.7, 0.44, 0, 0.44, 0.0625, 0.44, 0xd9b98a)), cyl(0, 0, 1.7, 0.5, 0.45, 0.5, 0x8a5f3e), cyl(0, 0.44, 1.7, 0.44, 0.0625, 0.44, 0xd9b98a),

@@ -2,12 +2,12 @@ import { BIKES } from '../models/cars';
 import { APPLE_TREE, SCARECROW } from '../models/gardens';
 import { BORDER, DECK, DRIVEWAY, FIRE_PIT, FLAGSTONE, GARAGE, GARAGE_MODEL, GATE, HAMMOCK, HEDGE, LOUNGER, PICKET, POOL, TREEHOUSE } from '../models/home';
 import { BENCH, BIKE_RACK, YARDS } from '../models/nature';
-import { ARC, ARC_BED, FLAG, FLOWER_CART, FLOWER_GATE, GRAND_FOUNTAIN, LOW_HEDGE, PARTERRE, TERRACE, TOPIARIES, TREE_BENCH, TUB, festoon, inArc } from '../models/plaza';
+import { ARC, ARC_BED, FLOWER_CART, FLOWER_GATE, GRAND_FOUNTAIN, LOW_HEDGE, PARTERRE, SIDE_BED, TERRACE, TOPIARIES, TREE_BENCH, TUB, festoon, inArc } from '../models/plaza';
 import type { BufferGeometry } from 'three';
 import { toGeometry } from '../core/kit';
 import { MeshData, linear } from '../core/mesh-data';
 import { hash, mix, type Model } from '../core/model';
-import { PLAZA, SERVICE_SITES, doorstep, type Point, type Rect } from './layout';
+import { ESPLANADE, PLAZA, RING, SERVICE_SITES, doorstep, type Point, type Rect } from './layout';
 import { BUSH_RECIPE, FLOWER_RECIPES, HYDRANGEA_RECIPE, LARGE, PROP, TREE, TREE_RECIPES } from './recipes';
 import type { Item, Recipe } from './sectors';
 import { RAISED, WALK } from './surfaces';
@@ -22,11 +22,10 @@ const SPAN = CORNER_LAMP - NEAR_LAMP;
 const PLAZA_RECIPES = {
   fountain: prop('fountain', GRAND_FOUNTAIN), bed: prop('bed', ARC_BED, { options: { ...LARGE, precise: true } }), gate: prop('gate', FLOWER_GATE, { hides: [4.5, 5.5] }), ring: prop('ring', TREE_BENCH), hedge: prop('hedge', LOW_HEDGE),
   festoon: prop('festoon', festoon(SPAN), { solid: undefined, shadow: false }), cart: prop('cart', FLOWER_CART), parterre: prop('parterre', PARTERRE), tub: prop('tub', TUB), bench: prop('bench', BENCH), terrace: prop('terrace', TERRACE), rack: prop('rack', BIKE_RACK),
-  flags: [prop('flag:0', FLAG([0x1f3fa0, 0xffffff, 0xe1252f])), prop('flag:1', FLAG([0xe8722a, 0xfffaf0, 0x2f9e8f]))],
+  sideBed: prop('side-bed', SIDE_BED),
   topiaries: TOPIARIES.map((model, i) => prop(`topiary:${i}`, model)),
 };
 
-/** Une bicyclette attachée, prête à être empruntée. */
 export interface Ready extends Point {
   yaw: number;
   kind: number;
@@ -39,6 +38,10 @@ export const onRack = ({ x, z }: Point, yaw: number, draw: (salt: number) => num
   });
 
 const PLAZA_RACK = { x: -15.6, z: 8.6, yaw: Math.PI / 2 } as const;
+
+export const MARKET: Point = { x: 8.6, z: ESPLANADE.z };
+/** Devant l'étal, côté allée. */
+export const MARKET_STOP: Point = { x: MARKET.x - 4, z: MARKET.z };
 
 export function plazaItems(): { items: Item[]; bikes: Ready[] } {
   const items: Item[] = [];
@@ -79,13 +82,13 @@ export function plazaItems(): { items: Item[]; bikes: Ready[] } {
     }
   }
   for (const z of [-7.6, -11.3]) put(PLAZA_RECIPES.terrace, -16.5, z, z);
-  put(PLAZA_RECIPES.cart, 14.6, -8.8, -Math.PI / 2);
+  // La fleuriste, sur l'allée de la mer, en face du marché.
+  put(PLAZA_RECIPES.cart, -MARKET.x, MARKET.z, Math.PI / 2);
   put(PLAZA_RECIPES.rack, PLAZA_RACK.x, PLAZA_RACK.z, PLAZA_RACK.yaw);
-  // Autour : des parterres le long de la mairie et du centre d'emploi, des lauriers de chaque côté des portes, et les drapeaux.
+  // Autour : des parterres, et des lauriers de chaque côté des portes.
   for (const s of [-1, 1]) {
-    put(PLAZA_RECIPES.parterre, s * 12.4, -37.2, Math.PI / 2, { y: 0 });
+    put(PLAZA_RECIPES.sideBed, s * 9.5, -36.5, 0, { y: 0 });
     put(PLAZA_RECIPES.parterre, 37.4, s * 12.8, 0, { y: 0 });
-    put(PLAZA_RECIPES.flags[s === 1 ? 0 : 1], s * 6.4, -29.2);
   }
   for (const { id, x, z, yaw } of SERVICE_SITES) {
     if (id === 'home' || id === 'workshop') continue;
@@ -105,12 +108,27 @@ export const GARAGE_SITE = { x: -69, z: 16, yaw: 0 } as const;
 export const GARAGE_BAY: Point = { x: GARAGE_SITE.x, z: GARAGE_SITE.z - GARAGE.depth / 2 + 0.4 };
 export const GARAGE_STOP: Point = { x: GARAGE_SITE.x, z: GARAGE_SITE.z + 2.2 };
 
+/** En sortant du garage : sur la file de droite, vers la place. */
+export const GARAGE_EXIT = { x: GARAGE_SITE.x, z: RING + 1.75, yaw: Math.PI / 2 } as const;
+const INSIDE = { west: GARAGE_SITE.x - 2.75, east: GARAGE_SITE.x + 2.75, north: GARAGE_SITE.z - GARAGE.depth + 0.5, south: GARAGE_SITE.z, top: 2.6 } as const;
+
+/** Recul possible de la caméra, en mètres ; Infinity hors du garage. La porte reste ouverte. */
+export function roomFor({ x, z }: Point, y: number, yaw: number, pitch: number): number {
+  if (x < INSIDE.west || x > INSIDE.east || z < INSIDE.north || z > INSIDE.south || y > INSIDE.top) return Infinity;
+  const [dx, dy, dz] = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+  const reach = (from: number, wall: number, step: number) => (Math.abs(step) < 1e-6 ? Infinity : (wall - from) / step);
+  const limits = [reach(x, dx > 0 ? INSIDE.east : INSIDE.west, dx), dz < 0 ? reach(z, INSIDE.north, dz) : Infinity, dy > 0 ? reach(y, INSIDE.top, dy) : Infinity];
+  return Math.max(1.5, Math.min(...limits) - 0.2);
+}
+
 const HOME_RECIPES = {
-  garage: prop('garage', GARAGE_MODEL, { options: { voxel: 0.125, precise: true }, hides: [3.4, 5.5] }), driveway: prop('driveway', DRIVEWAY, { solid: undefined, shadow: false }), flagstone: prop('flagstone', FLAGSTONE, { solid: undefined, shadow: false, reach: 3 }),
+  garage: prop('garage', GARAGE_MODEL, { options: { voxel: 0.125, precise: true } }), driveway: prop('driveway', DRIVEWAY, { solid: undefined, shadow: false }), flagstone: prop('flagstone', FLAGSTONE, { solid: undefined, shadow: false, reach: 3 }),
   picket: prop('picket', PICKET, { options: { voxel: 0.0625 }, reach: 3 }), gate: prop('home-gate', GATE, { options: { voxel: 0.0625, precise: true } }), hedge: prop('home-hedge', HEDGE), deck: prop('deck', DECK), pool: prop('pool', POOL), lounger: prop('lounger', LOUNGER), oak: prop('oak', TREEHOUSE, { options: LARGE, hides: [2.6, 8] }),
   hammock: prop('hammock', HAMMOCK), fire: prop('fire', FIRE_PIT), border: prop('border', BORDER), lights: prop('lights', festoon(7.75), { solid: undefined, shadow: false }), vegetables: prop('home-vegetables', YARDS[0]), scarecrow: prop('home-scarecrow', SCARECROW),
   apple: prop('home-apple', APPLE_TREE, { options: TREE, solid: [0.6, 3], hides: [1.3, 3.6] }), rack: PLAZA_RECIPES.rack,
 };
+
+export const HUB_RECIPES: readonly Recipe[] = [...Object.values(PLAZA_RECIPES), ...Object.values(HOME_RECIPES)].flat();
 
 export function homeItems(): { items: Item[]; bikes: Ready[] } {
   const items: Item[] = [];

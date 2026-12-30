@@ -1,7 +1,6 @@
 /** Travail long, découpé en étapes : entre deux, l'écran peut se redessiner. */
 export type Job<T = void> = Generator<void, T, void>;
 
-/** Tout d'un coup. */
 export function finish<T>(job: Job<T>): T {
   for (;;) {
     const step = job.next();

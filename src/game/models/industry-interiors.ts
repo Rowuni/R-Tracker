@@ -1,5 +1,6 @@
+import type { Company } from '../companies';
 import type { Industry } from '../industries';
-import { ball, box, cone, cyl, mix, pair, place, round, type Model, type Prim } from '../core/model';
+import { ball, box, cone, cyl, mix, pair, place, round, seedOf, type Model, type Prim } from '../core/model';
 
 /** Ce qui change dans les bureaux d'un secteur. Meubles : dos contre le mur (z négatif), face vers +z. */
 export interface Interior {
@@ -133,3 +134,11 @@ export const INTERIORS: Readonly<Record<Industry, Interior>> = {
     poster: [...picture(0xf4f5f6, 0x2f6fb0), ...[[0xd8433f, 2.2], [0x2f9e8f, 1.85], [0xf2b632, 1.5]].flatMap(([c, y]) => [box(0, y, 0.1, 1.9, 0.08, 0.05, c), ...[-0.8, -0.2, 0.35, 0.8].map((x) => box(x, y - 0.03, 0.12, 0.14, 0.14, 0.06, WHITE)), ...[-0.8, -0.2, 0.35, 0.8].map((x) => box(x, y, 0.14, 0.07, 0.07, 0.06, c))])],
   },
 };
+
+const ACCENTS = [0x3f8f8a, 0xc24a35, 0x3c78c8, 0x7a5bb0, 0xb8741e];
+
+/** Couleur d'une entreprise, à l'accueil comme sur ses dossiers : la sienne si elle est connue, sinon celle de son secteur. */
+export function accentOf({ key, industry, brand }: Pick<Company, 'key' | 'industry' | 'brand'>): number {
+  const own = brand && ('landmark' in brand.look ? brand.look.paint?.accent : brand.look.accent);
+  return own ?? (industry ? INTERIORS[industry].accent : ACCENTS[(seedOf(key) >>> 3) % ACCENTS.length]);
+}

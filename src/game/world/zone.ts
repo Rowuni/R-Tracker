@@ -3,6 +3,7 @@ import type { Colliders } from '../core/colliders';
 import type { Point } from '../core/nav';
 import type { Surface } from '../core/shot';
 import type { ServiceId } from '../models/buildings';
+import type { StopId } from './buses';
 
 export type Place = { service: ServiceId } | { company: string };
 export type NpcId = ServiceId | 'port' | 'sage' | 'merchant' | `villager-${number}`;
@@ -21,6 +22,7 @@ export type Action =
   | { type: 'bridge' }
   | { type: 'duckling'; index: number }
   | { type: 'sleep' }
+  | { type: 'bus'; stop: StopId }
   | { type: 'drive'; car: string; bike?: boolean }
   /** `riding` : on arrive au volant ; `stored` : le garage est occupé. */
   | { type: 'garage'; riding: boolean; stored: boolean };
@@ -54,10 +56,7 @@ export interface Zone {
   height(x: number, z: number): number;
   /** Prochaine étape d'un long trajet ; le but lui-même s'il est assez près. */
   leg(from: Point, to: Point, use?: RouteUse): Point;
-  /**
-   * Trajet à pied entre deux points ; null s'il n'y en a pas. `budget` : temps accordé, en millisecondes ;
-   * undefined : la recherche continue au prochain appel. Chaque `use` garde la sienne.
-   */
+  /** `budget` : temps accordé, en millisecondes. null : aucun trajet ; undefined : la recherche continue au prochain appel. */
   route(from: Point, to: Point, budget?: number, use?: RouteUse): Point[] | null | undefined;
   update(dt: number, time: number, player: { x: number; y: number; z: number }): void;
   dispose(): void;

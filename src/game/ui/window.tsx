@@ -14,11 +14,7 @@ interface GamePageProps {
   hidden?: boolean;
 }
 
-/**
- * Page affichée dans le décor : elle est dessinée sous le canevas, qui devient transparent à cet endroit.
- * Volontairement sans role="dialog" : les raccourcis des pages de R-Tracker s'arrêtent quand une boîte
- * de dialogue est ouverte, et ces pages s'affichent ici.
- */
+/** Dessinée sous le canevas, qui devient transparent à cet endroit. Sans role="dialog" : les raccourcis des pages de R-Tracker s'arrêteraient. */
 export function GamePage({ title, rect, children, hidden = false }: GamePageProps) {
   return (
     <section

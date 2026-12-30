@@ -10,13 +10,14 @@ import type { Engine } from '../engine';
 import { usePipeline } from '@/lib/queries';
 import type { Target } from '../quests';
 import { MAP_SIZES, type MapSize } from '../save';
+import { MARKET } from '../world/hub';
 import { DECKS, ESPLANADE, KERB, PIER_HEAD, PLAZA, POND, PORT, QUAYS, ROAD, SERVICE_SITES, doorstep, type Layout, type Rect } from '../world/layout';
 import type { Terrain } from '../world/terrain';
 import { PHASE_ICONS, TONE_COLORS } from '../world/tones';
 import { PixelIcon } from './pixels';
 import type { Keys } from '../core/keys';
 import { signOf, useDevice } from './device';
-import { FAR_CLOSED, FAR_HINT, FAR_NAME, PORT_HINT, PORT_NAME, SERVICE_HINTS, SERVICE_NAMES } from './texts';
+import { FAR_CLOSED, FAR_HINT, FAR_NAME, MARKET_HINT, MARKET_NAME, PORT_HINT, PORT_NAME, SERVICE_HINTS, SERVICE_NAMES } from './texts';
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
@@ -226,7 +227,6 @@ interface MinimapProps extends MapProps {
   keys: Keys;
   /** Montre aussi les grappes et les canetons. */
   nose: boolean;
-  /** Rue où l'on se trouve, s'il y en a une. */
   street: string | null;
   onResize: (size: MapSize) => void;
   onOpen: () => void;
@@ -244,7 +244,7 @@ export function Minimap({ engine, companies, lots, size: mapSize, keys, nose, st
     if (!canvas || !g) return undefined;
     const size = canvas.width;
     const scale = size / (range * 2);
-    // Le décor se peint une fois, plus grand que le cadre ; ensuite, il ne fait que glisser. On le repeint avant d'en voir le bord.
+    // Le décor se peint une fois, plus grand que le cadre, puis glisse ; on le repeint avant d'en voir le bord.
     const sheet = document.createElement('canvas');
     sheet.width = sheet.height = size + Math.ceil(SPARE * scale) * 2;
     const paper = sheet.getContext('2d')!;
@@ -259,6 +259,7 @@ export function Minimap({ engine, companies, lots, size: mapSize, keys, nose, st
       paintTown(paper, engine, lens);
       SERVICE_SITES.forEach((s) => sticker(paper, s.id, project(lens, s.x - Math.sin(s.yaw) * 5, s.z - Math.cos(s.yaw) * 5)));
       sticker(paper, 'port', project(lens, PORT_MARK.x, PORT_MARK.z));
+      sticker(paper, 'shop', project(lens, MARKET.x, MARKET.z));
       for (const mark of companyMarks(companies, lots, engine.layout)) if (Math.abs(mark.x - x) < reach && Math.abs(mark.z - z) < reach) paintBlock(paper, css(mark.color), ...project(lens, mark.x, mark.z), 20);
       painted = { x, z, town: engine.layout.id };
     };
@@ -366,6 +367,7 @@ export function TownMap({ engine, companies, lots, onTravel, onGuide }: TownMapP
     const places: Omit<Stop, 'text'>[] = [
       ...SERVICE_SITES.map(({ id, x, z, yaw }) => ({ key: id, name: SERVICE_NAMES[id], hint: SERVICE_HINTS[id], icon: id, target: { service: id }, x: x - Math.sin(yaw) * 5, z: z - Math.cos(yaw) * 5, color: 0xfff8ea })),
       { key: 'port', name: PORT_NAME, hint: PORT_HINT, icon: 'port', target: { spot: 'port' }, ...PORT_MARK, color: 0xfff8ea },
+      { key: 'market', name: MARKET_NAME, hint: MARKET_HINT, icon: 'shop', target: { spot: 'market' }, ...MARKET, color: 0xfff8ea },
       { key: 'far', name: FAR_NAME, hint: open ? FAR_HINT : FAR_CLOSED, icon: open ? 'bridge' : 'lock', locked: !open, target: { spot: 'far' }, x: layout.bridge.x, z: layout.bridge.z, color: 0xfff8ea },
       ...companyMarks(companies, lots, layout).map(({ company, ...mark }) => ({
         ...mark, key: `c-${company.key}`, name: company.name, icon: PHASE_ICONS[company.phase], target: { company: company.key }, status: company.status,
@@ -427,7 +429,7 @@ interface AtlasProps {
   onTravel: (target: Target) => void;
 }
 
-/** Le plan lui-même : molette ou boutons pour approcher, glisser pour se déplacer. La liste voisine porte les mêmes actions au clavier. */
+/** Molette ou boutons pour approcher, glisser pour se déplacer. La liste voisine fait la même chose au clavier. */
 function Atlas({ engine, stops, shown, hovered, onHover, onTravel }: AtlasProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [me] = useState(() => engine.outside);

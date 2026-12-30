@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TRIAL_KINDS } from '@shared/trials';
+import { CITY_SONGS } from './core/hours';
 import { COMMANDS, COMMAND_INFO, TRIAL_INFO, complete, findSong, findTrial, parseCommand } from './console';
 
 describe('console', () => {
@@ -26,12 +27,12 @@ describe('console', () => {
   });
 
   it('reconnaît un moment de la journée, avec ou sans accent', () => {
-    expect(['Matin', 'après-midi', 'soirée', 'soir', 'NUIT', 'evening'].map(findSong)).toEqual(['morning', 'afternoon', 'evening', 'evening', 'night', 'evening']);
+    expect(['Matin', 'après-midi', 'soirée', 'soir', 'NUIT', 'evening'].map(findSong)).toEqual((['morning', 'afternoon', 'evening', 'evening', 'night', 'evening'] as const).map((period) => CITY_SONGS[period]));
     expect(['', 'ville', 'midi'].map(findSong)).toEqual([null, null, null]);
   });
 
   it('reconnaît un lieu qui a sa musique', () => {
-    expect(['maison', 'emploi', 'Mairie', 'poste', 'café', 'atelier'].map(findSong)).toEqual(['home', 'center', 'hall', 'post', 'cafe', 'workshop']);
+    expect(['maison', 'emploi', 'Mairie', 'poste', 'café', 'atelier'].map((name) => findSong(name)?.name)).toEqual([undefined, undefined, 'Mairie', undefined, undefined, undefined]);
   });
 
   it('complète une commande ou une base', () => {

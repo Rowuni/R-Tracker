@@ -34,6 +34,8 @@ const REACH = 1;
 /** Hauteur franchie en marchant, sans sauter. */
 export const STEP = 0.45;
 const PASSES = 4;
+/** Plus long déplacement vérifié d'un coup, en mètres. */
+const STRIDE = 0.5;
 
 /** Corps allongé d'un animal à quatre pattes : la queue, le corps, puis la tête. */
 export type Body = readonly { ahead: number; radius: number }[];
@@ -80,7 +82,6 @@ export class Colliders {
     }
   }
 
-  /** Obstacles à moins de `reach` mètres. */
   around(x: number, z: number, reach: number): Box[] {
     return [...this.boxes].filter((box) => gap(box, x, z) < reach);
   }
@@ -89,7 +90,6 @@ export class Colliders {
     return this.cells.get(keyOf(Math.floor(x / CELL), Math.floor(z / CELL))) ?? NONE;
   }
 
-  /** Buissons touchés par ce cercle. */
   yielding(x: number, y: number, z: number, radius: number): Box[] {
     return this.near(x, z).filter((box) => box.crush && y <= box.top && gap(box, x, z) < radius);
   }
@@ -144,8 +144,16 @@ export class Colliders {
 
   /** Avance d'un pas en glissant le long des obstacles ; coincé entre deux, on reste sur place. */
   advance(from: { x: number; z: number }, y: number, to: { x: number; z: number }, heading: number, body = BODY): { x: number; z: number } {
-    const pushed = this.pushBody(to.x, y, to.z, heading, body);
-    return this.fits(pushed.x, y, pushed.z, heading, body) || !this.fits(from.x, y, from.z, heading, body) ? pushed : { x: from.x, z: from.z };
+    // À pleine vitesse, un seul grand pas passerait par-dessus un mur.
+    const parts = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / STRIDE));
+    const [dx, dz] = [(to.x - from.x) / parts, (to.z - from.z) / parts];
+    let at = { x: from.x, z: from.z };
+    for (let i = 0; i < parts; i++) {
+      const pushed = this.pushBody(at.x + dx, y, at.z + dz, heading, body);
+      if (!this.fits(pushed.x, y, pushed.z, heading, body) && this.fits(at.x, y, at.z, heading, body)) break;
+      at = { x: pushed.x, z: pushed.z };
+    }
+    return at;
   }
 
   /** Vrai si le corps tient ici, à un frottement près. */

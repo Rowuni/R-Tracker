@@ -8,7 +8,6 @@ const PACE = 4;
 
 const gap = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.z - a.z);
 
-/** Point de la chaussée le plus proche. */
 export const footOf = (plan: Plan, p: Point): Foot => plan.nearest(p, Infinity)!;
 
 /** Suit une rue d'un point à l'autre, dans un sens ou dans l'autre, virages compris ; sans le point de départ. */
@@ -89,10 +88,8 @@ export function wayThrough(layout: Layout, from: Point, to: Point): Point[] {
   return [...start, ...end];
 }
 
-/** Longueur d'un trajet, en mètres. */
 export const lengthOf = (path: readonly Point[]): number => path.slice(1).reduce((sum, p, i) => sum + gap(p, path[i]), 0);
 
-/** Les premiers mètres d'un trajet. */
 export function cut(path: readonly Point[], length: number): Point[] {
   const kept = [path[0]];
   let left = length;

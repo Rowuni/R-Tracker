@@ -8,7 +8,6 @@ const [HEDGE, LEAF, SOIL, IRON] = [0x4e8f4a, 0x6fae4a, 0x7a5236, 0x37414f];
 /** Bassins de la fontaine : rayon, puis hauteur de l'eau. Les jets partent et retombent là. */
 export const POOLS = [{ radius: 3.5, water: 0.6 }, { radius: 2, water: 1.95 }, { radius: 1.05, water: 3.1 }] as const;
 
-/** Trois bassins étagés, huit bornes d'où part un jet, et le raton laveur de pierre tout en haut. */
 export const GRAND_FOUNTAIN: Model = [
   cyl(0, 0, 0, 8.5, 0.25, 8.5, SHADOW), cyl(0, 0, 0, 8, 0.75, 8, STONE), cyl(0, 0.625, 0, 8.25, 0.25, 8.25, PALE), cyl(0, 0.375, 0, 7, 0.625, 7, 0, { cut: true }), cyl(0, 0.25, 0, 7, 0.375, 7, WATER),
   ...Array.from({ length: 8 }, (_, i): Prim[] => {
@@ -34,7 +33,7 @@ export function inArc(x: number, z: number, margin = 0): boolean {
   return radius > ARC.inner + margin && radius < ARC.outer - margin && side > margin;
 }
 const CUBE = 0.25;
-/** Massif bordé de pierre, une petite haie derrière la bordure et de la terre au milieu. Son centre de courbure est vers -z. */
+/** Massif bordé de pierre et d'une petite haie. Son centre de courbure est vers -z. */
 export const ARC_BED: Model = Array.from({ length: 24 }, (_, j) => (j - 12 + 0.5) * CUBE).flatMap((z) => {
   const prims: Prim[] = [];
   const kindAt = (x: number) => (!inArc(x, z) ? 0 : !inArc(x, z, 0.375) ? 1 : !inArc(x, z, 0.75) ? 2 : 3);
@@ -57,7 +56,6 @@ export const TOPIARIES: readonly Model[] = [
   bush(round(0, 0, 0.2, 1.1, 1.3, 1.2, HEDGE), round(0, 1.15, -0.1, 1.15, 0.9, 0.95, LEAF), ...pair(cone(0.36, 1.9, -0.05, 0.4, 0.5, 0.35, HEDGE)), ...[0, 1, 2, 3, 4].map((i) => box(0.6 + i * 0.1, 0.3 + i * 0.28, 0.75, 0.25, 0.4, 0.25, i > 3 ? 0x8cc65f : HEDGE)), ...pair(ball(0.27, 1.6, -0.58, 0.19, 0.19, 0.19, 0xffffff)), ball(0, 1.42, -0.62, 0.19, 0.19, 0.19, 0xf5a9c9)),
 ];
 
-/** Arche fleurie au-dessus d'une allée, assez haute pour y passer en sautant. */
 export const FLOWER_GATE: Model = [
   ...pair(box(4.25, 0, 0, 1.25, 0.75, 1.25, PALE), box(4.25, 0.75, 0, 0.5, 3.25, 0.5, 0xfffaf0), round(4.25, 0.75, 0, 1.1, 1.1, 1.1, HEDGE), round(4.25, 1.75, 0, 0.9, 1.6, 0.9, LEAF)),
   ...Array.from({ length: 19 }, (_, i): Prim[] => {
@@ -69,7 +67,6 @@ export const FLOWER_GATE: Model = [
   ...[-2.9, -1.6, 0, 1.6, 2.9].flatMap((x, i) => { const y = 3.75 + 1.4 * (1 - (x / 4.25) ** 2); return [ball(x, y - 0.5, 0, 0.45, 0.6, 0.45, 0xb28dff), ball(x, y - 0.85 - (i % 2) * 0.15, 0, 0.3, 0.45, 0.3, 0xc7a0f0)]; }),
 ];
 
-/** Bac rond d'un cerisier, un banc tout autour. */
 export const TREE_BENCH: Model = [
   cyl(0, 0, 0, 2.25, 0.625, 2.25, PALE), cyl(0, 0.375, 0, 1.75, 0.375, 1.75, 0, { cut: true }), cyl(0, 0, 0, 1.75, 0.5, 1.75, SOIL),
   ...Array.from({ length: 8 }, (_, i) => box(Math.sin((i * Math.PI) / 4) * 1.55, 0, Math.cos((i * Math.PI) / 4) * 1.55, 0.19, 0.375, 0.19, IRON)), cyl(0, 0.375, 0, 3.75, 0.125, 3.75, 0xb57a48), cyl(0, 0.375, 0, 2.5, 0.125, 2.5, 0, { cut: true }), cyl(0, 0, 0, 2.25, 0.625, 2.25, PALE), cyl(0, 0.5, 0, 1.75, 0.25, 1.75, SOIL),
@@ -103,7 +100,8 @@ export const FLOWER_CART: Model = [
 
 /** Parterre à la française, 11 sur 8 : haies basses, quatre carrés de fleurs et une vasque. */
 export const PARTERRE: Model = [
-  box(0, -0.5, 0, 11, 0.56, 8, 0xe3d5b4),
+  // Sur la grille des cubes, un cran au-dessus de l'herbe : à la même hauteur, les deux clignoteraient.
+  box(0, -0.5, 0, 11, 0.625, 8, 0xe3d5b4),
   ...[-1, 1].flatMap((sx) => [-1, 1].flatMap((sz): Prim[] => {
     const [x, z] = [sx * 3.1, sz * 2.25];
     const color = sx * sz > 0 ? 0xf06a8a : 0xffd166;
@@ -116,7 +114,16 @@ export const PARTERRE: Model = [
   cyl(0, 0, 0, 1.5, 0.375, 1.5, STONE), cyl(0, 0.375, 0, 0.625, 0.75, 0.625, PALE), cyl(0, 1, 0, 1.75, 0.5, 1.75, STONE, { taper: 1.3 }), round(0, 1.4, 0, 1.5, 0.6, 1.5, LEAF), ...[0, 1, 2, 3, 4].map((i) => ball(Math.sin(i * 1.26) * 0.5, 1.85, Math.cos(i * 1.26) * 0.5, 0.4, 0.4, 0.4, i % 2 ? 0xffffff : 0xc7a0f0)),
 ];
 
-/** Bac carré et son laurier taillé en boule, sur les trottoirs autour de la place. */
+/** Plate-bande le long de la mairie, 3,5 sur 9 : la rue d'à côté ne laisse pas plus de place. */
+export const SIDE_BED: Model = [
+  box(0, -0.5, 0, 3.5, 0.625, 9, 0xe3d5b4),
+  ...[-1, 1].flatMap((s): Prim[] => [
+    box(0, 0, s * 2.75, 3, 0.625, 2.75, HEDGE), box(0, 0.25, s * 2.75, 2.25, 0.5, 2, 0, { cut: true }), box(0, 0, s * 2.75, 2.25, 0.375, 2, SOIL),
+    ...Array.from({ length: 9 }, (_, i) => ball(-0.65 + (i % 3) * 0.65, 0.33, s * 2.75 - 0.6 + Math.floor(i / 3) * 0.6, 0.42, 0.34, 0.42, i % 2 ? 0xffffff : s > 0 ? 0xf06a8a : 0xffd166)),
+  ]),
+  cyl(0, 0, 0, 1.25, 0.375, 1.25, STONE), ball(0, 0.25, 0, 1.25, 1.5, 1.25, LEAF), ball(0, 1.5, 0, 0.75, 0.75, 0.75, HEDGE),
+];
+
 export const TUB: Model = [box(0, 0, 0, 1, 0.75, 1, 0x2f7f78), ...[-1, 1].flatMap((x) => [-1, 1].map((z) => box(x * 0.45, 0, z * 0.45, 0.19, 0.875, 0.19, 0xfffaf0))), box(0, 0.7, 0, 0.8, 0.1, 0.8, SOIL), cyl(0, 0.75, 0, 0.19, 0.9, 0.19, SOIL), ball(0, 1.35, 0, 1.25, 1.25, 1.25, HEDGE), ...[0, 1, 2, 3, 4].map((i) => ball(Math.sin(i * 1.3) * 0.5, 1.6 + (i % 3) * 0.25, Math.cos(i * 1.3) * 0.5, 0.25, 0.25, 0.25, 0xffffff))];
 
 /** Pigeon de la place, au sol puis ailes ouvertes. */
@@ -125,10 +132,6 @@ export const [PIGEON, PIGEON_FLYING]: readonly Model[] = [false, true].map((flyi
   ...(flying ? pair(box(0.38, 0.3, 0, 0.56, 0.0625, 0.31, mix(0x8d9bb5, 0xffffff, 0.3)), box(0.62, 0.3, -0.03, 0.13, 0.07, 0.25, 0x4d5870)) : pair(box(0.06, 0, 0.02, 0.0625, 0.13, 0.0625, 0xf5a12d), round(0.13, 0.17, -0.03, 0.07, 0.19, 0.38, 0x7785a3))),
 ]);
 
-/** Deux drapeaux et un grand mât, devant la mairie. */
-export const FLAG = (colors: readonly number[]): Model => [cyl(0, 0, 0, 0.75, 0.375, 0.75, STONE), cyl(0, 0.25, 0, 0.19, 6.5, 0.19, 0xe9ecef), ball(0, 6.7, 0, 0.38, 0.38, 0.38, 0xf2c14e), ...colors.map((color, i) => box(0.45 + i * 0.62, 5.1, 0, 0.625, 1.25, 0.125, color))];
-
-/** Terrasse du café : une table ronde, deux chaises. */
 export const TERRACE: Model = [
   cyl(0, 0, 0, 0.1, 2.75, 0.1, 0xf0ead8), cone(0, 2.2, 0, 3, 0.8, 3, 0x2f7f78), cone(0, 2.55, 0, 1.6, 0.45, 1.6, 0xfffaf0), cyl(0, 0.75, 0, 1.25, 0.1, 1.25, 0xfdf6e3), cyl(0.25, 0.85, 0.2, 0.2, 0.19, 0.2, 0xffffff), cyl(-0.3, 0.85, -0.1, 0.32, 0.0625, 0.32, 0xffffff), ball(-0.3, 0.88, -0.1, 0.22, 0.14, 0.22, 0xc79a63),
   ...[0, Math.PI].flatMap((a) => place([box(0, 0.42, 1, 0.5, 0.0625, 0.5, 0xb57a48), box(0, 0.45, 1.24, 0.5, 0.55, 0.0625, 0xb57a48), ...pair(box(0.2, 0, 0.8, 0.0625, 0.42, 0.0625, IRON), box(0.2, 0, 1.2, 0.0625, 0.42, 0.0625, IRON))], 0, 0, 0, a + 0.4)),

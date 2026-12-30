@@ -97,7 +97,6 @@
 }
 .game-veil.is-closed { opacity: 1; }
 
-/* Annonces */
 .game-toaster { --width: min(27rem, calc(100vw - 2rem)); }
 .g-toast {
   display: flex;

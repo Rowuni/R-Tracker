@@ -153,6 +153,58 @@ test('abandonner une candidature depuis son bureau garde le dossier ouvert, puis
   await expect.poll(() => canvasOf(page).evaluate((canvas) => (canvas as unknown as { engine: { room: { desks: Map<string, object> } } }).engine.room.desks.size)).toBe(0);
 });
 
+test('note une impression dans le dossier : elle est gardée même en fermant la page', async ({ page, request }) => {
+  const id = await createApplication(request, { company: 'Globex', position: 'Stage Data', location: 'Télétravail', workMode: 'remote' });
+  await page.goto('/jeu');
+  await ready(page);
+  await act(page, { type: 'application', company: 'globex', id });
+  const file = page.locator('[data-game-window]');
+  await expect(file.getByText('Télétravail', { exact: true })).toBeVisible();
+  await expect(file.getByRole('list', { name: 'Avancement' }).locator('[aria-current=step]')).toHaveText('Idée');
+  await file.getByRole('textbox', { name: 'Notes' }).fill('Demander la taille de l’équipe');
+  await page.keyboard.press('Escape');
+  await expect(file).toHaveCount(0);
+  await expect.poll(async () => ((await (await request.get(`/api/applications/${id}`)).json()) as { data: { notes: string } }).data.notes).toBe('Demander la taille de l’équipe');
+});
+
+test('prend le bus à un abri, de la Grand-place à la plage', async ({ page }) => {
+  await page.goto('/jeu');
+  await ready(page);
+  await act(page, { type: 'bus', stop: 'hall' });
+  const menu = page.getByRole('region', { name: 'Prochain départ' });
+  await expect(menu.getByRole('button', { name: /^Mairie|Grand-place/ })).toBeDisabled();
+  await expect(menu.getByRole('button', { name: /Île des Dossiers classés/ })).toBeDisabled();
+  await menu.getByRole('button', { name: /^Plage/ }).click();
+  await expect(menu).toHaveCount(0);
+  await expect.poll(() => canvasOf(page).evaluate((canvas) => {
+    const { player } = (canvas as unknown as { engine: { player: { x: number; z: number } } }).engine;
+    return Math.hypot(player.x + 62, player.z - 66) < 6;
+  }), { timeout: 20_000 }).toBe(true);
+});
+
+test('visite l’île d’essai depuis la console, puis retrouve ses données', async ({ page, request }) => {
+  await createApplication(request, { company: 'Globex', position: 'Stage Data' });
+  await page.goto('/jeu');
+  await ready(page);
+  await page.keyboard.press('Backquote');
+  const line = page.getByRole('textbox', { name: 'Commande' });
+  await line.fill('base ile');
+  await line.press('Enter');
+  await expect(page.getByText('Base d’essai ile')).toBeVisible({ timeout: 40_000 });
+  await ready(page);
+  const visit = () => canvasOf(page).evaluate((canvas) => {
+    const { companies, layout } = (canvas as unknown as { engine: { companies: { name: string }[]; layout: { lab: { lots: object[] } | null } } }).engine;
+    return { companies: companies.length, lots: layout.lab?.lots.length ?? 0 };
+  });
+  const { companies, lots } = await visit();
+  expect(companies).toBeGreaterThan(80);
+  expect(lots).toBeGreaterThan(companies);
+  await page.getByRole('button', { name: 'Revenir à mes données' }).click();
+  await expect(page.getByText('Base d’essai ile')).toHaveCount(0, { timeout: 40_000 });
+  await ready(page);
+  await expect.poll(visit).toEqual({ companies: 1, lots: 0 });
+});
+
 test('suit un objectif, puis arrête de le suivre', async ({ page, request }) => {
   await createApplication(request, { company: 'Globex', position: 'Stage Data', status: 'to_apply' });
   await page.goto('/jeu');
@@ -407,10 +459,16 @@ test('la casquette à hélice s’achète au marché, puis fait voler et se pose
   await ready(page);
   await act(page, { type: 'panel', panel: 'shop' });
   await page.getByRole('button', { name: /^Acheter Casquette à hélice/ }).click();
-  await expect(page.getByText('Dehors, gardez Espace enfoncé pour vous envoler.').first()).toBeVisible();
+  await expect(page.getByText('Dehors, appuyez deux fois sur Espace pour vous envoler.').first()).toBeVisible();
   await page.keyboard.press('Escape');
 
   const height = () => canvasOf(page).evaluate((canvas) => (canvas as unknown as { engine: { player: { y: number } } }).engine.player.y);
+  // Un saut, même en gardant la touche, ne fait plus décoller.
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(1200);
+  await page.keyboard.up('Space');
+  await expect(page.getByText('Se poser')).toHaveCount(0);
+  await page.keyboard.press('Space');
   await page.keyboard.down('Space');
   await expect.poll(height, { timeout: 15_000 }).toBeGreaterThan(5);
   await page.keyboard.up('Space');

@@ -2,7 +2,6 @@ import type { Song } from './song';
 import { AM7, AM9, BBMAJ7, C, C7, CMAJ7, DM7, EM7, F, FMAJ7, G, GM7, ON_C, ON_F, above, bars, drift, drops, song, spread, track } from './score';
 import { CITY_SONG } from './tune';
 
-/** La mélodie grimpe, les oiseaux répondent. */
 function morning(): Song {
   const chords = [C, EM7, F, G, AM7, EM7, F, G, C, AM7, F, G, EM7, AM7, DM7, G];
   // Toutes les huit mesures, une ritournelle que l'on reconnaît.
@@ -17,7 +16,6 @@ function morning(): Song {
   ]);
 }
 
-/** La mélodie redescend, sur une basse ronde et des grillons. */
 function evening(): Song {
   const chords = [FMAJ7, AM7, BBMAJ7, C7, DM7, AM7, GM7, C7, FMAJ7, DM7, BBMAJ7, AM7, GM7, DM7, GM7, C7];
   return song('La ville, en soirée', 72, chords, [
@@ -32,7 +30,6 @@ function evening(): Song {
   ]);
 }
 
-/** Presque rien : quelques notes en écho, et une chouette au loin. */
 function night(): Song {
   const chords = [AM9, FMAJ7, CMAJ7, EM7, AM9, DM7, FMAJ7, EM7, FMAJ7, CMAJ7, DM7, AM9, FMAJ7, DM7, EM7, EM7];
   const hoots = [[4, 0.9, 0.05], [5.4, 0.5, 0.04], [6, 1.6, 0.05]];
@@ -48,7 +45,6 @@ function night(): Song {
 export const PERIODS = ['morning', 'afternoon', 'evening', 'night'] as const;
 export type Period = (typeof PERIODS)[number];
 
-/** La musique de chaque moment de la journée. */
 export const CITY_SONGS: Readonly<Record<Period, Song>> = { morning: morning(), afternoon: CITY_SONG, evening: evening(), night: night() };
 
 /** Moment de la journée à cette heure, de 0 à 23. */

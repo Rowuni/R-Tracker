@@ -33,7 +33,6 @@ export class Actor {
   private still = 0;
   /** Où en sont les pédales, en radians. */
   private pedals = 0;
-  /** Penché vers l'avant, en vol. */
   private tilt = 0;
   /** 0 : debout, 1 : assis. */
   private sit = 0;
@@ -82,7 +81,6 @@ export class Actor {
         set('legFL', swing); set('legFR', -swing); set('legBL', -swing - this.sit * 1.35); set('legBR', swing - this.sit * 1.35);
       }
       if (this.bones.has('tail')) this.foxTail(dt, t, speed, airborne || flying || swimming || cycling, attentive, driving);
-      // Oreilles qui frémissent de temps en temps
       const twitch = Math.sin(t * 0.9) > 0.93 ? Math.sin(t * 40) * 0.4 : 0;
       set('earL', 0, 0, twitch); set('earR', 0, 0, -twitch * 0.6);
     } else {

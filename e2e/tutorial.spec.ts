@@ -387,7 +387,8 @@ test('laisse déplacer la candidature une fois triée', async ({ page, request }
   await skipTo(page, 'Plusieurs recherches');
   await openPipeline(page);
   const from = (await boardCard(page, 'Triée SA').boundingBox())!;
-  await page.mouse.move(from.x + 20, from.y + 20);
+  // La bulle de la visite glisse vers sa place, et peut couvrir la carte un instant.
+  await boardCard(page, 'Triée SA').hover({ position: { x: 20, y: 20 } });
   await page.mouse.down();
   await page.mouse.move(from.x + 330, from.y + 40, { steps: 12 });
   await page.mouse.up();

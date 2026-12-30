@@ -14,9 +14,9 @@ export interface Resident {
 
 /** Qui habite où, et la taille de ville qu'il faut. */
 export interface City {
-  /** Terrain de chaque entreprise. */
   lots: Readonly<Record<string, number>>;
   size: Size;
+  lab?: boolean;
 }
 
 /** Entreprises qu'une rue accueille en moyenne, et rues que l'on trouve dans un pâté de maisons. */
@@ -30,7 +30,6 @@ const NEXT_DOOR = 45;
 class Registry {
   private readonly plan: Plan;
   private readonly heart: Point;
-  /** Lieu de chaque rue habitée. */
   private readonly owners = new Map<number, string>();
   /** Rues d'un lieu qui ont encore de la place, puis la dernière ouverte. */
   private readonly open = new Map<string, Street[]>();
@@ -45,10 +44,7 @@ class Registry {
     this.free = new Set(plan.streets.filter((street) => street.lots.length > 0));
   }
 
-  /**
-   * Garde leur adresse à ceux qui en ont une. Une rue porte le nom du lieu de la plupart de ses habitants ;
-   * les autres, dont la ville a changé, devront en trouver une nouvelle.
-   */
+  /** Garde leur adresse à ceux qui en ont une. Une rue prend le lieu de la plupart de ses habitants ; les autres déménagent. */
   settle(residents: readonly (readonly [Resident, number])[], streetOf: ReadonlyMap<number, number>): Map<string, number> {
     const streets = new Map<number, Map<string, (readonly [Resident, number])[]>>();
     for (const entry of residents) {
@@ -159,10 +155,7 @@ function house(side: 0 | 1, count: number, residents: readonly Resident[], saved
 
 const isOn = (side: 0 | 1, saved: Readonly<Record<string, number>>, key: string): boolean => Object.hasOwn(saved, key) && saved[key] >= FAR_LOTS === (side === 1);
 
-/**
- * Une rue par lieu, et les rues d'une même ville côte à côte. Une entreprise garde son terrain tant qu'elle
- * reste sur la même île et dans la même rue. La ville ne rétrécit pas : aucun carrefour ne disparaît.
- */
+/** Une rue par lieu, les rues d'une même ville côte à côte. Une entreprise garde son terrain, et la ville ne rétrécit jamais. */
 export function settleCity(residents: readonly Resident[], saved: Partial<City> = {}): City {
   const lots: Record<string, number> = {};
   const size = ([0, 1] as const).map((side) => {

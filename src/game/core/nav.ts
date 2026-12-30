@@ -37,7 +37,6 @@ class Queue {
     this.items.length = this.ranks.length = 0;
   }
 
-  /** Reclasse tout ce qui attend. */
   rerank(rank: (item: number) => number): void {
     const items = this.items.splice(0);
     this.ranks.length = 0;
@@ -103,7 +102,6 @@ export class NavGrid {
     return this.options.cell;
   }
 
-  /** Un obstacle a changé : les cases seront relues. */
   refresh(): void {
     this.version++;
     this.costs.fill(0);
@@ -149,16 +147,12 @@ export class NavGrid {
     return found;
   }
 
-  /** Trajet complet, tout de suite ; null si rien n'y mène. */
   path(start: Point, goal: Point): Point[] | null {
     return this.direct.path(start, goal) ?? null;
   }
 }
 
-/**
- * Cherche à partir du but, et garde ce qu'il a appris : d'où que l'on soit ensuite, le trajet se lit
- * de proche en proche. S'écarter du chemin ne relance donc pas la recherche, elle s'étend si besoin.
- */
+/** Cherche à partir du but : s'écarter du chemin ne relance pas la recherche, elle s'étend si besoin. */
 export class Seeker {
   private readonly grid: NavGrid;
   private best = new Float32Array(0);
@@ -177,10 +171,7 @@ export class Seeker {
     this.grid = grid;
   }
 
-  /**
-   * Trajet de `start` à `goal`, aux virages adoucis ; null si rien n'y mène.
-   * `budget` : temps accordé, en millisecondes ; undefined : la recherche continue au prochain appel.
-   */
+  /** `budget` : temps accordé, en millisecondes. null : aucun trajet ; undefined : la recherche continue au prochain appel. */
   path(start: Point, goal: Point, budget = Infinity): Point[] | null | undefined {
     const { grid } = this;
     if (this.version !== grid.version || this.goal?.x !== goal.x || this.goal.z !== goal.z) this.begin(goal);

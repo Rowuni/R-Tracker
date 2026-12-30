@@ -2,10 +2,7 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, NoBle
 
 const between = (from: number, to: number, t: number): number => Math.min(1, Math.max(0, (t - from) / (to - from)));
 
-/**
- * Feuille qui se déroule, puis devient transparente jusqu'à la page HTML placée sous le canevas.
- * Ce qui passe devant dans le décor (une oreille, une patte) reste devant la page.
- */
+/** Feuille qui se déroule, puis laisse voir la page HTML placée sous le canevas. Le décor peut passer devant. */
 export class PageHole {
   readonly object = new Group();
   private readonly sheet: Mesh<PlaneGeometry, MeshBasicMaterial>;

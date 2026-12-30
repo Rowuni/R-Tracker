@@ -69,7 +69,6 @@ export const LINE_HEIGHT = 7;
 export interface Cell {
   x: number;
   y: number;
-  /** Longueur de la rangée de carrés. */
   length: number;
 }
 
@@ -176,10 +175,7 @@ const SIZES = [0.125, 0.1, 0.085, 0.0625];
 /** Un nom sur deux lignes se lit mieux que des lettres minuscules, mais prend plus de place. */
 const LINE_GAP = 2;
 
-/**
- * Les plus grandes lettres qui tiennent dans la largeur et la hauteur : une ligne, sinon deux.
- * Un nom trop long, même en petites lettres, finit par des points de suspension.
- */
+/** Les plus grandes lettres qui tiennent, sur une ligne ou deux ; au-delà, le nom finit par des points de suspension. */
 export function fitName(text: string, width: number, height = 1.15, sizes: readonly number[] = SIZES): Lettering {
   const name = text.trim().replace(/\s+/g, ' ');
   const layouts = [[name], splitName(name)];
@@ -237,6 +233,9 @@ export const ICONS = {
   interview: ['NNNNN.OOOOO', 'NWWWN.OWWWO', 'NNNNN.OOOOO', '.N.......O.', '...........', '.LLL...LLL.', '.LLL...LLL.', '.NNN...OOO.', 'NNNNDDDOOOO', 'NNNNDDDOOOO', 'NNN..D..OOO'],
   rocket: ['.....R.....', '....RRR....', '....RRR....', '...WWWWW...', '...WNNNW...', '...WNNNW...', '...WWWWW...', '..RWWWWWR..', '.RRWWWWWRR.', '.R..YOY..R.', '....YOY....', '.....Y.....'],
   car: ['...........', '...NNNNN...', '..NCCNCCN..', '.NNCCNCCNN.', 'NNNNNNNNNNN', 'YNNNNNNNNNR', 'NNNNNNNNNNN', '.KKK...KKK.', '.KSK...KSK.', '..K.....K..'],
+  bus: ['.OOOOOOOOOOOOO.', 'OOOOOOOOOOOOOOO', 'OCCKCCKCCKCCKCC', 'OCCKCCKCCKCCKCC', 'OCCKCCKCCKCCKCC', 'OOOOOOOOOOOOOOO', 'WWWWWWWWWWWWWWW', 'ROOOOOOOOOOOOOY', '..KKK.....KKK..', '..KSK.....KSK..', '...K.......K...'],
+  wheel: ['...WYWYW...', '..W..W..W..', '.R...W...R.', 'W.W..W..W.W', 'Y..W.W.W..Y', 'WWWWWKWWWWW', 'Y..W.K.W..Y', 'W.W.KKK.W.W', '.R..K.K..R.', '..WK...KW..', '..DDDDDDD..'],
+  beach: ['....RRR....', '..RRWRWRR..', '.RRRWRWRRR.', 'RRRRWRWRRRR', '.....D.....', '.....D.....', '.....D..RR.', '.....D.WWW.', 'LLLLLDLLLLL', 'LLLLLLLLLLL'],
   bike: ['..DDD..KKK...', '...O.....O...', '...OOOOOOO...', '..O.O...O.O..', '.KK..O.O..KK.', 'K..K..O..K..K', 'K..K.....K..K', '.KK.......KK.'],
   gift: ['..RR...RR..', '.R..R.R..R.', '..RRRRRRR..', 'GGGGGRGGGGG', 'GGGGGRGGGGG', '.GGGGRGGGG.', '.GGGGRGGGG.', '.GGGGRGGGG.', '.GGGGRGGGG.'],
   shield: ['NNNNNNNNNNN', 'NCCCCNCCCCN', 'NCCCCNCCCCN', 'NCCCCNCCCCN', 'NNNNNNNNNNN', 'NCCCCNCCCCN', '.NCCCNCCCN.', '..NCCNCCN..', '...NNNNN...', '.....N.....'],
@@ -263,6 +262,21 @@ export const ICONS = {
   bridge: ['..R.....R..', '..R.....R..', '.RR.....RR.', 'R.RR...RR.R', 'R.R.RRR.R.R', 'RRRRRRRRRRR', 'DDDDDDDDDDD', '..R.....R..', 'NNRNNNNNRNN', 'CCCCCCCCCCC'],
   bug: ['.K.......K.', '..K.KKK.K..', '...KKKKK...', 'K..RRKRR..K', '.KRRRKRRRK.', '..RKRKRKR..', 'KKRRRKRRRKK', '..RKRKRKR..', '.KRRRKRRRK.', 'K..RRKRR..K'],
   alert: ['.....R.....', '....RRR....', '....RWR....', '...RRWRR...', '...RRWRR...', '..RRRWRRR..', '..RRRRRRR..', '.RRRRWRRRR.', 'RRRRRRRRRRR'],
+  pin: ['..RRRRR..', '.RRRRRRR.', 'RRRWWWRRR', 'RRRWWWRRR', 'RRRWWWRRR', '.RRRRRRR.', '..RRRRR..', '...RRR...', '....R....'],
+  coin: ['...YYYYY...', '.YYYYYYYYY.', '.YYOOOOOYY.', 'YYOYYYYYYYY', 'YYOYYYYYYYY', 'YOOOOOYYYYY', 'YYOYYYYYYYY', 'YYOYYYYYYYY', '.YYOOOOOYY.', '.YYYYYYYYY.', '...YYYYY...'],
+  clock: ['...NNNNN...', '.NNWWWWWNN.', '.NWWWNWWWN.', 'NWWWWNWWWWN', 'NWWWWNWWWWN', 'NWWWWNNNWWN', 'NWWWWWWWWWN', 'NWWWWWWWWWN', '.NWWWWWWWN.', '.NNWWWWWNN.', '...NNNNN...'],
+  calendar: ['..K.....K..', '.RKRRRRRKR.', 'RRKRRRRRKRR', 'RRRRRRRRRRR', 'WWWWWWWWWWW', 'WNWNWNWNWNW', 'WWWWWWWWWWW', 'WNWNWOOWNWW', 'WWWWWOOWWWW', 'WWWWWWWWWWW'],
+  person: ['...DDDDD...', '..DDDDDDD..', '..DLLLLLD..', '..LKLLLKL..', '..LLLLLLL..', '...LLLLL...', '.TTTTTTTTT.', 'TTTTTTTTTTT', 'TTTTTTTTTTT', 'TTTTTTTTTTT'],
+  computer: ['KKKKKKKKKKK', 'KCCCCCCCCCK', 'KCWCWWWCCCK', 'KCCCCCCCCCK', 'KCWWCWWWWCK', 'KCCCCCCCCCK', 'KKKKKKKKKKK', '....SSS....', '..SSSSSSS..'],
+  antenna: ['R..R...R..R', 'R.R..R..R.R', 'R.R.RRR.R.R', 'R.R..R..R.R', 'R..R.K.R..R', '.....K.....', '....KSK....', '....KSK....', '...KS.SK...', '...KSSSK...', '..KS...SK..'],
+  health: ['...RRRRR...', '...RWWWR...', '...RWWWR...', 'RRRRWWWRRRR', 'RWWWWWWWWWR', 'RWWWWWWWWWR', 'RWWWWWWWWWR', 'RRRRWWWRRRR', '...RWWWR...', '...RWWWR...', '...RRRRR...'],
+  bolt: ['.....YYYY', '....YYYY.', '...YYYY..', '..YYYY...', '.YYYYYYY.', '....YYY..', '...YYY...', '..YYY....', '..YY.....', '.YY......'],
+  fork: ['S.S.S..SS..', 'S.S.S.SSS..', 'S.S.S.SSS..', 'SSSSS.SSS..', '.SSS..SSS..', '..S...SSS..', '..B....B...', '..B....B...', '..B....B...', '..B....B...', '..B....B...'],
+  film: ['KKWWKKWWKKW', 'KWWKKWWKKWW', 'KKKKKKKKKKK', 'KNNNNNNNNNK', 'KNNNYNNNNNK', 'KNNNYYYNNNK', 'KNNNYYYYNNK', 'KNNNYYYNNNK', 'KNNNYNNNNNK', 'KKKKKKKKKKK'],
+  school: ['.....K.....', '...KKKKK...', '.KKKKKKKKK.', 'KKKKKKKKKKK', '.KKKKKKKKK.', '..NKKKKKN.Y', '..NNNKNNN.Y', '..NNNNNNN.Y', '...NNNNN.YY'],
+  columns: ['.....S.....', '...SSSSS...', '.SSSSYSSSS.', 'SSSSSSSSSSS', '.WW.WWW.WW.', '.WW.WWW.WW.', '.WW.WWW.WW.', '.WW.WWW.WW.', 'SSSSSSSSSSS', 'SSSSSSSSSSS'],
+  helmet: ['...YYYYY...', '..YYYWYYY..', '.YYYYWYYYY.', '.YYYYWYYYY.', 'YYYYYWYYYYY', 'YYYYYWYYYYY', 'OOOOOOOOOOO', 'YYYYYYYYYYY'],
+  truck: ['WWWWWWW....', 'WWWWWWW....', 'WWWWWWWNNN.', 'WWWWWWWNCCN', 'WWWWWWWNCCN', 'WWWWWWWNNNN', 'SSSSSSSNNNN', '.KKK...KKK.', '.KSK...KSK.', '..K.....K..'],
 } as const satisfies Record<string, readonly string[]>;
 export type IconId = keyof typeof ICONS;
 
@@ -277,7 +291,6 @@ export const iconSize = (id: IconId): { width: number; height: number } => ({ wi
 
 interface Relief {
   glow?: Glow;
-  /** Épaisseur, en carrés. */
   depth?: number;
 }
 

@@ -23,9 +23,8 @@ const SCARF_IDS = Object.keys(SCARVES) as [ScarfId, ...ScarfId[]];
 /** Une partie abîmée ou d'une ancienne version repart des valeurs par défaut, champ par champ. */
 const saveSchema = z.object({
   view: z.enum(VIEW_MODES).catch('follow'),
-  /** Terrain de chaque entreprise, par recherche. */
   lots: z.record(z.string(), z.record(z.string(), z.number().int().min(0))).catch({}),
-  /** Taille de la ville de chaque recherche : elle ne rétrécit pas, sinon des carrefours disparaîtraient. */
+  /** Une ville ne rétrécit pas : des carrefours disparaîtraient. */
   sizes: z.record(z.string(), z.tuple([z.number().int().min(1).max(5000), z.number().int().min(1).max(5000)])).catch({}),
   position: z.object({ x: z.number(), z: z.number(), yaw: z.number() }).nullable().catch(null),
   hat: z.enum(HAT_IDS).catch('none'),
@@ -47,25 +46,19 @@ const saveSchema = z.object({
   scarf: z.enum(SCARF_IDS).catch('none'),
   /** Plan de la ville : la quatrième version trace des avenues, et des rues qui serpentent entre elles. */
   plan: z.literal(4).catch(4),
-  /** Fusées en poche. */
   rockets: z.number().int().min(0).catch(0),
   /** Séries d'entraînement terminées au café. */
   trained: z.number().int().min(0).catch(0),
   /** Grappes dépensées au marché, et ce qu'elles ont payé. */
   spent: z.number().int().min(0).catch(0),
   owned: z.array(z.string()).catch([]),
-  /** Véhicule rangé au garage. */
   garage: z.number().int().min(0).max(CARS.length - 1).nullable().catch(null),
   /** Recherches dont le pont vers l'autre île s'est ouvert : il ne se referme plus. */
   opened: z.array(z.string()).catch([]),
 });
 export type Save = z.infer<typeof saveSchema>;
 
-/**
- * Une partie d'avant : la ville a changé de plan, les entreprises y reçoivent une nouvelle adresse, et le renard
- * repart de la place. Avant la troisième version, il y revient sans rien sur lui : ce qu'il a gagné ou acheté l'attend
- * dans la garde-robe.
- */
+/** Partie d'avant : nouvelles adresses, et départ de la place. Avant la troisième version, la tenue retourne dans la garde-robe. */
 function upgrade(value: unknown): unknown {
   if (typeof value !== 'object' || value === null || ('plan' in value && value.plan === 4)) return value;
   const moved = { ...value, plan: 4, lots: {}, sizes: {}, position: null };
@@ -157,7 +150,6 @@ export interface HatState {
   grapes: number;
   ducklings: number;
   gift: boolean;
-  /** Ce qui a été acheté au marché. */
   owned: readonly string[];
 }
 
@@ -178,7 +170,6 @@ export interface Ware {
   id: WareId;
   price: number;
 }
-/** Fusées dans un lot. */
 export const ROCKETS = 3;
 /** L'étal du marché. Les fusées se rachètent ; le reste est à vous pour de bon. */
 export const WARES: readonly Ware[] = [
@@ -201,7 +192,6 @@ export function buy(save: Save, { id, price }: Ware): Partial<Save> | null {
   return id === 'rocket' ? { ...paid, rockets: save.rockets + ROCKETS } : { ...paid, owned: [...save.owned, id], ...wearing(id) };
 }
 
-/** Ce que porte le renard en enfilant cet article. */
 export function wearing(id: WareId): Partial<Save> {
   if (id === 'hat-propeller') return { hat: 'propeller' };
   if (id.startsWith('scarf-')) return { scarf: id.slice('scarf-'.length) as ScarfId };

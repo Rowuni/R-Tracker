@@ -1,7 +1,11 @@
+import { Box3, Vector3 } from 'three';
 import type { Industry } from '../industries';
 import type { District } from '../world/layout';
 import { ball, box, cone, cyl, mix, pair, place, prism, random, round, pick, type Model, type Prim } from '../core/model';
+import { matrixOf } from '../core/mesh-data';
 import { voxelize } from '../core/voxel';
+import type { Brand } from '../brands';
+import { brandBuilding } from './brand-buildings';
 import { industryBuilding } from './industry-buildings';
 
 /** Façade vers +z, centrée sur l'origine, dimensions multiples de 0,25 m. */
@@ -29,7 +33,6 @@ export interface Building {
 }
 /** Jusqu'où descendent les fondations : sur une pente, aucun bâtiment ne flotte. */
 const FOUNDATION = 2;
-/** Socle enterré, à l'aplomb des murs. */
 export const footing = (width: number, depth: number, color = 0xa39c90): Prim => box(0, -FOUNDATION, 0, width, FOUNDATION, depth, color);
 
 /** Ouverture d'une porte, sans son cadre. */
@@ -136,8 +139,8 @@ export interface CompanySpec {
   /** Une entreprise avec plusieurs candidatures prend de la hauteur. */
   size: number;
   district: District;
-  /** Secteur de l'entreprise, s'il est connu. */
   industry?: Industry | null;
+  brand?: Brand | null;
 }
 
 /** Maisons et boutiques au centre, bureaux dans le quartier d'affaires. */
@@ -169,10 +172,7 @@ const HELD = 0.85;
 /** Rien sous cette hauteur : les toiles s'y confondraient avec la porte et les vitrines. */
 const ABOVE = 3;
 
-/**
- * Deux toiles, dans les angles les plus hauts où elles tiennent vraiment au mur : une fusée, un quai ou une tour en retrait
- * n'ont pas de façade au même endroit. `walls` : haut des murs. L'enseigne reste lisible.
- */
+/** Deux toiles, dans les angles les plus hauts où elles touchent vraiment le mur, sans cacher l'enseigne. `walls` : haut des murs. */
 export function cobwebs(model: Model, width: number, walls: number, sign: Building['sign']): Prim[] {
   const { cells, size: [w, h, d], origin } = voxelize(model, 0.25);
   /** Face avant du bâtiment à cet endroit ; null s'il n'y a que du vide. */
@@ -208,8 +208,33 @@ export function cobwebs(model: Model, width: number, walls: number, sign: Buildi
   });
 }
 
+/** Hauteur que prend un nom, au plus, sur la façade. */
+const SIGN_HEIGHT = 1.3;
+function extent(prim: Prim): Box3 {
+  return new Box3(new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5)).applyMatrix4(matrixOf(prim, 0));
+}
+
+/** Place l'enseigne devant ce qu'elle recouvre, et retire les fenêtres qu'elle cacherait. */
+export function mount(model: Model, sign: Building['sign']): { model: Prim[]; sign: Building['sign'] } {
+  const [half, low, high] = [sign.width / 2 + 0.1, sign.y - 0.1, sign.y + SIGN_HEIGHT];
+  /** Les bords comptent en cubes : une vitre qui s'arrête au ras de l'enseigne ne la touche pas. */
+  const behind = ({ min, max }: Box3): boolean => min.x < half && max.x > -half && min.y < high && max.y > low + 0.1 && max.z > sign.z - 1.6;
+  const kept: Prim[] = [];
+  for (const prim of model) {
+    if (prim.glow === 'window' && prim.size[0] < 3 && behind(extent(prim)) && Math.min(high, prim.at[1] + prim.size[1] / 2) - Math.max(low, prim.at[1] - prim.size[1] / 2) > 0.5) {
+      const frame = kept.at(-1);
+      if (frame && frame.at[0] === prim.at[0] && frame.at[2] === prim.at[2] && frame.size[0] === prim.size[0] + 0.5) kept.pop();
+      continue;
+    }
+    kept.push(prim);
+  }
+  const front = Math.max(sign.z - 0.2, ...kept.filter((p) => !p.cut).map(extent).filter(behind).map(({ max }) => (Math.floor(max.z * 4 - 0.5 + 1e-4) + 1) / 4));
+  return { model: kept, sign: { ...sign, z: front + 0.2 } };
+}
+
 /** Immeuble d'une entreprise, fleuri, ou couvert de poussière si elle n'a jamais répondu. */
 export function companyBuilding(spec: CompanySpec): Building {
+  if (spec.brand) return brandBuilding(spec.brand, spec);
   if (spec.industry) return industryBuilding(spec.industry, spec);
   const { seed, size, silent = false } = spec;
   const shape = shapeOf(spec);
@@ -272,8 +297,9 @@ export function companyBuilding(spec: CompanySpec): Building {
   prims.push(...door(front, accent));
   if (!silent) prims.push(...planter(-width / 2 + 1, front + 0.6, accent), ...planter(width / 2 - 1, front + 0.6, accent));
   const sign = { y: shape === 'shop' ? 4 : 2.85, z: front + 0.3, width: Math.min(width - 1, 7.5) };
-  if (silent) prims.push(...cobwebs(prims, width, height, sign));
-  return { key: `${shape}:${tint}:${levels}:${silent}`, garden: garden && shape !== 'gable' && shape !== 'loft' ? [width / 4, height + 0.5, 1] : undefined, model: prims, width, depth, accent, height: top, sign };
+  const hung = mount(prims, sign);
+  if (silent) hung.model.push(...cobwebs(hung.model, width, height, hung.sign));
+  return { key: `${shape}:${tint}:${levels}:${silent}`, garden: garden && shape !== 'gable' && shape !== 'loft' ? [width / 4, height + 0.5, 1] : undefined, ...hung, width, depth, accent, height: top };
 }
 
 export const ROOF_GARDEN: Model = [round(0, 0.1, 0, 2.2, 1, 1.4, 0x5f9d43), ball(0, 0.6, 0, 1.2, 1.1, 1.2, 0x78b552)];

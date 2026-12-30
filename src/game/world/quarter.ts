@@ -2,10 +2,7 @@ import { hash } from '../core/model';
 import { BOULEVARD, CENTER, FRONT, KERB, RING, SLOT, smooth, within, type Point, type Rect } from './measures';
 import { Line, Plan, Street, depths, type Block, type District, type Lot } from './plan';
 
-/**
- * Un quartier qui grandit, pâté de maisons par pâté de maisons. De longues avenues se croisent de travers ;
- * entre elles, une rue sinueuse et sa ruelle. Un pâté déjà dessiné ne bouge plus jamais.
- */
+/** Un quartier qui grandit par pâtés de maisons : des avenues, et entre elles une rue sinueuse et sa ruelle. Un pâté déjà dessiné ne bouge plus. */
 
 /** Emprise réservée à un bâtiment, du trottoir vers le fond. */
 const PLOT = { half: 5.9, depth: 9.4 } as const;
@@ -27,7 +24,6 @@ export interface Grid {
   heart: Point;
   seed: number;
   node(i: number, j: number): Point;
-  /** Colonnes possibles. */
   columns: readonly [number, number];
   /** Avenue tracée à la règle. */
   straight(edge: Edge): boolean;
@@ -83,7 +79,6 @@ function outline({ x, z, yaw }: Pick<Lot, 'x' | 'z' | 'yaw'>): Point[] {
   return [-1, 0, 1].flatMap((a) => [0, 0.5, 1].map((b) => ({ x: x + a * PLOT.half * cos - b * PLOT.depth * sin, z: z - a * PLOT.half * sin - b * PLOT.depth * cos })));
 }
 
-/** Vrai si un terrain empiète sur un autre. */
 function clash(edge: readonly Point[], q: Pick<Lot, 'x' | 'z' | 'yaw'>): boolean {
   const [sin, cos] = [Math.sin(q.yaw), Math.cos(q.yaw)];
   return edge.some(({ x, z }) => {
@@ -200,8 +195,7 @@ export class Quarter {
       const main = add('m', path);
       ends.forEach(join);
       if (pattern !== 'hill') {
-        // La ruelle part du milieu de la rue, vers un des côtés restés libres : là où elle s'en écarte le plus
-        // franchement. À angle trop aigu, les deux rues n'en feraient qu'une.
+        // La ruelle part du milieu de la rue, là où elle s'en écarte le plus : à angle trop aigu, les deux n'en feraient qu'une.
         const choices = open.filter((side) => side !== from && side !== to).flatMap((side) => {
           const end = this.mouth(i, j, side);
           const target = this.road(end.edge).line.at(end.at);

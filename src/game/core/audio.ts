@@ -1,15 +1,14 @@
 import { SongPlayer, type Song } from './song';
 import type { ServiceId } from '../models/buildings';
-import { CITY_SONGS, periodAt, type Period } from './hours';
+import { CITY_SONGS, periodAt } from './hours';
 import { ROOM_SONGS } from './rooms';
 
 /** Sons et musique fabriqués à la volée : aucun fichier audio. */
 
-type Sound = 'step' | 'jump' | 'pick' | 'open' | 'close' | 'talk' | 'success' | 'splash' | 'quack' | 'build' | 'sniff' | 'paper' | 'whistle' | 'boom' | 'door' | 'thud' | 'rustle' | 'chain' | 'bell';
+type Sound = 'step' | 'jump' | 'pick' | 'open' | 'close' | 'talk' | 'success' | 'splash' | 'quack' | 'build' | 'sniff' | 'paper' | 'whistle' | 'boom' | 'door' | 'thud' | 'rustle' | 'chain' | 'bell' | 'turbo';
 
 /** Entre deux moments de la journée, la musique s'éteint pendant que la suivante arrive, en secondes. */
 const FADE = 5;
-/** En passant une porte, c'est plus rapide. */
 const DOOR_FADE = 1.6;
 
 export class GameAudio {
@@ -69,7 +68,6 @@ export class GameAudio {
     this.balance();
   }
 
-  /** Fenêtre cachée : silence. */
   suspend(quiet: boolean): void {
     this.quiet = quiet;
     if (!this.context) return;
@@ -136,6 +134,7 @@ export class GameAudio {
       case 'door': this.noise(0.12, 0.4, 420); this.tone(110, now, 0.1, 0.25, 'sine', 0.6); break;
       case 'chain': this.noise(0.03, 0.05, 3600); break;
       case 'bell': [0, 0.13].forEach((late) => { this.tone(2093, now + late, 0.5, 0.06); this.tone(3136, now + late, 0.35, 0.03); }); break;
+      case 'turbo': this.noise(0.5, 0.16, 1400); this.tone(180, now, 0.45, 0.1, 'triangle', 2.2); break;
       case 'thud': this.noise(0.18, 0.5, 300); this.tone(90, now, 0.14, 0.35, 'sine', 0.5); break;
       case 'build': [196, 262, 330, 392].forEach((f, i) => this.tone(f, now + i * 0.09, 0.2, 0.18, 'square', 1.02)); break;
     }
@@ -270,21 +269,19 @@ export class GameAudio {
     wind.gain.setTargetAtTime(effort ** 1.6 * 0.06, at, 0.25);
   }
 
-  /** Entre dans un lieu public, ou en sort. */
   enter(room: ServiceId | null): void {
     if (room === this.room) return;
+    if ([room, this.room].some((place) => place && ROOM_SONGS[place])) this.fade = DOOR_FADE;
     this.room = room;
-    this.fade = DOOR_FADE;
   }
 
-  /** Change de musique : un morceau, celle d'un moment de la journée ou d'un lieu, ou null pour suivre le jeu. */
-  setSong(song: Song | Period | ServiceId | null): void {
-    this.chosen = typeof song === 'string' ? { ...CITY_SONGS, ...ROOM_SONGS }[song] : song;
+  /** null : la musique suit de nouveau l'heure et le lieu. */
+  setSong(song: Song | null): void {
+    this.chosen = song;
     this.player?.stop();
     this.player = null;
   }
 
-  /** Ce que l'on entend en ce moment. */
   get playing(): Song | null {
     return this.player?.song ?? null;
   }
@@ -294,7 +291,7 @@ export class GameAudio {
     const { context, musicOutput } = this;
     if (!context || !musicOutput || !this.music || this.quiet || context.state !== 'running') return;
     // L'heure de l'ordinateur, même si le joueur garde sa ville de jour ou de nuit.
-    const song = this.chosen ?? (this.room ? ROOM_SONGS[this.room] : CITY_SONGS[periodAt(new Date().getHours())]);
+    const song = this.chosen ?? (this.room && ROOM_SONGS[this.room]) ?? CITY_SONGS[periodAt(new Date().getHours())];
     let wait = 0.3;
     if (this.player && this.player.song !== song) {
       this.player.stop(this.fade);

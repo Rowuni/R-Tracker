@@ -1,16 +1,13 @@
 import type { ServiceId } from '../models/buildings';
 import { BOULEVARD, FRONT, PLAZA, RING, ROAD, SIDEWALK, SLOT, doorstep, type Point, type Rect } from './measures';
+import { labBeside, type Lab } from './lab';
 import type { Lot, Plan } from './plan';
 import { Quarter, farGrid, nearGrid } from './quarter';
 
 export * from './measures';
 export type { Block, District, Lot, Plan, Street } from './plan';
 
-/**
- * Plan de la ville. Le centre ancien entoure la place, à l'origine. Une esplanade le relie au front de mer : la plage
- * à l'ouest, la jetée au milieu, le port à l'est. Autour, des avenues, et entre elles des rues qui serpentent.
- * À l'ouest, un pont prolonge le boulevard jusqu'à l'île d'en face, où s'installent les entreprises dont tout est fini.
- */
+/** Le centre ancien entoure la place, à l'origine. Au sud, la mer : plage à l'ouest, jetée au milieu, port à l'est. À l'ouest, un pont mène à l'île des entreprises dont tout est fini. */
 
 /** Les terrains de l'île d'en face se comptent à partir d'ici. */
 export const FAR_LOTS = 1_000_000;
@@ -42,6 +39,7 @@ export interface Layout {
   causeways: readonly Rect[];
   /** Tentes et feu de camp, au bord de l'eau, loin des immeubles. */
   camp: Rect;
+  lab: Lab | null;
 }
 
 export interface ServiceSite extends Point {
@@ -50,7 +48,7 @@ export interface ServiceSite extends Point {
 }
 
 const EDGE = PLAZA + ROAD + SIDEWALK + 1;
-/** La mairie dans l'axe de la place, les services autour, la maison devant le parc et l'atelier près du port. */
+/** La mairie dans l'axe de la place, les services autour. */
 export const SERVICE_SITES: readonly ServiceSite[] = [
   { id: 'hall', x: 0, z: -EDGE, yaw: 0 },
   { id: 'center', x: EDGE, z: 0, yaw: -Math.PI / 2 },
@@ -60,7 +58,6 @@ export const SERVICE_SITES: readonly ServiceSite[] = [
   { id: 'workshop', x: RING + SLOT * 2, z: BOULEVARD - FRONT, yaw: 0 },
 ];
 
-/** Parc de la maison, de la rue au boulevard. */
 export const PARK: Rect = { x: -57, z: 42.75, w: 52, d: 24 };
 export const POND = { x: -60, z: 43.5, r: 8 } as const;
 /** Allée plantée qui descend de la place à la mer. */
@@ -76,8 +73,7 @@ const RESERVED: readonly Rect[] = [
 ];
 
 export const QUARTERS = [new Quarter(nearGrid(RESERVED), 0), new Quarter(farGrid, FAR_LOTS)] as const;
-/** Taille d'une ville qui commence. */
-const FIRST: Size = [3, 1];
+export const FIRST: Size = [3, 1];
 
 /** Taille de la ville à chaque étape, en pâtés de maisons : un quart de plus à chaque fois. */
 export function grown(side: 0 | 1, needed: number): number {
@@ -88,8 +84,8 @@ export function grown(side: 0 | 1, needed: number): number {
 
 let drawn: Layout | null = null;
 
-export function createLayout([count, farCount]: Size = FIRST): Layout {
-  const id = `${count}:${farCount}`;
+export function createLayout([count, farCount]: Size = FIRST, withLab = false): Layout {
+  const id = `${count}:${farCount}${withLab ? ':lab' : ''}`;
   if (drawn?.id === id) return drawn;
   const near = QUARTERS[0].plan(count);
   const east = near.town.west - MARGIN - STRAIT - FAR_COAST;
@@ -98,8 +94,9 @@ export function createLayout([count, farCount]: Size = FIRST): Layout {
   const [start, end] = [near.town.west - MARGIN + BRIDGE_HEAD, east + FAR_COAST - BRIDGE_HEAD].map((x) => Math.round(x * 2) / 2);
   const road = (a: number, b: number): Rect => ({ x: (a + b) / 2, z: BOULEVARD, w: b - a, d: ROAD });
   const camp = Math.min(...far.nodes.filter((n) => Math.abs(n.z - BOULEVARD) < 1).map((n) => n.x)) + 26;
+  const lab = withLab ? labBeside(near.town.east) : null;
   drawn = {
-    id, near, far, town: near.town, lots: [...near.lots, ...far.lots],
+    id, near, far, lab, town: near.town, lots: [...near.lots, ...far.lots, ...(lab?.lots ?? [])],
     bridge: { x: (start + end) / 2, z: BOULEVARD, w: start - end, d: 11 },
     causeways: [road(start, near.gate.x + 1), road(far.gate.x - 1, end)],
     camp: { x: camp, z: BOULEVARD + 35, w: 26, d: 16 },
@@ -118,5 +115,4 @@ export const LIGHTHOUSE_AT = { x: 96.5, z: 109 } as const;
 export const QUAYS: readonly Rect[] = [PROMENADE, PORT, MOLE];
 export const DECKS: readonly Rect[] = [PIER, PIER_HEAD, ...MARINA];
 export const DECK_TOP = 0.1;
-/** Où s'arrête le bus du port. */
 export const PORT_STOP = { x: 39.5, z: 81.5 } as const;

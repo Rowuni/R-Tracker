@@ -62,7 +62,6 @@ export class MeshData {
     return this.order.values;
   }
 
-  /** Ajoute un sommet, et rend son numéro. */
   vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, r: number, g: number, b: number, code = 1): number {
     const { points, sides, tints } = this;
     points.room(3);

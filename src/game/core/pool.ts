@@ -70,7 +70,6 @@ class Pool {
     return { pool: this, sector, index };
   }
 
-  /** Place et taille d'un exemplaire. */
   matrixOf(sector: number, index: number): Float32Array {
     return this.cells.get(sector)?.matrices.slice(index * STRIDE, (index + 1) * STRIDE) ?? new Float32Array(STRIDE);
   }
@@ -197,12 +196,10 @@ export class Pools {
     pool.show(sector, index, on);
   }
 
-  /** Déplace ou déforme un seul exemplaire. */
   move({ pool, sector, index }: Copy, matrix: Matrix4): void {
     pool.move(sector, index, matrix);
   }
 
-  /** Oublie un secteur entier. */
   remove(sector: number): void {
     for (const [key, pool] of this.pools) {
       if (!pool.remove(sector)) continue;

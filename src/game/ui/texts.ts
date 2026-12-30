@@ -1,3 +1,4 @@
+import type { StopId } from '../world/buses';
 import type { Progress } from '@shared/progress';
 import { t } from '@/lib/i18n';
 import { pluralize } from '@/lib/format';
@@ -32,8 +33,20 @@ export const SERVICE_HINTS: Readonly<Record<ServiceId, string>> = {
 };
 export const PORT_NAME = t('Port');
 export const PORT_HINT = t('Importer, exporter, sauvegarder');
+export const MARKET_NAME = t('Marché de Châtaigne');
+export const MARKET_HINT = t('Des tenues et des fusées contre vos raisins');
 export const FAR_NAME = t('Île des Dossiers classés');
+
 export const FAR_HINT = t('Entreprises sans candidature en cours, camp au bord de l’eau');
+export const STOPS: Readonly<Record<StopId, { name: string; hint: string; icon: IconId }>> = {
+  hall: { name: t('Grand-place'), hint: t('Mairie, café et Poste'), icon: 'hall' },
+  center: { name: SERVICE_NAMES.center, hint: SERVICE_HINTS.center, icon: 'center' },
+  home: { name: SERVICE_NAMES.home, hint: SERVICE_HINTS.home, icon: 'home' },
+  beach: { name: t('Plage'), hint: t('Du sable, des parasols, rien à faire'), icon: 'beach' },
+  pier: { name: t('Jetée'), hint: t('Grande roue, glaces et voiliers'), icon: 'wheel' },
+  port: { name: PORT_NAME, hint: PORT_HINT, icon: 'port' },
+  far: { name: FAR_NAME, hint: FAR_HINT, icon: 'folder' },
+};
 
 export const FAR_CLOSED = t('Ouvre à la première candidature refusée ou abandonnée');
 
@@ -66,10 +79,9 @@ export const placeName = (place: Place, companies: readonly Company[]): string =
 
 export function targetName(target: Target, companies: readonly Company[]): string {
   if (!('spot' in target)) return placeName(target, companies);
-  return target.spot === 'port' ? PORT_NAME : FAR_NAME;
+  return { port: PORT_NAME, far: FAR_NAME, market: MARKET_NAME }[target.spot];
 }
 
-/** Ce que fera la touche d'action ici. */
 export function promptFor(action: Action, companies: readonly Company[], titleOf: (id: string) => string, labelOf: (status: string) => string): string {
   switch (action.type) {
     case 'enter': {
@@ -85,6 +97,7 @@ export function promptFor(action: Action, companies: readonly Company[], titleOf
     case 'plot': case 'bridge': return t('Lire la pancarte');
     case 'duckling': return t('Recueillir le caneton');
     case 'sleep': return t('Faire une sieste');
+    case 'bus': return t('Prendre le bus');
     case 'drive': return action.bike ? t('Enfourcher le vélo') : t('Prendre le volant');
     case 'garage': return action.riding ? (action.stored ? t('Échanger avec celui du garage') : t('Ranger au garage')) : action.stored ? t('Sortir du garage') : t('Garage vide');
   }
@@ -132,7 +145,6 @@ interface DialogueContext {
   ducklings: number;
   gift: boolean;
   applications: number;
-  /** Grappes encore en poche. */
   purse: number;
   /** Nom des touches du plan, du flair et de la vue. */
   keys: { map: string; sniff: string; view: string };

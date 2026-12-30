@@ -2,7 +2,7 @@ import { Color, Group, MathUtils, Mesh, PCFShadowMap, PerspectiveCamera, Plane, 
 import type { Company } from './companies';
 import { Actor } from './core/actor';
 import { GameAudio } from './core/audio';
-import { carBody, drive } from './core/drive';
+import { bikeTop, carBody, drive, FULL, SURGE, type Turbo, turbo } from './core/drive';
 import { Effects } from './core/effects';
 import { DASH, FLOAT, fly } from './core/flight';
 import { Input, type Command, type PadKey } from './core/input';
@@ -14,13 +14,15 @@ import { Notebook, notebookRect } from './core/notebook';
 import { PageHole } from './core/page-hole';
 import { ISO_FOV, ISO_PITCH, aside, blend, distanceOf, ease, facing, heightAt, nearestCorner, positionOf, readable, screenRect, turnBetween, type ScreenRect, type Shot, type Surface } from './core/shot';
 import { Trail } from './core/trail';
-import { BIKES, CAMARO, CARS } from './models/cars';
+import { BUS } from './models/bus';
+import { BIKES, CAMARO, CARS, RARES } from './models/cars';
 import { DUCKLING, HATS, HAT_AT, PROPELLER, PROPELLER_AT, foxRig } from './models/characters';
 import { ARROW } from './models/furniture';
 import type { Target } from './quests';
 import type { Save, TimeMode, ViewMode } from './save';
 import type { City } from './world/addresses';
-import { GARAGE_STOP } from './world/hub';
+import { ARRIVING, LEAVING, busAlong, doorAt, headingAt, laneAt, waitingAt, type BusStop, type StopId } from './world/buses';
+import { GARAGE_EXIT, GARAGE_STOP, MARKET_STOP, roomFor } from './world/hub';
 import { PORT_STOP, SERVICE_SITES, WATER_LEVEL, createLayout, doorstep, type Layout } from './world/layout';
 import { Room, type RoomData } from './world/room';
 import { Sky, Water } from './world/sky';
@@ -50,7 +52,6 @@ export interface EngineEvents {
   onDuckling(index: number): void;
   /** Le renard est arrivé là où menait la piste. */
   onArrive(): void;
-  /** Une entreprise vient de s'installer en ville. */
   onOpened(company: string): void;
   /** Manette, quand une fenêtre est ouverte. */
   onPad(key: PadKey): void;
@@ -58,11 +59,8 @@ export interface EngineEvents {
   onPadUsed(id: string): void;
   /** Demi-tour : l'eau est trop froide, le vent trop fort, ou l'autre île encore fermée. */
   onFar(why: Limit): void;
-  /** En vol, ou posé. */
   onFly(flying: boolean): void;
-  /** Au volant, à vélo, ou descendu. */
   onRide(riding: 'car' | 'bike' | null): void;
-  /** Ce que contient désormais le garage. */
   onGarage(kind: number | null): void;
   /** Nom de la rue où l'on vient d'entrer ; null ailleurs. */
   onStreet(name: string | null): void;
@@ -112,9 +110,28 @@ interface Ride {
   speed: number;
   steer: number;
   spin: number;
+  /** Vitesse de pointe du moment : celle d'un vélo dépend de la pente. */
+  top: number;
+  /** null : un vélo n'en a pas. */
+  turbo: Turbo | null;
   pitch: number;
   /** Dévers de la chaussée. */
   roll: number;
+}
+
+/** Un trajet en bus : on monte à un arrêt, le rideau tombe, et l'on descend à un autre. */
+interface Trip {
+  from: BusStop;
+  to: BusStop;
+  leg: 'leave' | 'arrive';
+  /** Secondes depuis le début de cette partie du trajet. */
+  time: number;
+  bus: Group;
+  /** Où se tenait le renard avant de monter. */
+  start: Point;
+  aboard: boolean;
+  /** Le renard est descendu : on joue, et le bus finit de s'éloigner. */
+  over: boolean;
 }
 
 /** Une ville entière : ce que l'on construit d'un bloc et que l'on échange. */
@@ -146,8 +163,8 @@ const PROLONG = 45;
 const SWIM = 3.8;
 /** Jusqu'où l'on s'éloigne du rivage à la nage, puis dans les airs, en mètres. */
 const [OFFSHORE, ALOFT] = [20, 75];
-/** Touche de saut encore tenue quand l'élan retombe sous cette vitesse : on décolle. */
-const LIFT_OFF = 3;
+/** Temps entre deux appuis sur la touche de saut pour s'envoler, en secondes. */
+const DOUBLE_TAP = 0.45;
 const JUMP = 8.6;
 const GRAVITY = 23;
 const RADIUS = 0.48;
@@ -191,9 +208,9 @@ export class Engine {
   private actor!: Actor;
   private outfit: Outfit | null = null;
   private hat: Group | null = null;
-  /** Hélice de la casquette, si le renard la porte. */
   private blades: Group | null = null;
   private flying = false;
+  private tappedAt = -Infinity;
   /** Recul de la caméra en vol, de 0 à 1. */
   private soar = 0;
   terrain!: Terrain;
@@ -217,6 +234,9 @@ export class Engine {
   private legEnd: Point | null = null;
   private ride: Ride | null = null;
   private garage: number | null;
+  private trip: Trip | null = null;
+  /** Voitures rares déjà demandées à la console : la suivante est l'autre. */
+  private shownRare = 0;
   /** Mètres roulés depuis le dernier cliquetis de la chaîne. */
   private chain = 0;
   readonly deeds: Deeds = { walked: 0, ran: 0, looked: 0, jumped: 0, sniffed: 0 };
@@ -237,6 +257,8 @@ export class Engine {
   private yaw = 0;
   private pitch = 0.27;
   private distance = 9.5;
+  /** Recul de la caméra, raccourci par les murs du garage. */
+  private leash = 9.5;
   /** Dans une pièce : autour de quoi tourne la caméra, et de combien. */
   private roomYaw = 0;
   private roomPitch = ROOM_PITCH;
@@ -259,6 +281,7 @@ export class Engine {
   private shot: Shot;
   private origin: Shot;
   private glide = 1;
+  private cinema: Shot | null = null;
   /** Page en place : de 0 (rangée) à 1 (lisible). */
   private shown = 0;
   private stale = false;
@@ -348,7 +371,12 @@ export class Engine {
       this.heading = save.position.yaw;
     }
     let world: World | null = null;
-    const job = this.construct(createLayout(city.size), companies, city, onProgress);
+    const layout = createLayout(city.size, city.lab);
+    if (layout.lab) {
+      this.player.set(layout.lab.plaza.x + 12, 0, layout.lab.plaza.z);
+      this.heading = Math.PI / 2;
+    }
+    const job = this.construct(layout, companies, city, onProgress);
     const whole = (function* build(): Job {
       world = yield* job;
     })();
@@ -378,7 +406,7 @@ export class Engine {
 
   private *construct(layout: Layout, companies: readonly Company[], { lots }: City, onProgress: (done: number) => void = () => undefined, shift = 0): Job<World> {
     const terrain = createTerrain(layout);
-    // Une partie enregistrée au large, sur l'île encore fermée, ou dans une ville qui a changé de forme, repart de la place.
+    // Position au large, sur l'île fermée, ou dans une ville qui a changé de forme : on repart de la place.
     if (!this.town && (terrain.shore(this.player.x, this.player.z) > 8 || (!this.city.open && this.player.x < layout.bridge.x))) {
       this.player.set(0, 0, 13);
       this.heading = Math.PI;
@@ -413,7 +441,7 @@ export class Engine {
     town.root.visible = sky.root.visible = water.mesh.visible = this.room === null;
   }
 
-  /** Dessine tout une fois, hors champ compris : textures, géométries et programmes partent vers la carte graphique avant de jouer. */
+  /** Dessine tout une fois, hors champ compris : la carte graphique a tout avant que l'on joue. */
   private async warm(): Promise<void> {
     const { scene, camera, renderer } = this;
     this.town.ghosts(true);
@@ -448,7 +476,7 @@ export class Engine {
     const [before, addresses] = [this.companies, this.city];
     this.companies = companies;
     this.city = city;
-    const layout = createLayout(city.size);
+    const layout = createLayout(city.size, city.lab);
     if (layout.id !== this.layout.id) {
       // Les anciennes entreprises d'abord : les nouvelles sortiront de terre une fois la ville échangée.
       const shift = layout.far.town.east - this.layout.far.town.east;
@@ -487,6 +515,7 @@ export class Engine {
       // L'île d'en face s'écarte quand la ville grandit : on se déplace avec elle.
       const follow = (p: Point) => { if (p.x < this.layout.town.west - 60) p.x += shift; };
       this.demolish();
+      this.endTrip();
       this.hopOff(false);
       if (!this.room) {
         follow(this.player);
@@ -526,7 +555,6 @@ export class Engine {
     this.settle();
   }
 
-  /** Pose le joueur au sol, hors des murs. */
   private settle(): void {
     // L'autre île vient de se refermer : une autre recherche, ou une base d'essai.
     if (!this.room && !this.city.open && this.player.x < this.layout.bridge.x) this.player.set(0, 0, 13);
@@ -539,7 +567,6 @@ export class Engine {
     this.focus.copy(this.player);
   }
 
-  /** Pelage, écharpe et couvre-chef. */
   wear({ hat, coat, scarf }: Outfit): void {
     const { outfit } = this;
     if (outfit && outfit.hat === hat && outfit.coat === coat && outfit.scarf === scarf) return;
@@ -622,7 +649,6 @@ export class Engine {
     if (!view && this.stale) this.rebuildRoom();
   }
 
-  /** Vue de dos ou isométrique. */
   setMode(mode: ViewMode): void {
     if (mode === this.mode) return;
     this.origin = this.shot;
@@ -758,7 +784,16 @@ export class Engine {
     if (this.ride) return { x: focus.x, y: focus.y + 1.6, z: focus.z, yaw: this.yaw, pitch: this.pitch, height: heightAt(Math.max(this.distance, CARS[this.ride.kind].bike ? 6.5 : 8.5), fov), fov };
     // En vol, un peu de recul : on voit la ville sous ses pattes.
     this.soar += ((this.flying ? 1 : 0) - this.soar) * Math.min(1, dt * 1.8);
-    return { x: focus.x, y: focus.y + 1.35, z: focus.z, yaw: this.yaw, pitch: this.pitch, height: heightAt(this.distance * (1 + this.soar * 0.35), fov), fov };
+    return { x: focus.x, y: focus.y + 1.35, z: focus.z, yaw: this.yaw, pitch: this.pitch, height: heightAt(this.leashed(dt, this.distance * (1 + this.soar * 0.35)), fov), fov };
+  }
+
+  /** Dans le garage, la caméra reste entre ses murs au lieu de les traverser. */
+  private leashed(dt: number, wanted: number): number {
+    const room = roomFor(this.player, this.focus.y + 1.35, this.yaw, this.pitch);
+    this.leash += (Math.min(wanted, room) - this.leash) * Math.min(1, dt * (room < Infinity ? 12 : 5));
+    // Dehors, le recul choisi s'applique tout de suite.
+    if (room === Infinity && wanted - this.leash < 0.05) this.leash = wanted;
+    return this.leash;
   }
 
   private isoShot(dt: number, dyaw: number, dzoom: number): Shot {
@@ -851,11 +886,11 @@ export class Engine {
   }
 
   /** Fait apparaître une voiture ou un vélo devant le renard, pour la console. */
-  summon(what: 'car' | 'camaro' | 'bike'): boolean {
+  summon(what: 'car' | 'camaro' | 'bike' | 'rare'): boolean {
     if (this.room || this.ride) return false;
     const { x, z } = this.player;
     const [ux, uz] = [Math.sin(this.heading), Math.cos(this.heading)];
-    const kind = what === 'camaro' ? CAMARO : what === 'bike' ? BIKES[Math.floor(Math.random() * BIKES.length)] : Math.floor(Math.random() * CAMARO);
+    const kind = what === 'camaro' ? CAMARO : what === 'bike' ? BIKES[Math.floor(Math.random() * BIKES.length)] : what === 'rare' ? RARES[1 + (this.shownRare++ % (RARES.length - 1))] : Math.floor(Math.random() * CAMARO);
     const away = what === 'bike' ? 2.6 : 4.5;
     this.town.park({ x: x + ux * away, z: z + uz * away, yaw: this.heading + Math.PI / 2, kind }, true);
     this.effects.puff(x + ux * away, 0.5, z + uz * away, 0xffffff, 20);
@@ -867,7 +902,10 @@ export class Engine {
     return this.ride?.speed ?? 0;
   }
 
-  /** Le pont mène à l'autre île. */
+  get turbo(): Turbo | null {
+    return this.ride?.turbo ?? null;
+  }
+
   get open(): boolean {
     return this.city.open;
   }
@@ -890,7 +928,6 @@ export class Engine {
     return this.target && this.locate(this.target);
   }
 
-  /** Grappes et canetons qui restent à trouver. */
   get finds(): readonly Find[] {
     return this.town.finds;
   }
@@ -901,17 +938,16 @@ export class Engine {
   }
 
   private doorOf(place: Place): { x: number; z: number; yaw: number } | null {
-    const site = 'service' in place ? SERVICE_SITES.find((s) => s.id === place.service) : this.town.lotOf(place.company);
+    const site = 'service' in place ? (this.layout.lab?.services ?? SERVICE_SITES).find((s) => s.id === place.service) : this.town.lotOf(place.company);
     return site ? { ...doorstep(site.x, site.z, site.yaw, 3), yaw: site.yaw } : null;
   }
 
   locate(target: Target): { x: number; z: number } | null {
     if (!('spot' in target)) return this.doorOf(target);
     // Le bus de l'île d'en face s'arrête au bout du pont.
-    return target.spot === 'port' ? PORT_STOP : { x: this.layout.far.gate.x - 4, z: this.layout.bridge.z + 5 };
+    return target.spot === 'port' ? PORT_STOP : target.spot === 'market' ? MARKET_STOP : { x: this.layout.far.gate.x - 4, z: this.layout.bridge.z + 5 };
   }
 
-  /** Trace le chemin vers ce lieu, ou l'efface. */
   guide(target: Target | null): void {
     if (JSON.stringify(target) === JSON.stringify(this.target)) return;
     this.target = target;
@@ -929,7 +965,6 @@ export class Engine {
     this.legEnd = null;
   }
 
-  /** Éclaire un succès dans la vitrine. */
   highlight(id: string | null): void {
     this.room?.highlight(id);
   }
@@ -969,7 +1004,7 @@ export class Engine {
     line.update(this.time, player);
   }
 
-  /** Cherche la prochaine étape du chemin ; la recherche s'étale sur plusieurs images, l'ancienne traînée reste en attendant. */
+  /** La recherche s'étale sur plusieurs images ; l'ancienne traînée reste en attendant. */
   private lay(goal: Point, extend: boolean): void {
     const { line, player, zone } = this;
     const use = this.ride ? 'drive' : 'line';
@@ -992,6 +1027,7 @@ export class Engine {
 
   travel(target: { x: number; z: number; yaw?: number }): void {
     this.fade(() => {
+      this.endTrip();
       this.hopOff(false);
       this.setFlying(false);
       this.closeRoom();
@@ -1105,8 +1141,8 @@ export class Engine {
     });
   }
 
-  /** Retour à la case départ, sans rideau : la partie recommence. */
   goHome(): void {
+    this.endTrip();
     this.hopOff(false);
     this.setFlying(false);
     this.closeRoom();
@@ -1114,7 +1150,6 @@ export class Engine {
     this.heading = Math.PI;
   }
 
-  /** Dormir : la nuit passe, ou le jour. */
   sleep(): void {
     this.fade(() => {
       this.hour = this.hour >= 7 && this.hour < 20 ? 21.5 : 8;
@@ -1130,6 +1165,11 @@ export class Engine {
 
   private command(command: Command): void {
     this.audio.unlock();
+    if (this.travelling) {
+      // Pressé : un appui passe la fin de l'animation.
+      if (command === 'interact' || command === 'jump' || command === 'menu') this.hurry();
+      return;
+    }
     if (command === 'interact') this.interact();
     else if (command === 'jump') this.jump();
     else if (command === 'sniff') this.sniff();
@@ -1145,20 +1185,161 @@ export class Engine {
   }
 
   private jump(): void {
-    if (this.paused || this.noclip) return;
-    if (this.ride || (!this.grounded && !this.swimming)) return;
+    if (this.paused || this.noclip || this.ride) return;
+    const twice = this.time - this.tappedAt < DOUBLE_TAP;
+    this.tappedAt = twice ? -Infinity : this.time;
+    // Deux appuis rapprochés, et l'hélice démarre : un simple saut ne fait jamais décoller.
+    if (twice && this.blades && !this.flying && !this.room && !this.swimming && !this.grounded) {
+      this.velocity.y = Math.max(this.velocity.y, 3);
+      this.setFlying(true);
+      return;
+    }
+    if (!this.grounded && !this.swimming) return;
     this.deeds.jumped++;
     this.velocity.y = this.swimming ? JUMP * 0.9 : JUMP;
     this.grounded = false;
     this.audio.play('jump');
   }
 
-  /** Monte en voiture. */
+  /** Dans le bus, ou en train d'y monter ou d'en descendre. */
+  private get travelling(): boolean {
+    return this.trip !== null && !this.trip.over;
+  }
+
+  /** Prend le bus à l'arrêt le plus proche, jusqu'à celui-ci. */
+  takeBus(to: StopId): void {
+    const { player, town } = this;
+    const away = (stop: BusStop) => Math.hypot(stop.x - player.x, stop.z - player.z);
+    const [from] = [...town.stops].sort((a, b) => away(a) - away(b));
+    const target = town.stops.find((stop) => stop.id === to);
+    if (!target || this.room || this.transition || this.travelling) return;
+    if (this.calm.matches || away(from) > 8) {
+      this.travel({ ...waitingAt(target), yaw: target.yaw });
+      return;
+    }
+    this.hopOff(false);
+    this.setFlying(false);
+    this.endTrip();
+    const bus = this.kit.object(BUS, { voxel: 0.125 }, 'bus');
+    this.scene.add(bus);
+    this.trip = { from, to: target, leg: 'leave', time: 0, bus, start: { x: player.x, z: player.z }, aboard: false, over: false };
+    this.walkTo = null;
+    this.velocity.set(0, 0, 0);
+    this.setSpot(null);
+    this.film(from);
+    this.rideBus(0);
+  }
+
+  /** Cadre l'arrêt depuis le trottoir, un peu en avant : on voit venir le bus, et qui y monte. */
+  private film(stop: BusStop | null): void {
+    this.origin = this.shot;
+    this.glide = 0;
+    if (!stop) {
+      this.cinema = null;
+      return;
+    }
+    const [middle, heading] = [doorstep(stop.x, stop.z, stop.yaw, stop.lane * 0.55), headingAt(stop)];
+    const y = this.town.ground(stop.x, stop.z) + 1.3;
+    if (this.mode === 'iso') this.cinema = { ...middle, y, yaw: this.isoYaw, pitch: ISO_PITCH, height: 17, fov: ISO_FOV };
+    else this.cinema = { ...middle, y, yaw: Math.atan2(Math.sin(heading) - Math.sin(stop.yaw) * 0.42, Math.cos(heading) - Math.cos(stop.yaw) * 0.42), pitch: 0.17, height: this.aspect < 1 ? 11 : 7.6, fov: FOV };
+  }
+
+  private hurry(): void {
+    const { trip } = this;
+    if (!trip || this.transition) return;
+    if (trip.leg === 'leave') this.cross(trip);
+    else trip.time = Math.max(trip.time, ARRIVING.come + ARRIVING.wait);
+  }
+
+  /** Le rideau tombe, et se relève à l'autre arrêt. */
+  private cross(trip: Trip): void {
+    const { to } = trip;
+    this.fade(() => {
+      trip.leg = 'arrive';
+      trip.time = 0;
+      trip.aboard = true;
+      const door = doorAt(to);
+      this.player.set(door.x, this.town.ground(door.x, door.z), door.z);
+      this.focus.copy(this.player);
+      this.lineStale = true;
+      this.film(to);
+      this.glide = 1;
+      this.rideBus(0);
+    }, () => {
+      const near = this.town.sectors.ready(this.player, ARRIVAL);
+      if (!near) this.town.sectors.stream(this.player, 40);
+      return near;
+    });
+  }
+
+  private endTrip(): void {
+    if (!this.trip) return;
+    this.scene.remove(this.trip.bus);
+    this.trip = null;
+    this.cinema = null;
+    this.audio.engine(null);
+  }
+
+  /** Une image du trajet : la place du bus, et celle du renard qui y monte ou en descend. */
+  private rideBus(dt: number): void {
+    const { trip, player } = this;
+    if (!trip) return;
+    // Derrière le rideau, le bus attend que la ville soit prête.
+    if (!(trip.leg === 'arrive' && this.transition)) trip.time += dt;
+    const leaving = trip.leg === 'leave';
+    const [stop, timing] = leaving ? [trip.from, LEAVING] : [trip.to, ARRIVING];
+    const along = busAlong(trip.time, timing);
+    const at = laneAt(stop, along);
+    const pace = dt > 0 ? Math.hypot(at.x - trip.bus.position.x, at.z - trip.bus.position.z) / dt : 0;
+    trip.bus.position.set(at.x, this.town.ground(at.x, at.z), at.z);
+    trip.bus.rotation.y = headingAt(stop);
+    this.audio.engine(Math.min(1, pace / 34), false);
+    const { come, wait, go } = timing;
+    if (trip.over) {
+      if (trip.time > come + wait + go) this.endTrip();
+      return;
+    }
+    const step = MathUtils.clamp((trip.time - come - 0.1) / (wait - 0.35), 0, 1);
+    const door = doorAt(stop);
+    const [a, b] = leaving ? [trip.start, door] : [door, waitingAt(stop)];
+    const before = { x: player.x, z: player.z };
+    player.x = MathUtils.lerp(a.x, b.x, step);
+    player.z = MathUtils.lerp(a.z, b.z, step);
+    player.y += (this.town.ground(player.x, player.z) - player.y) * Math.min(1, dt * 16 || 1);
+    const walking = step > 0 && step < 1;
+    // Descendu, il se tourne le long du trottoir : la caméra ne finit pas derrière l'abri.
+    const wanted = walking ? Math.atan2(b.x - a.x, b.z - a.z) : leaving ? stop.yaw : headingAt(stop);
+    this.heading += turnBetween(this.heading, wanted) * Math.min(1, dt * 9);
+    this.pace = walking && dt > 0 ? Math.min(WALK, Math.hypot(player.x - before.x, player.z - before.z) / dt) : 0;
+    this.grounded = true;
+    this.swimming = false;
+    // Il disparaît sur la marche, avant de traverser la carrosserie.
+    const aboard = leaving ? step > 0.8 : step < 0.2;
+    if (aboard !== trip.aboard) {
+      trip.aboard = aboard;
+      this.audio.play('door');
+      if (!aboard) this.trail.length = 0;
+      this.followers.forEach((duck) => {
+        duck.root.visible = !aboard;
+        if (!aboard) duck.root.position.copy(player);
+      });
+    }
+    if (leaving) {
+      if (trip.time > come + wait + go * 0.6 && !this.transition) this.cross(trip);
+    } else if (trip.time >= come + wait) {
+      trip.over = true;
+      this.heading = headingAt(stop);
+      this.yaw = this.heading + Math.PI;
+      this.lineStale = true;
+      this.film(null);
+    }
+  }
+
   private hopIn(id: string): void {
     const parked = this.town.unpark(id);
     if (!parked) return;
     const { kind, x, z, yaw } = parked;
-    const { body, wheel, voxel, axle, seat, bike } = CARS[kind];
+    const { body, wheel, voxel, axle, seat, bike, top } = CARS[kind];
     const root = new Group();
     root.rotation.order = 'YXZ';
     root.add(this.kit.object(body, { voxel }, `body:${kind}`));
@@ -1171,7 +1352,7 @@ export class Engine {
     }));
     this.setFlying(false);
     this.scene.add(root);
-    this.ride = { kind, root, wheels, speed: 0, steer: 0, spin: 0, pitch: 0, roll: 0 };
+    this.ride = { kind, root, wheels, top, turbo: bike ? null : FULL, speed: 0, steer: 0, spin: 0, pitch: 0, roll: 0 };
     this.player.set(x, this.town.ground(x, z), z);
     this.heading = yaw;
     this.pace = 0;
@@ -1229,10 +1410,13 @@ export class Engine {
       this.town.setGarage(this.garage);
       this.events.onGarage(this.garage);
       this.player.set(GARAGE_STOP.x, 0, GARAGE_STOP.z + 0.6);
-      this.heading = 0;
-      this.yaw = Math.PI;
-      if (garage !== null) this.hopIn(this.town.park({ x: GARAGE_STOP.x, z: GARAGE_STOP.z + 0.6, yaw: 0, kind: garage }, true));
-      else this.settle();
+      this.heading = Math.PI;
+      this.yaw = 0;
+      if (garage !== null) {
+        // Dans la rue, prêt à partir : devant la porte, la caméra se retrouverait dans le garage.
+        this.hopIn(this.town.park({ ...GARAGE_EXIT, kind: garage }, true));
+        this.yaw = this.heading + Math.PI;
+      } else this.settle();
       this.focus.copy(this.player);
     });
   }
@@ -1365,7 +1549,10 @@ export class Engine {
     this.kit.time.value = this.time;
     if (this.roomKit) this.roomKit.time.value = this.time;
     this.tick(dt);
-    if (!this.transition) this.move(dt);
+    if (this.trip) this.rideBus(dt);
+    // La manette ne se lit qu'en la demandant.
+    if (this.travelling) this.input.read();
+    if (!this.transition && !this.travelling) this.move(dt);
     if (this.room) this.room.update(dt, this.time, this.player);
     else this.town.update(dt, this.time, this.player, this.ride?.speed ?? 0);
     this.placeActors(dt);
@@ -1395,7 +1582,6 @@ export class Engine {
     this.events.onStreet(street);
   }
 
-  /** Les rues habitées, pour le plan. */
   get streets(): Town['named'] {
     return this.town.named;
   }
@@ -1409,12 +1595,28 @@ export class Engine {
     else this.hour = (this.hour + (dt * 24) / DAY_LENGTH) % 24;
   }
 
+  /** Pente du sol dans cette direction : positive si l'on monte. */
+  private gradeAt({ x, z }: Point, heading: number): number {
+    const [ux, uz] = [Math.sin(heading) * 2, Math.cos(heading) * 2];
+    return (this.terrain.relief(x + ux, z + uz) - this.terrain.relief(x - ux, z - uz)) / 4;
+  }
+
   /** Au volant : gaz, frein, volant, et des murs qui arrêtent. */
   private steer(dt: number, ride: Ride): void {
     const { x: turn, y: gas } = this.input.read();
     const car = CARS[ride.kind];
     const p = this.player;
-    const next = drive({ heading: this.heading, speed: ride.speed, steer: ride.steer }, { gas, turn }, car, dt);
+    if (car.bike) ride.top += (bikeTop(this.gradeAt(p, this.heading)) - ride.top) * Math.min(1, dt * 1.6);
+    if (ride.turbo) {
+      const before = ride.turbo.on;
+      ride.turbo = turbo(ride.turbo, gas > 0 && this.input.boosting, dt);
+      if (ride.turbo.on && !before) this.audio.play('turbo');
+      // La pointe monte vite, et retombe en douceur une fois la réserve vide.
+      const goal = car.top * (ride.turbo.on ? SURGE.top : 1);
+      ride.top += (goal - ride.top) * Math.min(1, dt * (goal > ride.top ? 4 : 0.9));
+    }
+    const boosted = ride.turbo?.on ? car.push * SURGE.push : car.push;
+    const next = drive({ heading: this.heading, speed: ride.speed, steer: ride.steer }, { gas, turn }, { ...car, top: ride.top, push: boosted }, dt);
     const [ux, uz] = [Math.sin(next.heading), Math.cos(next.heading)];
     const to = { x: p.x + ux * next.speed * dt, z: p.z + uz * next.speed * dt };
     const body = carBody(car);
@@ -1424,7 +1626,7 @@ export class Engine {
     const ahead = Math.sign(next.speed || 1) * car.length * 0.5;
     const [ground, edge] = [this.town.ground(pushed.x, pushed.z), this.town.ground(pushed.x + ux * ahead, pushed.z + uz * ahead)];
     // Ni dans l'eau, ni contre une falaise.
-    const stopped = !this.noclip && (Math.min(ground, edge) < WATER_LEVEL + 0.2 || Math.max(ground, edge) - p.y > 1.1);
+    const stopped = !this.noclip && (Math.min(ground, edge) < WATER_LEVEL + 0.2 || Math.max(ground, edge) - Math.max(p.y, this.town.ground(p.x, p.z)) > 1.1);
     // Un buisson freine à peine.
     let speed = next.speed * 0.95 ** crushed;
     if (stopped) speed *= -0.25;
@@ -1441,7 +1643,7 @@ export class Engine {
       p.z = pushed.z;
       this.heading = next.heading;
     }
-    p.y += (Math.max(ground, this.town.colliders.floor(p.x, p.y, p.z, 0.6)) - p.y) * Math.min(1, dt * 11);
+    p.y += (Math.max(ground, this.town.colliders.floor(p.x, p.y, p.z, 0.6)) - p.y) * Math.min(1, dt * (11 + Math.abs(speed)));
     const [front, back] = [1, -1].map((s) => this.town.ground(p.x + ux * s * car.axle.front, p.z + uz * s * car.axle.front));
     ride.pitch += (Math.atan2(back - front, car.axle.front * 2) - ride.pitch) * Math.min(1, dt * 7);
     const [left, right] = [1, -1].map((s) => this.town.ground(p.x + uz * s * car.axle.x, p.z - ux * s * car.axle.x));
@@ -1463,6 +1665,7 @@ export class Engine {
     }
     // Démarrage en trombe, ou virage serré : un peu de fumée.
     if (car.muscle && ((gas > 0 && speed > 0.5 && speed < 9) || (Math.abs(turn) > 0.5 && speed > 15))) this.effects.puff(p.x - ux * 1.9, p.y, p.z - uz * 1.9, 0xe9e6df, 2);
+    if (ride.turbo?.on) for (const s of [-0.45, 0.45]) this.effects.puff(p.x - ux * car.length * 0.52 + uz * s, p.y + 0.15, p.z - uz * car.length * 0.52 - ux * s, Math.random() < 0.5 ? 0xffb347 : 0x7fd0ff, 1);
     this.audio.engine(Math.min(1, Math.abs(speed) / car.top), car.muscle);
   }
 
@@ -1532,7 +1735,6 @@ export class Engine {
     this.harvest();
   }
 
-  /** Croque les raisins à portée de museau. */
   private harvest(): void {
     if (this.room) return;
     const { x, y, z } = this.player;
@@ -1543,7 +1745,6 @@ export class Engine {
     this.events.onGrapes(index);
   }
 
-  /** On regarde la personne à qui l'on parle. */
   private faceSpeaker(dt: number, id: string): void {
     const spot = this.zone.spots.find((s) => s.id === id);
     if (!spot) return;
@@ -1620,7 +1821,6 @@ export class Engine {
       this.hover(dt);
       return;
     }
-    if (this.blades && !this.flying && !this.room && !this.grounded && !this.swimming && this.velocity.y < LIFT_OFF && this.input.holds('jump')) this.setFlying(true);
     if (this.flying) {
       this.glideOn(dt);
       return;
@@ -1729,6 +1929,7 @@ export class Engine {
       }
     }
     if (best?.action.type === 'garage') best = this.town.garageSpot(this.ride !== null);
+    if (this.travelling) best = null;
     this.setSpot(this.paused || this.transition ? null : best);
     this.marker.visible = best?.marker !== undefined && !this.view && !this.ride;
     if (best?.marker !== undefined) {
@@ -1765,7 +1966,7 @@ export class Engine {
   private look(dt: number): void {
     // Au volant, la caméra reste accrochée : à trente mètres par seconde, elle prendrait trop de retard.
     this.focus.lerp(this.player, Math.min(1, dt * (this.ride ? 9 + Math.abs(this.ride.speed) * 1.2 : 9)));
-    const base = this.base(dt);
+    const base = this.cinema ?? this.base(dt);
     this.glide = Math.min(1, this.glide + dt / GLIDE);
     const page = this.view?.kind === 'page';
     this.shown = page ? Math.max(this.shown, Math.min(1, this.glide)) : Math.max(0, this.shown - dt * 4);
@@ -1788,7 +1989,7 @@ export class Engine {
       this.town.frame(camera, this.player, shot.yaw);
     }
     // Trop près, on verrait l'intérieur du renard.
-    this.actor.root.visible = !this.tooClose && camera.position.distanceTo(this.player) > 1.35;
+    this.actor.root.visible = !this.tooClose && !this.trip?.aboard && camera.position.distanceTo(this.player) > 1.35;
 
     const { wall, hole } = this;
     if (wall) {

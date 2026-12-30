@@ -17,7 +17,6 @@ interface ConsoleProps {
   onClose: () => void;
 }
 
-/** Commandes déjà tapées, gardées tant que l'application est ouverte. */
 const history: string[] = [];
 
 export function Console({ lines, onRun, onClose }: ConsoleProps) {

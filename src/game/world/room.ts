@@ -9,7 +9,7 @@ import { box, hash, mix, pick, seedOf, type Model } from '../core/model';
 import { NavGrid, type Point } from '../core/nav';
 import type { Surface } from '../core/shot';
 import { critter, type Species } from '../models/characters';
-import { INTERIORS } from '../models/industry-interiors';
+import { INTERIORS, accentOf } from '../models/industry-interiors';
 import { PAW_MUG } from '../models/mochi';
 import type { ServiceId } from '../models/buildings';
 import {
@@ -33,7 +33,6 @@ const RECEPTION: readonly Species[] = ['cat', 'bear', 'panda', 'rabbit', 'pengui
 export interface RoomData {
   columns: readonly Column[];
   triage: number;
-  /** Candidatures prêtes, à envoyer. */
   ready: number;
   reminders: number;
   /** Envoyées, réponses, entretiens, propositions, acceptées. */
@@ -69,7 +68,6 @@ export class Room implements Zone {
   readonly depth: number;
   private readonly kit: Kit;
   private readonly data: RoomData;
-  /** Bureau de chaque candidature. */
   readonly desks = new Map<string, Point>();
   private readonly walls: Readonly<Record<'north' | 'south' | 'west' | 'east', Wall>>;
   private opened = false;
@@ -78,7 +76,6 @@ export class Room implements Zone {
   private readonly pads: Group[] = [];
   private readonly emblems: Group[] = [];
   private readonly hosts: Actor[] = [];
-  /** Grains de poussière en suspension. */
   private readonly motes: Group[] = [];
   private readonly plates: Nameplate[] = [];
   private readonly sun = new DirectionalLight(0xfff0d8, 2.1);
@@ -263,7 +260,6 @@ export class Room implements Zone {
     this.solid(SOFA, 5.9, 1.4, 1.1, 2.7, 0.7, -Math.PI / 2);
     this.put(RUG(0xd9805f, 4.6, 3.2), 0.4, 1);
     this.solid(TABLE, 3.9, 1.4, 1.2, 1.2, 0.9);
-    // Tableau de bord, sur le mur de gauche
     const side = -this.width / 2;
     this.put([
       ...notes(0, 0, SMALL_BOARD.width, SMALL_BOARD.height),
@@ -301,7 +297,6 @@ export class Room implements Zone {
     this.put(RUG(0x2f9e8f, 4, 3), 0, 1.6);
   }
 
-  /** Entoure un succès dans la vitrine. */
   highlight(id: string | null): void {
     if (!this.frame) return;
     const { object, back, x } = this.frame;
@@ -371,7 +366,6 @@ export class Room implements Zone {
     this.solid(STOOL, -2.8, 2.2, 0.5, 0.5, 0.6);
     this.solid(PLANT, 5.8, -3.7, 0.7, 0.7, 1);
     this.solid(PLANT_LAMP, 5.7, 3.4, 0.4, 0.4, 2);
-    // Sa tasse, sur le comptoir
     this.put(PAW_MUG, -3.25, back + 1.95, 0.5, COUNTER, this.root);
   }
 
@@ -392,11 +386,11 @@ export class Room implements Zone {
   private company(company: Company): void {
     const seed = seedOf(company.key);
     const walls = [0xf4e2c3, 0xdcebe6, 0xe5e2f3, 0xf7dcd0, 0xe3edf7];
-    const accents = [0x3f8f8a, 0xc24a35, 0x3c78c8, 0x7a5bb0, 0xb8741e];
     const { silent, industry } = company;
     const decor = industry && INTERIORS[industry];
     const faded = (color: number) => (silent ? mix(color, 0x8f8a80, 0.55) : color);
-    const accent = faded(decor?.accent ?? accents[(seed >>> 3) % accents.length]);
+    // Une entreprise connue garde ses couleurs à l'intérieur.
+    const accent = faded(accentOf(company));
     this.shell(faded(decor?.floor ?? pick([0xc99a62, 0xb9c0c8, 0xa8785a], (seed % 97) / 97)), faded(decor?.wall ?? walls[seed % walls.length]), accent, decor?.style ?? (seed % 2 ? 'planks' : 'tiles'));
     const back = -this.depth / 2;
     const side = this.width / 2;

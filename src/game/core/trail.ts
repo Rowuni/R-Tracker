@@ -11,7 +11,6 @@ const UP = new Vector3(0, 1, 0);
 export class Trail {
   readonly object = new InstancedMesh(new BoxGeometry(0.26, 0.05, 0.52), new MeshBasicMaterial({ color: 0xffc22e }), MAX);
   private marks: { at: Vector3; turn: Quaternion }[] = [];
-  /** Bout de la piste posée. */
   end: Point | null = null;
   private readonly matrix = new Matrix4();
   private readonly scale = new Vector3();

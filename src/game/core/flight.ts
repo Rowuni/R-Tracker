@@ -14,10 +14,7 @@ export const CEILING = 60;
 /** En vol, le ventre ne frôle pas les pavés. */
 const CLEARANCE = 0.7;
 
-/**
- * Une image de vol. `climb` : 1 monte, -1 descend, 0 garde la hauteur. `floor` : ce qui porte, sol ou toit ; `water` :
- * le niveau de l'eau. `landed` : les pattes touchent, ou le renard tombe à l'eau.
- */
+/** `climb` : 1 monte, -1 descend, 0 garde la hauteur. `floor` : ce qui porte. `landed` : posé, ou tombé à l'eau. */
 export function fly({ y, speed }: Flight, climb: number, floor: number, water: number, dt: number): Flight & { landed: boolean } {
   const wanted = climb > 0 ? CLIMB : climb < 0 ? -SINK : 0;
   let next = speed + (wanted - speed) * Math.min(1, dt * 6);

@@ -81,7 +81,7 @@ const VOXEL_FRAGMENT = /* glsl */ `
   diffuseColor.rgb *= 1.0 - 0.13 * smoothstep(0.84, 0.98, edge) * detail;
 `;
 
-/** La matière de chaque cube est dans `vColor.a`. Le jour, une vitre reflète le ciel ; la nuit, elle prend la couleur de la pièce. */
+/** Matière dans `vColor.a` : le jour, une vitre reflète le ciel ; la nuit, elle s'éclaire. */
 const COLORS = /* glsl */ `
   diffuseColor.rgb *= vColor.rgb;
   if (vColor.a > 0.8) {${VOXEL_FRAGMENT}}
@@ -132,7 +132,6 @@ export class Kit {
     this.cache.set(key, { geometry, light, grid: null, footings });
   }
 
-  /** Emprise au sol d'un modèle, tirée de ses cubes. */
   footings(model: Model, options: KitOptions, key: string): readonly Footing[] {
     return this.shape(model, options, key).footings;
   }
@@ -161,11 +160,7 @@ export class Kit {
     return recipe ? this.create(recipe) : material.clone();
   }
 
-  /**
-   * Rend un objet entier plus ou moins transparent. Sa profondeur est dessinée d'abord :
-   * on voit à travers lui, pas ses faces cachées. `order` : du plus loin au plus proche, sinon la
-   * profondeur du premier effacerait d'un coup ce qui se trouve derrière.
-   */
+  /** Sa profondeur est dessinée d'abord : on voit à travers l'objet, pas ses faces cachées. `order` : du plus loin au plus proche. */
   fade(object: Object3D, opacity: number, order = 0): void {
     let ghost = this.ghosts.get(object);
     if (opacity >= 1) {

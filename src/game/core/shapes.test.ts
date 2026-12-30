@@ -92,6 +92,12 @@ describe('obstacles', () => {
     expect(colliders.free(12, 0, 0, 0.3)).toBe(true);
   });
 
+  it('arrêtent une voiture lancée à pleine vitesse, même en un seul grand pas', () => {
+    const { colliders } = wall();
+    expect(colliders.advance({ x: 0, z: -4 }, 0, { x: 0, z: 6 }, 0).z).toBeLessThan(0);
+    expect(colliders.advance({ x: 8, z: -4 }, 0, { x: 8, z: 6 }, 0)).toEqual({ x: 8, z: 6 });
+  });
+
   it('disparaissent une fois retirés', () => {
     const { colliders, box: added } = wall();
     colliders.remove(added);

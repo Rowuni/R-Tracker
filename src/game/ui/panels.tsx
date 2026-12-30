@@ -1,4 +1,4 @@
-import { CalendarPlus, Check, DoorOpen, ExternalLink, FileText, Lock, MailCheck, Send } from 'lucide-react';
+import { ArrowRight, Check, ExternalLink, FileText, Lock, MailCheck, MapPin, Send } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { toLocalISODateTime, todayISO } from '@shared/dates';
 import { isUnlocked, type Progress } from '@shared/progress';
@@ -11,7 +11,6 @@ import { ACHIEVEMENT_GROUPS, ACHIEVEMENT_LABELS } from '@/lib/achievements';
 import { cn } from '@/lib/cn';
 import { formatDate, formatDue, formatNumber, pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import { WORK_MODE_LABELS } from '@/lib/labels';
 import { useAddEvent, useApplications, usePipeline, useUpdateApplication } from '@/lib/queries';
 import type { Company } from '../companies';
 import type { IconId } from '../core/bitmap';
@@ -19,9 +18,11 @@ import { COATS, HATS, SCARVES, type CoatId, type HatId, type ScarfId } from '../
 import { TROPHY_ICONS } from '../models/showcase';
 import { readyToSend } from '../quests';
 import { ALL_HATS, HAT_RULES, WARES, hatUnlocked, purse, type Save, type Ware, type WareId } from '../save';
+import { STOP_IDS, type StopId } from '../world/buses';
 import { signOf, useDevice } from './device';
+import { Dossier } from './dossier';
 import { PixelIcon } from './pixels';
-import { COAT_NAMES, FOLDER_NAMES, HAT_NAMES, PANEL_NAMES, SCARF_NAMES, hatRule, wareText, type Folder } from './texts';
+import { COAT_NAMES, FAR_CLOSED, FOLDER_NAMES, HAT_NAMES, PANEL_NAMES, SCARF_NAMES, STOPS, hatRule, wareText, type Folder } from './texts';
 
 const HAT_IDS = Object.keys(HAT_RULES) as HatId[];
 const COAT_IDS = Object.keys(COATS) as CoatId[];
@@ -48,7 +49,6 @@ const MOVED: Readonly<Record<Folder, string>> = {
   abandoned: t('Le bureau est libéré. Ce dossier vous attend à l’accueil, parmi les abandonnés.'),
 };
 
-/** Ce que l'entreprise a sur vous : ses offres, et le prochain geste pour chacune. */
 export function CompanyPanel({ company, folder, selected, onSelect, onApply, onSheet }: CompanyPanelProps) {
   const applications = inFolder(company, folder);
   const app = dossierOf(company, folder, selected);
@@ -70,66 +70,7 @@ export function CompanyPanel({ company, folder, selected, onSelect, onApply, onS
           ))}
         </ul>
       )}
-      <Dossier key={app.id} app={app} notice={home === folder ? undefined : MOVED[home]} onApply={onApply} onSheet={onSheet} />
-    </div>
-  );
-}
-
-function Dossier({ app, notice, onApply, onSheet }: { app: Application; notice?: string } & Pick<CompanyPanelProps, 'onApply' | 'onSheet'>) {
-  const pipeline = usePipeline();
-  const update = useUpdateApplication();
-  const addEvent = useAddEvent();
-  const phase = pipeline.phaseOf(app.status);
-  const group = pipeline.groupOf(app.status);
-  const move = (status: string) => update.mutate({ id: app.id, patch: { status } });
-  const facts = [
-    [t('Lieu'), [app.location, app.workMode && WORK_MODE_LABELS[app.workMode]].filter(Boolean).join(', ')],
-    [t('Salaire'), app.salary],
-    [t('Durée'), app.duration],
-    [t('Envoyée le'), app.appliedAt && formatDate(app.appliedAt)],
-    [t('Date limite'), app.deadline && formatDate(app.deadline)],
-    [t('Contact'), app.contactName || app.contactEmail],
-  ].filter((fact): fact is [string, string] => Boolean(fact[1]));
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-8">
-        <div>
-          <p className="font-semibold text-(--g-dim)">{app.company}</p>
-          <h3 className="font-display text-2xl leading-tight font-bold">{app.position || t('Poste non précisé')}</h3>
-          <div className="mt-2 flex flex-wrap items-center gap-3"><StatusBadge status={app.status} /><Stars value={app.interest} size="md" /></div>
-        </div>
-        {notice && <p role="status" className="flex items-center gap-3 border-2 border-(--g-orange) bg-white p-3 text-sm"><PixelIcon id="folder" className="size-7 shrink-0" /> {notice}</p>}
-        {facts.length > 0 && (
-          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            {facts.map(([label, value]) => <div key={label}><dt className="text-(--g-dim)">{label}</dt><dd className="font-semibold">{value}</dd></div>)}
-          </dl>
-        )}
-        {app.notes !== '' && <p className="max-w-prose text-sm whitespace-pre-line">{app.notes}</p>}
-        <label className="block max-w-xs text-sm font-semibold">
-          {t('Étape')}
-          <select className="g-input mt-1 font-normal" value={pipeline.isVisible(app.status) ? app.status : ''} onChange={(e) => move(e.target.value)}>
-            {!pipeline.isVisible(app.status) && <option value="" disabled>{pipeline.get(app.status).label}</option>}
-            {pipeline.columns.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </select>
-        </label>
-      </div>
-      <footer className="flex shrink-0 flex-wrap gap-2 border-t-3 border-(--g-line) p-3 sm:px-7">
-        {phase === 'prospect' && app.url !== '' && <button type="button" className="g-btn g-btn-main" onClick={() => onApply(app)}><ExternalLink /> {t('Postuler')}</button>}
-        {phase === 'prospect' && (
-          <button type="button" className={cn('g-btn', app.url === '' && 'g-btn-main')} disabled={update.isPending} onClick={() => move(pipeline.first('sent').id)}><Send /> {t('C’est envoyé !')}</button>
-        )}
-        {group === 'active' && (
-          <button type="button" className="g-btn" disabled={addEvent.isPending} onClick={() => addEvent.mutate({ applicationId: app.id, input: { type: 'follow_up', date: toLocalISODateTime(new Date()) } })}><MailCheck /> {t('Je l’ai relancée')}</button>
-        )}
-        {(phase === 'sent' || phase === 'responded') && (
-          <button type="button" className="g-btn" disabled={update.isPending} onClick={() => move(pipeline.first('interview').id)}><CalendarPlus /> {t('J’ai un entretien')}</button>
-        )}
-        {(phase === 'interview' || phase === 'offer') && pipeline.phaseOf(pipeline.discard.id) === 'withdrawn' && (
-          <button type="button" className="g-btn" disabled={update.isPending} onClick={() => move(pipeline.discard.id)} title={t('Après un entretien ou une proposition, le succès « {0} » compte.', ACHIEVEMENT_LABELS['declined-1'])}><DoorOpen /> {t('C’est moi qui refuse')}</button>
-        )}
-        {phase !== 'prospect' && app.url !== '' && <button type="button" className="g-btn" onClick={() => onApply(app)}><ExternalLink /> {t('Voir l’annonce')}</button>}
-        <button type="button" className="g-btn" onClick={() => onSheet(app.id)}><FileText /> {t('Fiche complète')}</button>
-      </footer>
+      <Dossier key={app.id} app={app} company={company} notice={home === folder ? undefined : MOVED[home]} onApply={onApply} onSheet={onSheet} />
     </div>
   );
 }
@@ -222,7 +163,6 @@ interface WardrobeProps {
 
 const css = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
 
-/** Pastille aux couleurs du modèle. */
 const Swatch = ({ main, accent, flag = false }: { main: number; accent: number; flag?: boolean }) => (
   <span className="relative size-10 shrink-0 border-3 border-(--g-ink)" style={{ background: flag ? 'linear-gradient(90deg, #1f3fa0 0 33.3%, #ffffff 33.3% 66.6%, #e1252f 66.6%)' : css(main) }} aria-hidden>
     <span className="absolute -right-1 -bottom-1 size-4 border-3 border-(--g-ink)" style={{ background: css(accent) }} />
@@ -232,7 +172,6 @@ const Swatch = ({ main, accent, flag = false }: { main: number; accent: number; 
 interface GarmentProps {
   name: string;
   colors: readonly [number, number];
-  /** Tricolore. */
   flag?: boolean;
   worn: boolean;
   /** Ce qu'il faut pour l'avoir, tant qu'on ne l'a pas. */
@@ -293,14 +232,13 @@ interface ShopProps {
   onBuy: (ware: Ware) => void;
 }
 
-/** L'étal du marché : les grappes ramassées en ville s'y échangent. */
 export function Shop({ save, onBuy }: ShopProps) {
   const pocket = purse(save);
   const device = useDevice();
   /** À quoi sert l'article ; une fois acheté, comment s'en servir. */
   const helpOf = (id: WareId, hint: string): string => {
     if (id === 'rocket' && save.rockets > 0) return t('Vous en avez {0}. Dehors, appuyez sur {1}.', save.rockets, signOf('rocket', save.keys, device));
-    if (id === 'hat-propeller' && save.owned.includes(id)) return t('Dehors, gardez {0} enfoncé pour vous envoler.', signOf('jump', save.keys, device));
+    if (id === 'hat-propeller' && save.owned.includes(id)) return t('Dehors, appuyez deux fois sur {0} pour vous envoler.', signOf('jump', save.keys, device));
     return hint;
   };
   return (
@@ -327,9 +265,43 @@ export function Shop({ save, onBuy }: ShopProps) {
   );
 }
 
+interface BusProps {
+  from: StopId;
+  open: boolean;
+  onGo: (to: StopId) => void;
+  onMap: () => void;
+}
+
+export function BusPanel({ from, open, onGo, onMap }: BusProps) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
+        {STOP_IDS.map((id) => {
+          const { name, hint, icon } = STOPS[id];
+          const [here, locked] = [id === from, id === 'far' && !open];
+          return (
+            <li key={id}>
+              <button
+                type="button"
+                disabled={here || locked}
+                onClick={() => onGo(id)}
+                className={cn('flex w-full items-center gap-3 border-2 bg-white p-2.5 text-left', here || locked ? 'border-(--g-line) opacity-65' : 'border-(--g-ink) hover:bg-[#ffe08a] focus-visible:bg-[#ffe08a]')}
+              >
+                <PixelIcon id={locked ? 'lock' : icon} className="size-9 shrink-0" />
+                <span className="min-w-0 flex-1"><span className="block font-display leading-tight font-bold">{name}</span><span className="block text-xs text-(--g-dim)">{locked ? FAR_CLOSED : hint}</span></span>
+                {here ? <span className="text-xs font-semibold">{t('Vous êtes ici')}</span> : !locked && <ArrowRight className="size-4 shrink-0" />}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <footer className="shrink-0 border-t-3 border-(--g-line) p-3"><button type="button" className="g-btn w-full" onClick={onMap}><MapPin /> {t('Une entreprise précise ? Ouvrir le plan')}</button></footer>
+    </div>
+  );
+}
+
 interface TrophiesProps {
   progress: Progress | null;
-  /** Éclaire ce succès dans la vitrine. */
   onLook: (id: string | null) => void;
 }
 

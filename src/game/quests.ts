@@ -6,8 +6,7 @@ import { bySendOrder } from '@shared/to-send';
 import type { ServiceId } from './models/buildings';
 import { normalizeText } from '@shared/text';
 
-/** Où aller pour accomplir un objectif. */
-export type Target = { service: ServiceId } | { company: string } | { spot: 'port' | 'far' };
+export type Target = { service: ServiceId } | { company: string } | { spot: 'port' | 'far' | 'market' };
 
 export const QUEST_IDS = ['first', 'follow-up', 'interview', 'apply', 'triage', 'week', 'ducklings'] as const;
 export type QuestId = (typeof QUEST_IDS)[number];

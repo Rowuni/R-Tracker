@@ -1,7 +1,6 @@
 import { CONTACT_EMAIL, REPOSITORY_URL } from '@/lib/project';
 
 export interface BugReport {
-  /** Ce que le joueur a écrit. */
   what: string;
   version: string;
   system: string;

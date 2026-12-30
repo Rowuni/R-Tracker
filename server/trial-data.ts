@@ -2,7 +2,7 @@ import { addDays, toLocalISODate } from '../shared/dates';
 import { translate, type Language } from '../shared/i18n';
 import { DEFAULT_COLUMNS, NO_ANSWER_ID, SUGGESTED_COLUMNS, type PipelineColumn } from '../shared/pipeline';
 import { APPLICATION_DEFAULTS, BACKUP_VERSION, type Application, type ApplicationEvent, type Backup } from '../shared/schema';
-import type { TrialKind } from '../shared/trials';
+import { ISLAND_COMPANIES, ISLAND_PARTS, ISLAND_STATUSES, type TrialKind } from '../shared/trials';
 import { demoBackup } from './demo';
 
 /** Toutes les étapes possibles, pour que chaque base montre chaque cas. */
@@ -49,6 +49,25 @@ const SECTORS = [
 const PER_SECTOR = 12;
 const SECTOR_COMPANIES = SECTORS.flatMap(([word, street], i) => Array.from({ length: PER_SECTOR }, (_, n) => ({ name: `${FIRST[(i * PER_SECTOR + n * 3) % FIRST.length]} ${word}`, street })));
 
+/** Entreprises connues, une rue par secteur : chacune a son propre bâtiment. */
+const KNOWN: readonly (readonly [street: string, names: string])[] = [
+  ['Numérique', 'Google|Apple|Microsoft|Capgemini|OVHcloud|Mistral AI|Nvidia|Salesforce|Hugging Face|Datadog|STMicroelectronics|Docker'],
+  ['Télécoms', 'Orange|SFR|Bouygues Telecom|Free|Nokia|Eutelsat'],
+  ['Finance', 'BNP Paribas|Société Générale|Crédit Agricole|AXA|Banque de France|HSBC|Boursorama|KPMG|Caisse des Dépôts|La Banque Postale'],
+  ['Santé', 'Sanofi|Doctolib|EssilorLuxottica|AP-HP|bioMérieux|Croix-Rouge Française'],
+  ['Énergie', 'EDF|TotalEnergies|Engie|Veolia|Enedis|Orano|Schneider Electric'],
+  ['Industrie', 'Michelin|Renault|Peugeot|Bosch|ArcelorMittal|SEB|Legrand|BMW|John Deere'],
+  ['Espace', 'Airbus|ArianeGroup|Safran|Thales|Dassault Aviation|CNES|Naval Group'],
+  ['Commerce', 'Ikea|Amazon|LVMH|Carrefour|Decathlon|Hermès|Leroy Merlin|Fnac|Sephora|Galeries Lafayette|Lego|Vinted'],
+  ['Restauration', 'McDonald\'s|Danone|Bel|Ferrero|Coca-Cola|Heineken|Starbucks|Deliveroo|Pernod Ricard|Soufflet'],
+  ['Médias', 'Disneyland Paris|Ubisoft|TF1|Netflix|Deezer|Radio France|Le Monde|Tour Eiffel|Musée du Louvre|Opéra de Paris|Paris Saint-Germain|Puy du Fou'],
+  ['Éducation', 'Sorbonne Université|CNRS|École Polytechnique|OpenClassrooms|Efrei|CERN'],
+  ['Service Public', 'Gouvernement Français|Assemblée Nationale|Ministère de l’Économie|Ville de Paris|Sénat|France Travail|Police Nationale|Météo-France|Pompiers|ONU'],
+  ['Construction', 'Vinci|Bouygues Construction|Eiffage|Lafarge|Nexity|Action Logement'],
+  ['Transports', 'SNCF|RATP|Air France|La Poste|DHL|CMA CGM|Alstom|Airbnb|Accor|BlaBlaCar|Transdev'],
+];
+const KNOWN_COMPANIES = KNOWN.flatMap(([street, names]) => names.split('|').map((name) => ({ name, street })));
+
 /** Étapes franchies pour arriver dans une colonne. */
 const PATHS: Readonly<Record<string, readonly string[]>> = {
   to_sort: [], idea: [], to_apply: [], applied: ['applied'], screening: ['applied', 'screening'], interview: ['applied', 'interview'], offer: ['applied', 'interview', 'offer'],
@@ -66,6 +85,8 @@ interface Recipe {
   names?: readonly string[];
   /** Lieu de chaque entreprise, plutôt qu'une ville au hasard. */
   places?: readonly string[];
+  /** Colonne imposée à certaines entreprises. */
+  statuses?: Readonly<Record<string, string>>;
 }
 
 const RECIPES: Readonly<Record<Exclude<TrialKind, 'demo'>, Recipe>> = {
@@ -84,6 +105,8 @@ const RECIPES: Readonly<Record<Exclude<TrialKind, 'demo'>, Recipe>> = {
   crowded: { count: 90, companies: 2, mix: EVERYTHING },
   names: { count: HARD_NAMES.length, companies: HARD_NAMES.length, mix: EVERYTHING, names: HARD_NAMES },
   sectors: { count: SECTOR_COMPANIES.length, companies: SECTOR_COMPANIES.length, mix: { applied: 1 }, sent: [9, 1], names: SECTOR_COMPANIES.map((c) => c.name), places: SECTOR_COMPANIES.map((c) => c.street) },
+  brands: { count: KNOWN_COMPANIES.length, companies: KNOWN_COMPANIES.length, mix: { applied: 1 }, sent: [9, 1], names: KNOWN_COMPANIES.map((c) => c.name), places: KNOWN_COMPANIES.map((c) => c.street) },
+  island: { count: ISLAND_COMPANIES.length, companies: ISLAND_COMPANIES.length, mix: { applied: 1 }, sent: [9, 1], names: ISLAND_COMPANIES, statuses: Object.fromEntries(ISLAND_PARTS.plain.map((name, i) => [name, ISLAND_STATUSES[i]])) },
   complete: { count: 320, companies: 210, mix: { ...EVERYTHING, accepted: 3, offer: 4 } },
 };
 
@@ -106,7 +129,7 @@ function companyName(index: number): string {
 
 export function trialBackup(kind: TrialKind, now: Date, lang: Language): Backup {
   if (kind === 'demo') return demoBackup(now, lang);
-  const { count, companies, mix, sent: [oldest, newest] = [240, 1], names, places } = RECIPES[kind];
+  const { count, companies, mix, sent: [oldest, newest] = [240, 1], names, places, statuses } = RECIPES[kind];
   const rand = sequence(count + companies);
   const pick = <T>(list: readonly T[]): T => list[Math.floor(rand() * list.length)];
   const total = Object.values(mix).reduce((sum, weight) => sum + weight, 0);
@@ -123,7 +146,7 @@ export function trialBackup(kind: TrialKind, now: Date, lang: Language): Backup 
   const events: ApplicationEvent[] = [];
   for (let i = 0; i < count; i++) {
     const id = `essai-${i + 1}`;
-    const status = statusAt();
+    const status = statuses?.[names?.[i] ?? ''] ?? statusAt();
     const path = PATHS[status];
     const sent = Math.round(newest + rand() * (oldest - newest));
     const spread = path.length > 1 ? sent / path.length : 0;

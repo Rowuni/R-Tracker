@@ -143,7 +143,6 @@ export class Sectors {
     else this.planned.set(key, [item]);
   }
 
-  /** Retire un objet pour de bon. */
   uproot(item: Item): void {
     const key = sectorAt(item.x, item.z);
     this.planned.set(key, (this.planned.get(key) ?? []).filter((other) => other !== item));
@@ -254,7 +253,6 @@ export class Sectors {
     yield;
   }
 
-  /** Tout ce qui est posé dans les secteurs bâtis. */
   *standings(): Generator<Standing> {
     for (const sector of this.built.values()) yield* sector.standing;
   }
@@ -278,7 +276,6 @@ export class Sectors {
     return standing;
   }
 
-  /** Dresse les obstacles d'un objet. */
   private block(standing: Standing): void {
     const { recipe: { key, model, options, solid, soft }, x, z, y = 0, yaw = 0, scale = 1 } = standing.item;
     standing.boxes = solid === true

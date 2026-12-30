@@ -50,12 +50,13 @@ export class Surfaces {
   constructor(layout: Layout) {
     this.layout = layout;
     const inner = (PLAZA + ROAD + WIDTH) * 2;
-    this.roads = layout.causeways;
-    this.walks = [{ x: 0, z: 0, w: PLAZA * 2, d: PLAZA * 2 }, { ...ESPLANADE, w: 8 }];
-    this.sidewalks = [{ x: 0, z: 0, w: inner, d: inner }, ESPLANADE, ...layout.causeways.map((r) => ({ ...r, d: r.d + WIDTH * 2 }))];
+    const { lab } = layout;
+    const extra = lab ? { square: { ...lab.plaza, w: PLAZA * 2, d: PLAZA * 2 }, avenue: lab.avenue } : null;
+    this.roads = [...layout.causeways, ...(extra ? [extra.avenue] : [])];
+    this.walks = [{ x: 0, z: 0, w: PLAZA * 2, d: PLAZA * 2 }, { ...ESPLANADE, w: 8 }, ...(extra ? [extra.square] : [])];
+    this.sidewalks = [{ x: 0, z: 0, w: inner, d: inner }, ESPLANADE, ...this.roads.map((r) => ({ ...r, d: r.d + WIDTH * 2 })), ...(extra ? [{ ...extra.square, w: extra.square.w + WIDTH * 2, d: extra.square.d + WIDTH * 2 }] : [])];
   }
 
-  /** Quartier où tombe cette abscisse. */
   private planAt(x: number): Plan {
     return x < this.layout.bridge.x ? this.layout.far : this.layout.near;
   }

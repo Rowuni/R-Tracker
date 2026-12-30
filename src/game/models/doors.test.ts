@@ -16,7 +16,6 @@ function painter(model: Model, voxel: number) {
     return cell === 0 ? null : palette[cell - 1];
   };
 }
-/** Centres des cubes d'une porte, sur sa largeur puis sa hauteur. */
 const across = Array.from({ length: 16 }, (_, i) => 0.125 + i * 0.25);
 const upward = Array.from({ length: 12 }, (_, i) => 0.125 + i * 0.25);
 

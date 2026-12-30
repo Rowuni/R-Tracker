@@ -28,7 +28,6 @@ export function interceptLinks(open: (url: string) => void): () => void {
   };
 }
 
-/** Le navigateur habituel de l'ordinateur. */
 export function openOutside(url: string): void {
   (native ?? window.open).call(window, url, '_blank', 'noopener,noreferrer');
 }

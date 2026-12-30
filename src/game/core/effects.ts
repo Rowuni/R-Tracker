@@ -66,7 +66,6 @@ export class Effects {
     }
   }
 
-  /** Une senteur qui flotte sur place, pour la piste du renard. */
   scent(x: number, y: number, z: number, color: number): void {
     for (let i = 0; i < 3; i++) this.emit(new Vector3(x + (Math.random() - 0.5) * 0.3, y, z + (Math.random() - 0.5) * 0.3), new Vector3(0, 0.25 + Math.random() * 0.2, 0), i ? color : 0xffffff, { life: 2.2, size: 0.17 - i * 0.03, gravity: 0, drag: 0.4 });
   }

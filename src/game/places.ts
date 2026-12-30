@@ -78,7 +78,7 @@ function named(part: string, code: string | null, whole = normalizeText(part)): 
   return { key: words, label, city: SUBURBS.has(words) || (code !== null && AROUND_PARIS.test(code)) ? 'paris' : words };
 }
 
-/** Lieu d'une entreprise : celui de sa plus ancienne candidature qui en donne un. Il ne change donc pas d'une étape à l'autre. */
+/** Celui de la plus ancienne candidature qui en donne un : il ne change pas d'une étape à l'autre. */
 export function placeOfCompany(applications: readonly Pick<Application, 'location' | 'workMode'>[]): Locality {
   for (const { location, workMode } of applications) {
     const locality = localityOf(location, workMode === 'remote');

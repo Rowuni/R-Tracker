@@ -79,19 +79,16 @@ function approach(footings: readonly Footing[]): [number, number][] {
   return free;
 }
 
-/**
- * Réunit les rectangles tant que l'on n'y perd presque rien : une façade et ses fenêtres deviennent un seul bloc,
- * une voiture trois ou quatre. Personne ne voit la différence, et chaque pas teste dix fois moins d'obstacles.
- */
+/** Réunit les rectangles tant que l'on n'y perd presque rien : chaque pas teste dix fois moins d'obstacles. */
 export function simplify(footings: readonly Footing[], { precise = false, blocks = Infinity }: Precision = {}): Footing[] {
   const [spareAllowed, share] = precise ? [TIGHT_SPARE, TIGHT_SHARE] : [SPARE, SHARE];
   const boxes = [...footings];
-  /** Meilleure réunion de chaque bloc avec un de ceux qui le suivent. Une réunion n'en change que quelques-unes : inutile de tout recalculer. */
+  /** Meilleure réunion de chaque bloc avec un suivant ; une réunion n'en change que quelques-unes. */
   let rows: (Pairing | null)[] | null = null;
   let mood = '';
   const way = blocks < Infinity ? approach(footings) : [];
   for (;;) {
-    // Une tour ronde se découpe en dizaines de marches : au-delà du compte, on réunit quand même les plus proches, sans changer une marche en mur.
+    // Une tour ronde donne des dizaines de marches : au-delà du compte, on réunit les plus proches.
     const walls = boxes.filter(stops).length;
     const crowded = { walls: walls > blocks, ledges: boxes.length - walls > LEDGES };
     /** Réunion de deux blocs, si elle est permise et meilleure que `than`. */
@@ -124,7 +121,6 @@ export function simplify(footings: readonly Footing[], { precise = false, blocks
   }
 }
 
-/** Hauteurs lues dans les cubes, une par case. */
 interface Heights {
   tops: Float32Array;
   nx: number;
@@ -139,13 +135,11 @@ const [ABOVE, BROAD] = [0.8, 1.2];
 /** Étages d'un même bâtiment : un socle, une tour, et ce qui la coiffe. */
 const TIERS = 2;
 
-/** Hauteur de toit de ces cases. */
 function roofOf(cells: readonly number[], tops: Float32Array): number {
   const sorted = cells.map((cell) => tops[cell]).sort((a, b) => b - a);
   return sorted[Math.floor(sorted.length * ROOF)];
 }
 
-/** Réunit les cases qui se touchent. */
 function patches(cells: readonly number[], nx: number): number[][] {
   const left = new Set(cells);
   const found: number[][] = [];
@@ -161,10 +155,7 @@ function patches(cells: readonly number[], nx: number): number[][] {
   return found;
 }
 
-/**
- * Ramène un bloc à la hauteur de son toit, et pose dessus ce qui dépasse vraiment. Au sol, rien ne change ;
- * en volant, on ne se cogne pas au-dessus d'un toit, et l'on s'y pose.
- */
+/** Ramène un bloc à la hauteur de son toit, et pose dessus ce qui dépasse : en vol, on peut s'y poser. */
 function tiers(box: Footing, { tops, nx, nz, x0, z0 }: Heights): Footing[] {
   if (box.top <= TALL) return [box];
   const range = (middle: number, length: number, from: number, count: number) => [Math.max(0, Math.round((middle - length / 2) / CELL) - from), Math.min(count, Math.round((middle + length / 2) / CELL) - from)];
@@ -190,10 +181,7 @@ function tiers(box: Footing, { tops, nx, nz, x0, z0 }: Heights): Footing[] {
   return [base, ...stack];
 }
 
-/**
- * Emprise d'un objet, tirée de ses cubes : ce qu'on voit est ce qui arrête.
- * Les cases voisines de même hauteur sont réunies en rectangles.
- */
+/** Emprise d'un objet, tirée de ses cubes réunis en rectangles. */
 export function footingsOf(grid: Grid, voxel: number, precision: Precision = {}): Footing[] {
   const { size, origin } = grid;
   const [x0, z0] = [Math.floor((origin[0] * voxel) / CELL + 1e-6), Math.floor((origin[2] * voxel) / CELL + 1e-6)];

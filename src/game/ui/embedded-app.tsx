@@ -64,10 +64,7 @@ interface EmbeddedAppProps {
   onNavigate?: (path: string) => void;
 }
 
-/**
- * Les vraies pages de R-Tracker sur un tableau du jeu, avec leur propre routeur : leurs liens
- * changent la page du tableau, pas celle de l'application.
- */
+/** Les vraies pages de R-Tracker, avec leur propre routeur : leurs liens changent la page du tableau, pas celle de l'application. */
 export function EmbeddedApp({ path, onClose, onNavigate }: EmbeddedAppProps) {
   const [router] = useState(() => createRouter(path));
   useEffect(() => {

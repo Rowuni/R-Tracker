@@ -23,7 +23,6 @@ export const computer = (screen: number): Model => [
   box(0, 0.97, 0.26, 0.75, 0.05, 0.26, 0xf1f3f5),
   round(0.55, 0.97, 0.28, 0.14, 0.07, 0.2, 0xf1f3f5),
 ];
-/** Borne du centre d'emploi, ouverte sur le navigateur. */
 export const TERMINAL_SCREEN = { width: 1.6, height: 1, y: 1.8, z: 0.1 } as const;
 export const TERMINAL: Model = [
   box(0, 0, 0, 1.3, 0.2, 1, 0x23796e),
@@ -88,7 +87,6 @@ export const notes = (count: number, color: number, width: number, height: numbe
     }).flat(),
   ];
 };
-/** Ardoise du café, avec sa question du jour. */
 export const chalkboard = (width: number, height: number, y = 1): Model => [
   ...frame(width, height, y, WOOD, 0x35504a),
   ...[0.75, 0.55, 0.85].map((w, i) => box((w - 1) * 0.3, y + height - 0.55 - i * 0.32, 0.1, width * w * 0.8, 0.07, 0.04, 0xe9f2ec)),
@@ -115,7 +113,6 @@ export const BED: Model = [
 export const WARDROBE: Model = [
   box(0, 0, 0, 1.9, 2.7, 0.8, WOOD), ...pair(box(0.46, 0.2, 0.4, 0.82, 2.3, 0.08, 0xc98d5a), ball(0.12, 1.25, 0.46, 0.12, 0.12, 0.1, 0xf2c14e)),
   box(0, 2.65, 0, 2.1, 0.16, 0.95, WOOD_DARK),
-  // Un chapeau oublié dessus
   cyl(0.4, 2.8, 0, 0.7, 0.06, 0.7, 0x2b2733), cyl(0.4, 2.84, 0, 0.44, 0.44, 0.44, 0x2b2733),
 ];
 export const SOFA: Model = [round(0, 0.1, 0, 2.7, 0.6, 1.1, 0xd9805f), round(0, 0.35, -0.42, 2.7, 0.95, 0.42, 0xc96d4d), ...pair(round(1.25, 0.2, 0, 0.42, 0.72, 1.15, 0xc96d4d))];
@@ -138,7 +135,6 @@ export const WORKBENCH: Model = [
   box(0, 0.85, 0, 3.8, 0.16, 1, WOOD), ...pair(box(1.7, 0, 0, 0.2, 0.86, 0.85, WOOD_DARK)), box(0, 0.2, 0, 3.4, 0.1, 0.8, WOOD_DARK),
   cyl(1.4, 1, 0.1, 0.6, 0.14, 0.6, 0xb5bfc9), box(-1.3, 1, 0.1, 0.8, 0.26, 0.45, 0xd8433f), box(-1.3, 1.24, 0.1, 0.36, 0.08, 0.1, INK),
 ];
-/** Panneau d'outils au-dessus de l'établi. */
 export const pegboard = (width: number, height: number, y: number): Model => [
   ...frame(width, height, y, 0x4b5f70, 0x6d8598),
   box(-1.1, y + 0.7, 0.1, 0.14, 0.9, 0.08, 0xd8433f), box(-1.1, y + 1.5, 0.12, 0.5, 0.22, 0.1, 0xb5bfc9),
@@ -176,9 +172,7 @@ export const cobweb = (s: number, y: number, size: number): Model => [
   }),
   ...[0.35, 0.8, 1.6].flatMap((slope) => Array.from({ length: Math.round(size * 9) }, (_, i) => box(-s * (i / 9) * Math.min(1, 1 / slope) * 0.75, y - (i / 9) * Math.min(1, slope) * 0.75, 0, 0.0625, 0.0625, 0.0625, 0xf4f1ea))),
 ];
-/** Mouton de poussière. */
 export const DUST: Model = [round(0, 0, 0, 0.5, 0.18, 0.4, 0xa8a296), round(0.18, 0, 0.12, 0.3, 0.13, 0.25, 0xb8b2a6), round(-0.2, 0, -0.08, 0.25, 0.1, 0.2, 0x9b9589)];
-/** Plante oubliée depuis longtemps. */
 export const WITHERED: Model = [cyl(0, 0, 0, 0.6, 0.55, 0.6, 0x9d8478, { taper: 1.2 }), cyl(0, 0.5, 0, 0.07, 0.6, 0.07, 0x7a6248), ...[-1, 1].map((s) => cyl(s * 0.14, 0.75, 0, 0.06, 0.45, 0.06, 0x7a6248, { turn: [0, 0, -s * 0.7] })), box(0.3, 0.02, 0.35, 0.18, 0.04, 0.12, 0x9a7a4a), box(-0.38, 0.02, 0.2, 0.16, 0.04, 0.12, 0x8a6a42), box(0.32, 0.98, 0, 0.16, 0.1, 0.1, 0x9a7a4a)];
 
 export const DOORMAT: Model = [box(0, 0, 0, 2.4, 0.06, 1.1, 0x7a5236), box(0, 0.01, 0, 2.1, 0.06, 0.8, 0xa5714a), ...pair(box(0.3, 0.02, 0.1, 0.5, 0.06, 0.12, 0xf3ead7, { turn: [0, 0.7, 0] }))];

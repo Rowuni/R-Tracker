@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CAMARO, CARS } from '../models/cars';
-import { carBody, drive, kmh, type Controls, type Motion } from './drive';
+import { CAMARO, CARS, RARES } from '../models/cars';
+import { BOOST, FULL, REFILL, bikeTop, carBody, drive, kmh, turbo, type Controls, type Motion, type Turbo } from './drive';
 
 const run = (controls: Controls, seconds: number, car = CARS[0], from: Motion = { heading: 0, speed: 0, steer: 0 }): Motion => {
   let motion = from;
@@ -10,10 +10,33 @@ const run = (controls: Controls, seconds: number, car = CARS[0], from: Motion = 
 
 describe('conduite', () => {
   it('la Camaro va bien plus vite que les autres', () => {
-    const others = CARS.filter((_, i) => i !== CAMARO).map((car) => run({ gas: 1, turn: 0 }, 12, car).speed);
+    const others = CARS.filter((_, i) => i !== CAMARO && !RARES.includes(i)).map((car) => run({ gas: 1, turn: 0 }, 12, car).speed);
     const camaro = run({ gas: 1, turn: 0 }, 12, CARS[CAMARO]).speed;
     expect(camaro).toBeGreaterThan(Math.max(...others) * 1.7);
-    expect(camaro).toBeLessThanOrEqual(CARS[CAMARO].top);
+    expect(kmh(camaro)).toBe(140);
+    for (const i of RARES.filter((rare) => rare !== CAMARO)) expect(CARS[i].top).toBeLessThan(CARS[CAMARO].top);
+  });
+
+  it('le turbo s’épuise en 5 à 10 secondes, puis attend d’être rechargé', () => {
+    const hold = (from: Turbo, wanted: boolean, seconds: number): Turbo => {
+      let state = from;
+      for (let t = 0; t < seconds; t += 1 / 60) state = turbo(state, wanted, 1 / 60);
+      return state;
+    };
+    expect(BOOST).toBeGreaterThanOrEqual(5);
+    expect(BOOST).toBeLessThanOrEqual(10);
+    expect(hold(FULL, true, BOOST - 0.5).on).toBe(true);
+    const empty = hold(FULL, true, BOOST + 0.1);
+    expect(empty).toMatchObject({ on: false, spent: true });
+    // Touche gardée enfoncée : il ne repart pas par à-coups.
+    expect(hold(empty, true, 1).on).toBe(false);
+    expect(hold(empty, false, REFILL)).toEqual(FULL);
+    expect(hold(hold(empty, false, REFILL / 2), true, 0.1).on).toBe(true);
+    expect(hold(FULL, false, 5)).toEqual(FULL);
+  });
+
+  it('un vélo roule à 35 km/h à plat, 30 en montée, 40 en descente', () => {
+    expect([0, 0.2, -0.2, 0.01].map((grade) => kmh(bikeTop(grade)))).toEqual([35, 30, 40, 35]);
   });
 
   it('freine avant de reculer, et s’arrête seule', () => {

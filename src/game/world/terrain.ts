@@ -20,11 +20,12 @@ export interface Island {
 
 const islandBetween = (west: number, east: number, north: number, south: number): Island => ({ cx: (west + east) / 2, cz: (north + south) / 2, hx: (east - west) / 2, hz: (south - north) / 2 });
 
-/** La ville, puis l'île d'en face. */
-export function islandsOf({ town, far }: Layout): readonly [Island, Island] {
+/** La ville, puis l'île d'en face, et l'île d'essai s'il y en a une. */
+export function islandsOf({ town, far, lab }: Layout): readonly [Island, Island, ...Island[]] {
   return [
     islandBetween(town.west - MARGIN, town.east + MARGIN, town.north - HIGHLANDS, SOUTH_EDGE),
     islandBetween(far.town.west - FAR_MARGIN, far.town.east + 26, far.town.north - HIGHLANDS, far.town.south + 60),
+    ...(lab ? [{ cx: lab.ground.x, cz: lab.ground.z, hx: lab.ground.w / 2 + 26, hz: lab.ground.d / 2 + 26 }] : []),
   ];
 }
 
@@ -55,11 +56,13 @@ export interface Basin extends Point {
 }
 
 export interface Terrain {
-  islands: readonly [Island, Island];
+  islands: readonly Island[];
   /** Emprise des deux îles et du bras de mer. */
   bounds: Island;
   /** Limite ouest de la ville : au-delà, le rivage est sauvage. */
   west: number;
+  /** Au-delà, à l'est, le sud n'est plus une plage. */
+  east: number;
   /** Distance au rivage : négative à terre. */
   shore(x: number, z: number): number;
   /** Sol, par marches : fines en ville, d'un demi-mètre dans la nature. */
@@ -97,10 +100,11 @@ const HUMP = 1.12;
 
 export function createTerrain(layout: Layout): Terrain {
   const islands = islandsOf(layout);
-  const [main, distant] = islands;
-  const { town, far } = layout;
+  const [main, distant, extra] = islands;
+  const { town, far, lab } = layout;
   const shore = (x: number, z: number): number => {
     const rough = (noise(x / 17, z / 17) - 0.5) * 13;
+    if (extra && x > extra.cx - extra.hx - 60) return edge(extra, x, z) + rough;
     // Côte droite devant la ville, plus sauvage ailleurs.
     const wild = z > 30 ? smooth(town.east + 4, town.east + 26, Math.abs(x)) : 1;
     return Math.min(edge(main, x, z) + rough * wild, edge(distant, x, z) + rough);
@@ -111,7 +115,7 @@ export function createTerrain(layout: Layout): Terrain {
     const block = planAt(x).blockAt(x, z);
     return block && block.hill > 0 ? depths(block, x, z).reduce((rise, d) => rise * smooth(9, 50, d), block.hill * HUMP) : 0;
   };
-  const flat: readonly Rect[] = [{ x: 0, z: 10, w: 206, d: 2 * (SHORE_LINE - 10) }, ...layout.causeways.map((r) => ({ ...r, d: r.d + 10 })), layout.camp];
+  const flat: readonly Rect[] = [{ x: 0, z: 10, w: 206, d: 2 * (SHORE_LINE - 10) }, ...layout.causeways.map((r) => ({ ...r, d: r.d + 10 })), layout.camp, ...(lab ? [lab.ground] : [])];
   const known = new Map<number, number>();
   const toStreet = (i: number, j: number): number => {
     const key = (i + 32_768) * 65_536 + j + 32_768;
@@ -196,7 +200,7 @@ export function createTerrain(layout: Layout): Terrain {
     if (inside) heights[at] = h;
     return h;
   };
-  return { islands, bounds, west: town.west, shore, lake, basin, outskirts, height, relief };
+  return { islands, bounds, west: town.west, east: town.east + MARGIN + 40, shore, lake, basin, outskirts, height, relief };
 }
 
 const GRASS = [0x86bf5a, 0x7ab552, 0x93c965];
@@ -207,7 +211,7 @@ const SNOW = 0xf2f6fa;
 /** Teinte par grandes taches ; la matière nuance ensuite chaque cube. */
 function groundColor(terrain: Terrain, x: number, z: number, h: number): number {
   if (h < WATER_LEVEL - 0.3) return mix(0xcdbb86, 0x5f9aa0, smooth(-1.2, -3.6, h));
-  if (terrain.shore(x, z) > -9.5 || (z > SHORE_LINE && x > terrain.west) || (h < -0.25 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 4)) return mix(SAND, 0xe4cb8d, 0.3);
+  if (terrain.shore(x, z) > -9.5 || (z > SHORE_LINE && x > terrain.west && x < terrain.east) || (h < -0.25 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 4)) return mix(SAND, 0xe4cb8d, 0.3);
   if (h > 25 + noise(x / 7, z / 7) * 4) return SNOW;
   if (h > 13 + noise(x / 11, z / 11) * 5) return mix(ROCK, 0x8d9b7c, 0.35);
   return mix(GRASS[Math.floor(noise(x / 9, z / 9) * 2.99)], 0xa7d470, 0.12);

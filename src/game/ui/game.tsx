@@ -29,14 +29,13 @@ import type { ScreenRect } from '../core/shot';
 import { Engine, type Limit, type View } from '../engine';
 import { interceptLinks } from '../links';
 import { SERIES_XP } from '../questions';
-import { CITY_SONGS } from '../core/hours';
-import { ROOM_SONGS } from '../core/rooms';
 import { parseSong } from '../core/song';
 import type { HatId } from '../models/characters';
 import { computeQuests, readyToSend, type QuestId, type Target } from '../quests';
 import { ALL_HATS, HAT_RULES, TIME_MODES, WARES, buy, endTrial, hatUnlocked, loadSave, purse, restartSave, startTrial, updateSave, type Save, type TimeMode, type Ware } from '../save';
 import { settleCity } from '../world/addresses';
-import { FAR_LOTS, SERVICE_SITES } from '../world/layout';
+import { labAddresses } from '../world/lab';
+import { FAR_LOTS, FIRST, SERVICE_SITES } from '../world/layout';
 import type { RoomData } from '../world/room';
 import { TONE_COLORS } from '../world/tones';
 import type { Action, NpcId, PanelId, Place } from '../world/zone';
@@ -51,7 +50,7 @@ import { readKeyboard } from './keys';
 import { Minimap, TownMap } from './map';
 import { pressPad } from './pad';
 import { pickText } from './pick-file';
-import { CompanyPanel, PostPanel, ReadyPanel, Shop, Trophies, Wardrobe, dossierOf } from './panels';
+import { BusPanel, CompanyPanel, PostPanel, ReadyPanel, Shop, Trophies, Wardrobe, dossierOf } from './panels';
 import { PixelIcon, PixelText } from './pixels';
 import { ReportPanel } from './report';
 import { Training } from './training';
@@ -59,6 +58,7 @@ import { STEPS, Tutorial } from './tutorial';
 import {
   HAT_NAMES, FAR_NAME, PANEL_NAMES, TIME_LABELS, TOWN, dialogueFor, placeIcon, placeName, promptFor, questTitle, receptionDialogue, targetName, wareText, type Choice, type Dialogue, type Folder,
 } from './texts';
+import type { StopId } from '../world/buses';
 import { GamePage, PageExit, Panel } from './window';
 
 /** Pages et panneaux empilés : ouvrir une annonce depuis un dossier y ramène ensuite. */
@@ -69,6 +69,7 @@ type Layer =
   | { kind: 'company'; company: string; id?: string; desk?: string; folder?: Folder }
   | { kind: 'talk'; npc: NpcId; spot: string }
   | { kind: 'reception'; company: string; spot: string }
+  | { kind: 'bus'; stop: StopId }
   | { kind: 'post' | 'ready' | 'wardrobe' | 'trophies' | 'training' | 'map' | 'menu' | 'intro' | 'outro' | 'shop' | 'report' };
 
 const PAGE_KINDS: ReadonlySet<Layer['kind']> = new Set(['app', 'browser', 'company', 'post', 'ready', 'training', 'map']);
@@ -108,7 +109,6 @@ const INTRO: Dialogue = {
   ],
   choices: [{ label: t('Commencer la visite'), do: null }, { label: t('Je me débrouille'), do: { skip: true } }],
 };
-/** Après la visite. */
 const OUTRO: Dialogue = {
   name: t('La ville est à vous'),
   lines: [
@@ -125,7 +125,6 @@ interface Seen {
   steps: ReadonlyMap<string, { status: string; phase: Phase }>;
   /** Entreprises de l'île d'en face, et de la ville. */
   far: ReadonlyMap<string, boolean>;
-  /** Le pont était ouvert. */
   open: boolean;
 }
 
@@ -176,7 +175,6 @@ interface CityProps {
   trial: Trial | null;
   /** Ouvre une base d'essai ; null : revient à la vraie. */
   onBase: (kind: TrialKind | null) => void;
-  /** Reprend la partie depuis le début. */
   onRestart: () => void;
 }
 
@@ -225,13 +223,17 @@ function City({ trial, onBase, onRestart }: CityProps) {
     () => new Set(events ? findUnanswered(applications, events, todayISO(), settings.noAnswerWeeks * 7, pipeline).map((u) => u.application.id) : []),
     [applications, events, settings.noAnswerWeeks, pipeline],
   );
-  const companies = useMemo(() => groupCompanies(applications, pipeline, unanswered), [applications, pipeline, unanswered]);
+  const onIsland = trial?.kind === 'island';
+  // En réserve : ces bâtiments sortiront un par un, une fois soignés.
+  const branded = onIsland || trial?.kind === 'brands';
+  const companies = useMemo(() => groupCompanies(applications, pipeline, unanswered, branded), [applications, pipeline, unanswered, branded]);
   const town = useMemo(() => {
+    if (onIsland) return { lots: labAddresses(companies), size: FIRST, open: true, lab: true };
     const { lots: known, sizes, opened } = loadSave();
     const city = settleCity(companies.map((c) => ({ key: c.key, far: isOver(c), place: c.place.key, city: c.place.city })), search === null ? {} : { lots: known[search], size: sizes[search] });
     // Le pont, une fois ouvert, le reste : un dossier remis en cours ne referme pas l'île.
     return { ...city, open: hasClosedFile(companies) || (search !== null && opened.includes(String(search))) };
-  }, [companies, search]);
+  }, [companies, search, onIsland]);
   const { lots } = town;
   const quests = useMemo(
     () => computeQuests({ applications, reminders: reminders.list, pipeline, settings, today: todayISO(), ducklings: save.ducklings.length }),
@@ -301,7 +303,6 @@ function City({ trial, onBase, onRestart }: CityProps) {
       case 'talk': push({ kind: 'talk', npc: next.npc, spot }); break;
       case 'reception': {
         push({ kind: 'reception', company: next.company, spot });
-        // Une bonne nouvelle s'annonce en fanfare.
         const phase = companies.find((c) => c.key === next.company)?.phase;
         if (phase === 'offer' || phase === 'accepted') engine?.celebrate('applied');
         break;
@@ -311,12 +312,13 @@ function City({ trial, onBase, onRestart }: CityProps) {
         toast(t('Un coin de verdure, pour l’instant'), { id: `plot-${spot}`, icon: <PixelIcon id="key" />, description: t('Ajoutez une candidature puis une entreprise s’installera ici !') });
         break;
       case 'bridge': sayClosed(); break;
+      case 'bus': push({ kind: 'bus', stop: next.stop }); break;
       case 'garage': toast(t('Le garage est vide'), { id: 'garage', icon: <PixelIcon id="car" />, description: t('Arrêtez-vous devant en voiture ou à vélo pour l’y ranger. Il y sera encore à votre retour.') }); break;
       case 'sleep': toast(t('Une bonne sieste, et tout va mieux.'), { id: 'sleep', icon: <PixelIcon id="home" /> }); break;
     }
   });
   const fire = () => {
-    if (save.rockets === 0) toast(t('Plus de fusée. Châtaigne en vend au marché, sur la place.'), { id: 'rocket', icon: <PixelIcon id="rocket" /> });
+    if (save.rockets === 0) toast(t('Plus de fusée. Châtaigne en vend au marché, sur l’allée de la mer.'), { id: 'rocket', icon: <PixelIcon id="rocket" /> });
     else if (engine?.fireworks(1)) change(({ rockets }) => ({ rockets: Math.max(0, rockets - 1) }));
     else toast(t('Dehors, plutôt. Une fusée, ça se tire sous le ciel.'), { id: 'rocket', icon: <PixelIcon id="rocket" /> });
   };
@@ -466,7 +468,7 @@ function City({ trial, onBase, onRestart }: CityProps) {
     toast.success(t('Niveau {0} !', progress.level), { icon: <PixelIcon id="hall" />, description: hat && t('Nouveau dans votre garde-robe, {0}', HAT_NAMES[hat]) });
   }, [progress, engine]);
 
-  // Une entreprise supprimée ou renommée n'a plus rien à montrer : sa fenêtre se referme au lieu de rester vide.
+  // Entreprise supprimée ou renommée : sa fenêtre se referme au lieu de rester vide.
   const showable = (layer: Layer): boolean => {
     if (layer.kind !== 'company' && layer.kind !== 'reception') return true;
     const company = companies.find((c) => c.key === layer.company);
@@ -481,7 +483,6 @@ function City({ trial, onBase, onRestart }: CityProps) {
   }, [engine, layers, consoleOpen]);
 
   const firstQuest = () => quests.find((q) => q.target !== null)?.id ?? null;
-  /** La visite commence, ou s'arrête là. */
   const closeIntro = (visit: boolean) => {
     setLayers((list) => list.filter((l) => l.kind !== 'intro'));
     if (visit) setTour(0);
@@ -523,11 +524,10 @@ function City({ trial, onBase, onRestart }: CityProps) {
     change(patch);
     engine?.audio.play('pick');
     if (ware.id === 'rocket') toast.success(t('Trois fusées en poche !'), { icon: <PixelIcon id="rocket" />, description: t('Sortez, et appuyez sur {0} pour en tirer une.', signOf('rocket', save.keys, device)) });
-    else if (ware.id === 'hat-propeller') toast.success(t('{0}, c’est à vous !', wareText(ware.id).name), { duration: 9000, icon: <PixelIcon id="propeller" />, description: t('Dehors, gardez {0} enfoncé pour vous envoler.', signOf('jump', save.keys, device)) });
+    else if (ware.id === 'hat-propeller') toast.success(t('{0}, c’est à vous !', wareText(ware.id).name), { duration: 9000, icon: <PixelIcon id="propeller" />, description: t('Dehors, appuyez deux fois sur {0} pour vous envoler.', signOf('jump', save.keys, device)) });
     else toast.success(t('{0}, c’est à vous !', wareText(ware.id).name), { icon: <PixelIcon id="shop" /> });
   };
 
-  /** Exécute une ligne de la console, et répond. */
   const run = (line: string) => {
     if (!engine) return;
     const say = (...answers: ReactNode[]) => setLines((list) => [...list, said(line, true), ...answers.map((answer) => said(answer))].slice(-300));
@@ -594,7 +594,7 @@ function City({ trial, onBase, onRestart }: CityProps) {
         say(t('Toute la garde-robe est ouverte.'));
         break;
       case 'party': say(engine.fireworks(14) ? t('Pan !') : t('Il faut être dehors.')); break;
-      case 'car': say(engine.summon(/^(?:camaro|zl1|bleue?|blue)$/i.test(argument.trim()) ? 'camaro' : /^(?:v[ée]lo|bike)$/i.test(argument.trim()) ? 'bike' : 'car') ? t('Elle est garée devant vous.') : t('Il faut être dehors, et à pied.')); break;
+      case 'car': say(engine.summon(/^(?:camaro|zl1|bleue?|blue)$/i.test(argument.trim()) ? 'camaro' : /^rare$/i.test(argument.trim()) ? 'rare' : /^(?:v[ée]lo|bike)$/i.test(argument.trim()) ? 'bike' : 'car') ? t('Elle est garée devant vous.') : t('Il faut être dehors, et à pied.')); break;
       case 'song': {
         const named = findSong(argument);
         if (/^(?:ville|city)$/i.test(argument.trim())) {
@@ -602,7 +602,7 @@ function City({ trial, onBase, onRestart }: CityProps) {
           say(t('La musique suit de nouveau l’heure.'));
         } else if (named) {
           engine.audio.setSong(named);
-          say(t('Vous écoutez {0}.', { ...CITY_SONGS, ...ROOM_SONGS }[named].name));
+          say(t('Vous écoutez {0}.', named.name));
         } else if (argument.trim() !== '') usage();
         else pickText('.json,application/json', (text) => {
           const song = parseSong(text);
@@ -723,6 +723,7 @@ function City({ trial, onBase, onRestart }: CityProps) {
       case 'outro': return <DialogueBox key={index} keys={save.keys} dialogue={OUTRO} onChoice={closeOutro} onLetter={talk} />;
       case 'wardrobe': return <Panel key={index} place="side" title={PANEL_NAMES.wardrobe} onClose={pop}><Wardrobe save={save} level={progress?.level ?? 1} onWear={change} /></Panel>;
       case 'shop': return <Panel key={index} place="side" title={PANEL_NAMES.shop} onClose={pop}><Shop save={save} onBuy={purchase} /></Panel>;
+      case 'bus': return engine && <Panel key={index} place="side" title={t('Prochain départ')} onClose={pop}><BusPanel from={layer.stop} open={engine.open} onGo={(to) => { setLayers([]); engine.takeBus(to); }} onMap={() => setLayers([{ kind: 'map' }])} /></Panel>;
       case 'report': return engine && <Panel key={index} title={t('Signaler un bug')} onClose={pop}><ReportPanel details={technical(engine, save)} /></Panel>;
       case 'trophies': return <Panel key={index} place="side" title={PANEL_NAMES.trophies} onClose={pop}><Trophies progress={progress} onLook={look} /></Panel>;
       case 'menu':
@@ -757,7 +758,7 @@ function City({ trial, onBase, onRestart }: CityProps) {
           {place && <div className="absolute inset-x-2 top-5 grid justify-items-center max-sm:top-auto max-sm:bottom-6"><PlaceBanner key={JSON.stringify(place)} icon={placeIcon(place)}>{placeName(place, companies)}</PlaceBanner></div>}
           {(riding !== null || flying || tour !== null) && (
             <div className="absolute inset-x-3 bottom-4 flex flex-col items-center gap-4 sm:bottom-6">
-              {riding && <Dashboard icon={riding} speed={() => engine.speed} keys={save.keys} onOut={() => engine.interact()} />}
+              {riding && <Dashboard icon={riding} speed={() => engine.speed} turbo={() => engine.turbo} keys={save.keys} onOut={() => engine.interact()} />}
               {flying && <FlightCard keys={save.keys} />}
               {tour !== null && <Tutorial key={tour} engine={engine} step={tour} keys={save.keys} state={{ place, closed }} onStep={stepTour} onQuit={quitTour} />}
             </div>
@@ -789,7 +790,7 @@ function findPlace(text: string, companies: readonly Company[], engine: Engine):
   if (wanted === '') return null;
   const places: [string, Target][] = [
     ...SERVICE_SITES.map(({ id }): [string, Target] => [targetName({ service: id }, []), { service: id }]),
-    [targetName({ spot: 'port' }, []), { spot: 'port' }], ...(engine.open ? [[FAR_NAME, { spot: 'far' }] as [string, Target]] : []), ...companies.map((c): [string, Target] => [c.name, { company: c.key }]),
+    [targetName({ spot: 'port' }, []), { spot: 'port' }], [targetName({ spot: 'market' }, []), { spot: 'market' }], ...(engine.open ? [[FAR_NAME, { spot: 'far' }] as [string, Target]] : []), ...companies.map((c): [string, Target] => [c.name, { company: c.key }]),
   ];
   const named = places.map(([name, target]) => [normalizeText(name), target] as const);
   const found = named.find(([name]) => name.startsWith(wanted)) ?? named.find(([name]) => name.includes(wanted));

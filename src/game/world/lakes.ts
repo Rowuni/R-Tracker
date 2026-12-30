@@ -12,13 +12,15 @@ const RECIPES = {
   willow: prop('willow', WILLOW, { options: TREE, solid: [0.8, 3], hides: [1.7, 4.6] }), jetty: prop('jetty', JETTY), boat: prop('boat', ROWBOAT, afloat), swan: prop('swan', SWAN, { ...afloat, reach: 3 }), ducks: prop('ducks', DUCKS, { ...afloat, solid: undefined, reach: 3 }), lily: prop('lily', LILY, { solid: undefined, reach: 3 }),
 };
 
+export const LAKE_RECIPES: readonly Recipe[] = Object.values(RECIPES);
+
 interface Banks {
   /** Mètres à l'intérieur du rivage ; négatif sur la rive. */
   lake: (x: number, z: number) => number;
   ground: (x: number, z: number) => number;
 }
 
-/** Un lac au milieu d'une grande cour : saules, roseaux, bancs, un ponton et sa barque, des cygnes ; un îlot s'il est vaste. */
+/** Un lac au milieu d'une grande cour, avec un îlot s'il est vaste. */
 export function lakeside({ x: cx, z: cz, reach, island }: Basin, { lake, ground }: Banks): Item[] {
   const items: Item[] = [];
   const put = (recipe: Recipe, { x, z }: Point, yaw = 0, { y = ground(x, z), scale = 1 } = {}) => items.push({ recipe, x, z, yaw, y, scale });

@@ -1,6 +1,6 @@
 import type { Industry } from '../industries';
 import { ball, box, cone, cyl, mix, pair, place, prism, random, round, type Model, type Prim } from '../core/model';
-import { DUST, LIGHTS, allSides, awning, cobwebs, door, facade, lobby, planter, windowAt, type Building } from './buildings';
+import { DUST, LIGHTS, allSides, awning, cobwebs, door, facade, lobby, mount, planter, windowAt, type Building } from './buildings';
 import { DARK, STEEL, WHITE, bands, base, dish, panel, roof, shopfront, storeys, type Draft, type Look } from './industry-parts';
 import { VARIANTS } from './industry-variants';
 
@@ -291,15 +291,18 @@ export function industryBuilding(industry: Industry, { seed, size, silent = fals
   const look = { extra: size >= 4 ? 2 : size > 1 ? 1 : (seed >>> 9) % 2, tint: (seed >>> 5) % 3 };
   const shape = shapeFor(seed);
   const draft = (shape === 0 ? FIRST[industry] : VARIANTS[industry][shape - 1])({ ...look, rand: random(look.tint * 5 + look.extra + 1) });
-  const { width, depth, walls, height, accent, model, sign, board, chimney } = draft;
+  return dress(draft, `${industry}:${shape}:${look.tint}:${look.extra}`, silent);
+}
+
+/** Du dessin au bâtiment : l'enseigne s'accroche à la façade ; `silent` : tout se couvre de poussière et de toiles. */
+export function dress({ width, depth, walls, height, accent, model, sign, board, chimney }: Draft, key: string, silent: boolean): Building {
   const front = depth / 2;
   const dusty = (p: Prim): Prim => (p.glow === 'light' ? { ...p, glow: undefined, color: mix(p.color, DUST, 0.6) } : { ...p, color: mix(p.color, DUST, 0.5) });
-  const plate = { y: sign.y, z: front + 0.3 + (sign.out ?? 0), width: sign.width };
-  const old = silent ? model.map(dusty) : model;
-  const prims: Model = silent ? [...old, ...cobwebs(old, width, walls, plate)] : old;
+  const hung = mount(silent ? model.map(dusty) : model, { y: sign.y, z: front + 0.3 + (sign.out ?? 0), width: sign.width });
+  const prims: Model = silent ? [...hung.model, ...cobwebs(hung.model, width, walls, hung.sign)] : hung.model;
   return {
-    key: `${industry}:${shape}:${look.tint}:${look.extra}:${silent}`, model: prims, width, depth, height, board, chimney: silent ? undefined : chimney,
+    key: `${key}:${silent}`, model: prims, width, depth, height, board, chimney: silent ? undefined : chimney,
     accent: silent ? mix(accent, DUST, 0.45) : accent,
-    sign: plate,
+    sign: hung.sign,
   };
 }
