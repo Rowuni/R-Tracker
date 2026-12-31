@@ -10,8 +10,8 @@ export function AboutPage() {
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
       <PageHeader title={t('À propos')} />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
-        <div className="min-w-0 space-y-4"><IdentityCard /><DataCard /></div>
-        <div className="min-w-0 space-y-4"><HelpCard /><LicenseCard /></div>
+        <div className="min-w-0 space-y-4"><IdentityCard /><HelpCard /></div>
+        <div className="min-w-0 space-y-4"><DataCard /><LicenseCard /></div>
       </div>
     </div>
   );

@@ -212,7 +212,7 @@ The details are in the [privacy policy](PRIVACY.md#privacy-policy).
 
 - A `.bak` copy is made before each format change, then deleted after 30 days.
 - With the app, the `electron/` subfolder keeps the window's settings: size, language, theme.
-- Errors are written to `r-tracker.log`: **About**, **Open the log**.
+- Errors are written to `r-tracker.log`: **About**, **Open the error log**.
 - **Automatic backups**: a copy every day the data changes, and before each restore or deletion. The 7 most recent are kept and can be restored from **Settings**.
 - **Several computers**: pick the same synced folder (OneDrive, Dropbox, iCloud Drive, Google Drive) on each one. The app offers to take newer data. There is no merge: work on one computer at a time.
 - A database from the former Stage Tracker (`data/stage.db`) is picked up on first launch.
