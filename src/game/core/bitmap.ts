@@ -213,6 +213,11 @@ const COLORS: Readonly<Record<string, number>> = {
 };
 
 export const ICONS = {
+  paw: ['...BB...BB...', '...BB...BB...', 'BB.........BB', 'BB..BBBBB..BB', '...BBBBBBB...', '..BBBBBBBBB..', '..BBBBBBBBB..', '...BB...BB...'],
+  swim: ['.NNN...NNN.', 'NN.NN.NN.NN', 'N...NNN...N', '...........', '.CCC...CCC.', 'CC.CC.CC.CC', 'C...CCC...C', '...........', '.NNN...NNN.', 'NN.NN.NN.NN', 'N...NNN...N'],
+  jump: ['.....O.....', '....OOO....', '...OOOOO...', '..OOOOOOO..', '....OOO....', '....OOO....', '....OOO....', '...........', '.EEEEEEEEE.', '.DDDDDDDDD.'],
+  bush: ['...EEEEE...', '..EEEEEEE..', '.EEEREEEEE.', 'EEEEEEEEREE', 'EREEEEEEEEE', 'EEEEEREEEEE', '.EEEEEEEEE.', '....DDD....'],
+  bed: ['D..........', 'D..........', 'DWWNNNNNNNN', 'DWWNNNNNNNN', 'DNNNNNNNNNN', 'DDDDDDDDDDD', 'D.........D'],
   home: ['.....R.....', '....RRR....', '...RRRRR...', '..RRRRRRR..', '.RRRRRRRRR.', '..LLLLLLL..', '..LNLDLNL..', '..LLLDLLL..', '..LLLDLLL..'],
   center: ['....DDD....', '...D...D...', '.BBBBBBBBB.', 'BBBBBBBBBBB', 'BBBBBBBBBBB', 'DDDDDYDDDDD', 'BBBBBYBBBBB', 'BBBBBBBBBBB', '.BBBBBBBBB.'],
   hall: ['..YYYYYYY..', 'YYYWYYYYYYY', 'Y.YWYYYYY.Y', 'Y.YWYYYYY.Y', '.YYYYYYYYY.', '...YYYYY...', '....YYY....', '.....Y.....', '...DDDDD...', '...DDDDD...'],

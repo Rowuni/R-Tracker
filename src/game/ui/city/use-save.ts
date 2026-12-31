@@ -7,8 +7,8 @@ export type ChangeSave = (patch: Partial<Save> | ((save: Save) => Partial<Save>)
 export function useSave(): readonly [Save, ChangeSave] {
   const [save, setSave] = useState<Save>(loadSave);
   useEffect(() => {
-    // Terrains, pont et position s'enregistrent à part, sans redessiner l'interface.
-    const { lots: _lots, sizes: _sizes, position: _position, opened: _opened, ...rest } = save;
+    // Terrains, pont, position et compteurs s'enregistrent à part, sans redessiner l'interface.
+    const { lots: _lots, sizes: _sizes, position: _position, opened: _opened, tally: _tally, ...rest } = save;
     updateSave(rest);
   }, [save]);
   const change = useCallback<ChangeSave>((patch) => setSave((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) })), []);

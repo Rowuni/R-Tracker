@@ -39,8 +39,7 @@ export const FAR_HINT = t('Entreprises sans candidature en cours, camp au bord d
 export const STOPS: Readonly<Record<StopId, { name: string; hint: string; icon: IconId }>> = {
   hall: { name: t('Grand-place'), hint: t('Mairie, café et Poste'), icon: 'hall' },
   center: { name: SERVICE_NAMES.center, hint: SERVICE_HINTS.center, icon: 'center' },
-  home: { name: SERVICE_NAMES.home, hint: SERVICE_HINTS.home, icon: 'home' },
-  beach: { name: t('Plage'), hint: t('Du sable, des parasols, rien à faire'), icon: 'beach' },
+  beach: { name: t('Plage'), hint: t('Du sable, des parasols, et votre maison'), icon: 'beach' },
   pier: { name: t('Jetée'), hint: t('Grande roue, glaces et voiliers'), icon: 'wheel' },
   port: { name: PORT_NAME, hint: PORT_HINT, icon: 'port' },
   far: { name: FAR_NAME, hint: FAR_HINT, icon: 'folder' },

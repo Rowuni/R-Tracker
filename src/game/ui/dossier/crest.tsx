@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Company } from '../../companies';
 import { measure, spell, textBox, type IconId } from '../../core/bitmap';
 import type { Industry } from '../../industries';
@@ -19,20 +20,28 @@ export const inkOn = (color: number): number => (1.05 / (luminance(color) + 0.05
 
 const initials = (name: string): string => name.split(/[\s\-&.,'’]+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase() || '?';
 
-/** Blason de l'entreprise : ses initiales à ses couleurs, et son secteur. Aucun vrai logo n'est repris. */
-export function Crest({ company }: { company: Company }) {
-  const accent = accentOf(company);
-  const letters = initials(company.name);
-  const { height, below } = textBox([letters]);
-  const side = Math.max(measure(letters), height) + 2;
+/** Quelques lettres en carrés, dans un cadre. */
+export function Emblem({ text, color, children }: { text: string; color: number; children?: ReactNode }) {
+  const { height, below } = textBox([text]);
+  const side = Math.max(measure(text), height) + 2;
   return (
     <span aria-hidden className="relative mr-1.5 mb-1.5 shrink-0">
       <span className="block size-20 border-4 border-(--g-ink) bg-white p-1">
-        <svg viewBox={`${(measure(letters) - side) / 2} ${(height - side) / 2} ${side} ${side}`} className="size-full" shapeRendering="crispEdges" fill={css(luminance(accent) > 0.6 ? INK : accent)}>
-          {spell(letters).map(({ x, y, length }) => <rect key={`${x}:${y}`} x={x} y={height - 1 - y - below} width={length} height={1} />)}
+        <svg viewBox={`${(measure(text) - side) / 2} ${(height - side) / 2} ${side} ${side}`} className="size-full" shapeRendering="crispEdges" fill={css(color)}>
+          {spell(text).map(({ x, y, length }) => <rect key={`${x}:${y}`} x={x} y={height - 1 - y - below} width={length} height={1} />)}
         </svg>
       </span>
-      {company.industry && <span className="absolute -right-2.5 -bottom-2.5 border-3 border-(--g-ink) bg-(--g-paper) p-0.5"><PixelIcon id={INDUSTRY_ICONS[company.industry]} className="size-6" /></span>}
+      {children}
     </span>
+  );
+}
+
+/** Blason de l'entreprise : ses initiales à ses couleurs, et son secteur. Aucun vrai logo n'est repris. */
+export function Crest({ company }: { company: Company }) {
+  const accent = accentOf(company);
+  return (
+    <Emblem text={initials(company.name)} color={luminance(accent) > 0.6 ? INK : accent}>
+      {company.industry && <span className="absolute -right-2.5 -bottom-2.5 border-3 border-(--g-ink) bg-(--g-paper) p-0.5"><PixelIcon id={INDUSTRY_ICONS[company.industry]} className="size-6" /></span>}
+    </Emblem>
   );
 }

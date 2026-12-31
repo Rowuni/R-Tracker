@@ -3,6 +3,7 @@ import type { GameAudio } from '../core/audio';
 import type { Effects } from '../core/effects';
 import type { Input } from '../core/input';
 import { Kit } from '../core/kit';
+import { Counter } from '../tally';
 import { SERVICE_SITES, doorstep, type Layout } from '../world/layout';
 import type { Room } from '../world/room';
 import type { Terrain } from '../world/terrain';
@@ -28,6 +29,8 @@ export class Scenery {
   readonly effects: Effects;
   readonly events: EngineEvents;
   readonly input: Input;
+  /** Pour la page des statistiques. */
+  readonly counter = new Counter();
   /** Secondes de jeu écoulées. */
   time = 0;
   /** Le pont mène à l'autre île. */

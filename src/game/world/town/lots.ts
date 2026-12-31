@@ -9,7 +9,6 @@ import type { Point } from '../../core/nav';
 import type { Copy } from '../../core/pool';
 import type { Screen } from '../../core/see-through';
 import type { Building } from '../../models/building-parts';
-import { thresholdOf } from '../../models/building-finish';
 import { ROOF_GARDEN } from '../../models/buildings';
 import { TREES } from '../../models/nature';
 import { greenery } from '../greens';
@@ -19,7 +18,7 @@ import { lean, sectorAt, type Standing } from '../sectors';
 import { nameplate, type Nameplate } from '../signs';
 import { GRASS, RAISED, SIDEWALK } from '../surfaces';
 import { PHASE_ICONS, TONE_COLORS } from '../tones';
-import { BALLOONS, CARPET_DEPTH, DOORSTONE, FOR_RENT, boardOf, carpet, designOf, signatureOf, type Design } from './facade';
+import { BALLOONS, CARPET_DEPTH, DOORSTONE, FOR_RENT, boardOf, carpet, carpetStart, designOf, signatureOf, type Design } from './facade';
 import type { Lamps } from './lamps';
 import { BUILDING, type Site } from './site';
 
@@ -57,7 +56,7 @@ const [LEGIBLE, FORGOTTEN] = [95, 150];
 /** Ces étapes se fêtent : des ballons devant la porte. */
 const FESTIVE: readonly Phase[] = ['interview', 'offer', 'accepted'];
 /** Points d'un tapis où l'on vérifie qu'il ne s'enfonce pas. */
-const CARPET = [-1.1, -0.55, 0, 0.55, 1.1].flatMap((along) => [-1.25, -0.6, 0, 0.6, 1.25].map((across) => [along, across] as const));
+const CARPET = [-0.85, -0.4, 0, 0.4, 0.85].flatMap((along) => [-1.25, -0.6, 0, 0.6, 1.25].map((across) => [along, across] as const));
 
 const beside = (place: Matrix4, x: number, y: number, z: number): Matrix4 => new Matrix4().multiplyMatrices(place, new Matrix4().makeTranslation(x, y, z));
 const pointOf = ({ elements: e }: Matrix4): readonly [number, number, number] => [e[12], e[13], e[14]];
@@ -287,7 +286,7 @@ export class Lots {
   /** Tapis posé sur le trottoir, juste après le seuil, couché comme lui sur la pente : il ne s'y enfonce nulle part. */
   private carpetAt(lot: Lot, building: Building): Matrix4 {
     const { terrain } = this.site;
-    const { x, z } = doorstep(lot.x, lot.z, lot.yaw, thresholdOf(building) + CARPET_DEPTH / 2);
+    const { x, z } = doorstep(lot.x, lot.z, lot.yaw, carpetStart(building) + CARPET_DEPTH / 2);
     const slope = this.site.slopeAt(x, z);
     const middle = terrain.relief(x, z);
     const [sin, cos] = [Math.sin(lot.yaw), Math.cos(lot.yaw)];

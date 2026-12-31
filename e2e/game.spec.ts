@@ -123,9 +123,12 @@ test('la page des statistiques s’affiche sur le tableau de la mairie, sans arr
   const canvas = page.locator('canvas.touch-none');
   await expect(canvas).toBeVisible();
   // La page reçoit les clics à travers le décor.
-  const tags = page.getByRole('tab', { name: 'Étiquettes' });
+  const tags = page.getByRole('button', { name: 'Étiquettes' });
   await tags.click({ timeout: 5000 });
-  await expect(tags).toHaveAttribute('aria-selected', 'true');
+  await expect(tags).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Mon renard' }).click();
+  await expect(page.getByRole('heading', { name: /^Distance parcourue, [1-9]\d* m$/ })).toBeVisible();
+  await expect(page.getByText('sur 1 en ville')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer' }).click();
   await expect(page.getByRole('button', { name: 'Statistiques' })).toBeVisible();
 });

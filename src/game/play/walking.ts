@@ -65,6 +65,7 @@ export class Walking {
       const [ux, uz] = amount > 0.05 ? [dx / amount, dz / amount] : [Math.sin(fox.heading), Math.cos(fox.heading)];
       const back = speaker ? this.stepBack(dt, speaker) : { x: 0, z: 0 };
       const advanced = this.advance(ux * fox.pace * dt + back.x, uz * fox.pace * dt + back.z);
+      if (!this.scenery.noclip) this.scenery.counter.add(fox.flying ? 'flown' : fox.swimming ? 'swum' : 'walked', advanced);
       if (free) fox.deeds.walked += advanced;
       if (free && fast) fox.deeds.ran += advanced;
       if (fox.walkTo && advanced < fox.pace * dt * 0.35) fox.walkTo.stuck += dt;
@@ -86,6 +87,7 @@ export class Walking {
     }
     if (!fox.grounded && !fox.swimming) return;
     fox.deeds.jumped++;
+    scenery.counter.add('jumps');
     fox.velocity.y = fox.swimming ? JUMP * 0.9 : JUMP;
     fox.grounded = false;
     scenery.audio.play('jump');

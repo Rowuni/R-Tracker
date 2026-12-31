@@ -119,10 +119,11 @@ const RUN: Readonly<Record<CommandId, (call: Call) => void>> = {
   tour: ({ startTour }) => startTour(),
   restart: ({ engine, argument, onRestart, say }) => {
     if (!YES.test(argument)) {
-      say(t('Raisins, tenues, canetons et niveau du café seront effacés, pas vos candidatures. Pour confirmer, écrivez {0} {1}', nameOf('restart'), COMMAND_INFO.restart.argument ?? ''));
+      say(t('Raisins, tenues, canetons, niveau du café et statistiques du jeu seront effacés, pas vos candidatures. Pour confirmer, écrivez {0} {1}', nameOf('restart'), COMMAND_INFO.restart.argument ?? ''));
       return;
     }
     engine.goHome();
+    engine.takeTally();
     restartSave();
     onRestart();
   },

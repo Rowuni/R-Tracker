@@ -3,6 +3,7 @@ import { DEFAULT_KEYS, validKeys } from './core/keys';
 import { CARS } from './models/cars';
 import { COATS, HATS, SCARVES, type CoatId, type HatId, type ScarfId } from './models/characters';
 import { QUEST_IDS } from './quests';
+import { sumTally, type Tally } from './tally';
 
 const KEY = 'r-tracker:game';
 
@@ -55,6 +56,9 @@ const saveSchema = z.object({
   garage: z.number().int().min(0).max(CARS.length - 1).nullable().catch(null),
   /** Recherches dont le pont vers l'autre île s'est ouvert : il ne se referme plus. */
   opened: z.array(z.string()).catch([]),
+  tally: z.record(z.string(), z.number().min(0)).catch({}).transform((known) => sumTally(known)),
+  /** Entreprises où le renard est déjà entré, par recherche. */
+  visited: z.record(z.string(), z.array(z.string())).catch({}),
 });
 export type Save = z.infer<typeof saveSchema>;
 
@@ -128,6 +132,11 @@ export function restartSave(): Save {
 /** Modifie quelques champs de la partie enregistrée, sans toucher aux autres. */
 export function updateSave(patch: Partial<Save>): void {
   storeSave({ ...loadSave(), ...patch });
+}
+
+/** Enregistre où est le renard, et ce qu'il a fait depuis la dernière fois. */
+export function keepWhereabouts(engine: { outside: NonNullable<Save['position']>; takeTally: () => Tally }): void {
+  updateSave({ position: engine.outside, tally: sumTally(loadSave().tally, engine.takeTally()) });
 }
 
 type HatRule = { level: number } | { grapes: number } | { ducklings: number } | { gift: true } | { ware: WareId };

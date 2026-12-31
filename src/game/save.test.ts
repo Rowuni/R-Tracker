@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PORTALS, samePage, toAddress } from './address';
 import { DEFAULT_KEYS } from './core/keys';
-import { ROCKETS, WARES, buy, endTrial, hatUnlocked, loadSave, parseSave, purse, restartSave, startTrial, updateSave, type WareId } from './save';
+import { ROCKETS, WARES, buy, endTrial, hatUnlocked, keepWhereabouts, loadSave, parseSave, purse, restartSave, startTrial, updateSave, type WareId } from './save';
+import { sumTally } from './tally';
 
 describe('partie enregistrée', () => {
   it('commence avec des valeurs par défaut', () => {
@@ -15,6 +16,22 @@ describe('partie enregistrée', () => {
   it('garde ce qui dort au garage, sauf un véhicule qui n’existe pas', () => {
     expect(parseSave(JSON.stringify({ plan: 4, garage: 5 })).garage).toBe(5);
     expect(parseSave(JSON.stringify({ plan: 4, garage: 99 })).garage).toBeNull();
+  });
+
+  it('commence à compter dans une partie d’avant, et complète les compteurs qui manquent', () => {
+    expect(parseSave(JSON.stringify({ plan: 4 }))).toMatchObject({ tally: { walked: 0, seconds: 0 }, visited: {} });
+    const save = parseSave(JSON.stringify({ plan: 4, tally: { walked: 812.4 }, visited: { 1: ['talweg'] } }));
+    expect(save).toMatchObject({ tally: { walked: 812.4, driven: 0 }, visited: { 1: ['talweg'] } });
+    expect(parseSave(JSON.stringify({ plan: 4, tally: { walked: 'loin' }, hat: 'cap' }))).toMatchObject({ tally: { walked: 0 }, hat: 'cap' });
+  });
+
+  it('ajoute les derniers pas à ceux déjà enregistrés', () => {
+    startTrial();
+    const engine = { outside: { x: 1, z: 2, yaw: 0 }, takeTally: () => sumTally({ walked: 40, jumps: 1 }) };
+    keepWhereabouts(engine);
+    keepWhereabouts(engine);
+    expect(loadSave()).toMatchObject({ position: { x: 1, z: 2 }, tally: { walked: 80, jumps: 2 } });
+    endTrial();
   });
 
   it('ne perd que les champs abîmés', () => {

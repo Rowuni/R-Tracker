@@ -3,6 +3,7 @@ import { iconOn, iconSize, type IconId } from '../../core/bitmap';
 import type { KitOptions } from '../../core/kit';
 import { ball, box, cyl, mix, seedOf, type Model } from '../../core/model';
 import type { Building } from '../../models/building-parts';
+import { thresholdOf } from '../../models/building-finish';
 import { companyBuilding } from '../../models/buildings';
 import type { Lot } from '../layout';
 import { PROP } from '../recipes';
@@ -22,11 +23,16 @@ export const boardOf = (icon: IconId, tone: number): Model => [
   box(0, 1.275, 0.1875, 2.625, 2.625, 0.1875, 0xfffaf0, { glow: 'light' }),
   ...iconOn(icon, 0.1875, 0, 2.5875 - (iconSize(icon).height * 0.1875) / 2, 0.375, { depth: 1, glow: 'light' }),
 ];
+/** Du mur au bord du trottoir, en mètres. */
+const PAVEMENT = 1;
 /** Dalle entre la façade et le trottoir : sans elle, l'herbe se voit devant la porte. */
-export const DOORSTONE: Model = [box(0, -0.6, 0.5, 2.5, 0.67, 1, 0xd8d0c0)];
+export const DOORSTONE: Model = [box(0, -0.6, PAVEMENT / 2, 2.5, 0.67, PAVEMENT, 0xd8d0c0)];
 /** Tapis de la même couleur, du seuil au bord du trottoir. */
-export const CARPET_DEPTH = 2.25;
-export const carpet = (tone: number): Model => [box(0, -0.25, 0, 2.5, 0.375, CARPET_DEPTH, mix(tone, 0x2b3347, 0.25)), box(0, -0.25, 0, 2, 0.4, 1.75, tone)];
+export const CARPET_DEPTH = 1.75;
+export const carpet = (tone: number): Model => [box(0, -0.25, 0, 2.5, 0.375, CARPET_DEPTH, mix(tone, 0x2b3347, 0.25)), box(0, -0.25, 0, 2, 0.4, CARPET_DEPTH - 0.5, tone)];
+
+/** Du mur au bord du tapis : après la dalle et le seuil, qu'il recouvrirait de travers dans une rue en pente. */
+export const carpetStart = (building: Building): number => Math.max(PAVEMENT, thresholdOf(building)) + 0.1;
 
 const sizeOf = ({ applications, rejected, abandoned }: Company): number => applications.length + rejected.length + abandoned.length;
 

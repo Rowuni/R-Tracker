@@ -71,11 +71,11 @@ function yard(placer: Placer): void {
 
 /** Du portillon à la terrasse, des dalles dans l'herbe et des fleurs le long du mur. */
 function borders(placer: Placer): void {
-  for (const [i, [x, z]] of [[10, 9.8], [10.2, 8.3], [10, 6.8], [10.2, 5.3], [9.9, 3.8], [9.4, 2.3], [8.3, 1]].entries()) placer.put(HOME_RECIPES.flagstone, x, z, hash(i, 4) - 0.5);
-  for (const z of [4.7, 8]) placer.put(HOME_RECIPES.border, 8.5, z, Math.PI / 2);
+  for (const [i, [x, z]] of [[10.4, 9.8], [10.6, 8.3], [10.4, 6.8], [10.6, 5.3], [10.3, 3.8], [9.7, 2.3], [8.6, 1]].entries()) placer.put(HOME_RECIPES.flagstone, x, z, hash(i, 4) - 0.5);
+  for (const z of [4.7, 8]) placer.put(HOME_RECIPES.border, 8.95, z, Math.PI / 2);
   placer.put(HOME_RECIPES.border, 13.4, SOUTH - 0.75, Math.PI);
   placer.put(HOME_RECIPES.border, -14.2, 6, Math.PI / 2);
-  for (const [x, z] of [[-1.1, 11.5], [6.7, 11.5], [-2.9, 2.6], [-1.8, -4], [7.5, -3.9]]) placer.put(HYDRANGEA_RECIPE, x, z, x);
+  for (const [x, z] of [[-2.9, 2.6], [-1.8, -4], [7.5, -3.9]]) placer.put(HYDRANGEA_RECIPE, x, z, x);
   for (const [x, z] of [[-14.8, 2.6], [-4.5, 3.7], [14.9, -2], [7.4, -9.3]]) placer.put(BUSH_RECIPE, x, z, x);
 }
 
@@ -88,12 +88,11 @@ function wildflowers(placer: Placer): void {
   }
 }
 
-/** Du boulevard au garage, puis des dalles jusqu'au portillon. Autour, des palmiers et des rochers dans le sable. */
+/** Du boulevard au garage. Autour, des palmiers et des rochers dans le sable. */
 function approach(placer: Placer): void {
   for (let z = SOUTH + 0.5; z < SOUTH + HOME_LANE.d; z += 2) placer.put(HOME_RECIPES.driveway, GARAGE_DOOR.x, z, 0, { y: 0.03 });
-  for (let i = 0; i < 12; i++) placer.put(HOME_RECIPES.flagstone, -5.4 + i * 1.4, 13.8 + (i % 2) * 0.3, hash(i, 6) - 0.5, { y: 0.03 });
   for (const [x, z, scale] of [[-13.2, 14, 1.3], [-13.6, 21, 1.15], [-4.6, 18.4, 1.25], [14, 14.6, 1.35], [20.2, 4, 1.2], [19.6, -8, 1.3], [-19.8, -3, 1.25], [-20, 7.6, 1.1]]) placer.put(PALM_RECIPE, x, z, x * 3, { scale });
-  for (const [x, z] of [[12, 13], [6.4, 13], [-3.2, 13], [-13, 12.6]]) placer.put(HYDRANGEA_RECIPE, x, z, z + x);
+  for (const [x, z] of [[12.4, 13], [-3.2, 13], [-13, 12.6]]) placer.put(HYDRANGEA_RECIPE, x, z, z + x);
   for (const [x, z, scale] of [[-19.4, -11, 1.1], [-18.4, -12.4, 0.7], [20, -1.4, 0.9], [18.8, 11, 1]]) placer.put(ROCK_RECIPE, x, z, x, { scale });
 }
 

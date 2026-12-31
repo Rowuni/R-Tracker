@@ -25,6 +25,7 @@ import { Walking } from './play/walking';
 import { Works, isFar, shiftBetween } from './play/works';
 import type { Target } from './quests';
 import type { Save, TimeMode, ViewMode } from './save';
+import type { Tally, TallyId } from './tally';
 import { waitingAt, type BusStop, type StopId } from './world/buses';
 import { WATER_LEVEL, createLayout, type Layout } from './world/layout';
 import type { Room, RoomData } from './world/room';
@@ -349,6 +350,15 @@ export class Engine {
     });
   }
 
+  count(id: TallyId): void {
+    this.scenery.counter.add(id);
+  }
+
+  /** Ce qui s'est passé depuis le dernier appel. */
+  takeTally(): Tally {
+    return this.scenery.counter.take();
+  }
+
   /** Prend le bus à l'arrêt le plus proche, jusqu'à celui-ci. */
   takeBus(to: StopId): void {
     const { town, player } = this;
@@ -356,6 +366,7 @@ export class Engine {
     const [from] = [...town.stops].sort((a, b) => away(a) - away(b));
     const target = town.stops.find((stop) => stop.id === to);
     if (!target || this.room || this.curtain.closed || this.bus.busy) return;
+    this.count('buses');
     if (this.rig.calm.matches || away(from) > AT_STOP) {
       this.travel({ ...waitingAt(target), yaw: target.yaw });
       return;
@@ -674,6 +685,7 @@ export class Engine {
   private update(dt: number): void {
     const { scenery, fox } = this;
     scenery.time += dt;
+    scenery.counter.add('seconds', dt);
     scenery.kit.time.value = scenery.time;
     this.passTime(dt);
     this.bus.update(dt);

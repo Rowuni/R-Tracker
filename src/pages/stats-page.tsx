@@ -1,33 +1,14 @@
 import { ChartColumn } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { computeInsights, UNKNOWN_SOURCE, type BreakdownRow, type FunnelKey, type FunnelStep, type Insights } from '@shared/insights';
-import type { WorkMode } from '@shared/work';
+import { computeInsights, type BreakdownRow, type FunnelStep, type Insights } from '@shared/insights';
 import { BarList } from '@/components/dashboard/bar-list';
 import { StatTile } from '@/components/dashboard/stat-tile';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState, PageHeader, PageLoader, Segmented } from '@/components/ui/misc';
 import { formatNumber, formatPercent, pluralize } from '@/lib/format';
-import { t, tl } from '@/lib/i18n';
-import { WORK_MODE_LABELS } from '@/lib/labels';
+import { t } from '@/lib/i18n';
+import { BUCKET_LABELS, DIMENSIONS, DIMENSION_IDS, FUNNEL_LABELS, MIN_SAMPLE, type Dimension } from '@/lib/insight-labels';
 import { useApplications, useEvents, usePipeline } from '@/lib/queries';
-
-const MIN_SAMPLE = 3;
-
-const FUNNEL_LABELS: Record<FunnelKey, string> = {
-  sent: t('Envoyées'),
-  responded: t('Réponses'),
-  interviews: t('Entretiens'),
-  offers: t('Propositions'),
-  accepted: t('Acceptées'),
-};
-
-const BUCKET_LABELS: Record<string, string> = {
-  week: t('Moins d’une semaine'),
-  'two-weeks': t('1 à 2 semaines'),
-  month: t('2 à 4 semaines'),
-  'two-months': t('1 à 2 mois'),
-  later: t('Plus de 2 mois'),
-};
 
 function days(value: number | null): string {
   return value === null ? '-' : t('{0} j', formatNumber(value));
@@ -75,17 +56,6 @@ function Funnel({ steps }: { steps: readonly FunnelStep[] }) {
     </figure>
   );
 }
-
-type Dimension = 'source' | 'tag' | 'workMode';
-
-const DIMENSIONS: Record<Dimension, { option: string; header: string; rows: (i: Insights) => BreakdownRow[]; label: (key: string) => string }> = {
-  source: { option: t('Sources'), header: t('Source'), rows: (i) => i.bySource, label: (key) => (key === '' ? tl(UNKNOWN_SOURCE) : key) },
-  tag: { option: t('Étiquettes'), header: t('Étiquette'), rows: (i) => i.byTag, label: (key) => key },
-  workMode: {
-    option: t('Télétravail'), header: t('Mode de travail'), rows: (i) => i.byWorkMode,
-    label: (key) => (key === '' ? t('Non précisé') : WORK_MODE_LABELS[key as WorkMode]),
-  },
-};
 
 function Rate({ value, sample }: { value: number | null; sample: number }) {
   if (value === null || sample < MIN_SAMPLE) return <span className="block text-right text-muted">-</span>;
@@ -140,7 +110,7 @@ function WhatWorks({ insights }: { insights: Insights }) {
         action={
           <Segmented<Dimension>
             label={t('Comparer par')} value={dimension} onChange={setDimension}
-            options={(Object.keys(DIMENSIONS) as Dimension[]).map((value) => ({ value, label: DIMENSIONS[value].option }))}
+            options={DIMENSION_IDS.map((value) => ({ value, label: DIMENSIONS[value].option }))}
           />
         }
       />

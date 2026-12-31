@@ -19,12 +19,13 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
   - niveau, XP et 16 succès calculés d'après vos candidatures ([#18](https://github.com/Rowuni/R-Tracker/issues/18)). Un refus rapporte autant qu'une autre réponse. Rien n'en apparaît hors du jeu ;
   - une musique pour chaque moment de la vraie journée, matin, après-midi, soirée et nuit, et une pour la mairie ;
   - une casquette à hélice, à acheter au marché, pour voler autour de l'île en sautant deux fois ;
-  - des abribus qui mènent en bus à sept endroits de la ville ;
+  - des abribus qui mènent en bus à six endroits de la ville ;
   - l'île des dossiers classés ouvre à la première candidature refusée ou abandonnée ;
   - au clavier ou à la manette : les touches affichées sont celles de l'appareil que l'on utilise (Xbox, PlayStation ou Nintendo) ;
   - une visite guidée au premier lancement, à faire en jouant ;
   - un café pour s'entraîner aux entretiens : 50 questions, par séries de dix, contre de l'XP de jeu ;
   - une maison à soi, sur une presqu'île au bord de la mer, avec son jardin, son garage et son ponton ;
+  - une page de statistiques à la mairie : votre recherche en chiffres, et la vie du renard en ville (distance, entreprises visitées, raisins…) ;
   - des voitures, avec un turbo, et des vélos que l'on peut conduire. Le garage en garde un d'une partie à l'autre ;
   - sept sortes d'espaces verts, du petit lac au verger, là où aucune entreprise n'est encore installée, et de grands lacs au milieu des pâtés de maisons ;
   - des grappes de raisin à ramasser, puis à échanger au marché contre des écharpes, des pelages, des bottes de course ou des fusées ;

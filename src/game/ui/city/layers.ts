@@ -14,10 +14,10 @@ export type Layer =
   | { kind: 'talk'; npc: NpcId; spot: string }
   | { kind: 'reception'; company: string; spot: string }
   | { kind: 'bus'; stop: StopId }
-  | { kind: 'post' | 'ready' | 'wardrobe' | 'trophies' | 'training' | 'map' | 'menu' | 'intro' | 'outro' | 'shop' | 'report' };
+  | { kind: 'post' | 'ready' | 'wardrobe' | 'trophies' | 'training' | 'stats' | 'map' | 'menu' | 'intro' | 'outro' | 'shop' | 'report' };
 
 /** Ceux qui s'affichent dans le décor ; les autres passent par-dessus. */
-const PAGE_KINDS: ReadonlySet<Layer['kind']> = new Set(['app', 'browser', 'company', 'post', 'ready', 'training', 'map']);
+const PAGE_KINDS: ReadonlySet<Layer['kind']> = new Set(['app', 'browser', 'company', 'post', 'ready', 'training', 'stats', 'map']);
 export const isPage = (layer: Layer | undefined): boolean => layer !== undefined && PAGE_KINDS.has(layer.kind);
 
 /** Où regarder : la page du dessus reste sur la surface où la première s'est ouverte. */
@@ -31,7 +31,7 @@ export function viewOf(layers: readonly Layer[]): View | null {
   for (const layer of [...layers].reverse()) {
     if (layer.kind === 'app' && layer.panel) return { kind: 'page', panel: layer.panel };
     if (layer.kind === 'company') return { kind: 'page', application: layer.desk };
-    if (layer.kind === 'post' || layer.kind === 'ready' || layer.kind === 'training') return { kind: 'page', panel: layer.kind };
+    if (layer.kind === 'post' || layer.kind === 'ready' || layer.kind === 'training' || layer.kind === 'stats') return { kind: 'page', panel: layer.kind };
     if (layer.kind === 'browser' && layer.url === undefined) return { kind: 'page', panel: 'browser' };
   }
   return { kind: 'page' };
@@ -39,7 +39,7 @@ export function viewOf(layers: readonly Layer[]): View | null {
 
 const PATHS: Partial<Record<PanelId, string>> = {
   pipeline: '/pipeline', list: '/candidatures', dashboard: '/', triage: '/tri', assistant: '/assistant', new: '/fiche?app=new',
-  stats: '/statistiques', import: '/import', export: '/import?vue=export', backup: '/parametres#sauvegardes', settings: '/parametres', about: '/a-propos',
+  import: '/import', export: '/import?vue=export', backup: '/parametres#sauvegardes', settings: '/parametres', about: '/a-propos',
 };
 export const PATH_TITLES: Readonly<Record<string, string>> = {
   '/pipeline': PANEL_NAMES.pipeline, '/candidatures': PANEL_NAMES.list, '/': PANEL_NAMES.dashboard, '/tri': PANEL_NAMES.triage, '/assistant': PANEL_NAMES.assistant,
@@ -53,5 +53,5 @@ export const pageLayer = (path: string, panel?: PanelId): Layer => ({ kind: 'app
 export function panelLayer(panel: PanelId): Layer | null {
   const path = PATHS[panel];
   if (path !== undefined) return pageLayer(path, panel);
-  return panel === 'browser' || panel === 'post' || panel === 'ready' || panel === 'wardrobe' || panel === 'trophies' || panel === 'training' || panel === 'shop' ? { kind: panel } : null;
+  return panel === 'browser' || panel === 'post' || panel === 'ready' || panel === 'wardrobe' || panel === 'trophies' || panel === 'training' || panel === 'stats' || panel === 'shop' ? { kind: panel } : null;
 }

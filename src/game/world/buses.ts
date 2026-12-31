@@ -1,7 +1,7 @@
 import { BOULEVARD, RING, ROAD, doorstep, type Layout, type Point } from './layout';
 
 /** Les arrêts, dans l'ordre du menu. */
-export const STOP_IDS = ['hall', 'center', 'home', 'beach', 'pier', 'port', 'far'] as const;
+export const STOP_IDS = ['hall', 'center', 'beach', 'pier', 'port', 'far'] as const;
 export type StopId = (typeof STOP_IDS)[number];
 
 export interface BusStop extends Point {
@@ -21,7 +21,7 @@ export function stopsOf({ far }: Pick<Layout, 'far'>): BusStop[] {
   return [
     { id: 'hall', x: 12.5, z: -29.2, yaw: 0, lane: 29.2 - RING - FILE },
     { id: 'center', x: 28.9, z: 12.6, yaw: -Math.PI / 2, lane: 28.9 - RING - FILE },
-    south('home', -90), south('beach', -62), south('pier', -13), south('port', 47), south('far', far.gate.x - 12),
+    south('beach', -62), south('pier', -13), south('port', 47), south('far', far.gate.x - 12),
   ];
 }
 

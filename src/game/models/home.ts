@@ -17,7 +17,7 @@ export const GARAGE_MODEL: Model = [
   ...[0, 0.25, 0.5].map((y) => cyl(2.2, y + 0.125, -1.6, 0.75, 0.25, 0.75, 0x23202a)),
 ];
 export const DRIVEWAY: Model = [box(0, -0.4, 0, 5.25, 0.48, 2, 0xcfc8ba), ...pair(box(1.1, -0.4, 0, 0.75, 0.5, 2, 0xb9b3a6))];
-export const FLAGSTONE: Model = [round(0, -0.3, 0, 1.25, 0.38, 0.9, 0xcfc8ba)];
+export const FLAGSTONE: Model = [cyl(0, -0.375, 0, 1.25, 0.5, 1, 0xcfc8ba)];
 
 /** Clôture blanche, longue de 2 ; des lattes pointues. */
 export const PICKET: Model = [

@@ -3,7 +3,7 @@ import { todayISO } from '@shared/dates';
 import type { ScreenRect } from '../../core/shot';
 import { Engine } from '../../engine';
 import type { EngineEvents } from '../../play/types';
-import { loadSave, updateSave, type Save } from '../../save';
+import { keepWhereabouts, loadSave, type Save } from '../../save';
 import type { Action, Place } from '../../world/zone';
 import { takePad } from '../device';
 import { readKeyboard } from '../keys';
@@ -11,7 +11,7 @@ import { pressPad } from '../pad';
 import type { CityData } from './use-city-data';
 
 /** Ce que l'interface fait quand le moteur annonce quelque chose. */
-export type CityEvents = Pick<EngineEvents, 'onAction' | 'onCommand' | 'onGrapes' | 'onDuckling' | 'onFar' | 'onArrive' | 'onOpened' | 'onGarage'>;
+export type CityEvents = Pick<EngineEvents, 'onAction' | 'onCommand' | 'onGrapes' | 'onDuckling' | 'onFar' | 'onArrive' | 'onOpened' | 'onGarage'> & { onVisit: (place: Place) => void };
 
 /** Ce qui entoure le renard en ce moment. */
 export interface Surroundings {
@@ -66,7 +66,10 @@ export function useEngine({ container, data, save, trial, events }: EngineProps)
       const city = new Engine(host, {
         save: loadSave(), day: todayISO(), data: rooms,
         events: {
-          onPrompt: (action) => see({ action }), onPlace: (place) => see({ place }), onStage: (stage) => see({ stage }), onStreet: (street) => see({ street }), onRide: (riding) => see({ riding }), onFly: (flying) => see({ flying }),
+          onPrompt: (action) => see({ action }), onPlace: (place) => {
+            see({ place });
+            if (place) tell((e) => e.onVisit(place));
+          }, onStage: (stage) => see({ stage }), onStreet: (street) => see({ street }), onRide: (riding) => see({ riding }), onFly: (flying) => see({ flying }),
           onPad: pressPad, onPadUsed: takePad,
           onAction: (action, spot) => tell((e) => e.onAction(action, spot)), onCommand: (command) => tell((e) => e.onCommand(command)), onGrapes: (index) => tell((e) => e.onGrapes(index)), onDuckling: (index) => tell((e) => e.onDuckling(index)),
           onFar: (why) => tell((e) => e.onFar(why)), onArrive: () => tell((e) => e.onArrive()), onOpened: (company) => tell((e) => e.onOpened(company)), onGarage: (kind) => tell((e) => e.onGarage(kind)),
@@ -79,7 +82,7 @@ export function useEngine({ container, data, save, trial, events }: EngineProps)
     return () => {
       cancelled = true;
       // Une ville inachevée n'a pas encore de position.
-      if (created?.ready && !trial) updateSave({ position: created.outside });
+      if (created?.ready && !trial) keepWhereabouts(created);
       created?.dispose();
       setEngine(null);
       setAround(NOWHERE);
@@ -88,7 +91,7 @@ export function useEngine({ container, data, save, trial, events }: EngineProps)
 
   useEffect(() => {
     if (!engine) return undefined;
-    const timer = setInterval(() => updateSave({ position: engine.outside }), 4000);
+    const timer = setInterval(() => keepWhereabouts(engine), 4000);
     return () => clearInterval(timer);
   }, [engine]);
 

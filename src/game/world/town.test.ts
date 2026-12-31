@@ -1,3 +1,4 @@
+import { Vector3, type Matrix4 } from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ACHIEVEMENT_GROUPS } from '@/lib/achievements';
 import type { Company } from '../companies';
@@ -7,6 +8,8 @@ import { finish } from '../core/job';
 import { Kit } from '../core/kit';
 import { pace, type Point } from '../core/nav';
 import { INDUSTRIES } from '../industries';
+import { thresholdOf } from '../models/building-finish';
+import { companyBuilding } from '../models/buildings';
 import { BIKES, CAMARO } from '../models/cars';
 import { TROPHY_ICONS, showcase, slotOf } from '../models/showcase';
 import { GARAGE_BAY, GARAGE_STOP } from './hub/home';
@@ -16,6 +19,7 @@ import { Room, type RoomData } from './room';
 import { STREET, Surfaces } from './surfaces';
 import { createTerrain } from './terrain';
 import { Town } from './town';
+import { CARPET_DEPTH } from './town/facade';
 
 /** Le halo des lampadaires se dessine sur un canevas, absent ici. */
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => undefined }), set: () => true });
@@ -162,6 +166,23 @@ describe('ville', { timeout: SLOW }, () => {
     expect(town.garageSpot(false).action).toEqual({ type: 'garage', riding: false, stored: true });
     town.setGarage(null);
     expect(bay()).toBe(true);
+  });
+
+  it('pose le tapis d’une entreprise après la dalle et le seuil, même dans une rue en pente', () => {
+    const wide = createLayout([12, 1]);
+    const built = new Town(new Kit(), wide, createTerrain(wide), new Effects());
+    let steepest = 0;
+    for (const lot of wide.near.lots) {
+      const building = companyBuilding({ seed: lot.index, size: 2, silent: false, district: lot.district, industry: INDUSTRIES[lot.index % INDUSTRIES.length], brand: null });
+      const matrix: Matrix4 = built['lots']['carpetAt'](lot, building);
+      steepest = Math.max(steepest, Math.hypot(...built['site'].slopeAt(lot.x, lot.z)));
+      for (const across of [-1.25, 0, 1.25]) for (const y of [-0.25, 0.15]) {
+        const p = new Vector3(across, y, -CARPET_DEPTH / 2).applyMatrix4(matrix);
+        const ahead = (p.x - lot.x) * Math.sin(lot.yaw) + (p.z - lot.z) * Math.cos(lot.yaw);
+        expect(ahead, `terrain ${lot.index}`).toBeGreaterThan(Math.max(1, thresholdOf(building)));
+      }
+    }
+    expect(steepest).toBeGreaterThan(0.2);
   });
 
   it('met la maison à l’écart des entreprises, au sec, avec un accès depuis le boulevard et un ponton', () => {

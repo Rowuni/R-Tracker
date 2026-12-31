@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n';
 import type { Device } from '../../core/pad';
 import type { Engine } from '../../engine';
 import type { QuestId, Target } from '../../quests';
-import { buy, type Save, type Ware } from '../../save';
+import { buy, keepWhereabouts, type Save, type Ware } from '../../save';
 import type { PanelId } from '../../world/zone';
 import { signOf } from '../device';
 import type { Choice } from '../dialogues';
@@ -54,6 +54,8 @@ function announcePurchase({ id }: Ware, { save, device }: Pick<CityState, 'save'
 export function movesOf(engine: Engine | null, city: CityState): Moves {
   const { save, change, data, layers, setDestination } = city;
   const openPanel = (panel: PanelId) => {
+    // Les derniers pas comptent aussi.
+    if (panel === 'stats' && engine) keepWhereabouts(engine);
     const layer = panelLayer(panel);
     if (layer) layers.push(layer);
   };
@@ -86,7 +88,10 @@ export function movesOf(engine: Engine | null, city: CityState): Moves {
     fire: () => {
       const say = (text: string) => toast(text, { id: 'rocket', icon: <PixelIcon id="rocket" /> });
       if (save.rockets === 0) say(t('Plus de fusée. Châtaigne en vend au marché, sur l’allée de la mer.'));
-      else if (engine?.fireworks(1)) change(({ rockets }) => ({ rockets: Math.max(0, rockets - 1) }));
+      else if (engine?.fireworks(1)) {
+        engine.count('rockets');
+        change(({ rockets }) => ({ rockets: Math.max(0, rockets - 1) }));
+      }
       else say(t('Dehors, plutôt. Une fusée, ça se tire sous le ciel.'));
     },
     purchase: (ware) => {

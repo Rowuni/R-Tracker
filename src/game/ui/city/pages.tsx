@@ -4,6 +4,7 @@ import { BrowserPanel } from '../browser-panel';
 import { EmbeddedApp } from '../embedded-app';
 import { TownMap } from '../map';
 import { CompanyPanel, PostPanel, ReadyPanel } from '../panels';
+import { StatsPanel } from '../stats/stats';
 import { PANEL_NAMES, TOWN } from '../texts';
 import { Training } from '../training';
 import { GamePage } from '../window';
@@ -16,7 +17,7 @@ interface Page {
 }
 
 /** Titre et contenu d'une page de la pile ; null si ce n'en est pas une. */
-function pageOf(layer: Layer, index: number, { city: { change, data, layers }, moves, engine }: PageProps): Page | null {
+function pageOf(layer: Layer, index: number, { city: { save, change, data, layers }, moves, engine }: PageProps): Page | null {
   switch (layer.kind) {
     case 'app': return { title: layer.title, content: <EmbeddedApp path={layer.path} onClose={layers.pop} onNavigate={(path) => layers.patch(index, { title: PATH_TITLES[path] ?? layer.title })} /> };
     case 'browser': return { title: PANEL_NAMES.browser, content: <BrowserPanel url={layer.url} applicationId={layer.applicationId} onClose={layers.pop} /> };
@@ -26,6 +27,7 @@ function pageOf(layer: Layer, index: number, { city: { change, data, layers }, m
     }
     case 'post': return { title: PANEL_NAMES.post, content: <PostPanel onSheet={moves.openSheet} /> };
     case 'ready': return { title: PANEL_NAMES.ready, content: <ReadyPanel onApply={moves.apply} onSheet={moves.openSheet} /> };
+    case 'stats': return { title: PANEL_NAMES.stats, content: <StatsPanel save={save} data={data} /> };
     case 'training': {
       const finish = () => {
         change(({ trained }) => ({ trained: trained + 1 }));

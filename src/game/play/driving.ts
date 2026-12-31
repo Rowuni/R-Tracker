@@ -221,19 +221,23 @@ export class Driving {
 
   /** Avance d'un pas, et rend la vitesse qui reste après les buissons, les murs et la rive. */
   private advance(dt: number, car: Car, { heading, speed }: Motion): number {
-    const { fox, scenery: { town, audio } } = this.crew;
+    const { fox, scenery: { town, audio, counter } } = this.crew;
     const p = fox.position;
     const [ux, uz] = [Math.sin(heading), Math.cos(heading)];
     const wanted = speed * dt;
     const to = { x: p.x + ux * wanted, z: p.z + uz * wanted };
     const body = carBody(car);
     const crushed = this.crew.scenery.noclip ? 0 : body.reduce((sum, { ahead, radius }) => sum + town.trample(to.x + ux * ahead, p.y, to.z + uz * ahead, radius + 0.1), 0);
-    if (crushed > 0) audio.play('rustle');
+    if (crushed > 0) {
+      audio.play('rustle');
+      counter.add('bushes', crushed);
+    }
     const pushed = this.crew.scenery.noclip ? to : town.colliders.advance(p, p.y, to, heading, body);
     // Un buisson freine à peine.
     const left = speed * 0.95 ** crushed;
     if (this.blocked(pushed, heading, Math.sign(speed || 1) * car.length * 0.5)) return left * -0.25;
     const done = (pushed.x - p.x) * ux + (pushed.z - p.z) * uz;
+    counter.add(car.bike ? 'cycled' : 'driven', Math.hypot(pushed.x - p.x, pushed.z - p.z));
     p.x = pushed.x;
     p.z = pushed.z;
     fox.heading = heading;

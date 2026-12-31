@@ -34,7 +34,10 @@ function act(action: Action, spot: string, { engine, moves, data, layers }: { en
     case 'bridge': sayClosed(); break;
     case 'bus': layers.push({ kind: 'bus', stop: action.stop }); break;
     case 'garage': toast(t('Le garage est vide'), { id: 'garage', icon: <PixelIcon id="car" />, description: t('Arrêtez-vous devant en voiture ou à vélo pour l’y ranger. Il y sera encore à votre retour.') }); break;
-    case 'sleep': toast(t('Une bonne sieste, et tout va mieux.'), { id: 'sleep', icon: <PixelIcon id="home" /> }); break;
+    case 'sleep':
+      engine.count('naps');
+      toast(t('Une bonne sieste, et tout va mieux.'), { id: 'sleep', icon: <PixelIcon id="bed" /> });
+      break;
   }
 }
 
@@ -65,5 +68,10 @@ export function eventsOf(engine: Engine, { save, change, data, layers, setDestin
       });
     },
     onGarage: (garage) => change({ garage }),
+    onVisit: (place) => {
+      const { search } = data;
+      if (search === null || !('company' in place)) return;
+      change(({ visited }) => (visited[search]?.includes(place.company) ? {} : { visited: { ...visited, [search]: [...(visited[search] ?? []), place.company] } }));
+    },
   };
 }
