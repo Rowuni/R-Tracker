@@ -175,7 +175,7 @@ test('prend le bus à un abri, de la Grand-place à la plage', async ({ page }) 
   await ready(page);
   await act(page, { type: 'bus', stop: 'hall' });
   const menu = page.getByRole('region', { name: 'Prochain départ' });
-  await expect(menu.getByRole('button', { name: /^Mairie|Grand-place/ })).toBeDisabled();
+  await expect(menu.getByRole('button', { name: /^Grand-place/ })).toBeDisabled();
   await expect(menu.getByRole('button', { name: /Île des Dossiers classés/ })).toBeDisabled();
   await menu.getByRole('button', { name: /^Plage/ }).click();
   await expect(menu).toHaveCount(0);
