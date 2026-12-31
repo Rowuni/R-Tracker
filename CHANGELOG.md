@@ -24,7 +24,8 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
   - au clavier ou à la manette : les touches affichées sont celles de l'appareil que l'on utilise (Xbox, PlayStation ou Nintendo) ;
   - une visite guidée au premier lancement, à faire en jouant ;
   - un café pour s'entraîner aux entretiens : 50 questions, par séries de dix, contre de l'XP de jeu ;
-  - des voitures, avec un turbo, et des vélos que l'on peut conduire. Le garage de la maison en garde un d'une partie à l'autre ;
+  - une maison à soi, sur une presqu'île au bord de la mer, avec son jardin, son garage et son ponton ;
+  - des voitures, avec un turbo, et des vélos que l'on peut conduire. Le garage en garde un d'une partie à l'autre ;
   - sept sortes d'espaces verts, du petit lac au verger, là où aucune entreprise n'est encore installée, et de grands lacs au milieu des pâtés de maisons ;
   - des grappes de raisin à ramasser, puis à échanger au marché contre des écharpes, des pelages, des bottes de course ou des fusées ;
   - touches du clavier modifiables, et bouton **Signaler un bug** dans le menu Pause, avec ou sans compte GitHub.

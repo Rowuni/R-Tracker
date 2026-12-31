@@ -1,0 +1,45 @@
+import { Box, Bug, Eye, House, LogOut, Play } from 'lucide-react';
+import { Switch } from '@/components/ui/misc';
+import { t } from '@/lib/i18n';
+import { TIME_MODES, type Save, type TimeMode } from '../../save';
+import { Controls } from '../controls';
+import { TIME_LABELS } from '../texts';
+
+interface PauseMenuProps {
+  save: Save;
+  onChange: (patch: Partial<Save>) => void;
+  onView: () => void;
+  onResume: () => void;
+  onHome: () => void;
+  onQuit: () => void;
+  onReport: () => void;
+}
+
+export function PauseMenu({ save, onChange, onView, onResume, onHome, onQuit, onReport }: PauseMenuProps) {
+  return (
+    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button type="button" className="g-btn g-btn-main" onClick={onResume} autoFocus><Play /> {t('Reprendre')}</button>
+        <button type="button" className="g-btn" onClick={onView}>{save.view === 'iso' ? <><Eye /> {t('Vue de dos')}</> : <><Box /> {t('Vue isométrique')}</>}</button>
+        <button type="button" className="g-btn" onClick={onHome}><House /> {t('Rentrer chez moi')}</button>
+        <button type="button" className="g-btn" onClick={onQuit}><LogOut /> {t('Quitter le jeu')}</button>
+        <button type="button" className="g-btn sm:col-span-2" onClick={onReport}><Bug /> {t('Signaler un bug')}</button>
+      </div>
+      <div className="game-page space-y-3 border-3 border-line bg-surface p-4 text-fg">
+        <label className="block text-sm font-medium">
+          {t('Heure de la ville')}
+          <select className="g-input mt-1" value={save.time} onChange={(e) => onChange({ time: e.target.value as TimeMode })}>
+            {TIME_MODES.map((mode) => <option key={mode} value={mode}>{TIME_LABELS[mode]}</option>)}
+          </select>
+        </label>
+        <Switch checked={save.sound} onChange={(sound) => onChange({ sound })} label={t('Bruitages')} />
+        <Switch checked={save.music} onChange={(music) => onChange({ music })} label={t('Musique')} />
+        <Switch checked={save.shadows} onChange={(shadows) => onChange({ shadows })} label={t('Ombres')} />
+      </div>
+      <div>
+        <h3 className="mb-2 font-display font-bold">{t('Commandes')}</h3>
+        <Controls keys={save.keys} onKeys={(keys) => onChange({ keys })} />
+      </div>
+    </div>
+  );
+}

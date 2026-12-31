@@ -15,7 +15,7 @@ const SHELVES = [
   ['responded-1', 'interviewed-1', 'interviewed-5', 'offered-1', 'accepted-1'],
   ['followUp-1', 'rejected-1', 'declined-1'],
 ] as const;
-export type TrophyId = (typeof SHELVES)[number][number];
+type TrophyId = (typeof SHELVES)[number][number];
 
 export const TROPHY_ICONS: Readonly<Record<TrophyId, IconId>> = {
   'sent-1': 'ready', 'sent-10': 'ready', 'sent-25': 'ready', 'sent-50': 'ready', 'sent-100': 'ready',

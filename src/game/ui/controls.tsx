@@ -27,7 +27,7 @@ function MouseIcon({ part, className }: { part?: MousePart; className?: string }
 
 const Key = ({ children }: { children: ReactNode }) => <kbd className="g-key">{children}</kbd>;
 
-export const ACTION_LABELS: Readonly<Record<KeyAction, string>> = {
+const ACTION_LABELS: Readonly<Record<KeyAction, string>> = {
   forward: t('Avancer'), back: t('Reculer'), left: t('Aller à gauche'), right: t('Aller à droite'), run: t('Courir, turbo en voiture'), jump: t('Sauter'),
   interact: t('Agir'), sniff: t('Flairer une piste'), rocket: t('Tirer une fusée'), map: t('Plan'), new: t('Nouvelle candidature'), view: t('Changer de vue'), turn: t('Tourner la vue'),
 };
@@ -97,28 +97,27 @@ export function Controls({ keys, onKeys }: ControlsProps) {
   );
 }
 
-function Keymap({ keys, onKeys }: ControlsProps) {
+/** L'action qui attend sa nouvelle touche, et ce que le dernier choix a changé. */
+function useRebinding({ keys, onKeys }: ControlsProps) {
   const [waiting, setWaiting] = useState<KeyAction | null>(null);
   const [note, setNote] = useState('');
+  const ask = (action: KeyAction | null, note = '') => {
+    setWaiting(action);
+    setNote(note);
+  };
   const heard = useEffectEvent((e: KeyboardEvent) => {
     if (!waiting) return;
     // Cette frappe choisit une touche : elle ne ferme pas le menu et n'active pas le bouton.
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (e.code === 'Escape') {
-      setWaiting(null);
-      setNote('');
-      return;
+    if (e.code === 'Escape') ask(null);
+    else if (!canBind(e.code)) setNote(t('Cette touche est réservée, essayez-en une autre.'));
+    else {
+      const next = rebind(keys, waiting, e.code);
+      const swapped = KEY_ACTIONS.find((action) => action !== waiting && next[action] !== keys[action]);
+      ask(null, swapped && t('{0} passe sur la touche {1}.', ACTION_LABELS[swapped], labelOf(next[swapped])));
+      onKeys(next);
     }
-    if (!canBind(e.code)) {
-      setNote(t('Cette touche est réservée, essayez-en une autre.'));
-      return;
-    }
-    const next = rebind(keys, waiting, e.code);
-    const swapped = KEY_ACTIONS.find((action) => action !== waiting && next[action] !== keys[action]);
-    setNote(swapped ? t('{0} passe sur la touche {1}.', ACTION_LABELS[swapped], labelOf(next[swapped])) : '');
-    setWaiting(null);
-    onKeys(next);
   });
   useEffect(() => {
     if (!waiting) return undefined;
@@ -126,6 +125,11 @@ function Keymap({ keys, onKeys }: ControlsProps) {
     window.addEventListener('keydown', listen, { capture: true });
     return () => window.removeEventListener('keydown', listen, { capture: true });
   }, [waiting]);
+  return { waiting, note, ask, forget: () => setWaiting(null) };
+}
+
+function Keymap({ keys, onKeys }: ControlsProps) {
+  const { waiting, note, ask, forget } = useRebinding({ keys, onKeys });
   const custom = KEY_ACTIONS.some((action) => keys[action] !== DEFAULT_KEYS[action]);
   return (
     <>
@@ -141,8 +145,8 @@ function Keymap({ keys, onKeys }: ControlsProps) {
                   type="button"
                   aria-pressed={on}
                   aria-label={t('Changer la touche de l’action {0} ({1})', label, labelOf(keys[action]))}
-                  onClick={() => { setWaiting(on ? null : action); setNote(''); }}
-                  onBlur={() => setWaiting(null)}
+                  onClick={() => ask(on ? null : action)}
+                  onBlur={forget}
                   className={cn('g-key cursor-pointer hover:bg-(--g-soft)', on && 'animate-pulse !bg-(--g-orange)')}
                 >
                   {on ? '…' : labelOf(keys[action])}
@@ -158,7 +162,7 @@ function Keymap({ keys, onKeys }: ControlsProps) {
       </dl>
       <div className="mt-3 flex min-h-9 flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-sm text-(--g-dim)">{waiting ? t('Appuyez sur la nouvelle touche, ou sur Échap pour annuler.') : note || t('Cliquez sur une touche pour la changer.')}</p>
-        {custom && <button type="button" className="g-btn g-btn-small" onClick={() => { onKeys(DEFAULT_KEYS); setNote(''); }}><RotateCcw /> {t('Touches d’origine')}</button>}
+        {custom && <button type="button" className="g-btn g-btn-small" onClick={() => { onKeys(DEFAULT_KEYS); ask(null); }}><RotateCcw /> {t('Touches d’origine')}</button>}
       </div>
     </>
   );

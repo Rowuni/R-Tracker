@@ -1,6 +1,6 @@
-import type { ServiceId } from '../models/buildings';
-import { BOULEVARD, FRONT, PLAZA, RING, ROAD, SIDEWALK, SLOT, doorstep, type Point, type Rect } from './measures';
+import type { ServiceId } from '../models/services';
 import { labBeside, type Lab } from './lab';
+import { BOULEVARD, FRONT, PLAZA, RING, ROAD, SIDEWALK, SLOT, doorstep, type Point, type Rect } from './measures';
 import type { Lot, Plan } from './plan';
 import { Quarter, farGrid, nearGrid } from './quarter';
 
@@ -47,6 +47,12 @@ export interface ServiceSite extends Point {
   yaw: number;
 }
 
+/** Le terrain du renard, sur sa presqu'île à l'ouest de la plage : l'entrée vers la ville, la terrasse vers le large. */
+export const HOME_GROUNDS: Rect = { x: -90, z: 95, w: 33, d: 22 };
+/** Allée du boulevard au garage. */
+export const HOME_LANE: Rect = { x: HOME_GROUNDS.x + 9.2, z: (SHORE_LINE + HOME_GROUNDS.z - HOME_GROUNDS.d / 2) / 2, w: 5.25, d: HOME_GROUNDS.z - HOME_GROUNDS.d / 2 - SHORE_LINE };
+const HOME_PIER: Rect = { x: HOME_GROUNDS.x + 0.5, z: 115.5, w: 3, d: 17 };
+
 const EDGE = PLAZA + ROAD + SIDEWALK + 1;
 /** La mairie dans l'axe de la place, les services autour. */
 export const SERVICE_SITES: readonly ServiceSite[] = [
@@ -54,7 +60,7 @@ export const SERVICE_SITES: readonly ServiceSite[] = [
   { id: 'center', x: EDGE, z: 0, yaw: -Math.PI / 2 },
   { id: 'cafe', x: -EDGE, z: -8.5, yaw: Math.PI / 2 },
   { id: 'post', x: -EDGE, z: 7, yaw: Math.PI / 2 },
-  { id: 'home', x: -57, z: RING - FRONT, yaw: 0 },
+  { id: 'home', x: HOME_GROUNDS.x - 2.8, z: HOME_GROUNDS.z - 10.4, yaw: Math.PI },
   { id: 'workshop', x: RING + SLOT * 2, z: BOULEVARD - FRONT, yaw: 0 },
 ];
 
@@ -63,13 +69,16 @@ export const POND = { x: -60, z: 43.5, r: 8 } as const;
 /** Allée plantée qui descend de la place à la mer. */
 export const ESPLANADE: Rect = { x: 0, z: (PLAZA + ROAD + BOULEVARD - ROAD / 2) / 2, w: 34, d: BOULEVARD - ROAD / 2 - PLAZA - ROAD };
 
-/** Ce qui occupe déjà le centre. */
+/** Petit square en face de l'étang. */
+export const SQUARE: Rect = { x: -57, z: 11.5, w: 14, d: 11 };
+
+/** Ce qui occupe déjà le centre. L'ordre des terrains en dépend : le changer déplacerait les entreprises des parties en cours. */
 const RESERVED: readonly Rect[] = [
-  ...SERVICE_SITES.map(({ x, z, yaw }): Rect => {
+  ...SERVICE_SITES.filter(({ id }) => id !== 'home').map(({ x, z, yaw }): Rect => {
     const middle = doorstep(x, z, yaw, -4.5);
     return Math.abs(Math.sin(yaw)) > 0.5 ? { ...middle, w: 11, d: 17 } : { ...middle, w: 14, d: 11 };
   }),
-  PARK, ESPLANADE, { x: 0, z: 0, w: EDGE * 2, d: EDGE * 2 },
+  SQUARE, PARK, ESPLANADE, { x: 0, z: 0, w: EDGE * 2, d: EDGE * 2 },
 ];
 
 export const QUARTERS = [new Quarter(nearGrid(RESERVED), 0), new Quarter(farGrid, FAR_LOTS)] as const;
@@ -105,14 +114,14 @@ export function createLayout([count, farCount]: Size = FIRST, withLab = false): 
 }
 
 /** Quais et jetée : des dalles posées sur le fond, au-dessus de l'eau. */
-export const PROMENADE: Rect = { x: 5, z: (SHORE_LINE + 79) / 2, w: 58, d: 79 - SHORE_LINE };
+const PROMENADE: Rect = { x: 5, z: (SHORE_LINE + 79) / 2, w: 58, d: 79 - SHORE_LINE };
 export const PORT: Rect = { x: 67, z: (SHORE_LINE + 88) / 2, w: 66, d: 88 - SHORE_LINE };
-export const PIER: Rect = { x: 0, z: 95, w: 5, d: 32 };
+const PIER: Rect = { x: 0, z: 95, w: 5, d: 32 };
 export const PIER_HEAD: Rect = { x: 0, z: 118, w: 18, d: 14 };
 export const MARINA: readonly Rect[] = [{ x: 18, z: 90, w: 2, d: 22 }, { x: 18, z: 100, w: 14, d: 2 }];
-export const MOLE: Rect = { x: 96.5, z: 101, w: 7, d: 26 };
+const MOLE: Rect = { x: 96.5, z: 101, w: 7, d: 26 };
 export const LIGHTHOUSE_AT = { x: 96.5, z: 109 } as const;
 export const QUAYS: readonly Rect[] = [PROMENADE, PORT, MOLE];
-export const DECKS: readonly Rect[] = [PIER, PIER_HEAD, ...MARINA];
+export const DECKS: readonly Rect[] = [PIER, PIER_HEAD, ...MARINA, HOME_PIER];
 export const DECK_TOP = 0.1;
 export const PORT_STOP = { x: 39.5, z: 81.5 } as const;

@@ -1,6 +1,6 @@
 import { t } from '@/lib/i18n';
 
-export interface Question {
+interface Question {
   ask: string;
   tip: string;
 }

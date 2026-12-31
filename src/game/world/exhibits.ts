@@ -11,7 +11,7 @@ import {
 } from '../models/nature';
 import { BEACH_RECIPES } from './beach';
 import { GREEN_RECIPES } from './greens';
-import { HUB_RECIPES } from './hub';
+import { HUB_RECIPES } from './hub/recipes';
 import type { Lab } from './lab';
 import { LAKE_RECIPES } from './lakes';
 import { BENCH_RECIPE, BUSH_RECIPE, BUS_STOP_RECIPE, FLOWER_RECIPES, HYDRANGEA_RECIPE, LAMP_RECIPE, LARGE, PALM_RECIPE, PROP, REEDS_RECIPE, ROCK_RECIPE, TREE_RECIPES, TUFT_RECIPE } from './recipes';

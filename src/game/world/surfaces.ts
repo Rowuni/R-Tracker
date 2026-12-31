@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three';
 import type { Job } from '../core/job';
 import { toGeometry } from '../core/kit';
-import { MeshData, linear } from '../core/mesh-data';
+import { MeshData, type Corner, type Corners } from '../core/mesh-data';
 import { ESPLANADE, KERB, PLAZA, ROAD, SIDEWALK as WIDTH, within, type Layout, type Plan, type Point, type Rect, type Street } from './layout';
 import type { Terrain } from './terrain';
 
@@ -10,7 +10,7 @@ export const GRASS = 0;
 export const SIDEWALK = 1;
 export const WALK = 2;
 export const STREET = 3;
-export type Surface = typeof GRASS | typeof SIDEWALK | typeof WALK | typeof STREET;
+type Surface = typeof GRASS | typeof SIDEWALK | typeof WALK | typeof STREET;
 
 const COLORS: Readonly<Record<Surface, number>> = { [GRASS]: 0, [SIDEWALK]: 0xd8d0c0, [WALK]: 0xe9d9b8, [STREET]: 0x6d7280 };
 /** Au-dessus du sol, en mètres : le trottoir dépasse de la chaussée. */
@@ -23,14 +23,14 @@ export function floorAt(surfaces: Surfaces, terrain: Pick<Terrain, 'height' | 'r
 const PAINT = 0xf3efe2;
 const DASH = { length: 1.6, step: 3.6, width: 0.18 } as const;
 /** Côté d'une case de revêtement : les courbes se dessinent en marches d'escalier, comme tout le reste. */
-export const TILE = 0.5;
+const TILE = 0.5;
 /** Cases réunies d'un trait, au plus : au-delà, la pente se verrait. */
 const RUN = 8;
 /** Jusqu'où descend le bord d'un trottoir, sous le sol. */
 const SKIRT = 0.45;
 
 /** Trait blanc au sol, tourné comme sa rue. */
-export interface Mark {
+interface Mark {
   x: number;
   z: number;
   /** Direction de sa longueur. */
@@ -39,6 +39,9 @@ export interface Mark {
   length: number;
   width: number;
 }
+
+/** Hauteur du sol en un point. */
+type Relief = (x: number, z: number) => number;
 
 /** Ce qui recouvre le sol : trottoirs, places et chaussées. */
 export class Surfaces {
@@ -79,63 +82,18 @@ export class Surfaces {
   }
 
   /** Revêtement d'un carré de ville, posé sur la pente ; `covered` : mètres carrés d'herbe entièrement cachés. */
-  *pave(x0: number, z0: number, size: number, relief: (x: number, z: number) => number, covered: Uint8Array): Job<BufferGeometry | null> {
+  *pave(x0: number, z0: number, size: number, relief: Relief, covered: Uint8Array): Job<BufferGeometry | null> {
     const side = size / TILE;
     const cells = yield* this.survey(x0, z0, side);
     if (cells.every((kind) => kind === GRASS)) return null;
-    const kindAt = (i: number, j: number) => cells[i + 1 + (j + 1) * (side + 2)] as Surface;
-    const per = 1 / TILE;
-    for (let j = 0; j < size; j++) {
-      for (let i = 0; i < size; i++) if ([0, 1].every((a) => [0, 1].every((b) => kindAt(i * per + a, j * per + b) !== GRASS))) covered[i + j * size] = 1;
-    }
-    // Hauteurs aux coins des cases, partagées par les voisines : aucune fente entre deux.
-    const heights = new Float32Array((side + 1) ** 2).fill(NaN);
-    const heightAt = (i: number, j: number) => {
-      const at = i + j * (side + 1);
-      if (Number.isNaN(heights[at])) heights[at] = relief(x0 + i * TILE, z0 + j * TILE);
-      return heights[at];
-    };
-    const data = new MeshData();
-    const quad = (points: readonly (readonly [number, number, number])[], n: readonly [number, number, number], color: number, shade = 1) => {
-      const [r, g, b] = linear(color);
-      const [p, q, s, t] = points.map((point) => data.vertex(...point, ...n, r * shade, g * shade, b * shade));
-      data.triangle(p, q, s);
-      data.triangle(p, s, t);
-    };
+    const paving = new Paving(cells, { x0, z0, side }, relief);
+    paving.hideGrass(size, covered);
     for (let j = 0; j < side; j++) {
       if (j % 8 === 0) yield;
-      const [z, south] = [z0 + j * TILE, z0 + (j + 1) * TILE];
-      for (let i = 0; i < side;) {
-        const kind = kindAt(i, j);
-        if (kind === GRASS) {
-          i++;
-          continue;
-        }
-        let end = i + 1;
-        // Sur une pente, une case à la fois : deux traits de longueurs différentes laisseraient un jour entre eux.
-        const flat = (n: number) => heightAt(n, j) === 0 && heightAt(n, j + 1) === 0;
-        while (end < side && end - i < RUN && kindAt(end, j) === kind && flat(i) && flat(end) && flat(end + 1)) end++;
-        const [west, east, up] = [x0 + i * TILE, x0 + end * TILE, RAISED[kind]];
-        const [nw, sw, se, ne] = [heightAt(i, j) + up, heightAt(i, j + 1) + up, heightAt(end, j + 1) + up, heightAt(end, j) + up];
-        quad([[west, nw, z], [west, sw, south], [east, se, south], [east, ne, z]], [0, 1, 0], COLORS[kind]);
-        i = end;
-      }
-      // Bordures : seulement vers une case plus basse.
-      for (let i = 0; i < side; i++) {
-        const kind = kindAt(i, j);
-        if (kind === GRASS) continue;
-        const [west, east, up] = [x0 + i * TILE, x0 + (i + 1) * TILE, RAISED[kind]];
-        const drop = (other: Surface) => (RAISED[other] < up ? (other === GRASS ? SKIRT : 0.1) : 0);
-        const [e, w, s, n] = [drop(kindAt(i + 1, j)), drop(kindAt(i - 1, j)), drop(kindAt(i, j + 1)), drop(kindAt(i, j - 1))];
-        const [nw, sw, se, ne] = [heightAt(i, j) + up, heightAt(i, j + 1) + up, heightAt(i + 1, j + 1) + up, heightAt(i + 1, j) + up];
-        const color = COLORS[kind];
-        if (e) quad([[east, se - e, south], [east, ne - e, z], [east, ne, z], [east, se, south]], [1, 0, 0], color, 0.86);
-        if (w) quad([[west, nw - w, z], [west, sw - w, south], [west, sw, south], [west, nw, z]], [-1, 0, 0], color, 0.86);
-        if (s) quad([[west, sw - s, south], [east, se - s, south], [east, se, south], [west, sw, south]], [0, 0, 1], color, 0.86);
-        if (n) quad([[east, ne - n, z], [west, nw - n, z], [west, nw, z], [east, ne, z]], [0, 0, -1], color, 0.86);
-      }
+      paving.layRow(j);
+      paving.edgeRow(j);
     }
-    return toGeometry(data);
+    return toGeometry(paving.data);
   }
 
   /** Lignes pointillées des avenues et passages piétons d'un carré ; chaque trait appartient à un seul. */
@@ -174,18 +132,91 @@ export function crosswalks(plan: Plan, street: Street): number[] {
   return ([[0, 9.5], [1, street.length - 9.5]] as const).flatMap(([end, at]) => (plan.nodes[street.ends[end]].streets.length > 3 ? [at] : []));
 }
 
+/** Le dallage d'un carré, rangée par rangée. */
+class Paving {
+  readonly data = new MeshData();
+  private readonly cells: Uint8Array;
+  private readonly frame: { x0: number; z0: number; side: number };
+  private readonly relief: Relief;
+  /** Hauteurs aux coins des cases, partagées par les voisines : aucune fente entre deux. */
+  private readonly heights: Float32Array;
+
+  constructor(cells: Uint8Array, frame: { x0: number; z0: number; side: number }, relief: Relief) {
+    this.cells = cells;
+    this.frame = frame;
+    this.relief = relief;
+    this.heights = new Float32Array((frame.side + 1) ** 2).fill(NaN);
+  }
+
+  private kind(i: number, j: number): Surface {
+    return this.cells[i + 1 + (j + 1) * (this.frame.side + 2)] as Surface;
+  }
+
+  private height(i: number, j: number): number {
+    const { x0, z0, side } = this.frame;
+    const at = i + j * (side + 1);
+    if (Number.isNaN(this.heights[at])) this.heights[at] = this.relief(x0 + i * TILE, z0 + j * TILE);
+    return this.heights[at];
+  }
+
+  /** Note les mètres carrés que le dallage recouvre en entier. */
+  hideGrass(size: number, covered: Uint8Array): void {
+    const per = 1 / TILE;
+    for (let j = 0; j < size; j++) {
+      for (let i = 0; i < size; i++) if ([0, 1].every((a) => [0, 1].every((b) => this.kind(i * per + a, j * per + b) !== GRASS))) covered[i + j * size] = 1;
+    }
+  }
+
+  /** Coins de quelques cases d'une rangée, à la hauteur de leur revêtement. */
+  private corners(i: number, end: number, j: number): Corners {
+    const { x0, z0 } = this.frame;
+    const [west, east, north, south, up] = [x0 + i * TILE, x0 + end * TILE, z0 + j * TILE, z0 + (j + 1) * TILE, RAISED[this.kind(i, j)]];
+    return [[west, this.height(i, j) + up, north], [west, this.height(i, j + 1) + up, south], [east, this.height(end, j + 1) + up, south], [east, this.height(end, j) + up, north]];
+  }
+
+  layRow(j: number): void {
+    const { side } = this.frame;
+    // Sur une pente, une case à la fois : deux traits de longueurs différentes laisseraient un jour entre eux.
+    const flat = (i: number) => this.height(i, j) === 0 && this.height(i, j + 1) === 0;
+    for (let i = 0; i < side;) {
+      const kind = this.kind(i, j);
+      let end = i + 1;
+      if (kind !== GRASS) {
+        while (end < side && end - i < RUN && this.kind(end, j) === kind && flat(i) && flat(end) && flat(end + 1)) end++;
+        this.data.quad(this.corners(i, end, j), [0, 1, 0], COLORS[kind]);
+      }
+      i = end;
+    }
+  }
+
+  /** Bordures : seulement vers une case plus basse. */
+  edgeRow(j: number): void {
+    for (let i = 0; i < this.frame.side; i++) {
+      const kind = this.kind(i, j);
+      if (kind === GRASS) continue;
+      const [nw, sw, se, ne] = this.corners(i, i + 1, j);
+      const edge = (other: Surface, from: Corner, to: Corner, normal: Corner) => {
+        if (RAISED[other] >= RAISED[kind]) return;
+        const drop = other === GRASS ? SKIRT : 0.1;
+        this.data.quad([[from[0], from[1] - drop, from[2]], [to[0], to[1] - drop, to[2]], to, from], normal, COLORS[kind], 0.86);
+      };
+      edge(this.kind(i + 1, j), se, ne, [1, 0, 0]);
+      edge(this.kind(i - 1, j), nw, sw, [-1, 0, 0]);
+      edge(this.kind(i, j + 1), sw, se, [0, 0, 1]);
+      edge(this.kind(i, j - 1), ne, nw, [0, 0, -1]);
+    }
+  }
+}
+
 /** Traits blancs, couchés sur la pente un doigt au-dessus de la chaussée. */
-export function paintGeometry(marks: readonly Mark[], relief: (x: number, z: number) => number): BufferGeometry {
+export function paintGeometry(marks: readonly Mark[], relief: Relief): BufferGeometry {
   const data = new MeshData();
-  const [r, g, b] = linear(PAINT);
   for (const { x, z, ux, uz, length, width } of marks) {
-    const corner = (along: number, across: number) => {
+    const corner = (along: number, across: number): Corner => {
       const [px, pz] = [x + ux * along * length * 0.5 - uz * across * width * 0.5, z + uz * along * length * 0.5 + ux * across * width * 0.5];
-      return data.vertex(px, relief(px, pz) + RAISED[STREET] + 0.025, pz, 0, 1, 0, r, g, b);
+      return [px, relief(px, pz) + RAISED[STREET] + 0.025, pz];
     };
-    const [p, q, s, t] = [corner(-1, -1), corner(-1, 1), corner(1, 1), corner(1, -1)];
-    data.triangle(p, q, s);
-    data.triangle(p, s, t);
+    data.quad([corner(-1, -1), corner(-1, 1), corner(1, 1), corner(1, -1)], [0, 1, 0], PAINT);
   }
   return toGeometry(data);
 }

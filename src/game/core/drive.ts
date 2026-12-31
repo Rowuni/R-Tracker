@@ -44,8 +44,10 @@ export interface Turbo {
   spent: boolean;
 }
 export const FULL: Turbo = { charge: 1, on: false, spent: false };
-/** Secondes de poussée d'une réserve pleine, puis pour la remplir ; et part à retrouver avant de repartir. */
-export const [BOOST, REFILL, RESTART] = [7, 14, 0.35];
+/** Secondes de poussée d'une réserve pleine, puis pour la remplir. */
+export const [BOOST, REFILL] = [7, 14];
+/** Part de la réserve à retrouver avant de repartir. */
+const RESTART = 0.35;
 /** Ce que le turbo ajoute à la vitesse de pointe et à l'accélération. */
 export const SURGE = { top: 1.3, push: 1.7 } as const;
 

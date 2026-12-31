@@ -1,4 +1,4 @@
-import { Group, InstancedMesh, type BufferGeometry, type Material, type Matrix4 } from 'three';
+import { Box3, Group, InstancedMesh, Sphere, Vector3, type BufferGeometry, type Material, type Matrix4 } from 'three';
 
 /** Ce qu'il faut pour dessiner un modèle. */
 export interface Piece {
@@ -24,6 +24,9 @@ interface Cell {
   off: Uint8Array;
   count: number;
   gone: number;
+  /** Où sont posés les exemplaires, et le plus grand agrandissement. */
+  area: Box3;
+  scale: number;
 }
 
 /** Un exemplaire, pour le cacher ou le remontrer. */
@@ -34,6 +37,15 @@ export interface Copy {
 }
 
 const STRIDE = 16;
+/** Marge autour des modèles que le vent fait bouger, en mètres. */
+const SWAY = 0.5;
+const spot = new Vector3();
+
+function place(cell: Cell, index: number, matrix: Matrix4): void {
+  matrix.toArray(cell.matrices, index * STRIDE);
+  cell.area.expandByPoint(spot.setFromMatrixPosition(matrix));
+  cell.scale = Math.max(cell.scale, matrix.getMaxScaleOnAxis());
+}
 
 /** Tous les exemplaires d'un même modèle, en deux dessins : ceux d'à côté, qui ont une ombre, et les autres. */
 class Pool {
@@ -54,7 +66,7 @@ class Pool {
   add(sector: number, matrix: Matrix4): Copy {
     let cell = this.cells.get(sector);
     if (!cell) {
-      cell = { matrices: new Float32Array(STRIDE * 4), off: new Uint8Array(4), count: 0, gone: 0 };
+      cell = { matrices: new Float32Array(STRIDE * 4), off: new Uint8Array(4), count: 0, gone: 0, area: new Box3(), scale: 0 };
       this.cells.set(sector, cell);
     }
     if (cell.count === cell.off.length) {
@@ -65,19 +77,15 @@ class Pool {
       cell.off = off;
     }
     const index = cell.count++;
-    matrix.toArray(cell.matrices, index * STRIDE);
+    place(cell, index, matrix);
     this.dirty = true;
     return { pool: this, sector, index };
-  }
-
-  matrixOf(sector: number, index: number): Float32Array {
-    return this.cells.get(sector)?.matrices.slice(index * STRIDE, (index + 1) * STRIDE) ?? new Float32Array(STRIDE);
   }
 
   move(sector: number, index: number, matrix: Matrix4): void {
     const cell = this.cells.get(sector);
     if (!cell) return;
-    matrix.toArray(cell.matrices, index * STRIDE);
+    place(cell, index, matrix);
     this.dirty = true;
   }
 
@@ -111,7 +119,10 @@ class Pool {
     const { meshes } = this;
     if (!meshes) return;
     const at = { near: 0, far: 0 };
+    const reach = { near: { area: new Box3(), scale: 0 }, far: { area: new Box3(), scale: 0 } };
     for (const [cell, side] of shown) {
+      reach[side].area.union(cell.area);
+      reach[side].scale = Math.max(reach[side].scale, cell.scale);
       const target = meshes[side].instanceMatrix.array as Float32Array;
       if (cell.gone === 0) {
         target.set(cell.matrices.subarray(0, cell.count * STRIDE), at[side] * STRIDE);
@@ -128,10 +139,21 @@ class Pool {
       const mesh = meshes[side];
       mesh.count = at[side];
       mesh.visible = at[side] > 0;
+      if (mesh.visible) this.enclose(mesh, reach[side]);
       mesh.instanceMatrix.clearUpdateRanges();
       mesh.instanceMatrix.addUpdateRange(0, at[side] * STRIDE);
       mesh.instanceMatrix.needsUpdate = mesh.visible;
     }
+  }
+
+  /** Sphère qui contient tous les exemplaires dessinés : hors du champ, three.js saute le dessin. */
+  private enclose(mesh: InstancedMesh, { area, scale }: Pick<Cell, 'area' | 'scale'>): void {
+    const { geometry } = mesh;
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    const { center, radius } = geometry.boundingSphere!;
+    mesh.boundingSphere ??= new Sphere();
+    area.getBoundingSphere(mesh.boundingSphere);
+    mesh.boundingSphere.radius += (center.length() + radius) * scale + SWAY;
   }
 
   private grow(need: { near: number; far: number }): void {
@@ -143,7 +165,6 @@ class Pool {
     const make = (side: 'near' | 'far') => {
       const mesh = new InstancedMesh(side === 'near' ? geometry : light, material, this.room[side]);
       mesh.count = 0;
-      mesh.frustumCulled = false;
       mesh.matrixAutoUpdate = false;
       // Au loin, ni ombre portée ni ombre reçue : la carte des ombres ne va pas jusque-là.
       mesh.castShadow = shadow && side === 'near';

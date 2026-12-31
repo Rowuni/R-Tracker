@@ -19,7 +19,7 @@ interface Edge {
 }
 const nameOf = ({ way, i, j }: Edge): string => `${way}${i}:${j}`;
 
-export interface Grid {
+interface Grid {
   /** D'où l'on mesure les distances : les premiers pâtés de maisons sont au plus près. */
   heart: Point;
   seed: number;

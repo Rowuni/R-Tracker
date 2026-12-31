@@ -1,9 +1,9 @@
 import type { Company } from '../companies';
-import type { Industry } from '../industries';
 import { ball, box, cone, cyl, mix, pair, place, round, seedOf, type Model, type Prim } from '../core/model';
+import type { Industry } from '../industries';
 
 /** Ce qui change dans les bureaux d'un secteur. Meubles : dos contre le mur (z négatif), face vers +z. */
-export interface Interior {
+interface Interior {
   floor: number;
   wall: number;
   accent: number;

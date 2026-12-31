@@ -1,6 +1,6 @@
-import type { ServiceId } from '../models/buildings';
-import type { Note, Song } from './song';
+import type { ServiceId } from '../models/services';
 import { G, MAJOR, above, bars, drops, song, theme, track, type Chord, type Scale } from './score';
+import type { Note, Song } from './song';
 
 const MINOR: Scale = [0, 3, 7];
 const [BM, EM, FSM]: readonly Chord[] = [[11, MINOR], [4, MINOR], [6, MINOR]];

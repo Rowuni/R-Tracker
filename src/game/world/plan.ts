@@ -96,7 +96,7 @@ export interface Lot extends Point {
   side: 1 | -1;
 }
 
-export interface Junction extends Point {
+interface Junction extends Point {
   streets: readonly number[];
 }
 

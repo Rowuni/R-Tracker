@@ -88,8 +88,6 @@ export function wayThrough(layout: Layout, from: Point, to: Point): Point[] {
   return [...start, ...end];
 }
 
-export const lengthOf = (path: readonly Point[]): number => path.slice(1).reduce((sum, p, i) => sum + gap(p, path[i]), 0);
-
 export function cut(path: readonly Point[], length: number): Point[] {
   const kept = [path[0]];
   let left = length;

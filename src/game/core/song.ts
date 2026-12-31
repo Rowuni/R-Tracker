@@ -2,7 +2,7 @@
 
 const SIMPLE = ['sine', 'triangle', 'square', 'sawtooth'] as const;
 export const WAVES = [...SIMPLE, 'piano', 'metal'] as const;
-export type Wave = (typeof WAVES)[number];
+type Wave = (typeof WAVES)[number];
 /** Percussions, dans l'ordre de leur numéro : la hauteur d'une note de batterie. */
 export const DRUMS = ['kick', 'snare', 'clap', 'hat', 'tom', 'anvil', 'steam'] as const;
 
@@ -205,6 +205,7 @@ function strike(context: BaseAudioContext, output: AudioNode, drum: number, at: 
   }
 }
 
+/** Exportées pour le compositeur, qui fait entendre une note seule. */
 export function sing(context: BaseAudioContext, output: AudioNode, { sound, attack, sustain, slide, vibrato }: Track, pitch: number, at: number, seconds: number, volume: number): void {
   if (volume <= 0) return;
   if (sound === 'drums') {

@@ -4,18 +4,18 @@ import { Actor } from '../core/actor';
 import { iconModel, iconOffset, iconOn, type IconId } from '../core/bitmap';
 import { Colliders } from '../core/colliders';
 import type { Kit } from '../core/kit';
-import type { Industry } from '../industries';
 import { box, hash, mix, pick, seedOf, type Model } from '../core/model';
 import { NavGrid, type Point } from '../core/nav';
 import type { Surface } from '../core/shot';
+import type { Industry } from '../industries';
 import { critter, type Species } from '../models/characters';
-import { INTERIORS, accentOf } from '../models/industry-interiors';
-import { PAW_MUG } from '../models/mochi';
-import type { ServiceId } from '../models/buildings';
 import {
   AI_CONSOLE, AI_SCREEN, BED, COFFEE, COUNTER, DOORMAT, DOSSIER, DUST, FRIDGE, LETTERS, PAD, PARCELS, PLANT, PLANT_LAMP, RUG, SCREEN, SHELF, SOFA, STOOL, TABLE, TERMINAL, TERMINAL_SCREEN, WARDROBE, WITHERED, WORKBENCH,
   board, chalkboard, cobweb, computer, counter, folderDesk, funnel, notes, pegboard, type Column,
 } from '../models/furniture';
+import { INTERIORS, accentOf } from '../models/industry-interiors';
+import { PAW_MUG } from '../models/mochi';
+import type { ServiceId } from '../models/services';
 import { SLOT, showcase, slotOf, type Trophy } from '../models/showcase';
 import { nameplate, type Nameplate } from './signs';
 import type { Action, NpcId, PanelId, RouteUse, Spot, Zone } from './zone';

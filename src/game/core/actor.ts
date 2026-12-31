@@ -3,7 +3,7 @@ import type { Rig } from '../models/characters';
 import { MOCHI_VOXEL } from '../models/mochi';
 import type { Kit } from './kit';
 
-export interface Pose {
+interface Pose {
   /** Vitesse au sol, en m/s. */
   speed: number;
   swimming?: boolean;
@@ -56,42 +56,64 @@ export class Actor {
     return this.bones.get(name)!;
   }
 
-  update(dt: number, time: number, { speed, swimming = false, airborne = false, flying = false, talking = false, attentive = false, driving = false, cycling = false }: Pose): void {
+  update(dt: number, time: number, pose: Pose): void {
+    const { speed, swimming = false } = pose;
     const t = time + this.offset;
     this.phase += dt * (swimming ? 5 : 4 + speed * 1.35) * (speed > 0.1 || swimming ? 1 : 0);
     const moving = Math.min(1, speed / 3);
     const swing = Math.sin(this.phase * 2) * 0.75 * moving;
-    const set = (name: string, x: number, y = 0, z = 0) => this.bones.get(name)?.rotation.set(x, y, z);
+    if (this.quadruped) this.fourLegs(dt, t, swing, pose);
+    else this.twoLegs(t, swing, pose);
+    this.balance(dt, t, moving, pose);
+    this.nod(t, moving, pose);
+  }
 
-    if (this.quadruped) {
-      if (cycling) {
-        this.pedals += dt * Math.min(9, speed * 1.5);
-        const push = Math.sin(this.pedals) * 0.55;
-        set('legFL', -1.2); set('legFR', -1.2); set('legBL', push - 0.1); set('legBR', -push - 0.1);
-      } else if (flying) {
-        const dangle = Math.sin(t * 3.2) * 0.12;
-        const trail = Math.min(1, speed / 9) * 0.55;
-        set('legFL', trail + 0.2 + dangle); set('legFR', trail + 0.1 - dangle); set('legBL', trail + 0.35 - dangle); set('legBR', trail + 0.25 + dangle);
-      } else if (airborne) {
-        set('legFL', -0.8); set('legFR', -0.6); set('legBL', 0.8); set('legBR', 0.6);
-      } else if (swimming) {
-        const paddle = Math.sin(this.phase * 2) * 0.7;
-        set('legFL', paddle); set('legFR', -paddle); set('legBL', -paddle); set('legBR', paddle);
-      } else {
-        set('legFL', swing); set('legFR', -swing); set('legBL', -swing - this.sit * 1.35); set('legBR', swing - this.sit * 1.35);
-      }
-      if (this.bones.has('tail')) this.foxTail(dt, t, speed, airborne || flying || swimming || cycling, attentive, driving);
-      const twitch = Math.sin(t * 0.9) > 0.93 ? Math.sin(t * 40) * 0.4 : 0;
-      set('earL', 0, 0, twitch); set('earR', 0, 0, -twitch * 0.6);
-    } else {
-      // En l'air, un caneton bat des ailes et replie ses pattes.
-      const flap = flying ? 1.35 + Math.sin(t * 24) * 0.85 : 0.12 + Math.max(0, Math.sin(t * 1.1)) ** 24 * Math.abs(Math.sin(t * 20)) * 0.8;
-      set('wingL', 0, 0, flap); set('wingR', 0, 0, -flap);
-      set('legL', flying ? 1.1 : swing); set('legR', flying ? 1.1 : -swing);
-      const wave = talking ? Math.sin(t * 7) * 0.5 : 0;
-      set('armL', -swing * 0.8, 0, 0.15 + (talking ? 0.5 + wave : 0));
-      set('armR', swing * 0.8, 0, -0.15);
-    }
+  private turn(name: string, x: number, y = 0, z = 0): void {
+    this.bones.get(name)?.rotation.set(x, y, z);
+  }
+
+  /** Pattes avant puis arrière, à gauche puis à droite. */
+  private legs(frontLeft: number, frontRight: number, backLeft: number, backRight: number): void {
+    this.turn('legFL', frontLeft);
+    this.turn('legFR', frontRight);
+    this.turn('legBL', backLeft);
+    this.turn('legBR', backRight);
+  }
+
+  private fourLegs(dt: number, t: number, swing: number, pose: Pose): void {
+    const { speed, swimming = false, airborne = false, flying = false, attentive = false, driving = false, cycling = false } = pose;
+    if (cycling) {
+      this.pedals += dt * Math.min(9, speed * 1.5);
+      const push = Math.sin(this.pedals) * 0.55;
+      this.legs(-1.2, -1.2, push - 0.1, -push - 0.1);
+    } else if (flying) {
+      const dangle = Math.sin(t * 3.2) * 0.12;
+      const trail = Math.min(1, speed / 9) * 0.55;
+      this.legs(trail + 0.2 + dangle, trail + 0.1 - dangle, trail + 0.35 - dangle, trail + 0.25 + dangle);
+    } else if (airborne) this.legs(-0.8, -0.6, 0.8, 0.6);
+    else if (swimming) {
+      const paddle = Math.sin(this.phase * 2) * 0.7;
+      this.legs(paddle, -paddle, -paddle, paddle);
+    } else this.legs(swing, -swing, -swing - this.sit * 1.35, swing - this.sit * 1.35);
+    if (this.bones.has('tail')) this.foxTail(dt, t, speed, airborne || flying || swimming || cycling, attentive, driving);
+    const twitch = Math.sin(t * 0.9) > 0.93 ? Math.sin(t * 40) * 0.4 : 0;
+    this.turn('earL', 0, 0, twitch);
+    this.turn('earR', 0, 0, -twitch * 0.6);
+  }
+
+  private twoLegs(t: number, swing: number, { flying = false, talking = false }: Pose): void {
+    // En l'air, un caneton bat des ailes et replie ses pattes.
+    const flap = flying ? 1.35 + Math.sin(t * 24) * 0.85 : 0.12 + Math.max(0, Math.sin(t * 1.1)) ** 24 * Math.abs(Math.sin(t * 20)) * 0.8;
+    this.turn('wingL', 0, 0, flap);
+    this.turn('wingR', 0, 0, -flap);
+    this.turn('legL', flying ? 1.1 : swing);
+    this.turn('legR', flying ? 1.1 : -swing);
+    this.turn('armL', -swing * 0.8, 0, 0.15 + (talking ? 0.5 + Math.sin(t * 7) * 0.5 : 0));
+    this.turn('armR', swing * 0.8, 0, -0.15);
+  }
+
+  /** Le corps entier : hauteur, inclinaison et souffle. */
+  private balance(dt: number, t: number, moving: number, { speed, swimming, airborne, flying, cycling }: Pose): void {
     const bounce = cycling ? 0 : Math.abs(Math.sin(this.phase * 2)) * 0.07 * moving;
     const breath = Math.sin(t * 2.1) * 0.012;
     this.holder.position.y = swimming ? Math.sin(t * 2.2) * 0.05 : flying ? Math.sin(t * 2.6) * 0.09 : bounce;
@@ -99,13 +121,15 @@ export class Actor {
     this.tilt += (lean - this.tilt) * Math.min(1, dt * 7);
     this.holder.rotation.set(this.tilt, 0, flying ? Math.sin(t * 1.7) * 0.04 : cycling ? 0 : Math.sin(this.phase * 2) * 0.05 * moving);
     this.holder.scale.set(1 - breath, 1 + breath, 1 - breath);
+  }
+
+  private nod(t: number, moving: number, { swimming, talking }: Pose): void {
     const head = this.bones.get('head');
     const rest = this.rest.get('head');
-    if (head && rest) {
-      head.position.set(rest[0], rest[1] + Math.sin(t * 2.1 + 0.6) * 0.012 + this.sit * 0.13, rest[2] - this.sit * 0.16);
-      const curious = moving < 0.1 ? Math.sin(t * 0.55) * Math.max(0, Math.sin(t * 0.23)) * 0.45 : 0;
-      head.rotation.set(Math.sin(this.phase * 2 + 0.5) * 0.06 * moving + (talking ? Math.sin(t * 9) * 0.07 : 0) - (swimming ? 0.18 : 0), curious, this.sit * Math.sin(t * 0.7) * Math.max(0, Math.sin(t * 0.31)) * 0.4);
-    }
+    if (!head || !rest) return;
+    head.position.set(rest[0], rest[1] + Math.sin(t * 2.1 + 0.6) * 0.012 + this.sit * 0.13, rest[2] - this.sit * 0.16);
+    const curious = moving < 0.1 ? Math.sin(t * 0.55) * Math.max(0, Math.sin(t * 0.23)) * 0.45 : 0;
+    head.rotation.set(Math.sin(this.phase * 2 + 0.5) * 0.06 * moving + (talking ? Math.sin(t * 9) * 0.07 : 0) - (swimming ? 0.18 : 0), curious, this.sit * Math.sin(t * 0.7) * Math.max(0, Math.sin(t * 0.31)) * 0.4);
   }
 
   /** La queue suit la marche ; au repos, le renard s'assoit, et l'enroule autour de lui. */

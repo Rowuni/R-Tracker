@@ -1,95 +1,19 @@
 import { ArrowLeft, ArrowRight, ExternalLink, House, RotateCw, Send, Sparkles, X } from 'lucide-react';
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { toast } from 'sonner';
-import { BROWSER_PARTITION } from '@shared/browser';
 import { findDuplicates } from '@shared/duplicates';
 import type { Application, ApplicationCreateInput } from '@shared/schema';
-import { WORK_MODES, WORK_MODE_LABELS } from '@shared/work';
 import { normalizeText, offerTitle } from '@shared/text';
-import { collectPage, type PageSnapshot } from '../../../extension/src/collect';
-import { snapshotToDraft } from '../../../extension/src/offer';
+import { WORK_MODES, WORK_MODE_LABELS } from '@shared/work';
 import { cn } from '@/lib/cn';
 import { LANG, t } from '@/lib/i18n';
 import { useApplications, useCreateApplication, usePipeline, useProfile, useUpdateApplication } from '@/lib/queries';
+import { collectPage, type PageSnapshot } from '../../../extension/src/collect';
+import { snapshotToDraft } from '../../../extension/src/offer';
 import { PORTALS, samePage, toAddress } from '../address';
 import { openOutside } from '../links';
 import { PixelIcon } from './pixels';
-
-/** Vue web d'Electron, absente des types du DOM. */
-interface WebView extends HTMLElement {
-  loadURL(url: string): Promise<void>;
-  getURL(): string;
-  goBack(): void;
-  goForward(): void;
-  canGoBack(): boolean;
-  canGoForward(): boolean;
-  reload(): void;
-  stop(): void;
-  executeJavaScript(code: string): Promise<unknown>;
-}
-
-export function hasBrowser(): boolean {
-  return typeof (document.createElement('webview') as Partial<WebView>).loadURL === 'function';
-}
-
-/** La page où l'on s'était arrêté, retrouvée à la borne suivante. */
-let lastAddress: string | null = null;
-
-interface Navigation {
-  url: string;
-  title: string;
-  loading: boolean;
-  back: boolean;
-  forward: boolean;
-  error: string | null;
-  /** Première page affichée : l'adresse de l'annonce, une fois les redirections suivies. */
-  landing: string;
-}
-const IDLE: Navigation = { landing: '', url: '', title: '', loading: false, back: false, forward: false, error: null };
-
-/** Une navigation interrompue par une autre n'est pas une erreur. */
-const ABORTED = -3;
-
-function useWebView(address: string | null) {
-  const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const view = useRef<WebView | null>(null);
-  const [state, setState] = useState<Navigation>(IDLE);
-  const destination = useEffectEvent(() => address);
-
-  useEffect(() => {
-    const start = destination();
-    if (!host || start === null) return undefined;
-    const element = document.createElement('webview') as WebView;
-    element.setAttribute('partition', BROWSER_PARTITION);
-    // Les nouvelles fenêtres sont renvoyées dans cette vue par le processus principal.
-    element.setAttribute('allowpopups', 'true');
-    element.setAttribute('src', start);
-    element.style.cssText = 'display:flex;width:100%;height:100%';
-    const refresh = () => {
-      const url = element.getURL();
-      if (/^https?:/.test(url)) lastAddress = url;
-      setState((s) => ({ ...s, url, back: element.canGoBack(), forward: element.canGoForward() }));
-    };
-    element.addEventListener('did-start-loading', () => setState((s) => ({ ...s, loading: true, error: null })));
-    element.addEventListener('did-stop-loading', () => setState((s) => ({ ...s, loading: false, landing: s.landing || element.getURL() })));
-    element.addEventListener('did-navigate', refresh);
-    element.addEventListener('did-navigate-in-page', refresh);
-    element.addEventListener('page-title-updated', (e) => setState((s) => ({ ...s, title: (e as Event & { title: string }).title })));
-    element.addEventListener('did-fail-load', (e) => {
-      const { errorCode, errorDescription, isMainFrame } = e as Event & { errorCode: number; errorDescription: string; isMainFrame: boolean };
-      if (isMainFrame && errorCode !== ABORTED) setState((s) => ({ ...s, loading: false, error: errorDescription }));
-    });
-    host.append(element);
-    view.current = element;
-    return () => {
-      element.remove();
-      view.current = null;
-      setState(IDLE);
-    };
-  }, [host]);
-
-  return { setHost, view, state };
-}
+import { hasBrowser, lastAddress, useWebView, type Navigation, type WebView } from './web-view';
 
 interface BrowserPanelProps {
   url?: string;
@@ -98,94 +22,82 @@ interface BrowserPanelProps {
   onClose: () => void;
 }
 
-export function BrowserPanel({ url, applicationId, onClose }: BrowserPanelProps) {
-  const supported = hasBrowser();
-  const [address, setAddress] = useState<string | null>(() => url ?? lastAddress);
-  const [typed, setTyped] = useState('');
-  const [editing, setEditing] = useState(false);
+/** Lit l'annonce affichée. `draft` : ce qui en a été tiré, à vérifier avant d'enregistrer. */
+function useCapture(view: RefObject<WebView | null>) {
   const [draft, setDraft] = useState<ApplicationCreateInput | null>(null);
   const [reading, setReading] = useState(false);
-  const { setHost, view, state } = useWebView(address);
-
-  const go = (next: string) => {
-    if (!supported) {
-      window.open(next, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    setDraft(null);
-    if (view.current) void view.current.loadURL(next).catch(() => undefined);
-    setAddress(next);
-  };
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const next = toAddress(typed);
-    if (next === null) return;
-    setEditing(false);
-    (document.activeElement as HTMLElement | null)?.blur();
-    go(next);
-  };
-
   const capture = async () => {
     if (!view.current) return;
     setReading(true);
     try {
-      const snapshot = (await view.current.executeJavaScript(`(${collectPage.toString()})()`)) as PageSnapshot;
-      const { workMode, deadline, ...offer } = snapshotToDraft(snapshot, LANG);
-      setDraft({
-        ...offer,
-        position: offer.position.slice(0, 200),
-        location: offer.location.slice(0, 200),
-        salary: offer.salary.slice(0, 100),
-        source: offer.source.slice(0, 100),
-        workMode: WORK_MODES.find((mode) => mode === workMode || workMode.toLowerCase().includes(WORK_MODE_LABELS[mode].toLowerCase())) ?? '',
-        deadline: deadline === '' ? null : deadline,
-      });
+      setDraft(draftOf((await view.current.executeJavaScript(`(${collectPage.toString()})()`)) as PageSnapshot));
     } catch {
       toast.error(t('Cette page ne se laisse pas lire. Notez l’offre à la main.'));
-      setDraft({ company: '', position: '', url: state.url });
+      setDraft({ company: '', position: '', url: view.current?.getURL() ?? '' });
     } finally {
       setReading(false);
     }
   };
+  return { draft, reading, capture, forget: () => setDraft(null) };
+}
 
-  const onPage = address !== null && supported;
+function draftOf(snapshot: PageSnapshot): ApplicationCreateInput {
+  const { workMode, deadline, ...offer } = snapshotToDraft(snapshot, LANG);
+  return {
+    ...offer,
+    position: offer.position.slice(0, 200),
+    location: offer.location.slice(0, 200),
+    salary: offer.salary.slice(0, 100),
+    source: offer.source.slice(0, 100),
+    workMode: WORK_MODES.find((mode) => mode === workMode || workMode.toLowerCase().includes(WORK_MODE_LABELS[mode].toLowerCase())) ?? '',
+    deadline: deadline === '' ? null : deadline,
+  };
+}
+
+/** L'offre à laquelle on postule, tant qu'elle n'est pas notée comme envoyée. */
+function useSending(id: string | undefined, onSent: () => void) {
   const pipeline = usePipeline();
-  const applied = useApplications().data?.find((a) => a.id === applicationId);
-  const offer = applied && pipeline.phaseOf(applied.status) === 'prospect' ? applied : undefined;
+  const application = useApplications().data?.find((a) => a.id === id);
+  const offer = application && pipeline.phaseOf(application.status) === 'prospect' ? application : undefined;
   // Enregistré ici et non dans le bouton : il disparaît dès que l'étape change, avant la réponse du serveur.
   const update = useUpdateApplication();
   const send = () => {
-    if (offer) update.mutate({ id: offer.id, patch: { status: pipeline.first('sent').id } }, { onSuccess: onClose });
+    if (offer) update.mutate({ id: offer.id, patch: { status: pipeline.first('sent').id } }, { onSuccess: onSent });
   };
+  return { offer, send };
+}
+
+export function BrowserPanel({ url, applicationId, onClose }: BrowserPanelProps) {
+  const supported = hasBrowser();
+  const [address, setAddress] = useState<string | null>(() => url ?? lastAddress());
+  const { setHost, view, state } = useWebView(address);
+  const { draft, reading, capture, forget } = useCapture(view);
+  const { offer, send } = useSending(applicationId, onClose);
+
+  const go = (next: string | null) => {
+    if (next !== null && !supported) {
+      window.open(next, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    forget();
+    if (next !== null && view.current) void view.current.loadURL(next).catch(() => undefined);
+    setAddress(next);
+  };
+
+  const onPage = address !== null && supported;
   // Le bandeau reste sur la page de l'annonce ; ailleurs, un bouton suffit.
   const onOffer = offer !== undefined && address !== null && (state.url === '' || samePage(state.url, offer.url) || samePage(state.url, state.landing));
   return (
     <>
       <h2 className="sr-only">{onPage && state.title ? state.title : t('Navigateur')}</h2>
-      <form onSubmit={submit} className="flex shrink-0 items-center gap-1.5 border-b-3 border-(--g-line) bg-(--g-paper) p-2">
-        <NavButton label={t('Page précédente')} disabled={!state.back} onClick={() => view.current?.goBack()}><ArrowLeft /></NavButton>
-        <NavButton label={t('Page suivante')} disabled={!state.forward} onClick={() => view.current?.goForward()}><ArrowRight /></NavButton>
-        <NavButton label={state.loading ? t('Arrêter') : t('Recharger')} disabled={!onPage} onClick={() => (state.loading ? view.current?.stop() : view.current?.reload())}>{state.loading ? <X /> : <RotateCw />}</NavButton>
-        <NavButton label={t('Sites d’offres')} disabled={address === null} onClick={() => { setAddress(null); setDraft(null); }}><House /></NavButton>
-        <input
-          className="g-input min-w-0 flex-1"
-          value={editing ? typed : state.url || typed}
-          onFocus={(e) => { setTyped(state.url); setEditing(true); e.target.select(); }}
-          onBlur={() => setEditing(false)}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder={t('Adresse ou recherche')}
-          aria-label={t('Adresse ou recherche')}
-          spellCheck={false}
-        />
-        {onPage && <NavButton label={t('Ouvrir dans mon navigateur')} onClick={() => openOutside(state.url)}><ExternalLink /></NavButton>}
+      <Toolbar view={view} state={state} onPage={onPage} atHome={address === null} onGo={go}>
         {offer && !onOffer && <SentButton offer={offer} onSend={send} quiet />}
         {onPage && (
           <button type="button" className="g-btn g-btn-main g-btn-small" onClick={() => void capture()} disabled={reading || state.url === ''} title={t('Lire l’annonce affichée et l’ajouter à vos candidatures')}>
             <Sparkles /> <span className="max-md:sr-only">{t('Attraper cette offre')}</span>
           </button>
         )}
-      </form>
+      </Toolbar>
       {offer && onOffer && (
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b-3 border-(--g-ink) bg-[#ffe3b8] px-3 py-2">
           <p className="min-w-0 flex-1 text-sm">{t('Vous postulez chez {0}', offerTitle(offer))}</p>
@@ -195,22 +107,69 @@ export function BrowserPanel({ url, applicationId, onClose }: BrowserPanelProps)
       <div className="relative min-h-0 flex-1 bg-white">
         {state.loading && <div className="absolute inset-x-0 top-0 z-10 h-1 animate-pulse bg-(--g-orange)" aria-hidden />}
         {onPage ? <div ref={setHost} className="size-full" /> : <Portals onOpen={go} supported={supported} />}
-        {state.error !== null && (
-          <div className="absolute inset-0 grid place-items-center bg-(--g-paper) p-6 text-center">
-            <div>
-              <p className="font-display text-xl font-bold">{t('Page introuvable')}</p>
-              <p className="mt-1 text-sm text-(--g-dim)">{state.error}</p>
-              <button type="button" className="g-btn mt-4" onClick={() => view.current?.reload()}>{t('Réessayer')}</button>
-            </div>
-          </div>
-        )}
-        {draft && <CaptureCard draft={draft} onClose={() => setDraft(null)} />}
+        {state.error !== null && <Failure reason={state.error} onRetry={() => view.current?.reload()} />}
+        {draft && <CaptureCard draft={draft} onClose={forget} />}
       </div>
     </>
   );
 }
 
-function NavButton({ label, children, ...props }: { label: string; children: React.ReactNode; disabled?: boolean; onClick: () => void }) {
+interface ToolbarProps {
+  view: RefObject<WebView | null>;
+  state: Navigation;
+  /** Une page web est affichée. */
+  onPage: boolean;
+  /** La liste des sites est affichée. */
+  atHome: boolean;
+  /** null : la liste des sites. */
+  onGo: (address: string | null) => void;
+  children: ReactNode;
+}
+
+function Toolbar({ view, state, onPage, atHome, onGo, children }: ToolbarProps) {
+  const [typed, setTyped] = useState('');
+  const [editing, setEditing] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const next = toAddress(typed);
+    if (next === null) return;
+    setEditing(false);
+    (document.activeElement as HTMLElement | null)?.blur();
+    onGo(next);
+  };
+  return (
+    <form onSubmit={submit} className="flex shrink-0 items-center gap-1.5 border-b-3 border-(--g-line) bg-(--g-paper) p-2">
+      <NavButton label={t('Page précédente')} disabled={!state.back} onClick={() => view.current?.goBack()}><ArrowLeft /></NavButton>
+      <NavButton label={t('Page suivante')} disabled={!state.forward} onClick={() => view.current?.goForward()}><ArrowRight /></NavButton>
+      <NavButton label={state.loading ? t('Arrêter') : t('Recharger')} disabled={!onPage} onClick={() => (state.loading ? view.current?.stop() : view.current?.reload())}>{state.loading ? <X /> : <RotateCw />}</NavButton>
+      <NavButton label={t('Sites d’offres')} disabled={atHome} onClick={() => onGo(null)}><House /></NavButton>
+      <input
+        className="g-input min-w-0 flex-1"
+        value={editing ? typed : state.url || typed}
+        onFocus={(e) => { setTyped(state.url); setEditing(true); e.target.select(); }}
+        onBlur={() => setEditing(false)}
+        onChange={(e) => setTyped(e.target.value)}
+        placeholder={t('Adresse ou recherche')}
+        aria-label={t('Adresse ou recherche')}
+        spellCheck={false}
+      />
+      {onPage && <NavButton label={t('Ouvrir dans mon navigateur')} onClick={() => openOutside(state.url)}><ExternalLink /></NavButton>}
+      {children}
+    </form>
+  );
+}
+
+const Failure = ({ reason, onRetry }: { reason: string; onRetry: () => void }) => (
+  <div className="absolute inset-0 grid place-items-center bg-(--g-paper) p-6 text-center">
+    <div>
+      <p className="font-display text-xl font-bold">{t('Page introuvable')}</p>
+      <p className="mt-1 text-sm text-(--g-dim)">{reason}</p>
+      <button type="button" className="g-btn mt-4" onClick={onRetry}>{t('Réessayer')}</button>
+    </div>
+  </div>
+);
+
+function NavButton({ label, children, ...props }: { label: string; children: ReactNode; disabled?: boolean; onClick: () => void }) {
   return <button type="button" className="g-btn g-btn-small g-btn-icon !w-8 shrink-0" aria-label={label} title={label} {...props}>{children}</button>;
 }
 

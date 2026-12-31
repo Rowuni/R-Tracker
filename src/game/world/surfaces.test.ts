@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { finish } from '../core/job';
 import { BOULEVARD, FAR_LOTS, MARGIN, createLayout } from './layout';
-import { LEG, cut, footOf, lengthOf, wayThrough } from './roads';
+import { LEG, cut, footOf, wayThrough } from './roads';
 import { GRASS, STREET, Surfaces } from './surfaces';
 import { createTerrain } from './terrain';
 
@@ -9,6 +9,7 @@ const layout = createLayout([24, 10]);
 const terrain = createTerrain(layout);
 const surfaces = new Surfaces(layout);
 const SIZE = 64;
+const lengthOf = (path: readonly { x: number; z: number }[]): number => path.slice(1).reduce((sum, { x, z }, i) => sum + Math.hypot(x - path[i].x, z - path[i].z), 0);
 const tiles: [number, number][] = [];
 for (let x = Math.floor((layout.far.town.west - MARGIN) / SIZE); x * SIZE < layout.town.east + MARGIN; x++) {
   for (let z = Math.floor((layout.town.north - MARGIN) / SIZE); z * SIZE < BOULEVARD + MARGIN; z++) tiles.push([x * SIZE, z * SIZE]);

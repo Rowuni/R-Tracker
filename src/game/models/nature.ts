@@ -92,7 +92,7 @@ export const LIGHTHOUSE: Model = [
 
 const CONTAINER_COLORS = [0xd9655b, 0x4a8fbf, 0xf2b632, 0x5f9d6f, 0x8f6fb0, 0xe9ecef];
 /** Conteneur fermé, portes vers +z, longueur 6. */
-export const container = (kind: number, x = 0, y = 0, z = 0): Prim[] => {
+const container = (kind: number, x = 0, y = 0, z = 0): Prim[] => {
   const color = CONTAINER_COLORS[kind % CONTAINER_COLORS.length];
   return [
     box(x, y, z, 2.5, 2.5, 6, color),

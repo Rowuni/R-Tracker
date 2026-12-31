@@ -32,7 +32,7 @@ const subscribe = (notify: () => void): (() => void) => {
 };
 export const useDevice = (): Device => useSyncExternalStore(subscribe, () => device);
 
-export type Sign = PadAction | 'menu' | 'close';
+type Sign = PadAction | 'menu' | 'close';
 const buttonOf = (action: Sign): number => PAD_BUTTONS[action === 'close' ? 'jump' : action];
 
 /** Nom de la touche ou du bouton d'une action, pour l'appareil que l'on a en main. */

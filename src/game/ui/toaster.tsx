@@ -1,7 +1,7 @@
 import { Toaster } from 'sonner';
 import { t } from '@/lib/i18n';
-import '../game.css';
 import { PixelIcon } from './pixels';
+import '../game.css';
 
 /** Annonces du jeu, et des pages ouvertes dans le jeu : en haut au milieu, sur un écriteau. */
 export default function GameToaster() {

@@ -21,8 +21,7 @@ export function stopsOf({ far }: Pick<Layout, 'far'>): BusStop[] {
   return [
     { id: 'hall', x: 12.5, z: -29.2, yaw: 0, lane: 29.2 - RING - FILE },
     { id: 'center', x: 28.9, z: 12.6, yaw: -Math.PI / 2, lane: 28.9 - RING - FILE },
-    { id: 'home', x: -40.6, z: 18.3, yaw: 0, lane: RING - FILE - 18.3 },
-    south('beach', -62), south('pier', -13), south('port', 47), south('far', far.gate.x - 12),
+    south('home', -90), south('beach', -62), south('pier', -13), south('port', 47), south('far', far.gate.x - 12),
   ];
 }
 
@@ -36,7 +35,7 @@ export function laneAt(stop: BusStop, along: number): Point {
   return { x: p.x + Math.sin(heading) * along, z: p.z + Math.cos(heading) * along };
 }
 /** Marche du bus, à l'avant, du côté du trottoir. */
-export const DOOR_AHEAD = 2.75;
+const DOOR_AHEAD = 2.75;
 export function doorAt(stop: BusStop): Point {
   const p = laneAt(stop, DOOR_AHEAD);
   return doorstep(p.x, p.z, stop.yaw, -1.1);

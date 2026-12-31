@@ -1,18 +1,19 @@
 import { ChevronDown, ChevronUp, Footprints, Menu, Plus, X } from 'lucide-react';
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { toLocalISODateTime } from '@shared/dates';
 import type { Progress } from '@shared/progress';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { LOCALE, t } from '@/lib/i18n';
-import type { Quest, QuestId } from '../quests';
 import type { IconId } from '../core/bitmap';
 import { kmh, type Turbo } from '../core/drive';
 import type { Keys } from '../core/keys';
+import type { Quest, QuestId } from '../quests';
 import { KeySign, signOf, useDevice } from './device';
+import type { Choice, Dialogue } from './dialogues';
 import { labelOf } from './keys';
 import { PixelIcon } from './pixels';
-import { questTitle, type Choice, type Dialogue } from './texts';
+import { questTitle } from './texts';
 
 interface StatusProps {
   progress: Progress | null;
@@ -56,7 +57,7 @@ const DAY = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
 const TIME = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
 /** « Lun. », « Mon. » : trois lettres, une majuscule et un point, dans toutes les langues. */
-export function shortWeekday(date: Date): string {
+function shortWeekday(date: Date): string {
   const name = WEEKDAY.format(date).replace('.', '').slice(0, 3);
   return `${name[0].toUpperCase()}${name.slice(1)}.`;
 }
@@ -215,26 +216,21 @@ interface DialogueBoxProps {
   onLetter: () => void;
 }
 
-/** Le texte s'écrit lettre à lettre. La bulle prend d'emblée la place de sa plus longue réplique : rien ne bouge ensuite. */
-export function DialogueBox({ dialogue, keys, onChoice, onLetter }: DialogueBoxProps) {
-  const device = useDevice();
+/** Les répliques l'une après l'autre, écrites lettre à lettre. `advance` : finit la réplique, puis passe à la suivante. */
+function useTyping(lines: readonly string[], onLetter: () => void) {
   const [line, setLine] = useState(0);
   const [shown, setShown] = useState(0);
-  const text = dialogue.lines[line] ?? '';
+  const text = lines[line] ?? '';
   const written = shown >= text.length;
-  const last = line >= dialogue.lines.length - 1;
-  const answering = written && last;
-  const box = useRef<HTMLDivElement>(null);
-  const letter = useRef(onLetter);
-  useEffect(() => {
-    letter.current = onLetter;
-  }, [onLetter]);
+  const last = line >= lines.length - 1;
+  const heard = useEffectEvent(onLetter);
   useEffect(() => {
     if (written) return undefined;
-    const timer = setInterval(() => setShown((n) => {
-      if (n % 3 === 0) letter.current();
-      return n + 1;
-    }), LETTER_MS);
+    let typed = 0;
+    const timer = setInterval(() => {
+      if (typed++ % 3 === 0) heard();
+      setShown((n) => n + 1);
+    }, LETTER_MS);
     return () => clearInterval(timer);
   }, [written, line]);
   const advance = () => {
@@ -244,22 +240,33 @@ export function DialogueBox({ dialogue, keys, onChoice, onLetter }: DialogueBoxP
       setShown(0);
     }
   };
+  return { text, shown, written, over: written && last, advance };
+}
+
+const ARROWS: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+
+/** Les flèches passent d'une réponse à l'autre, et la touche d'action valide. */
+function answerByKey(e: KeyboardEvent, choices: readonly HTMLButtonElement[], interact: string): void {
+  const step = ARROWS[e.key];
+  if (step !== undefined && choices.length > 0) {
+    e.preventDefault();
+    choices[(choices.indexOf(document.activeElement as HTMLButtonElement) + step + choices.length) % choices.length].focus();
+  } else if (e.code === interact) {
+    e.preventDefault();
+    (document.activeElement as HTMLElement | null)?.click();
+  }
+}
+
+/** La bulle prend d'emblée la place de sa plus longue réplique : rien ne bouge pendant que le texte s'écrit. */
+export function DialogueBox({ dialogue, keys, onChoice, onLetter }: DialogueBoxProps) {
+  const device = useDevice();
+  const { text, shown, written, over: answering, advance } = useTyping(dialogue.lines, onLetter);
+  const box = useRef<HTMLDivElement>(null);
   // Les réponses prennent le focus : Entrée et les flèches suffisent.
   useEffect(() => {
     box.current?.querySelector<HTMLButtonElement>(answering ? '[data-choice]' : '[data-next]')?.focus();
   }, [answering]);
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const choices = answering ? [...(box.current?.querySelectorAll<HTMLButtonElement>('[data-choice]') ?? [])] : [];
-    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-    const index = choices.indexOf(document.activeElement as HTMLButtonElement);
-    if (step !== undefined && choices.length > 0) {
-      e.preventDefault();
-      choices[(index + step + choices.length) % choices.length].focus();
-    } else if (e.code === keys.interact) {
-      e.preventDefault();
-      (document.activeElement as HTMLElement | null)?.click();
-    }
-  };
+  const onKeyDown = (e: KeyboardEvent) => answerByKey(e, answering ? [...(box.current?.querySelectorAll<HTMLButtonElement>('[data-choice]') ?? [])] : [], keys.interact);
   return (
     <div ref={box} data-game-window onKeyDown={onKeyDown} className="g-rise absolute inset-x-2 bottom-3 z-30 mx-auto max-w-2xl sm:bottom-8">
       {dialogue.name !== '' && <p className="relative z-10 ml-5 inline-block translate-y-3 -rotate-1 g-tag px-3 py-0.5 font-display font-bold">{dialogue.name}</p>}

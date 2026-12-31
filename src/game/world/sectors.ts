@@ -253,10 +253,6 @@ export class Sectors {
     yield;
   }
 
-  *standings(): Generator<Standing> {
-    for (const sector of this.built.values()) yield* sector.standing;
-  }
-
   /** Pose un objet : son dessin, ses obstacles, et ce qu'il cache. */
   stand(sector: number, item: Item): Standing {
     const { recipe: { key, model, options, shadow = true, reach = 4, hides }, x, z, y = 0, yaw = 0, scale = 1, slope } = item;

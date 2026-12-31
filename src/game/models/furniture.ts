@@ -6,7 +6,7 @@ const WOOD = 0xb57a48;
 const WOOD_DARK = 0x8a5a38;
 const INK = 0x32313f;
 
-export const DESK: Model = [
+const DESK: Model = [
   box(0, 0.85, 0, 2.2, 0.12, 1.1, WOOD),
   ...pair(box(0.95, 0, 0, 0.16, 0.86, 0.95, WOOD_DARK)),
   box(0, 0.35, -0.42, 1.8, 0.45, 0.08, WOOD_DARK),

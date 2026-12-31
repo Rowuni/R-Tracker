@@ -1,5 +1,5 @@
 import { ISLAND_COMPANIES, ISLAND_PARTS } from '@shared/trials';
-import type { ServiceId } from '../models/buildings';
+import type { ServiceId } from '../models/services';
 import { FRONT, PLAZA, ROAD, SLOT, type Point, type Rect } from './measures';
 import type { Lot } from './plan';
 

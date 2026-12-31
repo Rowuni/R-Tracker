@@ -10,7 +10,7 @@ export const TIME_MODES = ['cycle', 'real', 'day', 'sunset', 'night'] as const;
 export type TimeMode = (typeof TIME_MODES)[number];
 
 /** follow : la caméra suit le renard de dos. iso : vue isométrique, de haut. */
-export const VIEW_MODES = ['follow', 'iso'] as const;
+const VIEW_MODES = ['follow', 'iso'] as const;
 export type ViewMode = (typeof VIEW_MODES)[number];
 
 export const MAP_SIZES = ['small', 'medium', 'large'] as const;
@@ -103,7 +103,7 @@ export function loadSave(): Save {
   }
 }
 
-export function storeSave(save: Save): void {
+function storeSave(save: Save): void {
   if (trial) {
     trial = save;
     return;
@@ -130,7 +130,7 @@ export function updateSave(patch: Partial<Save>): void {
   storeSave({ ...loadSave(), ...patch });
 }
 
-export type HatRule = { level: number } | { grapes: number } | { ducklings: number } | { gift: true } | { ware: WareId };
+type HatRule = { level: number } | { grapes: number } | { ducklings: number } | { gift: true } | { ware: WareId };
 /** Ce qu'il faut pour porter chaque couvre-chef. */
 export const HAT_RULES: Readonly<Record<HatId, HatRule>> = {
   none: { level: 1 },
@@ -145,7 +145,7 @@ export const HAT_RULES: Readonly<Record<HatId, HatRule>> = {
   propeller: { ware: 'hat-propeller' },
 };
 
-export interface HatState {
+interface HatState {
   level: number;
   grapes: number;
   ducklings: number;
@@ -192,7 +192,7 @@ export function buy(save: Save, { id, price }: Ware): Partial<Save> | null {
   return id === 'rocket' ? { ...paid, rockets: save.rockets + ROCKETS } : { ...paid, owned: [...save.owned, id], ...wearing(id) };
 }
 
-export function wearing(id: WareId): Partial<Save> {
+function wearing(id: WareId): Partial<Save> {
   if (id === 'hat-propeller') return { hat: 'propeller' };
   if (id.startsWith('scarf-')) return { scarf: id.slice('scarf-'.length) as ScarfId };
   if (id.startsWith('coat-')) return { coat: id.slice('coat-'.length) as CoatId };

@@ -1,5 +1,5 @@
 import { ball, box, cyl, pair, pick, place, type Prim } from '../core/model';
-import { LIGHTS, footing, windowAt } from './buildings';
+import { LIGHTS, footing, windowAt } from './building-parts';
 
 /** Un bâtiment de secteur, reconnaissable de loin. Façade vers +z, dimensions multiples de 0,25 m. */
 export interface Draft {
@@ -24,11 +24,11 @@ export interface Look {
   rand: () => number;
 }
 
-export const GREY = 0xb8b1a4;
+const GREY = 0xb8b1a4;
 export const DARK = 0x32313f;
 export const STEEL = 0x7f8792;
 export const WHITE = 0xffffff;
-export const SOLAR = 0x24457f;
+const SOLAR = 0x24457f;
 
 export const base = (w: number, d: number, color = GREY): Prim[] => [footing(w + 0.5, d + 0.5), box(0, 0, 0, w + 0.5, 0.25, d + 0.5, color)];
 export const roof = (w: number, d: number, y: number, trim: number, floor = 0x9a958c): Prim[] => [box(0, y, 0, w + 0.5, 0.5, d + 0.5, trim), box(0, y + 0.3, 0, w - 0.5, 0.25, d - 0.5, floor)];

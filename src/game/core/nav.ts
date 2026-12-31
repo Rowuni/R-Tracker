@@ -5,7 +5,7 @@ export interface Point {
   z: number;
 }
 
-export interface NavOptions {
+interface NavOptions {
   west: number;
   north: number;
   width: number;
@@ -83,8 +83,6 @@ class Queue {
 export class NavGrid {
   readonly nx: number;
   readonly nz: number;
-  /** Change dès qu'un obstacle apparaît ou disparaît. */
-  version = 0;
   private readonly options: NavOptions;
   /** 0 : pas encore calculé. */
   private readonly costs: Float32Array;
@@ -100,11 +98,6 @@ export class NavGrid {
 
   get cell(): number {
     return this.options.cell;
-  }
-
-  refresh(): void {
-    this.version++;
-    this.costs.fill(0);
   }
 
   point(index: number): Point {
@@ -161,7 +154,6 @@ export class Seeker {
   private seen = new Uint32Array(0);
   private closed = new Uint32Array(0);
   private search = 0;
-  private version = -1;
   private last: number | null = null;
   private toward = -1;
   private goal: Point | null = null;
@@ -174,7 +166,7 @@ export class Seeker {
   /** `budget` : temps accordé, en millisecondes. null : aucun trajet ; undefined : la recherche continue au prochain appel. */
   path(start: Point, goal: Point, budget = Infinity): Point[] | null | undefined {
     const { grid } = this;
-    if (this.version !== grid.version || this.goal?.x !== goal.x || this.goal.z !== goal.z) this.begin(goal);
+    if (this.goal?.x !== goal.x || this.goal.z !== goal.z) this.begin(goal);
     const first = grid.nearestFree(start);
     if (first === null || this.last === null) return null;
     if (this.closed[first] !== this.search) {
@@ -193,7 +185,6 @@ export class Seeker {
       this.seen = new Uint32Array(count);
       this.closed = new Uint32Array(count);
     }
-    this.version = grid.version;
     this.goal = { x: goal.x, z: goal.z };
     this.search++;
     this.toward = -1;
@@ -308,7 +299,7 @@ export class Seeker {
   }
 }
 
-export interface ScoutOptions {
+interface ScoutOptions {
   /** Côté de la zone regardée autour du trajet, puis d'une case. */
   size: number;
   cell: number;

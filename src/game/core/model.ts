@@ -1,12 +1,12 @@
 /** Un objet du jeu est une liste de formes simples, découpées en cubes au moment de les dessiner. */
 
-export type Vec3 = readonly [number, number, number];
+type Vec3 = readonly [number, number, number];
 
 /** window : vitre, éclairée la nuit. light : brille toujours (écran, lampe). */
 export type Glow = 'window' | 'light';
-export type Kind = 'box' | 'ball' | 'round' | 'cyl' | 'prism';
+type Kind = 'box' | 'ball' | 'round' | 'cyl' | 'prism';
 
-export interface PrimOptions {
+interface PrimOptions {
   /** Rotation en radians autour du centre de la forme. */
   turn?: Vec3;
   /** Cylindre : rayon du haut par rapport au bas (0 : cône). */

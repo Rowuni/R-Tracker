@@ -1,5 +1,5 @@
-import type { Song } from './song';
 import { AM7, AM9, BBMAJ7, C, C7, CMAJ7, DM7, EM7, F, FMAJ7, G, GM7, ON_C, ON_F, above, bars, drift, drops, song, spread, track } from './score';
+import type { Song } from './song';
 import { CITY_SONG } from './tune';
 
 function morning(): Song {

@@ -1,10 +1,10 @@
+import { startOfWeek } from '@shared/dates';
 import type { Pipeline } from '@shared/pipeline';
 import type { Reminder } from '@shared/rules';
 import type { Application, Settings } from '@shared/schema';
-import { startOfWeek } from '@shared/dates';
-import { bySendOrder } from '@shared/to-send';
-import type { ServiceId } from './models/buildings';
 import { normalizeText } from '@shared/text';
+import { bySendOrder } from '@shared/to-send';
+import type { ServiceId } from './models/services';
 
 export type Target = { service: ServiceId } | { company: string } | { spot: 'port' | 'far' | 'market' };
 

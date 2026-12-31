@@ -66,7 +66,7 @@ const TOP = 3;
 export const LINE_HEIGHT = 7;
 
 /** Carrés allumés, x vers la droite, y vers le haut ; (0, 0) est le bas de la première lettre. */
-export interface Cell {
+interface Cell {
   x: number;
   y: number;
   length: number;
@@ -167,7 +167,7 @@ function wrap(text: string, cells: number, rows: number): string[] {
   return [...lines.slice(0, last), shorten(`${end}…`, cells)];
 }
 
-export interface Lettering {
+interface Lettering {
   lines: string[];
   voxel: number;
 }
@@ -280,7 +280,7 @@ export const ICONS = {
 } as const satisfies Record<string, readonly string[]>;
 export type IconId = keyof typeof ICONS;
 
-export interface IconCell extends Cell {
+interface IconCell extends Cell {
   color: number;
 }
 export function iconCells(id: IconId): IconCell[] {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ISLAND_COMPANIES, ISLAND_PARTS } from '@shared/trials';
 import { normalizeText } from '@shared/text';
+import { ISLAND_COMPANIES, ISLAND_PARTS } from '@shared/trials';
 import { BRANDS, brandOf } from '../brands';
 import { seedOf } from '../core/model';
 import { INDUSTRIES, industryOf } from '../industries';

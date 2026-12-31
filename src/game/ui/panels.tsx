@@ -20,15 +20,16 @@ import { readyToSend } from '../quests';
 import { ALL_HATS, HAT_RULES, WARES, hatUnlocked, purse, type Save, type Ware, type WareId } from '../save';
 import { STOP_IDS, type StopId } from '../world/buses';
 import { signOf, useDevice } from './device';
-import { Dossier } from './dossier';
+import { FOLDER_NAMES, type Folder } from './dialogues';
+import { Dossier } from './dossier/dossier';
 import { PixelIcon } from './pixels';
-import { COAT_NAMES, FAR_CLOSED, FOLDER_NAMES, HAT_NAMES, PANEL_NAMES, SCARF_NAMES, STOPS, hatRule, wareText, type Folder } from './texts';
+import { COAT_NAMES, FAR_CLOSED, HAT_NAMES, PANEL_NAMES, SCARF_NAMES, STOPS, hatRule, wareText } from './texts';
 
 const HAT_IDS = Object.keys(HAT_RULES) as HatId[];
 const COAT_IDS = Object.keys(COATS) as CoatId[];
 const SCARF_IDS = Object.keys(SCARVES) as ScarfId[];
 
-export interface CompanyPanelProps {
+interface CompanyPanelProps {
   company: Company;
   folder: Folder;
   selected: string | undefined;

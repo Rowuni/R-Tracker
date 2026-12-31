@@ -2,7 +2,7 @@ import type { Group } from 'three';
 import type { Colliders } from '../core/colliders';
 import type { Point } from '../core/nav';
 import type { Surface } from '../core/shot';
-import type { ServiceId } from '../models/buildings';
+import type { ServiceId } from '../models/services';
 import type { StopId } from './buses';
 
 export type Place = { service: ServiceId } | { company: string };

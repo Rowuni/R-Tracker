@@ -1,13 +1,13 @@
 import {
   BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, type IUniform, type Material, type Object3D, type WebGLProgramParametersWithUniforms,
 } from 'three';
-import type { MeshData } from './mesh-data';
 import type { Footing } from './colliders';
 import { footingsOf, type Precision } from './footing';
 import type { Job } from './job';
+import type { MeshData } from './mesh-data';
 import type { Model } from './model';
 import type { Piece } from './pool';
-import { meshJob, meshVoxels, voxelize, type Grid } from './voxel';
+import { meshJob, meshVoxels, shellOf, voxelize, type Shell } from './voxel';
 
 /** `precise` et `blocks` : finesse des obstacles. */
 export interface KitOptions extends Precision {
@@ -18,14 +18,15 @@ export interface KitOptions extends Precision {
 }
 
 /** sway : feuillage dans le vent. face : tourné vers la caméra. bob : monte et descend doucement. flat : posé au ras du sol, sans clignoter. */
-export type Motion = 'sway' | 'face' | 'bob' | 'flat';
+type Motion = 'sway' | 'face' | 'bob' | 'flat';
 
 interface Shape {
   /** Absente si le modèle est vide : pas de chapeau. */
   geometry: BufferGeometry | null;
   /** Version allégée, pour les exemplaires éloignés. */
   light: BufferGeometry | null;
-  grid: Grid | null;
+  /** De quoi tirer la version allégée, tant qu'elle n'existe pas. */
+  shell: Shell | null;
   footings: readonly Footing[];
 }
 
@@ -107,14 +108,15 @@ export class Kit {
     const known = key === undefined ? undefined : this.cache.get(key);
     if (known) return known;
     let geometry: BufferGeometry | null = null;
-    let grid: Grid | null = null;
+    let shell: Shell | null = null;
     let footings: Footing[] = [];
     if (model.length > 0) {
-      grid = voxelize(model, voxel);
-      geometry = toGeometry(meshVoxels(grid, voxel));
+      const grid = voxelize(model, voxel);
+      shell = shellOf(grid);
+      geometry = toGeometry(meshVoxels(shell, voxel));
       footings = footingsOf(grid, voxel, { precise, blocks });
     }
-    const shape: Shape = { geometry, light: null, grid, footings };
+    const shape: Shape = { geometry, light: null, shell, footings };
     this.cache.set(key ?? `#${this.cache.size}`, shape);
     return shape;
   }
@@ -124,12 +126,14 @@ export class Kit {
     if (model.length === 0 || this.cache.has(key)) return;
     const grid = voxelize(model, voxel);
     yield;
-    const geometry = toGeometry(yield* meshJob(grid, voxel));
-    const light = toGeometry(yield* meshJob(grid, voxel, false));
+    const shell = shellOf(grid);
+    yield;
+    const geometry = toGeometry(yield* meshJob(shell, voxel));
+    const light = toGeometry(yield* meshJob(shell, voxel, false));
     const footings = footingsOf(grid, voxel, { precise, blocks });
     // Posé d'un coup entre-temps : cette version-là sert déjà.
     if (this.cache.has(key)) return;
-    this.cache.set(key, { geometry, light, grid: null, footings });
+    this.cache.set(key, { geometry, light, shell: null, footings });
   }
 
   footings(model: Model, options: KitOptions, key: string): readonly Footing[] {
@@ -236,22 +240,13 @@ export class Kit {
   /** De quoi dessiner beaucoup d'exemplaires d'un modèle d'un coup. */
   piece(model: Model, options: KitOptions, key: string, shadow = true): Piece {
     const shape = this.shape(model, options, key);
-    if (shape.grid) {
-      shape.light = toGeometry(meshVoxels(shape.grid, options.voxel, false));
-      // La grille a servi : quelques centaines de modèles en garderaient des dizaines de Mo.
-      shape.grid = null;
+    if (shape.shell) {
+      shape.light = toGeometry(meshVoxels(shape.shell, options.voxel, false));
+      // Elle a servi : quelques centaines de modèles en garderaient des dizaines de Mo.
+      shape.shell = null;
     }
     const geometry = shape.geometry ?? new BufferGeometry();
     return { geometry, light: shape.light ?? geometry, material: this.material(options), shadow };
-  }
-
-  /** Libère un modèle qui ne servira plus : le nom d'une entreprise, par exemple. */
-  forget(key: string): void {
-    const shape = this.cache.get(key);
-    if (!shape) return;
-    shape.geometry?.dispose();
-    shape.light?.dispose();
-    this.cache.delete(key);
   }
 
   dispose(): void {

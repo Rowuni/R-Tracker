@@ -122,7 +122,8 @@ describe('plan de la ville', () => {
   });
 
   it('garde les terrains hors des rues, façade sur un trottoir', () => {
-    for (const { x, z, yaw } of [...SERVICE_SITES, ...large.lots]) {
+    // La maison a son propre terrain, hors de la ville.
+    for (const { x, z, yaw } of [...SERVICE_SITES.filter(({ id }) => id !== 'home'), ...large.lots]) {
       const door = doorstep(x, z, yaw, 2);
       expect([SIDEWALK, WALK], `${x} ; ${z}`).toContain(surfaces.at(door.x, door.z));
       if (x > large.town.west) expect(z).toBeLessThan(SHORE_LINE);

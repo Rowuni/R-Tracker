@@ -131,7 +131,7 @@ test('la page des statistiques s’affiche sur le tableau de la mairie, sans arr
 });
 
 interface GameCanvas extends HTMLCanvasElement {
-  engine: { events: { onAction: (action: object, spot: string) => void }; enter: (place: object) => void; goal: object | null };
+  engine: { events: { onAction: (action: object, spot: string) => void }; indoors: { enter: (place: object) => void }; goal: object | null };
 }
 const canvasOf = (page: Page) => page.locator('canvas.touch-none');
 /** Ouvre un poste sans marcher jusqu'à lui. */
@@ -141,7 +141,7 @@ test('abandonner une candidature depuis son bureau garde le dossier ouvert, puis
   const id = await createApplication(request, { company: 'Globex', position: 'Stage Data' });
   await page.goto('/jeu');
   await ready(page);
-  await canvasOf(page).evaluate((canvas) => (canvas as GameCanvas).engine.enter({ company: 'globex' }));
+  await canvasOf(page).evaluate((canvas) => (canvas as GameCanvas).engine.indoors.enter({ company: 'globex' }));
   await expect(page.getByRole('button', { name: 'Sortir' })).toBeVisible();
   await act(page, { type: 'application', company: 'globex', id });
   const file = page.locator('[data-game-window]');
@@ -393,8 +393,8 @@ test('enfourche un vélo, le range au garage et l’y retrouve à la visite suiv
   await expect(page.getByText('km/h')).toBeVisible();
 
   const goToGarage = () => canvasOf(page).evaluate((canvas) => {
-    const { engine } = canvas as unknown as { engine: { player: { x: number; z: number }; town: { fixedSpots: { id: string; x: number; z: number }[] } } };
-    const { x, z } = engine.town.fixedSpots.find(({ id }) => id === 'garage')!;
+    const { engine } = canvas as unknown as { engine: { player: { x: number; z: number }; town: { spots: { id: string; x: number; z: number }[] } } };
+    const { x, z } = engine.town.spots.find(({ id }) => id === 'garage')!;
     Object.assign(engine.player, { x, z });
   });
   await goToGarage();

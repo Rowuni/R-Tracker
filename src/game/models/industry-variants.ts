@@ -1,6 +1,6 @@
-import type { Industry } from '../industries';
 import { ball, box, cone, cyl, mix, pair, place, prism, round, type Prim } from '../core/model';
-import { LIGHTS, allSides, awning, door, facade, lobby, planter, windowAt } from './buildings';
+import type { Industry } from '../industries';
+import { LIGHTS, allSides, awning, door, facade, lobby, planter, windowAt } from './building-parts';
 import { DARK, STEEL, WHITE, bands, base, roof, shopfront, storeys, type Draft, type Look } from './industry-parts';
 
 type Build = (look: Look) => Draft;

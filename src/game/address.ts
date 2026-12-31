@@ -8,7 +8,7 @@ export function toAddress(input: string): string | null {
   return `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
 }
 
-export interface Portal {
+interface Portal {
   name: string;
   url: (query: string, city: string) => string;
   color: string;

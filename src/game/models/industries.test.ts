@@ -1,12 +1,12 @@
+import { describe, expect, it } from 'vitest';
 import { DEFAULT_COLUMNS, createPipeline } from '@shared/pipeline';
 import { trialBackup } from '../../../server/trial-data';
 import { groupCompanies } from '../companies';
-import { seedOf } from '../core/model';
-import { describe, expect, it } from 'vitest';
 import { Kit } from '../core/kit';
+import { seedOf } from '../core/model';
 import { voxelize } from '../core/voxel';
 import { INDUSTRIES } from '../industries';
-import { COMPANY } from '../world/town';
+import { COMPANY } from '../world/town/facade';
 import { companyBuilding } from './buildings';
 import { critter } from './characters';
 import { LOOKS, shapeFor } from './industry-buildings';

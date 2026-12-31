@@ -33,22 +33,7 @@ export function Training({ onFinish, onClose }: { onFinish: () => void; onClose:
     setDone(false);
     if (to === SERIES) onFinish();
   };
-  if (finished) {
-    return (
-      <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-6 text-center">
-        <div role="status">
-          <PixelIcon id="cafe" className="mx-auto size-20" />
-          <p className="mt-3 font-display text-2xl font-bold">{t('Dix questions, dix réponses !')}</p>
-          <p className="g-pop mx-auto mt-3 w-fit g-tag px-4 py-1 font-display text-xl font-extrabold">{t('+{0} XP', SERIES_XP)}</p>
-          <p className="mt-4 max-w-md">{t('Mochi vous ressert un chocolat. Une autre série ?')}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <button type="button" className="g-btn" onClick={onClose}>{t('Ça suffit pour aujourd’hui')}</button>
-            <button type="button" className="g-btn g-btn-main" autoFocus onClick={() => { setSeries(draw()); go(0); }}>{t('Nouvelle série')}</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (finished) return <Finished onClose={onClose} onAgain={() => { setSeries(draw()); go(0); }} />;
   const question = QUESTIONS[series[step]];
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col justify-center overflow-y-auto p-6 sm:p-8">
@@ -63,6 +48,23 @@ export function Training({ onFinish, onClose }: { onFinish: () => void; onClose:
         {step > 0 && <button type="button" className="g-btn" onClick={() => go(step - 1)}><Undo2 /> {t('Précédente')}</button>}
         {!over && <button type="button" className="g-btn g-btn-main" onClick={() => setDone(true)}>{t('J’ai répondu')}</button>}
         {over && <button type="button" className="g-btn g-btn-main" onClick={() => go(step + 1)}>{step === SERIES - 1 ? t('Terminer la série') : t('Question suivante')}</button>}
+      </div>
+    </div>
+  );
+}
+
+function Finished({ onClose, onAgain }: { onClose: () => void; onAgain: () => void }) {
+  return (
+    <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-6 text-center">
+      <div role="status">
+        <PixelIcon id="cafe" className="mx-auto size-20" />
+        <p className="mt-3 font-display text-2xl font-bold">{t('Dix questions, dix réponses !')}</p>
+        <p className="g-pop mx-auto mt-3 w-fit g-tag px-4 py-1 font-display text-xl font-extrabold">{t('+{0} XP', SERIES_XP)}</p>
+        <p className="mt-4 max-w-md">{t('Mochi vous ressert un chocolat. Une autre série ?')}</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button type="button" className="g-btn" onClick={onClose}>{t('Ça suffit pour aujourd’hui')}</button>
+          <button type="button" className="g-btn g-btn-main" autoFocus onClick={onAgain}>{t('Nouvelle série')}</button>
+        </div>
       </div>
     </div>
   );

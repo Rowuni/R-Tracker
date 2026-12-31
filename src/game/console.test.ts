@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TRIAL_KINDS } from '@shared/trials';
-import { CITY_SONGS } from './core/hours';
 import { COMMANDS, COMMAND_INFO, TRIAL_INFO, complete, findSong, findTrial, parseCommand } from './console';
+import { CITY_SONGS } from './core/hours';
 
 describe('console', () => {
   it.each([

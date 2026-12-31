@@ -5,12 +5,13 @@ import { BODY, type Colliders } from '../core/colliders';
 import { Effects } from '../core/effects';
 import { finish } from '../core/job';
 import { Kit } from '../core/kit';
-import { INDUSTRIES } from '../industries';
 import { pace, type Point } from '../core/nav';
+import { INDUSTRIES } from '../industries';
 import { BIKES, CAMARO } from '../models/cars';
-import { GARAGE_BAY, GARAGE_STOP } from './hub';
 import { TROPHY_ICONS, showcase, slotOf } from '../models/showcase';
-import { PORT_STOP, SERVICE_SITES, FAR_LOTS, WATER_LEVEL, createLayout, doorstep } from './layout';
+import { GARAGE_BAY, GARAGE_STOP } from './hub/home';
+import { HOME_GROUNDS, HOME_LANE, PORT_STOP, SERVICE_SITES, FAR_LOTS, WATER_LEVEL, createLayout, doorstep } from './layout';
+import { HYDRANGEA_RECIPE } from './recipes';
 import { Room, type RoomData } from './room';
 import { STREET, Surfaces } from './surfaces';
 import { createTerrain } from './terrain';
@@ -60,8 +61,8 @@ describe('ville', { timeout: SLOW }, () => {
   const bumps = (path: readonly Point[], radius: number) => pace(path, 0.25).filter(({ x, z }) => !town.colliders.free(x, town.ground(x, z), z, radius));
 
   it('laisse les habitants se promener sans rien traverser', () => {
-    expect(town.walks.length).toBeGreaterThan(5);
-    for (const walk of town.walks) expect(bumps([...walk, walk[0]], 0.3)).toEqual([]);
+    expect(town.crew.villagers.walks.length).toBeGreaterThan(5);
+    for (const walk of town.crew.villagers.walks) expect(bumps([...walk, walk[0]], 0.3)).toEqual([]);
   });
 
   it('mène de la place à chaque lieu et à chaque entreprise en contournant les murs', () => {
@@ -107,16 +108,16 @@ describe('ville', { timeout: SLOW }, () => {
   });
 
   it('laisse de la place entre deux lampadaires', () => {
-    const lamps = town.lamps;
+    const lamps = town.crew.lamps.all;
     expect(lamps.length).toBeGreaterThan(80);
     const close = lamps.filter((a, i) => lamps.some((b, j) => i !== j && Math.hypot(a.x - b.x, a.z - b.z) < 7));
     expect(close).toEqual([]);
   });
 
   it('plante une plaque dégagée à l’entrée des rues, jamais deux côte à côte', () => {
-    const plates = town.signposts;
+    const plates = town.crew.plaques.posts;
     expect(plates.length).toBeGreaterThan(25);
-    const crowded = plates.filter((p) => plates.some((q) => q !== p && Math.hypot(p.x - q.x, p.z - q.z) < 12) || town.lamps.some((lamp) => Math.hypot(lamp.x - p.x, lamp.z - p.z) < 4.9));
+    const crowded = plates.filter((p) => plates.some((q) => q !== p && Math.hypot(p.x - q.x, p.z - q.z) < 12) || town.crew.lamps.all.some((lamp) => Math.hypot(lamp.x - p.x, lamp.z - p.z) < 4.9));
     expect(crowded).toEqual([]);
     for (const p of plates) expect(town.colliders.free(p.x, town.ground(p.x, p.z), p.z, 0.6), `${p.x} ; ${p.z}`).toBe(true);
   });
@@ -154,13 +155,23 @@ describe('ville', { timeout: SLOW }, () => {
     expect(bay()).toBe(true);
     expect(town.garageSpot(true).action).toEqual({ type: 'garage', riding: true, stored: false });
     town.setGarage(CAMARO);
-    expect(town.stored).toBe(CAMARO);
+    expect(town.crew.parking.stored).toBe(CAMARO);
     expect(bay()).toBe(false);
     expect(town.colliders.free(GARAGE_STOP.x, 0, GARAGE_STOP.z, 1.1)).toBe(true);
     expect(town.garageSpot(false)).toBe(town.garageSpot(false));
     expect(town.garageSpot(false).action).toEqual({ type: 'garage', riding: false, stored: true });
     town.setGarage(null);
     expect(bay()).toBe(true);
+  });
+
+  it('met la maison à l’écart des entreprises, au sec, avec un accès depuis le boulevard et un ponton', () => {
+    const { x, z, w, d } = HOME_GROUNDS;
+    const nearest = Math.min(...layout.lots.map((lot) => Math.hypot(Math.max(0, Math.abs(lot.x - x) - w / 2), Math.max(0, Math.abs(lot.z - z) - d / 2))));
+    expect(nearest).toBeGreaterThan(25);
+    for (let dx = -w / 2; dx <= w / 2; dx += 1.5) for (let dz = -d / 2; dz <= d / 2; dz += 1.5) expect(town.height(x + dx, z + dz), `${dx} ; ${dz}`).toBeCloseTo(0);
+    for (let along = HOME_LANE.z - HOME_LANE.d / 2; along < z - d / 2 + 4; along += 0.5) expect(town.colliders.free(HOME_LANE.x, town.ground(HOME_LANE.x, along), along, 1), `${along}`).toBe(true);
+    for (let along = z + d / 2 - 2; along < 123; along += 0.5) expect(town.colliders.free(x + 0.5, town.ground(x + 0.5, along), along, 0.4), `${along}`).toBe(true);
+    expect(town.ground(x + 0.5, 122)).toBeGreaterThan(WATER_LEVEL + 0.5);
   });
 
   it('laisse de la place devant chaque arrêt de bus, où l’on peut attendre', () => {
@@ -173,11 +184,11 @@ describe('ville', { timeout: SLOW }, () => {
 
   it('fait nager un habitant poussé à l’eau, qui remonte tout seul', () => {
     type Swimmer = { actor: { root: { position: { x: number; y: number; z: number; set: (x: number, y: number, z: number) => void } } }; path: readonly Point[]; swimming?: boolean };
-    const walker = (town as unknown as { walkers: Swimmer[] }).walkers.find((w) => w.path.some((p) => p.z > 90))!;
+    const walker = (town.crew.villagers as unknown as { walkers: Swimmer[] }).walkers.find((w) => w.path.some((p) => p.z > 90))!;
     const { position } = walker.actor.root;
     position.set(3.6, 0, 98);
     const [nobody, step] = [{ x: 300, z: -300 }, 1 / 30];
-    const update = (i: number) => (town as unknown as { walk: (w: Swimmer, dt: number, time: number, player: Point, driving: number) => void }).walk(walker, step, i * step, nobody, 0);
+    const update = (i: number) => (town.crew.villagers as unknown as { walk: (w: Swimmer, dt: number, time: number, player: Point, driving: number) => void }).walk(walker, step, i * step, nobody, 0);
     update(0);
     expect(walker.swimming).toBe(true);
     // Il flotte, au lieu de couler hors de vue.
@@ -211,9 +222,12 @@ describe('ville', { timeout: SLOW }, () => {
   });
 
   it('couche une fleur plantée sous un trottoir sur les pavés, pas dessous', () => {
-    const flower = [...town.sectors.standings()].find(({ item }) => item.recipe.soft && (item.y ?? 0) < town.height(item.x, item.z) - 0.05)!;
+    const item = { recipe: HYDRANGEA_RECIPE, x: [...Array(40).keys()].map((i) => i - 45).find((px) => town.height(px, 18.5) > 0.05)!, z: 18.5, y: 0 };
+    town.sectors.plan(item);
+    town.sectors.settle(item);
+    const flower = [...town.sectors['built'].values()].flatMap(({ standing }) => standing).find((standing) => standing.item === item)!;
     const { x, z } = flower.item;
-    const matrix = () => { const { pool, sector, index } = flower.copy; return pool.matrixOf(sector, index); };
+    const matrix = () => { const { pool, sector, index } = flower.copy; return pool['cells'].get(sector)!.matrices.slice(index * 16, (index + 1) * 16); };
     expect(matrix()[13]).toBeLessThan(town.height(x, z));
     expect(town.trample(x, town.ground(x, z), z, 0.9)).toBeGreaterThan(0);
     town.sectors.regrow(0.2, () => false);
@@ -270,11 +284,11 @@ describe('pont fermé', { timeout: SLOW }, () => {
   });
 
   it('garde en ville tout ce qu’il y a à trouver', () => {
-    expect(town.finds).toHaveLength(20);
-    expect(town.finds.filter((find) => find.x < bridge.x)).toEqual([]);
-    const spots = town.finds.map(({ x, z }) => `${x.toFixed(1)} ; ${z.toFixed(1)}`);
+    expect(town.hidden).toHaveLength(20);
+    expect(town.hidden.filter((find) => find.x < bridge.x)).toEqual([]);
+    const spots = town.hidden.map(({ x, z }) => `${x.toFixed(1)} ; ${z.toFixed(1)}`);
     expect(new Set(spots).size).toBe(20);
-    for (const { x, z } of town.finds) expect(town.height(x, z), `${x} ; ${z}`).toBeGreaterThan(-4);
+    for (const { x, z } of town.hidden) expect(town.height(x, z), `${x} ; ${z}`).toBeGreaterThan(-4);
   });
 
   it('s’ouvre, puis ne retient plus personne', () => {

@@ -8,8 +8,8 @@ import { ApplicationSheet } from '@/components/applications/application-sheet';
 import { RouteError } from '@/components/layout/route-error';
 import { NewSearchDialog } from '@/components/searches';
 import { ConfirmProvider } from '@/components/ui/confirm';
-import { PortalContainerContext } from '@/components/ui/portal-container';
 import { PageLoader } from '@/components/ui/misc';
+import { PortalContainerContext } from '@/components/ui/portal-container';
 
 interface Embedded {
   onClose: () => void;

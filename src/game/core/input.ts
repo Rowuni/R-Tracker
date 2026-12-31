@@ -1,5 +1,4 @@
 import { isTypingTarget } from '@/hooks/use-hotkeys';
-
 import { KEY_ACTIONS, type KeyAction, type Keys } from './keys';
 import { PAD_BUTTONS, PAD_TWINS } from './pad';
 

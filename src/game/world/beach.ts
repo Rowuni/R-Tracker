@@ -1,7 +1,7 @@
+import { hash, type Model } from '../core/model';
 import { DRIFTWOOD, PICNIC, SANDCASTLE, SURFBOARDS, VOLLEY, deckchair } from '../models/beach';
 import { ROWBOAT } from '../models/gardens';
 import { PALM, beachParasol, cabin, towel } from '../models/nature';
-import { hash, type Model } from '../core/model';
 import { PORT, SHORE_LINE, type Plan } from './layout';
 import { FROND, LARGE, PROP } from './recipes';
 import type { Item, Recipe } from './sectors';
@@ -28,8 +28,8 @@ interface Sand {
 
 /** Longueur d'un coin de plage : un parasol, un filet de volley, une barque… */
 const SPAN = 8;
-/** Plage de la place, déjà aménagée : on commence de chaque côté. */
-const TIDY = { from: -80, to: -28 } as const;
+/** Plage de la place et abords de la maison, déjà aménagés : on commence de chaque côté. */
+const TIDY = { from: -112, to: -28 } as const;
 
 /** Chaque coin de sable tire son décor au sort, toujours le même. */
 export function beachItems({ west, east }: Plan['town'], { level }: Sand): Item[] {

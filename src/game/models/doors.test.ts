@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { voxelize } from '../core/voxel';
 import type { Model } from '../core/model';
-import { door, lobby } from './buildings';
+import { voxelize } from '../core/voxel';
+import { INDUSTRIES } from '../industries';
+import { thresholdOf } from './building-finish';
+import { door, lobby } from './building-parts';
+import { companyBuilding } from './buildings';
 import { STALL, STALL_STEP } from './nature';
 
 const BRASS = 0xf2c14e;
@@ -48,6 +51,19 @@ describe('portes', () => {
     expect(at(0.125, 1.125, 4.625)).toBeNull();
     expect(at(0.375, 1.125, 4.625)?.color).toBe(BRASS);
   });
+});
+
+it('mesure la pierre du seuil, pour poser le tapis juste après', () => {
+  expect(thresholdOf({ model: door(4.5, 0x3c78c8), depth: 9 })).toBe(0.75);
+  for (const industry of [null, ...INDUSTRIES]) {
+    for (const seed of [13, 7932, 15851]) {
+      const building = companyBuilding({ seed, size: 2, silent: false, district: 'old', industry, brand: null });
+      const [at, front] = [painter(building.model, 0.25), building.depth / 2 + thresholdOf(building)];
+      // Le trottoir fait trois mètres, à un mètre de la façade : seuil et tapis y tiennent.
+      expect(front - building.depth / 2).toBeLessThanOrEqual(1.75);
+      for (let x = -1.125; x < 1.25; x += 0.25) for (let ahead = 0.125; ahead < 2; ahead += 0.25) expect(at(x, 0.125, front + ahead), `${industry} ${seed}`).toBeNull();
+    }
+  }
 });
 
 it('donne un appui à la marchande, derrière son étal', () => {

@@ -34,16 +34,15 @@ class Growing<T extends Values> {
 const INT8 = 127;
 const UINT16 = 65_535;
 
+export type Corner = readonly [x: number, y: number, z: number];
+export type Corners = readonly [Corner, Corner, Corner, Corner];
+
 /** Triangles prêts pour la carte graphique : quatre sommets par rectangle, que deux triangles se partagent. */
 export class MeshData {
   private readonly points = new Growing((n) => new Float32Array(n));
   private readonly sides = new Growing((n) => new Int8Array(n));
   private readonly tints = new Growing((n) => new Uint16Array(n));
   private readonly order = new Growing((n) => new Uint32Array(n));
-
-  get empty(): boolean {
-    return this.points.length === 0;
-  }
 
   get positions(): Float32Array {
     return this.points.values;
@@ -82,6 +81,14 @@ export class MeshData {
     tints.data[tints.length + 3] = Math.round(code * UINT16);
     tints.length += 4;
     return index;
+  }
+
+  /** Un rectangle d'une seule couleur, coins dans le sens direct vu de face. */
+  quad([a, b, c, d]: Corners, [nx, ny, nz]: readonly [number, number, number], color: number, shade = 1): void {
+    const [red, green, blue] = linear(color);
+    const [p, q, s, t] = [a, b, c, d].map(([x, y, z]) => this.vertex(x, y, z, nx, ny, nz, red * shade, green * shade, blue * shade));
+    this.triangle(p, q, s);
+    this.triangle(p, s, t);
   }
 
   triangle(a: number, b: number, c: number): void {

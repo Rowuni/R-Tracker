@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARRIVING, LEAVING, STOP_IDS, busAlong, doorAt, laneAt, stopsOf, waitingAt, type Timing } from './buses';
-import { GARAGE_SITE, roomFor } from './hub';
+import { GARAGE_SITE, roomFor } from './hub/home';
 import { createLayout } from './layout';
 
 const layout = createLayout([4, 1]);
@@ -30,8 +30,8 @@ describe('bus', () => {
 
 describe('caméra du garage', () => {
   it('reste entre les murs, et reprend sa liberté dehors', () => {
-    const inside = { x: GARAGE_SITE.x, z: GARAGE_SITE.z - 2 };
-    for (const yaw of [Math.PI / 2, -Math.PI / 2, Math.PI]) expect(roomFor(inside, 0.8, yaw, 0.3)).toBeLessThan(6);
-    expect(roomFor({ x: GARAGE_SITE.x, z: GARAGE_SITE.z + 4 }, 0.8, 0, 0.3)).toBe(Infinity);
+    const inside = { x: GARAGE_SITE.x, z: GARAGE_SITE.z + 2 };
+    for (const yaw of [Math.PI / 2, -Math.PI / 2, 0]) expect(roomFor(inside, 0.8, yaw, 0.3)).toBeLessThan(6);
+    expect(roomFor({ x: GARAGE_SITE.x, z: GARAGE_SITE.z - 4 }, 0.8, 0, 0.3)).toBe(Infinity);
   });
 });

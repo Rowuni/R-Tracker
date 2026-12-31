@@ -21,13 +21,9 @@ describe('trajets', () => {
     expect(length).toBeLessThan(10.6);
   });
 
-  it('n’existent pas si tout est fermé, puis reviennent quand le mur tombe', () => {
-    let closed = true;
-    const nav = grid(({ x }) => closed && Math.abs(x) < 0.6);
+  it('n’existent pas si tout est fermé', () => {
+    const nav = grid(({ x }) => Math.abs(x) < 0.6);
     expect(nav.path({ x: -5, z: 0 }, { x: 5, z: 0 })).toBeNull();
-    closed = false;
-    nav.refresh();
-    expect(nav.path({ x: -5, z: 0 }, { x: 5, z: 0 })).not.toBeNull();
   });
 
   it('se cherchent en plusieurs fois sans changer de résultat', () => {

@@ -5,7 +5,7 @@ import { LANG, t } from '@/lib/i18n';
 import { CITY_SONGS, PERIODS, type Period } from './core/hours';
 import { ROOM_SONGS } from './core/rooms';
 import type { Song } from './core/song';
-import type { ServiceId } from './models/buildings';
+import type { ServiceId } from './models/services';
 
 export const COMMANDS = ['help', 'fps', 'stats', 'noclip', 'speed', 'time', 'tp', 'where', 'boxes', 'grapes', 'unlock', 'party', 'car', 'song', 'tour', 'restart', 'bases', 'base', 'home', 'clear', 'close'] as const;
 export type CommandId = (typeof COMMANDS)[number];

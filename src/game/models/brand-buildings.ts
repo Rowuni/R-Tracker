@@ -2,7 +2,7 @@ import type { Brand } from '../brands';
 import { random, seedOf } from '../core/model';
 import { FORMS, LANDMARKS } from './brand-forms';
 import { propAt, propHeight } from './brand-props';
-import type { Building } from './buildings';
+import type { Building } from './building-parts';
 import { dress } from './industry-buildings';
 import type { Draft, Look } from './industry-parts';
 

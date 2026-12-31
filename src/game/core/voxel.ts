@@ -1,7 +1,7 @@
 import { Matrix4, Vector3 } from 'three';
 import { finish, type Job } from './job';
-import type { Model, Prim } from './model';
 import { LAYER_CODES, MeshData, linear, matrixOf, type Layer } from './mesh-data';
+import type { Model, Prim } from './model';
 
 /** Point local, de -0,5 à 0,5 sur chaque axe. Trop fin, un objet n'a pas d'arrondi : il disparaîtrait. */
 function inside({ kind, size, taper = 1 }: Prim, voxel: number, x: number, y: number, z: number): boolean {
@@ -96,108 +96,232 @@ const SHADES = [0.56, 0.72, 0.87, 1];
 /** Lumière dans un coin, de 0 à 3 : ses deux voisines et celle du fond la lui prennent. */
 const lightAt = (a: number, b: number, corner: number): number => (a + b === 2 ? 0 : 3 - a - b - (corner === 0 ? 0 : 1));
 
-/** Faces visibles, regroupées en grands rectangles là où la couleur et l'ombrage sont les mêmes. */
-export const buildVoxels = (model: Model, voxel: number): MeshData => (model.length === 0 ? new MeshData() : meshVoxels(voxelize(model, voxel), voxel));
+/** Les faces d'un côté qui donnent sur du vide, rangées par tranche. */
+interface Side {
+  /** Case de chaque face, dans la grille bordée. */
+  cells: Uint32Array;
+  /** Sa place dans la tranche. */
+  spots: Uint32Array;
+  /** Où commence chaque tranche. */
+  starts: Uint32Array;
+}
 
-/** `shaded` faux : sans ombre dans les creux. Les faces se rejoignent alors bien mieux, et de loin personne ne le voit. */
-export const meshVoxels = (grid: Grid, voxel: number, shaded = true): MeshData => finish(meshJob(grid, voxel, shaded));
+/** Le modèle entouré d'une case vide : lire une voisine ne demande plus de vérifier que l'on reste dans la grille. */
+interface Bordered {
+  grid: Uint16Array;
+  size: Grid['size'];
+  /** Pas dans la grille le long de x, y et z. */
+  strides: readonly [number, number, number];
+}
 
-/** La même chose en six étapes, une par côté : un immeuble entier d'un coup ferait sauter une image. */
-export function* meshJob({ cells, size, origin, palette }: Grid, voxel: number, shaded = true): Job<MeshData> {
-  const data = new MeshData();
-  // Une case vide tout autour : lire une voisine ne demande plus de vérifier que l'on reste dans la grille.
+function border({ cells, size }: Grid): Bordered {
   const [w, h, d] = [size[0] + 2, size[1] + 2, size[2] + 2];
   const grid = new Uint16Array(w * h * d);
   for (let y = 0; y < size[1]; y++) for (let z = 0; z < size[2]; z++) grid.set(cells.subarray(size[0] * (z + size[2] * y), size[0] * (z + 1 + size[2] * y)), 1 + w * (z + 1 + d * (y + 1)));
-  /** Pas dans la grille le long de x, y et z. */
-  const strides = [1, w * d, w];
-  const colors = palette.map(({ color, layer }) => ({ rgb: linear(color), code: LAYER_CODES[layer] }));
-  const point = [0, 0, 0];
-  const n = [0, 0, 0];
-  const corners = new Uint32Array(4);
+  return { grid, size, strides: [1, w * d, w] };
+}
 
-  const pass = (axis: number, direction: number): void => {
-    const u = (axis + 1) % 3;
-    const v = (axis + 2) % 3;
-    const [step, su, sv] = [strides[axis], strides[u], strides[v]];
-    const [nu, nv] = [size[u], size[v]];
-    const mask = new Int32Array(nu * nv);
-    const ahead = direction * step;
-    for (let slice = 0; slice < size[axis]; slice++) {
-      let any = false;
-      for (let j = 0; j < nv; j++) {
-        // Boucle la plus lue de la ville, des centaines de milliers de tours par bâtiment : rien n'y est alloué.
-        let at = (slice + 1) * step + (j + 1) * sv + su;
-        for (let i = 0; i < nu; i++, at += su) {
-          const color = grid[at];
-          const f = at + ahead;
-          if (color === 0 || grid[f] !== 0) continue;
-          any = true;
-          if (!shaded) {
-            mask[i + j * nu] = (color << 8) | 255;
-            continue;
-          }
-          const left = grid[f - su] === 0 ? 0 : 1;
-          const right = grid[f + su] === 0 ? 0 : 1;
-          const low = grid[f - sv] === 0 ? 0 : 1;
-          const high = grid[f + sv] === 0 ? 0 : 1;
-          mask[i + j * nu] = (color << 8) | lightAt(left, low, grid[f - su - sv]) | (lightAt(right, low, grid[f + su - sv]) << 2) | (lightAt(right, high, grid[f + su + sv]) << 4) | (lightAt(left, high, grid[f - su + sv]) << 6);
-        }
-      }
-      if (!any) continue;
-      for (let j = 0; j < nv; j++) {
-        for (let i = 0; i < nu;) {
-          const value = mask[i + j * nu];
-          if (value === 0) {
-            i++;
-            continue;
-          }
-          const ao = value & 255;
-          const a0 = ao & 3;
-          const a1 = (ao >> 2) & 3;
-          const a2 = (ao >> 4) & 3;
-          const a3 = (ao >> 6) & 3;
-          let width = 1;
-          let height = 1;
-          if (a0 === a1 && a1 === a2 && a2 === a3) {
-            while (i + width < nu && mask[i + width + j * nu] === value) width++;
-            grow: while (j + height < nv) {
-              for (let k = 0; k < width; k++) if (mask[i + k + (j + height) * nu] !== value) break grow;
-              height++;
-            }
-          }
-          for (let dj = 0; dj < height; dj++) mask.fill(0, i + (j + dj) * nu, i + width + (j + dj) * nu);
+/** Faces d'un côté, dans l'ordre où on les trouve. */
+class Found {
+  cells = new Uint32Array(256);
+  spots = new Uint32Array(256);
+  slices = new Uint16Array(256);
+  length = 0;
 
-          const { rgb: [r, g, b], code } = colors[(value >> 8) - 1];
-          point[axis] = (slice + (direction > 0 ? 1 : 0) + origin[axis]) * voxel;
-          n[axis] = direction;
-          n[u] = n[v] = 0;
-          for (let k = 0; k < 4; k++) {
-            point[u] = (i + (k === 1 || k === 2 ? width : 0) + origin[u]) * voxel;
-            point[v] = (j + (k > 1 ? height : 0) + origin[v]) * voxel;
-            const shade = code === 1 ? SHADES[(ao >> (k * 2)) & 3] : 1;
-            corners[k] = data.vertex(point[0], point[1], point[2], n[0], n[1], n[2], r * shade, g * shade, b * shade, code);
-          }
-          // Coupe le carré dans le sens qui garde un ombrage régulier.
-          const split = a0 + a2 >= a1 + a3 ? 0 : 1;
-          const [p, q, s, t] = [corners[split], corners[split + 1], corners[split + 2 & 3], corners[split + 3 & 3]];
-          if (direction > 0) {
-            data.triangle(p, q, s);
-            data.triangle(p, s, t);
-          } else {
-            data.triangle(t, s, p);
-            data.triangle(s, q, p);
-          }
-          i += width;
-        }
-      }
+  add(cell: number, slice: number, spot: number): void {
+    if (this.length === this.cells.length) this.grow();
+    this.cells[this.length] = cell;
+    this.spots[this.length] = spot;
+    this.slices[this.length++] = slice;
+  }
+
+  private grow(): void {
+    const { cells, spots, slices } = this;
+    this.cells = new Uint32Array(this.length * 2);
+    this.spots = new Uint32Array(this.length * 2);
+    this.slices = new Uint16Array(this.length * 2);
+    this.cells.set(cells);
+    this.spots.set(spots);
+    this.slices.set(slices);
+  }
+
+  /** Range les faces par tranche. */
+  sorted(slices: number): Side {
+    const starts = new Uint32Array(slices + 1);
+    for (let i = 0; i < this.length; i++) starts[this.slices[i] + 1]++;
+    for (let i = 1; i <= slices; i++) starts[i] += starts[i - 1];
+    const next = starts.slice();
+    const side: Side = { cells: new Uint32Array(this.length), spots: new Uint32Array(this.length), starts };
+    for (let i = 0; i < this.length; i++) {
+      const to = next[this.slices[i]]++;
+      side.cells[to] = this.cells[i];
+      side.spots[to] = this.spots[i];
     }
-  };
-  for (let axis = 0; axis < 3; axis++) {
-    for (const direction of [1, -1]) {
-      pass(axis, direction);
-      yield;
+    return side;
+  }
+}
+
+/** Les faces visibles d'un modèle : de quoi le dessiner, de près comme de loin. */
+export interface Shell {
+  bordered: Bordered;
+  /** Deux côtés par axe : vers l'avant, puis vers l'arrière. */
+  sides: readonly Side[];
+  origin: Grid['origin'];
+  palette: Grid['palette'];
+}
+
+/** La grille ne se lit qu'une fois, dans l'ordre de la mémoire : c'est l'étape la plus longue d'un chargement. */
+export function shellOf(cubes: Grid): Shell {
+  const bordered = border(cubes);
+  const { grid, size: [sx, sy, sz], strides: [, up, row] } = bordered;
+  const found = [0, 1, 2, 3, 4, 5].map(() => new Found());
+  const [east, west, top, bottom, south, north] = found;
+  for (let y = 0; y < sy; y++) {
+    for (let z = 0; z < sz; z++) {
+      let at = 1 + row * (z + 1) + up * (y + 1);
+      for (let x = 0; x < sx; x++, at++) {
+        if (grid[at] === 0) continue;
+        if (grid[at + 1] === 0) east.add(at, x, y + z * sy);
+        if (grid[at - 1] === 0) west.add(at, x, y + z * sy);
+        if (grid[at + up] === 0) top.add(at, y, z + x * sz);
+        if (grid[at - up] === 0) bottom.add(at, y, z + x * sz);
+        if (grid[at + row] === 0) south.add(at, z, x + y * sx);
+        if (grid[at - row] === 0) north.add(at, z, x + y * sx);
+      }
     }
   }
-  return data;
+  return { bordered, sides: found.map((side, i) => side.sorted(cubes.size[i >> 1])), origin: cubes.origin, palette: cubes.palette };
+}
+
+/** Tout est à la même lumière. */
+const EVEN = 255;
+/** Lumière aux quatre coins d'une face, deux bits chacun ; `f` : la case devant elle. */
+function cornersLight(grid: Uint16Array, f: number, su: number, sv: number): number {
+  const left = grid[f - su] === 0 ? 0 : 1;
+  const right = grid[f + su] === 0 ? 0 : 1;
+  const low = grid[f - sv] === 0 ? 0 : 1;
+  const high = grid[f + sv] === 0 ? 0 : 1;
+  return lightAt(left, low, grid[f - su - sv]) | (lightAt(right, low, grid[f + su - sv]) << 2) | (lightAt(right, high, grid[f + su + sv]) << 4) | (lightAt(left, high, grid[f - su + sv]) << 6);
+}
+
+/** Vrai si les quatre coins ont la même lumière : la face peut s'agrandir. */
+const isFlat = (light: number): boolean => light === (light & 3) * 0b01010101;
+
+/** Ce que partagent les six côtés d'un modèle. */
+interface Sheet {
+  data: MeshData;
+  bordered: Bordered;
+  origin: Grid['origin'];
+  colors: readonly { rgb: readonly [number, number, number]; code: number }[];
+  voxel: number;
+}
+
+/** Pose les rectangles d'un côté du modèle. */
+class SideMesher {
+  private readonly sheet: Sheet;
+  private readonly axis: number;
+  private readonly direction: 1 | -1;
+  /** Les deux axes de la tranche, et sa taille. */
+  private readonly u: number;
+  private readonly v: number;
+  private readonly nu: number;
+  private readonly nv: number;
+  private readonly mask: Int32Array;
+  private readonly point = [0, 0, 0];
+  private readonly normal = [0, 0, 0];
+  private readonly corners = new Uint32Array(4);
+
+  constructor(sheet: Sheet, axis: number, direction: 1 | -1) {
+    this.sheet = sheet;
+    this.axis = axis;
+    this.direction = direction;
+    this.u = (axis + 1) % 3;
+    this.v = (axis + 2) % 3;
+    this.nu = sheet.bordered.size[this.u];
+    this.nv = sheet.bordered.size[this.v];
+    this.mask = new Int32Array(this.nu * this.nv);
+    this.normal[axis] = direction;
+  }
+
+  run({ cells, spots, starts }: Side, shaded: boolean): void {
+    const { grid, strides } = this.sheet.bordered;
+    const [ahead, su, sv] = [this.direction * strides[this.axis], strides[this.u], strides[this.v]];
+    for (let slice = 0; slice + 1 < starts.length; slice++) {
+      const [from, to] = [starts[slice], starts[slice + 1]];
+      if (from === to) continue;
+      let [first, last] = [this.nv, 0];
+      for (let i = from; i < to; i++) {
+        const [at, spot] = [cells[i], spots[i]];
+        this.mask[spot] = (grid[at] << 8) | (shaded ? cornersLight(grid, at + ahead, su, sv) : EVEN);
+        const j = Math.floor(spot / this.nu);
+        if (j < first) first = j;
+        if (j > last) last = j;
+      }
+      this.sweep(slice, first, last);
+    }
+  }
+
+  /** Regroupe les faces d'une tranche en rectangles, et vide le masque au passage. */
+  private sweep(slice: number, first: number, last: number): void {
+    const { mask, nu } = this;
+    for (let j = first; j <= last; j++) {
+      for (let i = 0; i < nu;) {
+        const value = mask[i + j * nu];
+        if (value === 0) {
+          i++;
+          continue;
+        }
+        let width = 1;
+        let height = 1;
+        if (isFlat(value & 255)) {
+          while (i + width < nu && mask[i + width + j * nu] === value) width++;
+          while (j + height <= last && this.same(value, i, j + height, width)) height++;
+        }
+        for (let dj = 0; dj < height; dj++) mask.fill(0, i + (j + dj) * nu, i + width + (j + dj) * nu);
+        this.quad(value, slice, i, j, width, height);
+        i += width;
+      }
+    }
+  }
+
+  private same(value: number, i: number, j: number, width: number): boolean {
+    for (let at = i + j * this.nu, end = at + width; at < end; at++) if (this.mask[at] !== value) return false;
+    return true;
+  }
+
+  private quad(value: number, slice: number, i: number, j: number, width: number, height: number): void {
+    const { sheet: { data, origin, colors, voxel }, point, normal, corners, axis, u, v, direction } = this;
+    const light = value & 255;
+    const { rgb: [r, g, b], code } = colors[(value >> 8) - 1];
+    point[axis] = (slice + (direction > 0 ? 1 : 0) + origin[axis]) * voxel;
+    for (let k = 0; k < 4; k++) {
+      point[u] = (i + (k === 1 || k === 2 ? width : 0) + origin[u]) * voxel;
+      point[v] = (j + (k > 1 ? height : 0) + origin[v]) * voxel;
+      const shade = code === 1 ? SHADES[(light >> (k * 2)) & 3] : 1;
+      corners[k] = data.vertex(point[0], point[1], point[2], normal[0], normal[1], normal[2], r * shade, g * shade, b * shade, code);
+    }
+    // Coupe le carré dans le sens qui garde un ombrage régulier.
+    const split = (light & 3) + ((light >> 4) & 3) >= ((light >> 2) & 3) + ((light >> 6) & 3) ? 0 : 1;
+    const [p, q, s, t] = [corners[split], corners[split + 1], corners[split + 2 & 3], corners[split + 3 & 3]];
+    if (direction > 0) {
+      data.triangle(p, q, s);
+      data.triangle(p, s, t);
+    } else {
+      data.triangle(t, s, p);
+      data.triangle(s, q, p);
+    }
+  }
+}
+
+/** Regroupe les faces en grands rectangles, là où la couleur et l'ombrage sont les mêmes. `shaded` faux : sans ombre dans les creux, ce que personne ne voit de loin. */
+export const meshVoxels = (shell: Shell, voxel: number, shaded = true): MeshData => finish(meshJob(shell, voxel, shaded));
+
+/** La même chose par étapes, une par côté : un immeuble entier d'un coup ferait sauter une image. */
+export function* meshJob({ bordered, sides, origin, palette }: Shell, voxel: number, shaded = true): Job<MeshData> {
+  const sheet: Sheet = { data: new MeshData(), bordered, origin, voxel, colors: palette.map(({ color, layer }) => ({ rgb: linear(color), code: LAYER_CODES[layer] })) };
+  for (const [i, side] of sides.entries()) {
+    new SideMesher(sheet, i >> 1, i % 2 === 0 ? 1 : -1).run(side, shaded);
+    yield;
+  }
+  return sheet.data;
 }

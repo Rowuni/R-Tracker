@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { box } from '../core/model';
-import { mount } from './buildings';
+import { mount } from './building-finish';
 
 const wall = box(0, 0, 0, 10, 8, 4, 0xffffff);
 const pane = (x: number, y: number, h: number) => ({ ...box(x, y, 2, 1, h, 0.5, 0x9fdcf0), glow: 'window' as const });

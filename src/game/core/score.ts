@@ -3,13 +3,13 @@ import { PLAIN, type Note, type Song, type Track } from './song';
 /** De quoi écrire un morceau à la main : accords, thèmes notés en lettres, et notes tirées au sort. */
 
 /** Croches par mesure. */
-export const BAR = 8;
+const BAR = 8;
 /** Notes sans leur octave, de 0 (do) à 11 (si). */
 export type Scale = readonly number[];
 /** Un accord : sa fondamentale, puis ses intervalles. */
 export type Chord = readonly [root: number, tones: Scale];
-export type Range = readonly [low: number, high: number];
-export type Touch = Pick<Note, 'length' | 'volume'> & { chance: number };
+type Range = readonly [low: number, high: number];
+type Touch = Pick<Note, 'length' | 'volume'> & { chance: number };
 
 export const [MAJOR, MINOR7, MAJOR7, SEVENTH, MINOR9]: readonly Scale[] = [[0, 4, 7], [0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 10], [0, 3, 7, 14]];
 export const [C, G]: readonly Chord[] = [[0, MAJOR], [7, MAJOR]];
@@ -46,7 +46,7 @@ export const spread = (chords: readonly Chord[], low: number, gap: number, lengt
     return [above(root, low), ...upper].map((pitch, i) => ({ at: i * gap, pitch, length: length - i * gap, volume: i ? volume * 0.85 : volume }));
   });
 
-export type Line = Partial<Omit<Track, 'name' | 'sound' | 'notes'>>;
+type Line = Partial<Omit<Track, 'name' | 'sound' | 'notes'>>;
 export const track = (name: string, sound: Track['sound'], line: Line, notes: readonly Note[]): Track => ({
   ...PLAIN, name, sound, ...line, notes: notes.map((note) => ({ ...note, at: round(note.at), length: round(note.length), volume: round(note.volume) })).sort((a, b) => a.at - b.at || a.pitch - b.pitch),
 });

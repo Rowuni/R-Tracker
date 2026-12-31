@@ -1,11 +1,11 @@
-import { DEFAULT_COLUMNS, createPipeline } from '@shared/pipeline';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_COLUMNS, createPipeline } from '@shared/pipeline';
 import { trialBackup } from '../../../server/trial-data';
 import { BRANDS, brandOf } from '../brands';
 import { groupCompanies } from '../companies';
 import { Kit } from '../core/kit';
 import { voxelize } from '../core/voxel';
-import { COMPANY } from '../world/town';
+import { COMPANY } from '../world/town/facade';
 import { FORMS, LANDMARKS } from './brand-forms';
 import { PROPS } from './brand-props';
 import { companyBuilding } from './buildings';

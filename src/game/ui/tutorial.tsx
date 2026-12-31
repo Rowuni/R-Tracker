@@ -1,15 +1,16 @@
 import { Check, X } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { t, tx } from '@/lib/i18n';
-import type { Deeds, Engine } from '../engine';
 import type { Keys } from '../core/keys';
+import type { Engine } from '../engine';
+import type { Deeds } from '../play/types';
 import type { Target } from '../quests';
 import type { Place } from '../world/zone';
 import { KeySign, PadSign, useDevice } from './device';
 import { labelOf } from './keys';
 
 /** Ce que l'on regarde pour savoir si une étape est faite. */
-export interface TourState {
+interface TourState {
   place: Place | null;
   /** Fenêtre ouverte en dernier, puis fermée. */
   closed: string | null;

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BODY, Colliders } from './colliders';
 import { footingsOf, simplify } from './footing';
+import { Kit } from './kit';
 import { LAYER_CODES } from './mesh-data';
-import { box, cyl, pair, place } from './model';
+import { box, cyl, pair, place, type Model } from './model';
 import { buildPlain } from './plain';
-import { buildVoxels, voxelize } from './voxel';
+import { meshVoxels, shellOf, voxelize } from './voxel';
 
+const buildVoxels = (model: Model, voxel: number) => meshVoxels(shellOf(voxelize(model, voxel)), voxel);
 const count = (cells: Uint16Array) => cells.reduce((n, cell) => n + (cell === 0 ? 0 : 1), 0);
 
 describe('voxels', () => {
@@ -36,7 +38,7 @@ describe('voxels', () => {
   });
 
   it('accepte un modèle vide', () => {
-    expect(buildVoxels([], 0.5).empty).toBe(true);
+    expect(new Kit().object([], { voxel: 0.5 }).children).toEqual([]);
   });
 });
 

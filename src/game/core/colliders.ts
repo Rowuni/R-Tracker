@@ -38,7 +38,7 @@ const PASSES = 4;
 const STRIDE = 0.5;
 
 /** Corps allongé d'un animal à quatre pattes : la queue, le corps, puis la tête. */
-export type Body = readonly { ahead: number; radius: number }[];
+type Body = readonly { ahead: number; radius: number }[];
 export const BODY: Body = [{ ahead: -0.55, radius: 0.28 }, { ahead: 0, radius: 0.42 }, { ahead: 0.62, radius: 0.34 }];
 
 export class Colliders {

@@ -2,8 +2,8 @@ import {
   BackSide, Color, DataTexture, DirectionalLight, Fog, Group, HemisphereLight, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector3, type Scene,
 } from 'three';
 import { advance, finish, type Job } from '../core/job';
-import { hash } from '../core/model';
 import type { Kit } from '../core/kit';
+import { hash } from '../core/model';
 import type { Point } from '../core/nav';
 import { CLOUD } from '../models/nature';
 import { WATER_LEVEL } from './layout';

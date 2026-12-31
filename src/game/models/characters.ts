@@ -3,7 +3,7 @@ import type { Industry } from '../industries';
 import { MOCHI } from './mochi';
 
 /** Partie d'un personnage : ses formes sont placées par rapport à son articulation. */
-export interface Part {
+interface Part {
   model: Model;
   pivot: readonly [number, number, number];
   parent?: string;

@@ -1,6 +1,7 @@
-import type { Industry } from '../industries';
 import { ball, box, cone, cyl, mix, pair, place, prism, random, round, type Model, type Prim } from '../core/model';
-import { DUST, LIGHTS, allSides, awning, cobwebs, door, facade, lobby, mount, planter, windowAt, type Building } from './buildings';
+import type { Industry } from '../industries';
+import { DUST, cobwebs, mount } from './building-finish';
+import { LIGHTS, allSides, awning, door, facade, lobby, planter, windowAt, type Building } from './building-parts';
 import { DARK, STEEL, WHITE, bands, base, dish, panel, roof, shopfront, storeys, type Draft, type Look } from './industry-parts';
 import { VARIANTS } from './industry-variants';
 

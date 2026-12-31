@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DRUMS, PLAIN, SongPlayer, WAVES, frequencyOf, parseSong, readSong, stepOf, type Song } from './song';
 import { GameAudio } from './audio';
 import { CITY_SONGS, PERIODS, periodAt } from './hours';
 import { ROOM_SONGS } from './rooms';
 import { midi, theme } from './score';
+import { DRUMS, PLAIN, SongPlayer, WAVES, frequencyOf, parseSong, readSong, stepOf, type Song } from './song';
 import { CITY_SONG } from './tune';
 
 const SONG: Song = {

@@ -1,6 +1,6 @@
 import { ball, box, cone, cyl, mix, pair, place, prism, type Prim } from '../core/model';
 import type { Paint } from './brand-props';
-import { LIGHTS, allSides, awning, door, facade, lobby, planter, windowAt } from './buildings';
+import { LIGHTS, allSides, awning, door, facade, lobby, planter, windowAt } from './building-parts';
 import { DARK, STEEL, WHITE, bands, base, roof, shopfront, storeys, type Draft, type Look } from './industry-parts';
 
 /** Une allure de siège, et la place de l'objet qui le couronne. */

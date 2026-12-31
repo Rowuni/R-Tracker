@@ -1,7 +1,7 @@
-import { SongPlayer, type Song } from './song';
-import type { ServiceId } from '../models/buildings';
+import type { ServiceId } from '../models/services';
 import { CITY_SONGS, periodAt } from './hours';
 import { ROOM_SONGS } from './rooms';
+import { SongPlayer, type Song } from './song';
 
 /** Sons et musique fabriqués à la volée : aucun fichier audio. */
 
