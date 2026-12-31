@@ -139,21 +139,13 @@ test('la page À propos donne la version, la licence et le contact', async ({ pa
   await expect(page.locator('[data-tour-card]')).toContainText('Bienvenue');
 });
 
-test('la page À propos compte les candidatures de toutes les recherches, et mène aux nouveautés', async ({ page, request }) => {
-  await createApplication(request, { company: 'Ondine Eau' });
-  await createApplication(request, { company: 'Acme' });
-  const { active } = (await (await request.get('/api/searches')).json()).data;
-  expect((await request.post('/api/searches', { data: { name: 'Autre recherche' } })).ok()).toBe(true);
-  await createApplication(request, { company: 'Globex' });
-
+test('la page À propos raconte l’histoire de R-Tracker, et chaque nouveauté mène à sa page', async ({ page }) => {
   await page.goto('/a-propos');
-  await expect(page.getByText('3 candidatures sur cet ordinateur')).toBeVisible();
-  await page.getByRole('list', { name: 'Ce qui a changé' }).getByRole('link', { name: 'Dix couleurs de plus' }).click();
+  await expect(page.getByRole('heading', { name: 'Histoire du R-Tracker' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Les grandes étapes' }).getByRole('listitem')).toHaveCount(4);
+  await expect(page.getByRole('link', { name: 'Politique de confidentialité' })).toHaveAttribute('href', /\/blob\/main\/PRIVACY\.md$/);
+  await page.getByRole('list', { name: 'Nouveautés' }).getByRole('link', { name: 'Dix couleurs de plus' }).click();
   await expect(page.getByRole('heading', { name: 'Apparence' })).toBeInViewport();
-  await page.goBack();
-  await page.getByRole('link', { name: 'Sauvegardes' }).click();
-  await expect(page).toHaveURL(/\/parametres#sauvegardes$/);
-  await request.post(`/api/searches/${active}/activate`);
 });
 
 test('les mises à jour se règlent dans les paramètres, et une vérification impossible est signalée', async ({ page }) => {

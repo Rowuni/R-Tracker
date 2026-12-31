@@ -41,7 +41,7 @@ export const SETTINGS_ITEM: NavItem = {
 export const UPDATES_LINK = `${SETTINGS_ITEM.to}#mises-a-jour`;
 
 export const ABOUT_ITEM: NavItem = {
-  to: '/a-propos', label: t('À propos'), icon: Info, description: t('Version, données, licence et contact'),
+  to: '/a-propos', label: t('À propos'), icon: Info, description: t('Histoire, nouveautés, aide et licence'),
 };
 
 export const NAV_ITEMS: readonly NavItem[] = [...NAV_SECTIONS.flatMap((s) => s.items), SETTINGS_ITEM, ABOUT_ITEM];

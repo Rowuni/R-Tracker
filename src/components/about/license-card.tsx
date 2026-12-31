@@ -1,4 +1,4 @@
-import { Check, FileText, X } from 'lucide-react';
+import { Check, FileText, ShieldCheck, X } from 'lucide-react';
 import { Panel } from '@/components/settings/panel';
 import { cn } from '@/lib/cn';
 import { t } from '@/lib/i18n';
@@ -15,22 +15,29 @@ const RIGHTS: readonly { label: string; allowed: boolean }[] = [
 export function LicenseCard() {
   return (
     <Panel id="licence" title={t('Licence')} action={<span className="text-sm text-muted">CC BY-NC-SA 4.0</span>}>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {RIGHTS.map(({ label, allowed }) => {
-          const Icon = allowed ? Check : X;
-          return (
-            <li key={label} className="flex flex-col items-center gap-2 rounded-xl bg-canvas px-2 py-3 text-center ring-1 ring-line">
-              <span className={cn('grid size-7 place-items-center rounded-full', allowed ? 'bg-accent text-accent-fg' : 'bg-rose-600 text-white')}>
-                <Icon className="size-4" aria-hidden />
-              </span>
-              <span className="text-sm font-medium text-fg">{label}</span>
-              <span className="sr-only">{allowed ? t('Autorisé') : t('Interdit')}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="my-4 text-sm text-fg">{t('R-Tracker est gratuit. Pour le partager ou le modifier, citez le projet, indiquez vos changements et gardez la même licence.')}</p>
-      <ExternalLink href={repositoryFile('LICENSE')} icon={FileText}>{t('Lire la licence')}</ExternalLink>
+      <div className="grid items-center gap-5 lg:grid-cols-2 lg:gap-8">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {RIGHTS.map(({ label, allowed }) => {
+            const Icon = allowed ? Check : X;
+            return (
+              <li key={label} className="flex flex-col items-center gap-2 rounded-xl bg-canvas px-2 py-3 text-center ring-1 ring-line">
+                <span className={cn('grid size-7 place-items-center rounded-full', allowed ? 'bg-accent text-accent-fg' : 'bg-rose-600 text-white')}>
+                  <Icon className="size-4" aria-hidden />
+                </span>
+                <span className="text-sm font-medium text-fg">{label}</span>
+                <span className="sr-only">{allowed ? t('Autorisé') : t('Interdit')}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <div>
+          <p className="mb-4 text-sm/6 text-fg">{t('R-Tracker est gratuit. Pour le partager ou le modifier, citez le projet, indiquez vos changements et gardez la même licence.')}</p>
+          <div className="flex flex-wrap gap-2">
+            <ExternalLink href={repositoryFile('LICENSE')} icon={FileText}>{t('Lire la licence')}</ExternalLink>
+            <ExternalLink href={repositoryFile('PRIVACY.md')} icon={ShieldCheck}>{t('Politique de confidentialité')}</ExternalLink>
+          </div>
+        </div>
+      </div>
     </Panel>
   );
 }

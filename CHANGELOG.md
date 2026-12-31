@@ -7,7 +7,7 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 ## [Non publié]
 
 ### Modifié
-- **Page À propos refaite** ([#86](https://github.com/Rowuni/R-Tracker/issues/86)), sur le modèle de la page Paramètres. Elle montre les dernières nouveautés, avec un lien vers chacune, combien de candidatures sont sur votre ordinateur et la date de leur dernière copie, ce qui peut les en faire sortir, et ce que permet la licence.
+- **Page À propos refaite** ([#86](https://github.com/Rowuni/R-Tracker/issues/86)), et plus complète : l'histoire de R-Tracker et ses grandes étapes, les dernières nouveautés avec un lien vers chacune, l'aide, et ce que permet la licence.
 - **Mises à jour dans les Paramètres** ([#86](https://github.com/Rowuni/R-Tracker/issues/86)) : le bloc quitte la page À propos, et le point qui annonce une nouvelle version est maintenant à côté de **Paramètres** dans le menu.
 
 ## [3.2.0] - 2026-12-29
