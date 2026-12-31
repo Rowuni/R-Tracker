@@ -128,15 +128,25 @@ test('l’extension de navigateur se télécharge, ajoute des offres à trier et
   await expect(page.getByRole('link', { name: 'Télécharger l’extension' })).toHaveAttribute('href', '/r-tracker-extension.zip');
 });
 
-test('la page À propos donne la version, les mises à jour, la licence et le contact', async ({ page }) => {
+test('la page À propos donne la version, la licence et le contact', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'À propos' }).click();
   await expect(page.getByText(/^Version \d+\.\d+\.\d+$/)).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'Vérifier les mises à jour automatiquement' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('heading', { name: 'Mises à jour' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Lire la licence' })).toHaveAttribute('href', /\/blob\/main\/LICENSE$/);
   await expect(page.getByRole('link', { name: 'contactrowuni@gmail.com' })).toHaveAttribute('href', 'mailto:contactrowuni@gmail.com');
   await page.getByRole('button', { name: 'Relancer la visite guidée' }).click();
   await expect(page.locator('[data-tour-card]')).toContainText('Bienvenue');
+});
+
+test('les mises à jour se règlent dans les paramètres, et une vérification impossible est signalée', async ({ page }) => {
+  await page.route('**/api/system/updates/check', (route) => route.fulfill({
+    json: { success: true, data: { current: '2.1.0', enabled: false, checkedAt: null, latest: null, available: false, failed: true, installable: false } },
+  }));
+  await page.goto('/parametres');
+  await expect(page.getByRole('switch', { name: 'Vérifier les mises à jour automatiquement' })).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('button', { name: 'Vérifier maintenant' }).click();
+  await expect(page.getByText('Impossible de vérifier pour le moment')).toBeVisible();
 });
 
 test.describe('en anglais', () => {

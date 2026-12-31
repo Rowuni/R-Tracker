@@ -59,7 +59,8 @@ function linkStep(id: string, to: string, label: string, title: string, body: Re
     id,
     title,
     body,
-    target: `[data-tour="nav"] a[href="${to}"]`,
+    // Une mise à jour disponible ajoute une ancre au lien des paramètres.
+    target: `[data-tour="nav"] :is(a[href="${to}"], a[href^="${to}#"])`,
     emphasis: true,
     // Cliquer dans le menu exige que la fiche soit fermée.
     closesSheet: true,

@@ -76,7 +76,7 @@ npm run app
 
 ### Mettre à jour
 
-L'application vérifie une fois par semaine qu'une nouvelle version existe (désactivable). Un point apparaît alors sur **À propos**, dans le menu.
+L'application vérifie une fois par semaine qu'une nouvelle version existe (désactivable). Un point apparaît alors sur **Paramètres**, dans le menu.
 
 - **Application, sous Windows et avec l'AppImage** : le bouton **Installer la version…** télécharge la nouvelle version, vérifie son empreinte, l'installe et redémarre R-Tracker.
 - **Application, sous macOS et avec le `.deb`** : téléchargez la nouvelle version et installez-la par-dessus.
@@ -212,7 +212,7 @@ Le détail est dans la [politique de confidentialité](PRIVACY.md).
 
 - Une copie `.bak` est faite avant chaque changement de format, puis effacée au bout de 30 jours.
 - Avec l'application, le sous-dossier `electron/` garde les réglages de la fenêtre : taille, langue, thème.
-- Les erreurs sont notées dans `r-tracker.log` : **À propos**, **Ouvrir le journal des erreurs**.
+- Les erreurs sont notées dans `r-tracker.log` : **À propos**, **Ouvrir le journal**.
 - **Sauvegardes automatiques** : une copie chaque jour où les données changent, et avant chaque restauration ou suppression. Les 7 plus récentes sont gardées et se restaurent depuis les **Paramètres**.
 - **Plusieurs ordinateurs** : choisissez le même dossier synchronisé (OneDrive, Dropbox, iCloud Drive, Google Drive) sur chacun. L'application propose de reprendre des données plus récentes. Il n'y a pas de fusion : travaillez sur un ordinateur à la fois.
 - Une base de l'ancien Stage Tracker (`data/stage.db`) est reprise au premier lancement.

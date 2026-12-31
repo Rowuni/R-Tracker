@@ -455,3 +455,16 @@ test('le fond assombri garde la même teinte jusqu’à la dernière étape', as
   await skipTo(page, 'C’est à vous');
   await expect(veil).toHaveCSS('background-color', 'rgba(10, 12, 16, 0.5)');
 });
+
+test('une mise à jour disponible n’empêche pas la visite de montrer « Paramètres »', async ({ page }) => {
+  await page.route('**/api/system/updates', (route) => route.fulfill({ json: { success: true, data: {
+    current: '2.1.0', enabled: true, checkedAt: null, available: true, failed: false, installable: false,
+    latest: { version: '2.2.0', url: 'https://github.com/exemple/stage/releases/tag/v2.2.0', publishedAt: null },
+  } } }));
+  await startTour(page);
+  await skipTo(page, 'Ouvrez les paramètres');
+  await expect(card(page)).toContainText('Cliquez sur « Paramètres » dans le menu.');
+  await expect(button(page, 'Ouvrir « Paramètres »')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Paramètres (Mise à jour disponible)' }).click();
+  await expect(title(page)).toHaveText('Paramètres : suivi et objectifs');
+});

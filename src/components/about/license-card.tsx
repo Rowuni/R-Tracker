@@ -1,0 +1,36 @@
+import { Check, FileText, X } from 'lucide-react';
+import { Panel } from '@/components/settings/panel';
+import { cn } from '@/lib/cn';
+import { t } from '@/lib/i18n';
+import { repositoryFile } from '@/lib/project';
+import { ExternalLink } from './external-link';
+
+const RIGHTS: readonly { label: string; allowed: boolean }[] = [
+  { label: t('Utiliser'), allowed: true },
+  { label: t('Modifier le code'), allowed: true },
+  { label: t('Partager'), allowed: true },
+  { label: t('Usage commercial'), allowed: false },
+];
+
+export function LicenseCard() {
+  return (
+    <Panel id="licence" title={t('Licence')} action={<span className="text-sm text-muted">CC BY-NC-SA 4.0</span>}>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {RIGHTS.map(({ label, allowed }) => {
+          const Icon = allowed ? Check : X;
+          return (
+            <li key={label} className="flex flex-col items-center gap-2 rounded-xl bg-canvas px-2 py-3 text-center ring-1 ring-line">
+              <span className={cn('grid size-7 place-items-center rounded-full', allowed ? 'bg-accent text-accent-fg' : 'bg-rose-600 text-white')}>
+                <Icon className="size-4" aria-hidden />
+              </span>
+              <span className="text-sm font-medium text-fg">{label}</span>
+              <span className="sr-only">{allowed ? t('Autorisé') : t('Interdit')}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="my-4 text-sm text-fg">{t('R-Tracker est gratuit. Pour le partager ou le modifier, citez le projet, indiquez vos changements et gardez la même licence.')}</p>
+      <ExternalLink href={repositoryFile('LICENSE')} icon={FileText}>{t('Lire la licence')}</ExternalLink>
+    </Panel>
+  );
+}

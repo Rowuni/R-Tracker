@@ -34,11 +34,14 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 ];
 
 export const SETTINGS_ITEM: NavItem = {
-  to: '/parametres', label: t('Paramètres'), icon: Settings, description: t('Rappels, sauvegarde, thème'),
+  to: '/parametres', label: t('Paramètres'), icon: Settings, description: t('Rappels, sauvegarde, thème, mises à jour'),
 };
 
+/** Bloc « Mises à jour » de la page Paramètres. */
+export const UPDATES_LINK = `${SETTINGS_ITEM.to}#mises-a-jour`;
+
 export const ABOUT_ITEM: NavItem = {
-  to: '/a-propos', label: t('À propos'), icon: Info, description: t('Version, mises à jour, licence et contact'),
+  to: '/a-propos', label: t('À propos'), icon: Info, description: t('Version, données, licence et contact'),
 };
 
 export const NAV_ITEMS: readonly NavItem[] = [...NAV_SECTIONS.flatMap((s) => s.items), SETTINGS_ITEM, ABOUT_ITEM];
