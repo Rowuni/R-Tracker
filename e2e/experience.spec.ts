@@ -113,8 +113,12 @@ test('une nouvelle version s’installe d’un clic, puis la page se recharge su
     await route.fulfill({ response, json: { ...body, data: { ...body.data, version } } });
   });
 
-  await page.goto('/a-propos');
-  await expect(page.getByText('La version 2.2.0 est disponible')).toBeVisible();
+  // Fenêtre basse : le point du menu n'entraîne pas la page plus bas que son titre.
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Paramètres (Mise à jour disponible)' }).click();
+  await expect(page).toHaveURL(/\/parametres$/);
+  await expect(page.getByRole('heading', { name: 'Paramètres', level: 1 })).toBeInViewport();
   await expect(page.getByRole('link', { name: 'Voir les nouveautés' })).toHaveAttribute('href', /releases\/tag\/v2\.2\.0$/);
   await page.getByRole('button', { name: 'Installer la version 2.2.0' }).click();
   await expect(page.getByRole('button', { name: 'Redémarrage…' })).toBeDisabled();

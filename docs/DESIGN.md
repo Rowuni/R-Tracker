@@ -27,6 +27,7 @@ Ce que R-Tracker cherche à être à l'écran. À lire avant de créer ou de mod
 - Réutiliser ceux de `src/components/ui/` avant d'en créer.
 - Deux à quatre choix courts : `Segmented`, tous visibles. Liste déroulante (`Select`) au-delà.
 - Couleurs : seulement les variables du thème (`canvas`, `surface`, `subtle`, `line`, `fg`, `muted`, `accent`), jamais une couleur en dur pour un fond ou un texte courant.
+- Exception : la page À propos donne une couleur fixe à chaque élément (`src/lib/tones.ts`, et le vert et le rouge de la licence), la même dans tous les thèmes. Ne pas l'étendre à d'autres pages.
 - Une liste déroulante a un fond opaque. Avec un fond transparent, sa liste ouverte devient blanc sur blanc en sombre.
 
 ## Cas à regarder à chaque fois

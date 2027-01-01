@@ -23,9 +23,10 @@ Sur une branche `chore/version-X.Y.Z` depuis `origin/development` :
 
 1. `npm version X.Y.Z --no-git-tag-version`.
 2. CHANGELOG : ajouter `## [X.Y.Z] - AAAA-MM-JJ` sous « Non publié », qui reste en place et vide. Mettre à jour les liens de comparaison en bas du fichier.
-3. Captures du README si l'interface a changé : `npm run build`, puis `npm run screenshots`.
-4. Toutes les vérifications, `e2e:desktop` compris.
-5. Commit `chore: version X.Y.Z`, push, pull request vers `development`.
+3. Pour une version `x.Y.0` : réécrire `src/lib/highlights.ts` (cinq nouveautés au plus, traduites), que la page À propos affiche. Un test échoue tant que ce n'est pas fait.
+4. Captures du README si l'interface a changé : `npm run build`, puis `npm run screenshots`.
+5. Toutes les vérifications, `e2e:desktop` compris.
+6. Commit `chore: version X.Y.Z`, push, pull request vers `development`.
 
 ## 3. Donner la suite au mainteneur
 

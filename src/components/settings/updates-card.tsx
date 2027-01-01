@@ -1,0 +1,87 @@
+import { ArrowUpRight, Download, Loader2, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button, buttonClasses } from '@/components/ui/button';
+import { Switch } from '@/components/ui/misc';
+import { useRestart } from '@/hooks/use-restart';
+import { formatDateTime } from '@/lib/format';
+import { t } from '@/lib/i18n';
+import { useCheckUpdates, useInstallUpdate, useSystem, useUpdateUpdates, useUpdates } from '@/lib/queries';
+import { Panel } from './panel';
+import { SettingRow } from './setting-row';
+
+export function UpdatesCard() {
+  const { data: system } = useSystem();
+  const { data: updates } = useUpdates();
+  const configure = useUpdateUpdates();
+  const check = useCheckUpdates();
+  const install = useInstallUpdate();
+  const { restart, follow } = useRestart();
+
+  const checkNow = () =>
+    check.mutate(undefined, {
+      onSuccess: (status) => {
+        if (status.failed) toast.error(t('Impossible de vérifier pour le moment : êtes-vous connecté à Internet ?'));
+        else if (!status.available) toast.success(t('Vous avez la dernière version.'));
+      },
+    });
+
+  const installNow = () => install.mutate(undefined, { onSuccess: follow });
+
+  const latest = updates?.available ? updates.latest : null;
+  const busy = install.isPending || (restart !== null && !restart.stalled);
+
+  function hint(version: string): string {
+    if (restart?.stalled) return t('R-Tracker ne s’est pas relancé : ouvrez-le à nouveau. La version {0} est déjà installée.', version);
+    if (restart) return t('Installée : R-Tracker redémarre, la page se rechargera d’elle-même.');
+    if (install.isPending) return t('Téléchargement et vérification de la nouvelle version…');
+    if (updates?.installable) return t('Installez-la d’un clic : R-Tracker redémarre et vos données sont conservées.');
+    if (system?.packaged) return t('Téléchargez-la et installez-la par-dessus : vos données sont conservées.');
+    return t('Depuis le code source : git pull, puis npm install.');
+  }
+
+  return (
+    <Panel id="mises-a-jour" title={t('Mises à jour')}>
+      {latest && (
+        <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-accent/8 px-3 py-2.5 ring-1 ring-accent/25">
+          <span className="min-w-48 flex-1 basis-56 text-sm">
+            <span className="block font-medium text-fg">{t('La version {0} est disponible', latest.version)}</span>
+            <span className="block text-xs text-muted">{hint(latest.version)}</span>
+          </span>
+          {updates?.installable ? (
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <a href={latest.url} target="_blank" rel="noopener noreferrer" className={buttonClasses('ghost', 'sm')}>
+                {t('Voir les nouveautés')} <ArrowUpRight />
+              </a>
+              <Button variant="primary" size="sm" onClick={installNow} disabled={busy || restart !== null}>
+                {busy ? <Loader2 className="animate-spin" /> : <Download />}
+                {install.isPending ? t('Installation…') : restart ? t('Redémarrage…') : t('Installer la version {0}', latest.version)}
+              </Button>
+            </div>
+          ) : (
+            <a href={latest.url} target="_blank" rel="noopener noreferrer" className={buttonClasses('primary', 'sm')}>
+              {t('Voir la nouvelle version')} <ArrowUpRight />
+            </a>
+          )}
+        </div>
+      )}
+      {updates && (
+        <div className="-my-3 divide-y divide-line [&>*]:py-3">
+          <Switch
+            checked={updates.enabled}
+            onChange={(enabled) => configure.mutate({ enabled })}
+            disabled={configure.isPending}
+            label={t('Vérifier les mises à jour automatiquement')}
+          />
+          <SettingRow
+            label={t('Version {0}', updates.current)}
+            hint={updates.checkedAt && t('Dernière vérification : {0}', formatDateTime(updates.checkedAt))}
+          >
+            <Button size="sm" onClick={checkNow} disabled={check.isPending || busy}>
+              <RefreshCw className={check.isPending ? 'animate-spin' : undefined} /> {t('Vérifier maintenant')}
+            </Button>
+          </SettingRow>
+        </div>
+      )}
+    </Panel>
+  );
+}
