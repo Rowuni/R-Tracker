@@ -3,6 +3,7 @@ import { Panel } from '@/components/settings/panel';
 import { cn } from '@/lib/cn';
 import { t } from '@/lib/i18n';
 import { repositoryFile } from '@/lib/project';
+import { TONES } from '@/lib/tones';
 import { ExternalLink } from './external-link';
 
 const RIGHTS: readonly { label: string; allowed: boolean }[] = [
@@ -20,8 +21,8 @@ export function LicenseCard() {
           {RIGHTS.map(({ label, allowed }) => {
             const Icon = allowed ? Check : X;
             return (
-              <li key={label} className="flex flex-col items-center gap-2 rounded-xl bg-canvas px-2 py-3 text-center ring-1 ring-line">
-                <span className={cn('grid size-7 place-items-center rounded-full', allowed ? 'bg-accent text-accent-fg' : 'bg-rose-600 text-white')}>
+              <li key={label} className={cn('flex flex-col items-center gap-2 rounded-xl px-2 py-3 text-center ring-1', allowed ? 'bg-emerald-500/10 ring-emerald-500/25' : 'bg-rose-500/10 ring-rose-500/25')}>
+                <span className={cn('grid size-7 place-items-center rounded-full', TONES[allowed ? 'emerald' : 'rose'].solid)}>
                   <Icon className="size-4" aria-hidden />
                 </span>
                 <span className="text-sm font-medium text-fg">{label}</span>

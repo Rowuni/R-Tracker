@@ -1,13 +1,15 @@
 import { Logo } from '@/components/layout/sidebar';
+import { cn } from '@/lib/cn';
 import { t } from '@/lib/i18n';
-import { MILESTONES, STORY } from '@/lib/story';
+import { MILESTONES } from '@/lib/story';
+import { TONES } from '@/lib/tones';
 
 function Timeline() {
   return (
     <ol aria-label={t('Les grandes étapes')}>
-      {MILESTONES.map(({ version, title, detail }) => (
+      {MILESTONES.map(({ version, tone, title, detail }) => (
         <li key={version} className="relative flex items-start gap-4 pb-6 before:absolute before:inset-y-0 before:left-6 before:w-px before:bg-line last:pb-0 last:before:hidden">
-          <span className="relative flex h-7 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-fg tabular-nums">{version}</span>
+          <span className={cn('relative flex h-7 w-12 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums', TONES[tone].solid)}>{version}</span>
           <div className="min-w-0 pt-0.5">
             <h3 className="font-semibold text-fg">{title}</h3>
             <p className="text-sm text-muted">{detail}</p>
@@ -25,10 +27,7 @@ export function HistoryCard() {
         <Logo className="size-12 shrink-0" />
         <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">{t('Histoire du R-Tracker')}</h2>
       </div>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-14">
-        <div className="space-y-4 text-base/7 text-fg">{STORY.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div>
-        <Timeline />
-      </div>
+      <Timeline />
     </section>
   );
 }

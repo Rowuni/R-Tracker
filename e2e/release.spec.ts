@@ -142,10 +142,20 @@ test('la page À propos donne la version, la licence et le contact', async ({ pa
 test('la page À propos raconte l’histoire de R-Tracker, et chaque nouveauté mène à sa page', async ({ page }) => {
   await page.goto('/a-propos');
   await expect(page.getByRole('heading', { name: 'Histoire du R-Tracker' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Les grandes étapes' }).getByRole('listitem')).toHaveCount(4);
+  await expect(page.getByRole('list', { name: 'Les grandes étapes' }).getByRole('listitem')).toHaveCount(5);
   await expect(page.getByRole('link', { name: 'Politique de confidentialité' })).toHaveAttribute('href', /\/blob\/main\/PRIVACY\.md$/);
   await page.getByRole('list', { name: 'Nouveautés' }).getByRole('link', { name: 'Dix couleurs de plus' }).click();
   await expect(page.getByRole('heading', { name: 'Apparence' })).toBeInViewport();
+});
+
+test('une page longue n’affiche qu’une seule barre de défilement', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  for (const [path, title] of [['/a-propos', 'À propos'], ['/parametres', 'Paramètres']] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+    expect(overflow, path).toBe(0);
+  }
 });
 
 test('les mises à jour se règlent dans les paramètres, et une vérification impossible est signalée', async ({ page }) => {
