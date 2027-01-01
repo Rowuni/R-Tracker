@@ -17,7 +17,7 @@ export function AboutPage() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2"><NewsCard /><HelpCard /></div>
         <LicenseCard />
       </div>
-      <p className="mx-auto mt-8 mb-2 max-w-3xl text-center text-sm/6 text-balance text-muted">{CLOSING}</p>
+      <p className="mt-8 mb-2 text-center text-sm/6 text-muted">{CLOSING}</p>
     </div>
   );
 }
