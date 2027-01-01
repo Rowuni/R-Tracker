@@ -1,14 +1,12 @@
 import { ArrowUpRight, Download, Loader2, RefreshCw, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Switch } from '@/components/ui/misc';
-import { api } from '@/lib/api';
+import { useRestart } from '@/hooks/use-restart';
 import { formatDateTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { useCheckUpdates, useInstallUpdate, useSystem, useUpdateUpdates, useUpdates } from '@/lib/queries';
-import { UPDATED_KEY, waitForVersion } from '@/lib/restart';
 
 export function UpdatesCard() {
   const { data: system } = useSystem();
@@ -16,14 +14,7 @@ export function UpdatesCard() {
   const configure = useUpdateUpdates();
   const check = useCheckUpdates();
   const install = useInstallUpdate();
-  const [restart, setRestart] = useState<{ version: string; stalled: boolean } | null>(null);
-
-  useEffect(() => {
-    const updated = sessionStorage.getItem(UPDATED_KEY);
-    if (updated === null) return;
-    sessionStorage.removeItem(UPDATED_KEY);
-    toast.success(t('R-Tracker {0} est installé.', updated));
-  }, []);
+  const { restart, follow } = useRestart();
 
   const checkNow = () =>
     check.mutate(undefined, {
@@ -33,19 +24,7 @@ export function UpdatesCard() {
       },
     });
 
-  const installNow = () =>
-    install.mutate(undefined, {
-      onSuccess: async ({ version }) => {
-        setRestart({ version, stalled: false });
-        const back = await waitForVersion(version, { read: async () => (await api.getSystem()).version });
-        if (back) {
-          sessionStorage.setItem(UPDATED_KEY, version);
-          window.location.reload();
-        } else {
-          setRestart({ version, stalled: true });
-        }
-      },
-    });
+  const installNow = () => install.mutate(undefined, { onSuccess: follow });
 
   const latest = updates?.available ? updates.latest : null;
   const busy = install.isPending || (restart !== null && !restart.stalled);

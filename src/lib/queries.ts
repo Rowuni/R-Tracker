@@ -24,6 +24,7 @@ const queryKeys = {
   syncOffer: ['sync-offer'] as const,
   system: ['system'] as const,
   updates: ['updates'] as const,
+  experimental: ['experimental'] as const,
   extension: ['extension'] as const,
 };
 
@@ -298,6 +299,14 @@ export function useUpdates() {
 export const useUpdateUpdates = () => useCachingMutation(queryKeys.updates, api.updateUpdates);
 export const useCheckUpdates = () => useCachingMutation(queryKeys.updates, api.checkUpdates);
 export const useInstallUpdate = () => useMutation({ mutationFn: api.installUpdate });
+
+export function useExperimental() {
+  return useQuery({ queryKey: queryKeys.experimental, queryFn: api.getExperimental, staleTime: Infinity });
+}
+
+export const useFindExperimental = () => useMutation({ mutationFn: (code?: string) => api.findExperimental(code) });
+export const useInstallExperimental = () => useMutation({ mutationFn: (code?: string) => api.installExperimental(code) });
+export const useLeaveExperimental = () => useMutation({ mutationFn: api.leaveExperimental });
 
 export function useExtensionStatus() {
   return useQuery({ queryKey: queryKeys.extension, queryFn: api.getExtension });

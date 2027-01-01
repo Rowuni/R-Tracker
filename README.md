@@ -114,15 +114,14 @@ La **visite guidée** affiche une vingtaine de candidatures fictives quand le su
 | | |
 |---|---|
 | **Pipeline** | Colonnes à glisser, renommer, colorer, ajouter ou supprimer. Par défaut : À trier, Idée, À postuler, Postulée, Entretien, Acceptée, Refusée, Abandonnée. Chaque colonne a une signification (envoyée, entretien, refus…), qui garde relances et statistiques justes. |
-| **Tableau de bord** | Objectifs de la semaine, relances à faire, dates limites, entretiens à venir, taux de réponse et rythme semaine par semaine. |
+| **Tableau de bord** | Objectifs de la semaine, relances à faire, candidatures à envoyer, idées à reprendre, dates limites, entretiens à venir, taux de réponse et rythme semaine par semaine. |
 | **Relances** | Après quelques semaines sans nouvelles (4 par défaut), proposition d'une dernière relance ou du classement en **Sans réponse**. |
 | **Statistiques** | Entonnoir jusqu'à l'offre, délai de réponse, taux de réponse et d'entretien par source, étiquette et mode de travail. |
 | **Plusieurs recherches** | « Stage M2 », puis « CDI » : candidatures, statistiques et profil séparés. Une recherche terminée s'archive. |
 | **Fiche** | Lien, contact, notes, intérêt, date limite et historique des échanges. Les doublons (même entreprise, poste et lieu) sont signalés. |
 | **Mon CV** | Le texte qu'une machine lit dans votre CV (PDF ou Word), les points à améliorer, et votre profil de recherche rempli à partir de lui. |
-| **Idées** | Les entreprises et pistes à creuser, avant d'en faire des candidatures. |
 | **Agenda** | Entretiens et appels vers Google Agenda, Outlook ou Apple Calendrier, ou en fichier `.ics`. |
-| **Import et export** | Import Excel, OpenDocument, CSV, JSON ou texte collé, validé par vous avant ajout. Export Excel, CSV ou JSON, et sauvegarde complète. |
+| **Import et export** | Import Excel, OpenDocument, CSV, JSON ou texte collé, validé par vous avant ajout. Export Excel, CSV ou JSON, relevé de démarches en PDF pour France Travail, et sauvegarde complète. |
 | **Notifications** | Résumé du matin, rappel une heure avant un entretien, dates limites, offres trouvées. |
 | **Apparence** | Thème clair ou sombre, dix palettes, format des dates au choix. |
 | **Clavier** | `Ctrl+K` chercher, `N` nouvelle candidature, `Ctrl+S` enregistrer. |

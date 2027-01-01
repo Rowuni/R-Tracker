@@ -1,8 +1,8 @@
-import { Router } from 'express';
+import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { searchProfileSchema } from '../../shared/profile';
 import { backupSchema, settingsSchema } from '../../shared/schema';
-import { autoBackupUpdateSchema, notificationConfigSchema, uninstallRequestSchema, updateConfigSchema, type ExtensionStatus } from '../../shared/system';
+import { autoBackupUpdateSchema, experimentalCodeSchema, notificationConfigSchema, uninstallRequestSchema, updateConfigSchema, type ExtensionStatus } from '../../shared/system';
 import { demoBackup } from '../demo';
 import type { Auth } from '../auth';
 import type { Desktop } from '../desktop';
@@ -95,10 +95,18 @@ export function systemRouter(desktop: Desktop, services: Services, auth: Auth): 
   router.put('/updates', respond((req) => desktop.updates.configure(updateConfigSchema.partial().parse(req.body))));
   router.post('/updates/check', respond(() => desktop.updates.check(true)));
   // Répondre avant de redémarrer : l'interface attend la nouvelle version.
-  router.post('/updates/install', async (_req, res) => {
-    sendData(res, await desktop.installUpdate());
+  const thenRestart = (install: (req: Request) => Promise<{ version: string }>): RequestHandler => async (req, res) => {
+    sendData(res, await install(req));
     res.on('finish', () => setTimeout(() => desktop.restart?.(), 100));
-  });
+  };
+  router.post('/updates/install', thenRestart(() => desktop.installUpdate()));
+  router.get('/experimental', respond(() => desktop.experimental.status()));
+  router.post('/experimental/find', respond(async (req) => {
+    const { version } = await desktop.experimental.find(experimentalCodeSchema.parse(req.body).code);
+    return { version };
+  }));
+  router.post('/experimental/install', thenRestart((req) => desktop.installExperimental(experimentalCodeSchema.parse(req.body).code)));
+  router.post('/experimental/leave', thenRestart(() => desktop.leaveExperimental()));
   const extension = (): ExtensionStatus => ({ lastSeenAt: extensionLastSeen(services), downloadUrl: `/${EXTENSION_ARCHIVE}`, pairingCode: auth.pairingCode() });
   router.get('/extension', respond(extension));
   router.post('/extension/pairing', respond(() => {

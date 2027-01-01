@@ -10,6 +10,7 @@ import { createApp } from './app';
 import { createAutostart } from './autostart';
 import { createDesktop } from './desktop';
 import type { RemovalPlan } from './uninstall';
+import { createExperimental, tagPrefix } from './services/experimental';
 import { createUpdateChecker } from './services/updates';
 import { VERSION } from './version';
 import { openDatabase } from './db';
@@ -107,6 +108,16 @@ describe('API candidatures', () => {
     const detail = await api.get(`/api/applications/${app.id}`).expect(200);
     const change = detail.body.data.events.find((e: ApplicationEvent) => e.type === 'status_change');
     expect(change).toMatchObject({ fromStatus: 'idea', toStatus: 'applied', title: 'Idée → Postulée' });
+  });
+
+  it('efface le rappel d’une idée reportée quand elle est envoyée, seule ou en lot', async () => {
+    const postponed = { status: 'idea', nextActionAt: '2026-12-12', nextAction: 'Reprendre cette idée ?' };
+    const one = await createApp_(api, { company: 'Acme', ...postponed });
+    const other = await createApp_(api, { company: 'Globex', ...postponed });
+    const res = await api.patch(`/api/applications/${one.id}`).send({ status: 'applied' }).expect(200);
+    expect(res.body.data).toMatchObject({ status: 'applied', nextActionAt: null, nextAction: '' });
+    await api.post('/api/applications/bulk-update').send({ ids: [other.id], patch: { status: 'to_apply' } }).expect(200);
+    expect((await api.get(`/api/applications/${other.id}`).expect(200)).body.data).toMatchObject({ status: 'to_apply', nextActionAt: null, nextAction: '' });
   });
 
   it('liste et supprime', async () => {
@@ -309,6 +320,26 @@ describe('API paramètres et sauvegarde', () => {
     const apps = (await api.get('/api/applications')).body.data as Application[];
     expect(apps[0]).toMatchObject({ company: 'Acme', tags: ['data'] });
     expect((await api.get('/api/settings')).body.data.followUpDays).toBe(21);
+  });
+
+  it('garde le premier de chaque identifiant en double dans une sauvegarde', async () => {
+    const app = await createApp_(api, { company: 'Acme', status: 'applied' });
+    await api.post(`/api/applications/${app.id}/events`).send({ type: 'note', date: '2026-11-12', title: 'Appel' });
+    const backup = (await api.get('/api/backup').expect(200)).body.data as Backup;
+    const restored = await api
+      .post('/api/backup/restore')
+      .send({
+        ...backup,
+        applications: [...backup.applications, { ...backup.applications[0], company: 'Copie' }],
+        events: [...backup.events, ...backup.events.map((event) => ({ ...event, title: 'Copie' }))],
+      })
+      .expect(200);
+    expect(restored.body.data).toEqual({ applications: 1, events: backup.events.length });
+
+    const after = (await api.get('/api/backup')).body.data as Backup;
+    expect(after.applications.map((a) => a.company)).toEqual(['Acme']);
+    expect(after.events).toHaveLength(backup.events.length);
+    expect(after.events.some((event) => event.title === 'Copie')).toBe(false);
   });
 
   it('refuse une sauvegarde invalide', async () => {
@@ -594,6 +625,59 @@ describe('API sauvegardes automatiques et système', () => {
     expect(installs).toEqual(['2.1.0']);
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(restarts).toBe(1);
+  });
+});
+
+describe('API des versions expérimentales', () => {
+  let dir: string;
+  beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'r-tracker-essai-')); });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  function setup(current: string) {
+    const installs: (string | undefined)[][] = [];
+    const respondWith = async (url: unknown) => new Response(JSON.stringify(String(url).endsWith('/latest')
+      ? { tag_name: 'v3.1.0', html_url: 'https://github.com/exemple/stage/releases/tag/v3.1.0' }
+      : [{ tag_name: `${tagPrefix('raisin')}3.1.1-beta.5` }]));
+    const api = apiClient(createApp({
+      db: openDatabase(':memory:'),
+      desktop: (services) => createDesktop({
+        services, dataFile: join(dir, 'r-tracker.db'), backupDir: join(dir, 'backups'), url: '', packaged: true, send: async () => true,
+        notificationsSupported: false, autostart: createAutostart(false), suggestions: () => [], openFolder: () => undefined, restart: () => undefined,
+        installer: { supported: true, install: async (version, tag) => { installs.push([version, tag]); return { version }; } },
+        experimental: createExperimental({ settings: services.settings, current, repo: 'exemple/stage', installable: true, fetch: respondWith }),
+        updates: createUpdateChecker({ settings: services.settings, current, repo: 'exemple/stage', enabledByDefault: false, now: () => NOW, fetch: respondWith }),
+      }),
+    }));
+    const copies = async () => ((await api.get('/api/backup/auto')).body.data as { files: unknown[] }).files.length;
+    return { api, installs, copies };
+  }
+
+  it('un code installe sa version, après une copie des données', async () => {
+    const { api, installs, copies } = setup('3.1.0');
+    await api.post('/api/applications').send({ company: 'Globex' }).expect(201);
+    expect((await api.post('/api/system/experimental/find').send({ code: 'faux' }).expect(404)).body.error.message).toBe('Aucune version ne correspond à ce code.');
+    expect((await api.post('/api/system/experimental/find').send({ code: 'raisin' }).expect(200)).body.data).toEqual({ version: '3.1.1-beta.5' });
+    expect(installs).toEqual([]);
+    expect((await api.post('/api/system/experimental/install').send({ code: 'raisin' }).expect(200)).body.data).toEqual({ version: '3.1.1-beta.5' });
+    expect(installs).toEqual([['3.1.1-beta.5', `${tagPrefix('raisin')}3.1.1-beta.5`]]);
+    expect(await copies()).toBe(1);
+    expect((await api.get('/api/system/experimental')).body.data).toMatchObject({ active: false, remembered: true });
+    await api.post('/api/system/experimental/leave').expect(400);
+  });
+
+  it('une version expérimentale revient à la version publiée et oublie son code', async () => {
+    const { api, installs, copies } = setup('3.1.1-beta.5');
+    expect((await api.post('/api/system/experimental/install').send({ code: 'raisin' }).expect(400)).body.error.message).toBe('Vous avez déjà la dernière version expérimentale.');
+    expect((await api.post('/api/system/experimental/leave').expect(200)).body.data).toEqual({ version: '3.1.0' });
+    expect(installs).toEqual([['3.1.0', undefined]]);
+    expect(await copies()).toBe(1);
+    expect((await api.get('/api/system/experimental')).body.data).toMatchObject({ active: true, remembered: false });
+  });
+
+  it('n’existe pas sans application installée', async () => {
+    const api = apiClient(createApp({ db: openDatabase(':memory:') }));
+    expect((await api.get('/api/system/experimental')).body.data).toMatchObject({ available: false });
+    await api.post('/api/system/experimental/install').send({ code: 'raisin' }).expect(400);
   });
 });
 

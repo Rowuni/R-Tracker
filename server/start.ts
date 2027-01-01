@@ -17,6 +17,7 @@ import { cloudFolders } from './folders';
 import { createSystemNotifier, notificationsSupported, type SendNotification } from './notify';
 import { createSettingsRepo } from './repos/settings-repo';
 import { createServices } from './services';
+import { createExperimental } from './services/experimental';
 import { createUpdateChecker } from './services/updates';
 import { REPOSITORY, VERSION } from './version';
 
@@ -168,6 +169,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
         installer,
         uninstaller: options.uninstaller,
         restart,
+        experimental: createExperimental({ settings: services.settings, current: VERSION, repo: REPOSITORY, installable: installer?.supported ?? false, fetch: globalThis.fetch }),
         updates: createUpdateChecker({
           settings: services.settings,
           current: VERSION,

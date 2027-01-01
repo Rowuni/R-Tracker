@@ -94,8 +94,8 @@ export function PromptPanel({ prompt, profile, target, application }: PromptPane
       {prompt.importable ? (
         <Step n={3} title={t('Importez sa réponse')}>
           <p>{format === 'xlsx'
-            ? t('Téléchargez le fichier Excel qu’elle vous donne, puis déposez-le dans la page Importer.')
-            : t('Copiez sa réponse, puis collez-la dans la page Importer.')}</p>
+            ? t('Téléchargez le fichier Excel qu’elle vous donne, puis déposez-le dans la page Importer / Exporter.')
+            : t('Copiez sa réponse, puis collez-la dans la page Importer / Exporter.')}</p>
           <Link to="/import" className={buttonClasses('secondary', 'sm')}><Upload /> {t('Importer la réponse')}</Link>
         </Step>
       ) : (

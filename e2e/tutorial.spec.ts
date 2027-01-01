@@ -412,6 +412,8 @@ test('ne laisse ni archiver ni supprimer la recherche ouverte pendant la visite'
   await expect(page.getByRole('menuitem', { name: 'Archiver' })).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByRole('menuitem', { name: 'Supprimer…' })).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('Escape');
+  // Le premier menu se ferme en fondu : ouvert trop tôt, le second se confondrait avec lui.
+  await expect(page.getByRole('menu')).toHaveCount(0);
   // Les autres recherches ne changent pas celle qui est ouverte.
   await page.getByRole('button', { name: 'Actions pour « Recherche de côté »' }).click();
   await expect(page.getByRole('menuitem', { name: 'Archiver' })).not.toHaveAttribute('aria-disabled', 'true');

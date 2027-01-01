@@ -35,7 +35,6 @@ export const TRANSPORT_LABELS: Readonly<Record<Transport, string>> = {
 
 /** Trajet maximum pour un aller, en minutes. */
 export const TRAVEL_TIMES = [15, 30, 45, 60, 90, 120] as const;
-export type TravelTime = (typeof TRAVEL_TIMES)[number];
 
 /** « 45 min », « 1 h 30 » : la même écriture en français et en anglais. */
 export function formatTravelTime(minutes: number): string {
