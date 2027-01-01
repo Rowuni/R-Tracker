@@ -1454,7 +1454,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Les candidatures à envoyer, sur le tableau de bord': 'Applications to send, on the dashboard',
   'L’import et l’export réunis sur une page': 'Import and export on a single page',
   'Tous les réglages sur une seule page': 'All settings on a single page',
-  'Toute cette application a été développée par Rowuni. Je tiens à remercier énormément les testeurs pour leurs retours très utiles ainsi que leurs idées, à [Placeholder] pour m\'avoir lancé sur l\'idée et à vous tous d\'utiliser le R-Tracker.': 'This whole application was developed by Rowuni. I would like to say a huge thank you to the testers for their very useful feedback and their ideas, to [Placeholder] for getting me started on the idea, and to all of you for using R-Tracker.',
+  'Toute cette application a été développée par Rowuni. Je tiens à remercier énormément les testeurs pour leurs retours très utiles ainsi que leurs idées, à Gorgortiou pour m\'avoir lancé sur l\'idée et à vous tous d\'utiliser le R-Tracker.': 'This whole application was developed by Rowuni. I would like to say a huge thank you to the testers for their very useful feedback and their ideas, to Gorgortiou for getting me started on the idea, and to all of you for using R-Tracker.',
   'En PDF, sur la période de votre choix.': 'As a PDF, for the period you choose.',
   'La plus urgente d’abord.': 'Most urgent first.',
   'Un onglet pour chacun.': 'A tab for each.',
