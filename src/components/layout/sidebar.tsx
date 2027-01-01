@@ -6,7 +6,7 @@ import { useApplications, useNews, usePipeline, useUpdates } from '@/lib/queries
 import { Button } from '../ui/button';
 import { Kbd } from '../ui/misc';
 import { SearchSwitcher } from '../searches';
-import { ABOUT_ITEM, NAV_SECTIONS, SETTINGS_ITEM, UPDATES_LINK, type NavItem } from './nav';
+import { ABOUT_ITEM, NAV_SECTIONS, SETTINGS_ITEM, type NavItem } from './nav';
 import { t, tx } from '@/lib/i18n';
 
 /** Le logo garde la même couleur quelle que soit la palette. */
@@ -30,8 +30,6 @@ interface Badge {
   title: string;
   urgent?: boolean;
   dot?: boolean;
-  /** Endroit précis de la page que le badge annonce. */
-  to?: string;
 }
 
 function useBadges(): Record<string, Badge> {
@@ -44,7 +42,7 @@ function useBadges(): Record<string, Badge> {
     '/': { count: dueCount, title: t('Actions à mener'), urgent: true },
     '/tri': { count: apps.filter((a) => a.status === inbox.id).length, title: t('Offres à trier') },
     '/assistant': { count: news?.includes('assistant') ? 1 : 0, title: t('Nouveau'), dot: true },
-    [SETTINGS_ITEM.to]: { count: updates?.available ? 1 : 0, title: t('Mise à jour disponible'), dot: true, to: UPDATES_LINK },
+    [SETTINGS_ITEM.to]: { count: updates?.available ? 1 : 0, title: t('Mise à jour disponible'), dot: true },
   };
 }
 
@@ -59,7 +57,7 @@ function NavEntry({ item: { to, label, icon: Icon }, badge, compact, onNavigate 
   const visible = badge !== undefined && badge.count > 0;
   return (
     <NavLink
-      to={visible && badge.to ? badge.to : to}
+      to={to}
       end={to === '/'}
       onClick={onNavigate}
       title={compact ? label : undefined}

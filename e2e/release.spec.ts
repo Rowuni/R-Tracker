@@ -158,6 +158,26 @@ test('une page longue n’affiche qu’une seule barre de défilement', async ({
   }
 });
 
+test('l’adresse se copie, et le journal des erreurs s’ouvre depuis la page À propos', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.route('**/api/system', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, data: { ...body.data, errorLog: true } } });
+  });
+  let opened = 0;
+  await page.route('**/api/system/log/open', (route) => {
+    opened += 1;
+    return route.fulfill({ json: { success: true, data: { opened: true } } });
+  });
+  await page.goto('/a-propos');
+  await page.getByRole('button', { name: 'Copier l’adresse' }).click();
+  await expect(page.getByText('Adresse copiée')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('contactrowuni@gmail.com');
+  await page.getByRole('button', { name: 'Ouvrir le journal des erreurs' }).click();
+  await expect.poll(() => opened).toBe(1);
+});
+
 test('les mises à jour se règlent dans les paramètres, et une vérification impossible est signalée', async ({ page }) => {
   await page.route('**/api/system/updates/check', (route) => route.fulfill({
     json: { success: true, data: { current: '2.1.0', enabled: false, checkedAt: null, latest: null, available: false, failed: true, installable: false } },
