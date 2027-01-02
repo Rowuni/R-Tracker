@@ -33,6 +33,7 @@ import type { Room, RoomData } from './world/room';
 import type { Terrain } from './world/terrain';
 import type { Town } from './world/town';
 import type { Find } from './world/town/finds';
+import { FALL } from './world/town/offers';
 import type { Spot } from './world/zone';
 
 /** Rayon à bâtir avant de lever le rideau, à la descente du bus. */
@@ -74,6 +75,8 @@ export class Engine {
   private city: CityPlan = { lots: {}, size: [1, 1], open: true };
   private foundGrapes: readonly number[];
   private foundDucklings: readonly number[];
+  /** Offres à trier, dans l'ordre où elles se cachent en ville. */
+  private offers: readonly string[] = [];
   private hour = 10;
   private timeMode: TimeMode;
   private last = 0;
@@ -88,6 +91,8 @@ export class Engine {
   private drawings = 0;
   /** Neige, pétales et feuilles tombent. */
   private falling = true;
+  /** Dans un bâtiment ou dans le bus. */
+  private away = false;
 
   constructor(container: HTMLElement, { save, day, data, events, season }: EngineOptions) {
     this.container = container;
@@ -272,6 +277,11 @@ export class Engine {
     this.populate(announce);
   }
 
+  setOffers(offers: readonly string[]): void {
+    this.offers = offers;
+    this.town.crew.offers.set(offers, this.outside);
+  }
+
   /** La pièce suit le suivi ; pendant une lecture, elle attend que la page soit refermée. */
   refreshRoom(data: RoomData): void {
     this.indoors.refresh(data, this.reader.view !== null);
@@ -281,11 +291,12 @@ export class Engine {
     this.fox.wear(outfit);
   }
 
-  configure({ sound, music, shadows, quality, turning, falling, time, keys, owned }: Pick<Save, 'sound' | 'music' | 'shadows' | 'quality' | 'turning' | 'falling' | 'time' | 'keys' | 'owned'>): void {
+  configure({ sound, music, shadows, quality, turning, falling, time, keys, owned, scent }: Pick<Save, 'sound' | 'music' | 'shadows' | 'quality' | 'turning' | 'falling' | 'time' | 'keys' | 'owned' | 'scent'>): void {
     this.pace.choose(quality);
     this.lighten();
     this.rig.turning = turning;
     this.falling = falling;
+    this.guides.scentFor = scent;
     this.input.bind(keys);
     this.walking.boots = owned.includes('boots');
     this.audio.configure({ sound, music });
@@ -426,6 +437,11 @@ export class Engine {
     this.walking.haste = haste;
   }
 
+  /** Fait tomber une étoile filante ; faux s'il n'y a pas d'offre à y mettre, ou pas de place. */
+  wish(): boolean {
+    return this.room === null && this.town.crew.offers.fall(this.player, true);
+  }
+
   showColliders(on: boolean): void {
     this.boxes.object.visible = on;
   }
@@ -552,6 +568,7 @@ export class Engine {
     this.prompter.clear();
     this.install(done.world);
     this.populate(done.announce);
+    this.setOffers(this.offers);
   }
 
   /** Descend de tout, et ressort de partout. */
@@ -606,7 +623,7 @@ export class Engine {
         }
         break;
       case 'sleep': this.sleep(); break;
-      case 'plot': this.audio.play('paper'); break;
+      case 'plot': case 'offer': this.audio.play('paper'); break;
       default:
     }
     this.events.onAction(action, id);
@@ -704,7 +721,14 @@ export class Engine {
     if (this.bus.busy) this.input.read();
     else if (!this.curtain.closed) this.move(dt);
     if (this.room) this.indoors.update(dt);
-    else this.town.update(dt, scenery.time, fox.position, fox.speed);
+    else {
+      this.town.update(dt, scenery.time, fox.position, fox.speed);
+      const { offers } = this.town.crew;
+      // On lève les yeux pour la voir passer, sauf au volant.
+      if (offers.takeLaunch() && !fox.ride) this.rig.lookUp(FALL);
+      if (offers.takeLanding()) this.events.onStar();
+    }
+    this.feelWind();
     this.placeActors(dt);
     this.readStreet();
     this.prompter.update({ idle: this.paused || this.curtain.closed || this.bus.busy, watching: this.reader.view !== null || this.bus.busy });
@@ -714,6 +738,13 @@ export class Engine {
     this.expand();
     this.paintSky(dt);
     this.effects.update(dt);
+  }
+
+  /** Sortir d'un bâtiment ou descendre du bus, c'est changer de lieu : d'autres offres ont pu se cacher entre-temps. */
+  private feelWind(): void {
+    const away = this.room !== null || this.bus.busy;
+    if (this.away && !away && this.town.crew.offers.shuffle(this.scenery.time, this.player)) this.events.onShuffle();
+    this.away = away;
   }
 
   private passTime(dt: number): void {

@@ -26,6 +26,7 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
   - un café pour s'entraîner aux entretiens : 50 questions, par séries de dix, contre de l'XP de jeu ;
   - quatre saisons, qui suivent la vraie date : neige, sapins illuminés et lacs gelés où l'on glisse en hiver, cerisiers en fleurs au printemps, lucioles les nuits d'été, feuilles rouges et tas de feuilles en automne. Les espaces verts changent avec elles. Le menu Pause permet de garder toujours la même saison, ou d'arrêter ce qui tombe du ciel ;
   - une maison à soi, sur une presqu'île au bord de la mer, avec son jardin, son garage et son ponton ;
+  - des offres à trier cachées en ville, sur des panneaux d'affichage, dans les jardins, dans des bouteilles sur la plage, et dans une étoile filante la nuit. Elles se lisent et se trient sur place, et changent au fil de la partie. Le flair cherche au choix des offres, des raisins ou des canetons : **G** change, et la tenir ouvre une roue ;
   - une page de statistiques à la mairie : votre recherche en chiffres, et la vie du renard en ville (distance, entreprises visitées, raisins…) ;
   - des voitures, avec un turbo, et des vélos que l'on peut conduire. Le garage en garde un d'une partie à l'autre ;
   - sept sortes d'espaces verts, du petit lac au verger, là où aucune entreprise n'est encore installée, et de grands lacs au milieu des pâtés de maisons ;

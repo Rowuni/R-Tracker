@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import type { Engine } from '../../engine';
 import type { Target } from '../../quests';
 import { purse } from '../../save';
-import { Clock, CornerButtons, Dashboard, FlightCard, PlaceBanner, Prompt, QuestList, Rockets, Status } from '../hud';
+import { Clock, CornerButtons, Dashboard, FlightCard, Nose, PlaceBanner, Prompt, QuestList, Rockets, Status } from '../hud';
 import { Minimap } from '../minimap';
 import { placeIcon, placeName, promptFor, targetName } from '../texts';
 import { Tutorial } from '../tutorial';
@@ -32,6 +32,7 @@ export function HeadsUp({ engine, city, moves, around: { action, place, street, 
         </div>
         <div className="flex flex-col items-end gap-3">
           <Minimap engine={engine} companies={data.companies} lots={data.plan.lots} size={save.minimap} keys={save.keys} nose={save.owned.includes('nose')} street={place === null ? street : null} onResize={(minimap) => change({ minimap })} onOpen={() => layers.push({ kind: 'map' })} />
+          <Nose scent={save.scent} keys={save.keys} onNext={moves.nextScent} />
           {save.rockets > 0 && <Rockets count={save.rockets} keys={save.keys} onFire={moves.fire} />}
           <CornerButtons keys={save.keys} onMenu={() => layers.push({ kind: 'menu' })} onNew={() => moves.openPanel('new')} />
         </div>

@@ -3,6 +3,7 @@ import type { Colliders } from '../core/colliders';
 import type { Point } from '../core/nav';
 import type { Surface } from '../core/shot';
 import type { ServiceId } from '../models/services';
+import type { OfferKind } from '../offers';
 import type { StopId } from './buses';
 
 export type Place = { service: ServiceId } | { company: string };
@@ -21,6 +22,7 @@ export type Action =
   | { type: 'plot' }
   | { type: 'bridge' }
   | { type: 'duckling'; index: number }
+  | { type: 'offer'; id: string; kind: OfferKind }
   | { type: 'sleep' }
   | { type: 'bus'; stop: StopId }
   | { type: 'drive'; car: string; bike?: boolean }

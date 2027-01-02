@@ -2,10 +2,10 @@ import { Box, Bug, Eye, House, LogOut, Play } from 'lucide-react';
 import { Switch } from '@/components/ui/misc';
 import { t } from '@/lib/i18n';
 import { QUALITIES, type Quality } from '../../core/pace';
-import { TIME_MODES, type Save, type TimeMode } from '../../save';
+import { SCENTS, TIME_MODES, type Save, type Scent, type TimeMode } from '../../save';
 import { SEASON_MODES, type SeasonMode } from '../../season';
 import { Controls } from '../controls';
-import { QUALITY_LABELS, SEASON_LABELS, TIME_LABELS } from '../texts';
+import { QUALITY_LABELS, SCENTS as SCENT_LABELS, SEASON_LABELS, TIME_LABELS } from '../texts';
 
 interface PauseMenuProps {
   save: Save;
@@ -38,6 +38,12 @@ export function PauseMenu({ save, onChange, onView, onResume, onHome, onQuit, on
           {t('Saison de la ville')}
           <select className="g-input mt-1" value={save.season} onChange={(e) => onChange({ season: e.target.value as SeasonMode })}>
             {SEASON_MODES.map((mode) => <option key={mode} value={mode}>{SEASON_LABELS[mode]}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          {t('Ce que cherche le flair')}
+          <select className="g-input mt-1" value={save.scent} onChange={(e) => onChange({ scent: e.target.value as Scent })}>
+            {SCENTS.map((scent) => <option key={scent} value={scent}>{SCENT_LABELS[scent].name}</option>)}
           </select>
         </label>
         <Switch checked={save.falling} onChange={(falling) => onChange({ falling })} label={t('Neige, pétales et feuilles qui tombent')} />

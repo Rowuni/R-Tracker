@@ -18,7 +18,7 @@ import { useTriage, type Triage } from '@/hooks/use-triage';
 import { cn } from '@/lib/cn';
 import { formatDate, hostname, pluralize } from '@/lib/format';
 import { useApplications, useEvents, usePipeline, useSettings } from '@/lib/queries';
-import { ratingFromKey, type TriageOrder } from '@/lib/triage';
+import { ratingFromKey, triageColumns, type TriageOrder } from '@/lib/triage';
 import { t, tx } from '@/lib/i18n';
 import { WORK_MODE_LABELS } from '@/lib/labels';
 const UPCOMING = 6;
@@ -134,10 +134,7 @@ interface Choice {
 }
 
 function useChoices({ decide, skip }: Triage): Choice[] {
-  const pipeline = usePipeline();
-  const later = pipeline.inPhase('prospect').find((c) => c.id !== pipeline.inbox.id && c.id !== pipeline.ready.id);
-  const keep = pipeline.ready.id === pipeline.inbox.id ? pipeline.first('sent') : pipeline.ready;
-  const drop = pipeline.discard;
+  const { keep, later, drop } = triageColumns(usePipeline());
   return [
     {
       key: 'ArrowLeft', keyLabel: '←', direction: 'left', icon: <ArrowLeft />, label: t('Écarter'), hint: t('Classée dans « {0} »', drop.label),

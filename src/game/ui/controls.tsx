@@ -29,7 +29,7 @@ const Key = ({ children }: { children: ReactNode }) => <kbd className="g-key">{c
 
 const ACTION_LABELS: Readonly<Record<KeyAction, string>> = {
   forward: t('Avancer'), back: t('Reculer'), left: t('Aller à gauche'), right: t('Aller à droite'), run: t('Courir, turbo en voiture'), jump: t('Sauter'),
-  interact: t('Agir'), sniff: t('Flairer une piste'), rocket: t('Tirer une fusée'), map: t('Plan'), new: t('Nouvelle candidature'), view: t('Changer de vue'), turn: t('Tourner la vue'),
+  interact: t('Agir'), sniff: t('Flairer une piste'), scent: t('Choisir quoi flairer, ou tenir pour la roue'), rocket: t('Tirer une fusée'), map: t('Plan'), new: t('Nouvelle candidature'), view: t('Changer de vue'), turn: t('Tourner la vue'),
 };
 
 const MOUSE: readonly [MousePart, string][] = [
@@ -47,6 +47,7 @@ function padRows(brand: PadBrand): [ReactNode, string][] {
     [sign(PAD_BUTTONS.interact), t('Agir, valider')],
     [sign(PAD_BUTTONS.jump), t('Sauter, turbo, revenir')],
     [sign(PAD_BUTTONS.sniff), t('Flairer une piste')],
+    [sign(PAD_BUTTONS.scent), t('Choisir quoi flairer, ou tenir pour la roue')],
     [sign(PAD_BUTTONS.map), t('Plan')],
     [<>{sign(4)}{sign(5)}</>, t('Quart de tour')],
     [sign(PAD_BUTTONS.view), t('Changer de vue')],

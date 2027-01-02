@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n';
 import type { Device } from '../../core/pad';
 import type { Engine } from '../../engine';
 import type { QuestId, Target } from '../../quests';
-import { buy, keepWhereabouts, type Save, type Ware } from '../../save';
+import { SCENTS, buy, keepWhereabouts, type Save, type Scent, type Ware } from '../../save';
 import type { PanelId } from '../../world/zone';
 import { signOf } from '../device';
 import type { Choice } from '../dialogues';
@@ -36,6 +36,9 @@ export interface Moves {
   track: (id: QuestId | null) => void;
   travel: (target: Target) => void;
   switchView: () => void;
+  /** Le flair cherche autre chose. */
+  nextScent: () => void;
+  setScent: (scent: Scent) => void;
   fire: () => void;
   purchase: (ware: Ware) => void;
   choose: (choice: Choice) => void;
@@ -85,6 +88,8 @@ export function movesOf(engine: Engine | null, city: CityState): Moves {
       layers.reset();
     },
     switchView: () => change(({ view }) => ({ view: view === 'iso' ? 'follow' : 'iso' })),
+    nextScent: () => change(({ scent }) => ({ scent: SCENTS[(SCENTS.indexOf(scent) + 1) % SCENTS.length] })),
+    setScent: (scent) => change({ scent }),
     fire: () => {
       const say = (text: string) => toast(text, { id: 'rocket', icon: <PixelIcon id="rocket" /> });
       if (save.rockets === 0) say(t('Plus de fusée. Châtaigne en vend au marché, sur l’allée de la mer.'));

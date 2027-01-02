@@ -6,7 +6,7 @@ import type { Limit } from '../../play/types';
 import { DUCKLINGS } from '../../quests';
 import type { Action } from '../../world/zone';
 import { PixelIcon } from '../pixels';
-import { placeName } from '../texts';
+import { SCENTS, placeName } from '../texts';
 import type { CityState, Moves } from './moves';
 import type { CityEvents } from './use-engine';
 
@@ -30,6 +30,12 @@ function act(action: Action, spot: string, { engine, moves, data, layers }: { en
       break;
     }
     case 'application': layers.push({ kind: 'company', company: action.company, id: action.id, desk: action.id }); break;
+    case 'offer':
+      // Ces messages ont servi, et cacheraient l'offre.
+      toast.dismiss('offers');
+      toast.dismiss('star');
+      layers.push({ kind: 'offer', id: action.id, found: action.kind });
+      break;
     case 'plot': toast(t('Un coin de verdure, pour l’instant'), { id: `plot-${spot}`, icon: <PixelIcon id="key" />, description: t('Ajoutez une candidature puis une entreprise s’installera ici !') }); break;
     case 'bridge': sayClosed(); break;
     case 'bus': layers.push({ kind: 'bus', stop: action.stop }); break;
@@ -49,6 +55,8 @@ export function eventsOf(engine: Engine, { save, change, data, layers, setDestin
       else if (command === 'menu' || command === 'map') layers.push({ kind: command });
       else if (command === 'view') moves.switchView();
       else if (command === 'rocket') moves.fire();
+      else if (command === 'scent') moves.nextScent();
+      else if (command === 'wheel') layers.push({ kind: 'wheel' });
       else if (command === 'new') moves.openPanel('new');
     },
     onGrapes: (index) => {
@@ -60,6 +68,9 @@ export function eventsOf(engine: Engine, { save, change, data, layers, setDestin
       change({ ducklings: found });
       toast.success(found.length === DUCKLINGS ? t('Les cinq canetons sont réunis !') : t('Un caneton vous suit, {0} sur 5', found.length), { icon: <PixelIcon id="duckling" /> });
     },
+    onStar: () => toast(t('Une étoile filante est tombée en ville'), { id: 'star', duration: 4000, icon: <PixelIcon id="star" />, description: t('Elle porte une offre. Suivez sa lumière avant le matin.') }),
+    onShuffle: () => toast(t('Le vent a tourné'), { id: 'offers', icon: <PixelIcon id="wind" />, description: t('D’autres offres se cachent en ville.') }),
+    onLost: (scent) => toast(SCENTS[scent].lost, { id: 'lost', icon: <PixelIcon id={SCENTS[scent].icon} /> }),
     onFar: sayLimit,
     onArrive: () => setDestination(null),
     onOpened: (company) => {

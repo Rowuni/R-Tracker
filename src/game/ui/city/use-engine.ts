@@ -12,7 +12,7 @@ import { pressPad } from '../pad';
 import type { CityData } from './use-city-data';
 
 /** Ce que l'interface fait quand le moteur annonce quelque chose. */
-export type CityEvents = Pick<EngineEvents, 'onAction' | 'onCommand' | 'onGrapes' | 'onDuckling' | 'onFar' | 'onArrive' | 'onOpened' | 'onGarage'> & { onVisit: (place: Place) => void };
+export type CityEvents = Pick<EngineEvents, 'onAction' | 'onCommand' | 'onGrapes' | 'onDuckling' | 'onStar' | 'onShuffle' | 'onLost' | 'onFar' | 'onArrive' | 'onOpened' | 'onGarage'> & { onVisit: (place: Place) => void };
 
 /** Ce qui entoure le renard en ce moment. */
 export interface Surroundings {
@@ -73,7 +73,7 @@ export function useEngine({ container, data, save, trial, events }: EngineProps)
             if (place) tell((e) => e.onVisit(place));
           }, onStage: (stage) => see({ stage }), onStreet: (street) => see({ street }), onRide: (riding) => see({ riding }), onFly: (flying) => see({ flying }),
           onPad: pressPad, onPadUsed: takePad,
-          onAction: (action, spot) => tell((e) => e.onAction(action, spot)), onCommand: (command) => tell((e) => e.onCommand(command)), onGrapes: (index) => tell((e) => e.onGrapes(index)), onDuckling: (index) => tell((e) => e.onDuckling(index)),
+          onAction: (action, spot) => tell((e) => e.onAction(action, spot)), onCommand: (command) => tell((e) => e.onCommand(command)), onGrapes: (index) => tell((e) => e.onGrapes(index)), onDuckling: (index) => tell((e) => e.onDuckling(index)), onStar: () => tell((e) => e.onStar()), onShuffle: () => tell((e) => e.onShuffle()), onLost: (scent) => tell((e) => e.onLost(scent)),
           onFar: (why) => tell((e) => e.onFar(why)), onArrive: () => tell((e) => e.onArrive()), onOpened: (company) => tell((e) => e.onOpened(company)), onGarage: (kind) => tell((e) => e.onGarage(kind)),
         },
       });

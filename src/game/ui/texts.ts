@@ -5,8 +5,9 @@ import type { IconId } from '../core/bitmap';
 import type { Quality } from '../core/pace';
 import type { CoatId, HatId, ScarfId } from '../models/characters';
 import type { ServiceId } from '../models/services';
+import type { OfferKind } from '../offers';
 import type { Quest, Target } from '../quests';
-import { HAT_RULES, WARES, type TimeMode, type WareId } from '../save';
+import { HAT_RULES, WARES, type Scent, type TimeMode, type WareId } from '../save';
 import type { SeasonMode } from '../season';
 import type { StopId } from '../world/buses';
 import type { Action, PanelId, Place } from '../world/zone';
@@ -71,6 +72,19 @@ export const PANEL_NAMES: Readonly<Record<PanelId, string>> = {
   training: t('Entraînement'),
 };
 
+export const OFFER_TITLES: Readonly<Record<OfferKind, string>> = {
+  poster: t('Une affiche au panneau'),
+  scroll: t('Un papier emporté par le vent'),
+  bottle: t('Une bouteille à la mer'),
+  star: t('Une étoile filante'),
+};
+const OFFER_PROMPTS: Readonly<Record<OfferKind, string>> = {
+  poster: t('Lire l’affiche'),
+  scroll: t('Dérouler le papier'),
+  bottle: t('Ouvrir la bouteille'),
+  star: t('Ramasser l’étoile'),
+};
+
 export const placeIcon = (place: Place): IconId => ('service' in place ? place.service : 'folder');
 
 export const placeName = (place: Place, companies: readonly Company[]): string =>
@@ -95,6 +109,7 @@ export function promptFor(action: Action, companies: readonly Company[], titleOf
     case 'application': return t('Ouvrir le dossier {0}', titleOf(action.id));
     case 'plot': case 'bridge': return t('Lire la pancarte');
     case 'duckling': return t('Recueillir le caneton');
+    case 'offer': return OFFER_PROMPTS[action.kind];
     case 'sleep': return t('Faire une sieste');
     case 'bus': return t('Prendre le bus');
     case 'drive': return action.bike ? t('Enfourcher le vélo') : t('Prendre le volant');
@@ -133,7 +148,7 @@ export const SCARF_NAMES: Readonly<Record<ScarfId, string>> = { none: t('Rien au
 /** Articles qui servent en jeu, et à quoi. */
 const TOOLS: Readonly<Partial<Record<WareId, { name: string; hint: string }>>> = {
   rocket: { name: t('Trois fusées'), hint: t('À tirer dehors, quand vous voulez') },
-  nose: { name: t('Nez fin'), hint: t('Grappes et canetons s’affichent sur le petit plan') },
+  nose: { name: t('Nez fin'), hint: t('Grappes, canetons et offres s’affichent sur le petit plan') },
   boots: { name: t('Bottes de course'), hint: t('Vous courez un tiers plus vite') },
   'hat-propeller': { name: t('Casquette à hélice'), hint: t('Pour voler tout autour de l’île') },
 };
@@ -166,6 +181,14 @@ export const SEASON_LABELS: Readonly<Record<SeasonMode, string>> = {
   spring: t('Printemps'),
   summer: t('Été'),
   autumn: t('Automne'),
+};
+
+/** Ce que le flair peut chercher ; `lost` : quand il n'y en a plus. */
+export const SCENTS: Readonly<Record<Scent, { name: string; icon: IconId; lost: string }>> = {
+  all: { name: t('Tout'), icon: 'paw', lost: t('Rien à flairer pour l’instant') },
+  triage: { name: t('Offres'), icon: 'triage', lost: t('Aucune offre cachée en ville. Cherchez-en au centre d’emploi !') },
+  grapes: { name: t('Raisins'), icon: 'grapes', lost: t('Vous avez trouvé tous les raisins du jour. D’autres mûriront demain !') },
+  duckling: { name: t('Canetons'), icon: 'duckling', lost: t('Les cinq canetons sont déjà avec vous') },
 };
 
 export const TIME_LABELS: Readonly<Record<TimeMode, string>> = {

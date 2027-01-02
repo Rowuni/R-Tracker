@@ -6,6 +6,7 @@ import { COATS, HATS, SCARVES, type CoatId, type HatId, type ScarfId } from './m
 import { QUEST_IDS } from './quests';
 import { SEASON_MODES } from './season';
 import { sumTally, type Tally } from './tally';
+import type { Find } from './world/town/finds';
 
 const KEY = 'r-tracker:game';
 
@@ -15,6 +16,10 @@ export type TimeMode = (typeof TIME_MODES)[number];
 /** follow : la caméra suit le renard de dos. iso : vue isométrique, de haut. */
 const VIEW_MODES = ['follow', 'iso'] as const;
 export type ViewMode = (typeof VIEW_MODES)[number];
+
+/** Ce que le flair cherche : tout, ou une seule sorte de trouvaille. */
+export const SCENTS = ['all', 'triage', 'grapes', 'duckling'] as const satisfies readonly ('all' | Find['icon'])[];
+export type Scent = (typeof SCENTS)[number];
 
 export const MAP_SIZES = ['small', 'medium', 'large'] as const;
 export type MapSize = (typeof MAP_SIZES)[number];
@@ -50,6 +55,7 @@ const saveSchema = z.object({
   /** Objectif suivi : une traînée jaune y mène. */
   tracked: z.enum(QUEST_IDS).nullable().catch(null),
   minimap: z.enum(MAP_SIZES).catch('small'),
+  scent: z.enum(SCENTS).catch('all'),
   keys: z.record(z.string(), z.string()).transform((keys) => validKeys(keys)).catch(DEFAULT_KEYS),
   coat: z.enum(COAT_IDS).catch('fox'),
   scarf: z.enum(SCARF_IDS).catch('none'),
@@ -132,8 +138,8 @@ function storeSave(save: Save): void {
 
 /** Recommence la partie : tenues, raisins et canetons. Les réglages et les adresses des entreprises restent. */
 export function restartSave(): Save {
-  const { lots, sizes, keys, sound, music, shadows, quality, turning, season, falling, minimap, view } = loadSave();
-  const save = { ...parseSave(null), lots, sizes, keys, sound, music, shadows, quality, turning, season, falling, minimap, view };
+  const { lots, sizes, keys, sound, music, shadows, quality, turning, season, falling, minimap, scent, view } = loadSave();
+  const save = { ...parseSave(null), lots, sizes, keys, sound, music, shadows, quality, turning, season, falling, minimap, scent, view };
   storeSave(save);
   return save;
 }

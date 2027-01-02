@@ -2,7 +2,7 @@ import type { Group } from 'three';
 import type { Turbo } from '../core/drive';
 import type { Command, PadKey } from '../core/input';
 import type { ScreenRect } from '../core/shot';
-import type { Save } from '../save';
+import type { Save, Scent } from '../save';
 import type { Season } from '../season';
 import type { City } from '../world/addresses';
 import type { Layout } from '../world/layout';
@@ -35,6 +35,12 @@ export interface EngineEvents {
   /** Où dessiner la page demandée, en pixels ; null : plus de page. */
   onStage(rect: ScreenRect | null): void;
   onDuckling(index: number): void;
+  /** Le flair n'a rien trouvé de ce qu'il cherche. */
+  onLost(scent: Scent): void;
+  /** Une étoile filante vient de tomber près du renard. */
+  onStar(): void;
+  /** Les offres cachées en ville ne sont plus les mêmes. */
+  onShuffle(): void;
   /** Le renard est arrivé là où menait la piste. */
   onArrive(): void;
   onOpened(company: string): void;
