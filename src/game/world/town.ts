@@ -1,6 +1,6 @@
 import type { Camera, Group } from 'three';
 import type { Company } from '../companies';
-import type { Colliders } from '../core/colliders';
+import { gap, type Colliders } from '../core/colliders';
 import type { Effects } from '../core/effects';
 import type { Job } from '../core/job';
 import type { Kit } from '../core/kit';
@@ -182,6 +182,18 @@ export class Town implements Zone {
 
   unpark(id: string): Parked | null {
     return this.crew.parking.unpark(id);
+  }
+
+  /** Le renard court ici : les tas de feuilles s'envolent. */
+  stir(x: number, z: number): boolean {
+    return this.site.stir(x, z, 1.15);
+  }
+
+  /** Vrai sur la glace d'un lac, ou d'un petit bassin gelé. */
+  icy(x: number, y: number, z: number): boolean {
+    const { terrain, colliders } = this.site;
+    if (terrain.season !== 'winter') return false;
+    return terrain.frozen(x, z) || colliders.near(x, z).some((box) => box.ice && Math.abs(box.top - y) < 0.2 && gap(box, x, z) <= 0);
   }
 
   trample(x: number, y: number, z: number, radius: number): number {

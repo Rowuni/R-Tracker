@@ -42,7 +42,7 @@ export class Actor {
     this.quadruped = 'legFL' in rig;
     this.root.add(this.holder);
     for (const [name, part] of Object.entries(rig)) {
-      const bone = kit.object(part.model, { voxel }, `rig:${key}:${name}`);
+      const bone = kit.object(part.model, { voxel, sheltered: true }, `rig:${key}:${name}`);
       bone.position.set(...part.pivot);
       // Un cheveu d'écart entre les parties : sinon leurs faces se confondent et clignotent.
       bone.scale.setScalar(1 + this.bones.size * 0.004);

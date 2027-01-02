@@ -3,7 +3,9 @@ import { ball, box, cone, cyl, hash, mix, pair, place, round, type Model, type P
 /** Le cœur de la ville : la grande fontaine, ses massifs et tout ce qui les entoure. */
 
 const [STONE, PALE, SHADOW, WATER, SHEET] = [0xe2dac8, 0xf3ecdc, 0xb9ae98, 0x5fc2dc, 0x8fdcef];
-const [HEDGE, LEAF, SOIL, IRON] = [0x4e8f4a, 0x6fae4a, 0x7a5236, 0x37414f];
+/** Du buis et du lierre : ils restent verts en toute saison. */
+const [HEDGE, LEAF, PALE_LEAF] = [0x4e8f4a, 0x6eac4a, 0x8bc45f];
+const [SOIL, IRON] = [0x7a5236, 0x37414f];
 
 /** Bassins de la fontaine : rayon, puis hauteur de l'eau. Les jets partent et retombent là. */
 export const POOLS = [{ radius: 3.5, water: 0.6 }, { radius: 2, water: 1.95 }, { radius: 1.05, water: 3.1 }] as const;
@@ -50,10 +52,10 @@ export const ARC_BED: Model = Array.from({ length: 24 }, (_, j) => (j - 12 + 0.5
 const bush = (...prims: Prim[]): Model => prims;
 /** Buis taillés, un par massif : le renard, le caneton, le lapin et le chat. Ils regardent vers -z, la fontaine. */
 export const TOPIARIES: readonly Model[] = [
-  bush(round(0, 0, 0.2, 1.1, 1.25, 1.3, HEDGE), round(0, 1.1, -0.15, 1.25, 0.95, 1, LEAF), ...pair(cone(0.38, 1.9, -0.1, 0.44, 0.75, 0.38, HEDGE)), round(0, 1.2, -0.75, 0.5, 0.4, 0.5, 0x8cc65f), round(0, 0.15, 1.1, 0.6, 0.6, 0.9, LEAF), round(0, 0.5, 1.6, 0.5, 0.8, 0.5, 0x8cc65f), ...pair(ball(0.3, 1.55, -0.65, 0.19, 0.19, 0.19, 0xffffff)), ball(0, 1.45, -1, 0.19, 0.19, 0.19, 0xd8433f)),
+  bush(round(0, 0, 0.2, 1.1, 1.25, 1.3, HEDGE), round(0, 1.1, -0.15, 1.25, 0.95, 1, LEAF), ...pair(cone(0.38, 1.9, -0.1, 0.44, 0.75, 0.38, HEDGE)), round(0, 1.2, -0.75, 0.5, 0.4, 0.5, PALE_LEAF), round(0, 0.15, 1.1, 0.6, 0.6, 0.9, LEAF), round(0, 0.5, 1.6, 0.5, 0.8, 0.5, PALE_LEAF), ...pair(ball(0.3, 1.55, -0.65, 0.19, 0.19, 0.19, 0xffffff)), ball(0, 1.45, -1, 0.19, 0.19, 0.19, 0xd8433f)),
   bush(round(0, 0, 0.25, 1.25, 1.1, 1.7, LEAF), round(0, 0.85, -0.35, 0.95, 1, 0.95, HEDGE), box(0, 1.2, -0.95, 0.5, 0.25, 0.44, 0xf2a03d), cone(0, 0.75, 1.1, 0.6, 0.6, 0.5, HEDGE, { turn: [0.5, 0, 0] }), ...pair(round(0.65, 0.35, 0.3, 0.3, 0.5, 1, HEDGE), ball(0.28, 1.5, -0.75, 0.19, 0.19, 0.19, 0xffffff))),
   bush(round(0, 0, 0.2, 1.1, 1.2, 1.25, LEAF), round(0, 1.05, -0.15, 1, 0.9, 0.95, HEDGE), ...pair(round(0.25, 1.8, -0.05, 0.3, 1.1, 0.3, HEDGE), box(0.25, 1.95, -0.19, 0.13, 0.75, 0.13, 0xf5a9c9)), ball(0, 0.25, 0.95, 0.56, 0.56, 0.56, 0xfffaf0), ...pair(ball(0.25, 1.5, -0.6, 0.19, 0.19, 0.19, 0xffffff)), ball(0, 1.3, -0.65, 0.19, 0.19, 0.19, 0xf06a8a)),
-  bush(round(0, 0, 0.2, 1.1, 1.3, 1.2, HEDGE), round(0, 1.15, -0.1, 1.15, 0.9, 0.95, LEAF), ...pair(cone(0.36, 1.9, -0.05, 0.4, 0.5, 0.35, HEDGE)), ...[0, 1, 2, 3, 4].map((i) => box(0.6 + i * 0.1, 0.3 + i * 0.28, 0.75, 0.25, 0.4, 0.25, i > 3 ? 0x8cc65f : HEDGE)), ...pair(ball(0.27, 1.6, -0.58, 0.19, 0.19, 0.19, 0xffffff)), ball(0, 1.42, -0.62, 0.19, 0.19, 0.19, 0xf5a9c9)),
+  bush(round(0, 0, 0.2, 1.1, 1.3, 1.2, HEDGE), round(0, 1.15, -0.1, 1.15, 0.9, 0.95, LEAF), ...pair(cone(0.36, 1.9, -0.05, 0.4, 0.5, 0.35, HEDGE)), ...[0, 1, 2, 3, 4].map((i) => box(0.6 + i * 0.1, 0.3 + i * 0.28, 0.75, 0.25, 0.4, 0.25, i > 3 ? PALE_LEAF : HEDGE)), ...pair(ball(0.27, 1.6, -0.58, 0.19, 0.19, 0.19, 0xffffff)), ball(0, 1.42, -0.62, 0.19, 0.19, 0.19, 0xf5a9c9)),
 ];
 
 export const FLOWER_GATE: Model = [

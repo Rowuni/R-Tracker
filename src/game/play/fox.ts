@@ -68,12 +68,12 @@ export class Fox {
     }
     this.outfit = { hat, coat, scarf };
     if (this.hat) this.actor.bone('head').remove(this.hat);
-    this.hat = kit.object(HATS[hat], { voxel: 0.0625 }, `hat:${hat}`);
+    this.hat = kit.object(HATS[hat], { voxel: 0.0625, sheltered: true }, `hat:${hat}`);
     this.hat.position.set(...HAT_AT);
     this.actor.bone('head').add(this.hat);
     this.blades = null;
     if (hat === 'propeller') {
-      this.blades = kit.object(PROPELLER, { voxel: 0.0625 }, 'propeller');
+      this.blades = kit.object(PROPELLER, { voxel: 0.0625, sheltered: true }, 'propeller');
       this.blades.position.set(...PROPELLER_AT);
       this.hat.add(this.blades);
     } else this.setFlying(false);

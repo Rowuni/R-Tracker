@@ -1,4 +1,5 @@
 import { DASH, FLOAT, fly } from '../core/flight';
+import { SKATE, glide, type Drift } from '../core/glide';
 import type { Point } from '../core/nav';
 import { turnBetween } from '../core/shot';
 import { WATER_LEVEL } from '../world/layout';
@@ -20,7 +21,9 @@ const [OFFSHORE, ALOFT] = [20, 75];
 const DOUBLE_TAP = 0.45;
 /** Entre deux personnages qui se parlent. */
 const TALK_DISTANCE = 2;
-const DUST = 0xe8dcc4;
+const [DUST, POWDER] = [0xe8dcc4, 0xffffff];
+/** À partir de cette vitesse, les tas de feuilles s'envolent. */
+const BRISK = 3.5;
 
 /** Où l'on veut aller : une direction, de longueur 1 au plus, et si l'on court. */
 interface Wish {
@@ -48,6 +51,8 @@ export class Walking {
   private tappedAt = -Infinity;
   private warnedAt = -Infinity;
   private stepIn = 0;
+  /** Élan sur la glace ; null sur la terre ferme. */
+  private drift: Drift | null = null;
 
   constructor(fox: Fox, scenery: Scenery) {
     this.fox = fox;
@@ -61,7 +66,8 @@ export class Walking {
     fox.pace += (amount * this.top(fast) - fox.pace) * Math.min(1, dt * 11);
     if (amount > 0.05) fox.heading += turnBetween(fox.heading, Math.atan2(dx, dz)) * Math.min(1, dt * 12);
     if (speaker) this.face(dt, speaker);
-    if (fox.pace > 0.05 || speaker) {
+    if (this.slippery) this.skate(dt, dx, dz, fast);
+    else if (fox.pace > 0.05 || speaker) {
       const [ux, uz] = amount > 0.05 ? [dx / amount, dz / amount] : [Math.sin(fox.heading), Math.cos(fox.heading)];
       const back = speaker ? this.stepBack(dt, speaker) : { x: 0, z: 0 };
       const advanced = this.advance(ux * fox.pace * dt + back.x, uz * fox.pace * dt + back.z);
@@ -70,8 +76,34 @@ export class Walking {
       if (free && fast) fox.deeds.ran += advanced;
       if (fox.walkTo && advanced < fox.pace * dt * 0.35) fox.walkTo.stuck += dt;
     }
+    if (!this.scenery.room && fox.grounded && fox.pace > BRISK && this.scenery.town.stir(fox.position.x, fox.position.z)) this.scenery.audio.play('rustle');
     this.fall(dt);
     this.footsteps(dt);
+  }
+
+  /** Vrai sur un lac gelé ; en y arrivant ou en le quittant, le renard garde son élan. */
+  private get slippery(): boolean {
+    const { fox, scenery } = this;
+    const { x, y, z } = fox.position;
+    const icy = fox.grounded && !scenery.room && !scenery.noclip && scenery.town.icy(x, y, z);
+    if (icy) this.drift ??= { x: Math.sin(fox.heading) * fox.pace, z: Math.cos(fox.heading) * fox.pace };
+    else this.drift = null;
+    return icy;
+  }
+
+  private skate(dt: number, dx: number, dz: number, fast: boolean): void {
+    const { fox, scenery } = this;
+    const top = this.top(fast) * SKATE;
+    const drift = glide(this.drift!, { x: dx * top, z: dz * top }, dt);
+    const speed = Math.hypot(drift.x, drift.z);
+    const advanced = this.advance(drift.x * dt, drift.z * dt);
+    // Contre la rive ou une barque, l'élan se perd d'un coup.
+    this.drift = speed > 0.5 && advanced < speed * dt * 0.4 ? { x: drift.x * 0.3, z: drift.z * 0.3 } : drift;
+    scenery.counter.add('walked', advanced);
+    fox.deeds.walked += advanced;
+    // Les pattes ne bougent que s'il pousse ; sinon, il se laisse glisser.
+    fox.pace = Math.hypot(dx, dz) * speed;
+    if (fox.walkTo && advanced < speed * dt * 0.35) fox.walkTo.stuck += dt;
   }
 
   jump(): void {
@@ -213,7 +245,7 @@ export class Walking {
     if (y > AFLOAT) {
       fox.grounded = true;
       audio.play('step');
-      effects.puff(p.x, p.y, p.z, DUST, 8);
+      effects.puff(p.x, p.y, p.z, this.dust, 8);
     }
   }
 
@@ -247,17 +279,21 @@ export class Walking {
     }
     p.y = floor;
     velocity.y = 0;
-    if (!fox.grounded) effects.puff(p.x, p.y, p.z, DUST, 5);
+    if (!fox.grounded) effects.puff(p.x, p.y, p.z, this.dust, 5);
     fox.grounded = true;
+  }
+
+  private get dust(): number {
+    return this.scenery.season === 'winter' ? POWDER : DUST;
   }
 
   private footsteps(dt: number): void {
     const { fox, scenery: { room, audio, effects } } = this;
-    if (!fox.grounded || fox.pace < 1) return;
+    if (!fox.grounded || fox.pace < 1 || this.drift) return;
     this.stepIn -= dt * fox.pace;
     if (this.stepIn > 0) return;
     this.stepIn = 1.7;
     audio.play('step');
-    if (fox.pace > WALK + 1 && !room) effects.puff(fox.position.x, fox.position.y, fox.position.z);
+    if (fox.pace > WALK + 1 && !room) effects.puff(fox.position.x, fox.position.y, fox.position.z, this.dust);
   }
 }

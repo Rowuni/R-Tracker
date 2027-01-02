@@ -13,7 +13,7 @@ import { ROOF_GARDEN } from '../../models/buildings';
 import { TREES } from '../../models/nature';
 import { greenery } from '../greens';
 import { doorstep, type Lot } from '../layout';
-import { PROP, TREE } from '../recipes';
+import { PROP, SWEPT, TREE } from '../recipes';
 import { lean, sectorAt, type Standing } from '../sectors';
 import { nameplate, type Nameplate } from '../signs';
 import { GRASS, RAISED, SIDEWALK } from '../surfaces';
@@ -201,7 +201,7 @@ export class Lots {
 
   private plant(lot: Lot): void {
     const { site } = this;
-    const items = greenery(lot, { ground: (x, z) => site.ground(x, z), grove: (x, z) => site.grove(x, z) });
+    const items = greenery(lot, { ground: (x, z) => site.ground(x, z), grove: (x, z) => site.grove(x, z), season: site.terrain.season });
     if (hash(lot.index, 3) < 0.35) {
       const p = doorstep(lot.x, lot.z, lot.yaw, 0.35);
       const post = { x: p.x + Math.cos(lot.yaw) * 3.4, z: p.z - Math.sin(lot.yaw) * 3.4 };
@@ -259,8 +259,8 @@ export class Lots {
     const color = TONE_COLORS[tone];
     const parts: Part[] = [{ model: building.model, options, key, matrix: place }];
     if (building.garden) parts.push({ model: ROOF_GARDEN, options: BUILDING, key: 'roof-garden', matrix: beside(place, ...building.garden) });
-    parts.push({ model: DOORSTONE, options: PROP, key: 'doorstone', matrix: beside(place, 0, 0, building.depth / 2) });
-    parts.push({ model: carpet(color), options: PROP, key: `carpet:${color}`, matrix: this.carpetAt(lot, building) });
+    parts.push({ model: DOORSTONE, options: SWEPT, key: 'doorstone', matrix: beside(place, 0, 0, building.depth / 2) });
+    parts.push({ model: carpet(color), options: SWEPT, key: `carpet:${color}`, matrix: this.carpetAt(lot, building) });
     if (FESTIVE.includes(phase)) parts.push({ model: BALLOONS, options: { ...PROP, motion: 'bob' }, key: 'balloons', matrix: beside(place, -building.width / 2 - 0.3, 0.4, building.depth / 2 + 0.9) });
     return parts;
   }

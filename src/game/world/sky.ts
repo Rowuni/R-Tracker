@@ -6,6 +6,7 @@ import type { Kit } from '../core/kit';
 import { hash } from '../core/model';
 import type { Point } from '../core/nav';
 import { CLOUD } from '../models/nature';
+import type { Season } from '../season';
 import { WATER_LEVEL } from './layout';
 import type { Terrain } from './terrain';
 
@@ -31,6 +32,12 @@ const MOODS: readonly Mood[] = [
   { hour: 24, top: 0x0f1a3a, horizon: 0x2b3f6b, sun: 0x8fa8e8, power: 0.7, ambient: 0.85, night: 1 },
 ];
 
+/** Lumière de chaque saison : la couleur de l'horizon s'en rapproche un peu, et le soleil chauffe plus ou moins. */
+const AIR: Readonly<Record<Season, { tint: number; amount: number; power: number }>> = {
+  summer: { tint: 0xffffff, amount: 0, power: 1 }, spring: { tint: 0xffe6ee, amount: 0.12, power: 0.98 },
+  autumn: { tint: 0xffc98f, amount: 0.2, power: 0.94 }, winter: { tint: 0xe4ecf5, amount: 0.3, power: 0.72 },
+};
+
 const SHADOW_RANGE = 58;
 /** Les nuages suivent le renard : ceux qui sortent d'un côté rentrent de l'autre. */
 const CLOUDS = 420;
@@ -45,14 +52,18 @@ export class Sky {
   private readonly clouds: { object: Group; speed: number }[] = [];
   private readonly fog = new Fog(0xffffff, 70, 330);
   private readonly kit: Kit;
+  private readonly air: (typeof AIR)[Season];
+  private readonly tint: Color;
   readonly horizon = new Color();
   readonly direction = new Vector3();
   night = 0;
   /** Recul de la caméra : la vue isométrique se prend de très loin, sans brouillard pour autant. */
   back = 0;
 
-  constructor(kit: Kit) {
+  constructor(kit: Kit, season: Season = 'summer') {
     this.kit = kit;
+    this.air = AIR[season];
+    this.tint = new Color(this.air.tint);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0004;
@@ -107,14 +118,15 @@ export class Sky {
     const blend = (from: number, to: number) => from + (to - from) * t;
     const uniforms = this.dome.material.uniforms;
     (uniforms.top.value as Color).setHex(a.top).lerp(new Color(b.top), t);
-    this.horizon.setHex(a.horizon).lerp(new Color(b.horizon), t);
+    this.night = blend(a.night, b.night);
+    this.horizon.setHex(a.horizon).lerp(new Color(b.horizon), t).lerp(this.tint, this.air.amount * (1 - this.night));
     (uniforms.horizon.value as Color).copy(this.horizon);
     this.sun.color.setHex(a.sun).lerp(new Color(b.sun), t);
     (uniforms.sun.value as Color).copy(this.sun.color);
-    this.sun.intensity = blend(a.power, b.power);
+    // Sur la neige, un plein soleil brûlerait l'image.
+    this.sun.intensity = blend(a.power, b.power) * this.air.power;
     this.ambient.intensity = blend(a.ambient, b.ambient);
     this.ambient.color.copy(this.horizon).lerp(new Color(0xffffff), 0.45);
-    this.night = blend(a.night, b.night);
     uniforms.night.value = this.night;
     this.kit.night.value = this.night;
     this.fog.color.copy(this.horizon);

@@ -3,13 +3,14 @@ import { DUCKS, JETTY, ROWBOAT, SWAN, WILLOW } from '../models/gardens';
 import { LILY } from '../models/nature';
 import { WATER_LEVEL, type Point } from './layout';
 import { BENCH_RECIPE, BUSH_RECIPE, FLOWER_RECIPES, HYDRANGEA_RECIPE, PROP, REEDS_RECIPE, ROCK_RECIPE, TREE, TREE_RECIPES } from './recipes';
+import { SEASONAL_RECIPES } from './seasonal';
 import type { Item, Recipe } from './sectors';
 import type { Basin } from './terrain';
 
 const prop = (key: string, model: Model, extra: Partial<Recipe> = {}): Recipe => ({ key: `lake:${key}`, model, options: PROP, solid: true, ...extra });
 const afloat = { options: { ...PROP, motion: 'bob' as const } };
 const RECIPES = {
-  willow: prop('willow', WILLOW, { options: TREE, solid: [0.8, 3], hides: [1.7, 4.6] }), jetty: prop('jetty', JETTY), boat: prop('boat', ROWBOAT, afloat), swan: prop('swan', SWAN, { ...afloat, reach: 3 }), ducks: prop('ducks', DUCKS, { ...afloat, solid: undefined, reach: 3 }), lily: prop('lily', LILY, { solid: undefined, reach: 3 }),
+  willow: prop('willow', WILLOW, { options: TREE, solid: [0.8, 3], hides: [1.7, 4.6] }), jetty: prop('jetty', JETTY), boat: prop('boat', ROWBOAT, afloat), stuck: prop('stuck', ROWBOAT), swan: prop('swan', SWAN, { ...afloat, reach: 3 }), ducks: prop('ducks', DUCKS, { ...afloat, solid: undefined, reach: 3 }), lily: prop('lily', LILY, { solid: undefined, reach: 3 }),
 };
 
 export const LAKE_RECIPES: readonly Recipe[] = Object.values(RECIPES);
@@ -18,6 +19,8 @@ interface Banks {
   /** Mètres à l'intérieur du rivage ; négatif sur la rive. */
   lake: (x: number, z: number) => number;
   ground: (x: number, z: number) => number;
+  /** Pris par la glace : ni oiseaux d'eau, ni nénuphars. */
+  frozen?: boolean;
 }
 
 type Shift = Partial<Pick<Item, 'y' | 'scale'>>;
@@ -56,10 +59,10 @@ class Shore {
   }
 }
 
-function landing(shore: Shore, angle: number): void {
+function landing(shore: Shore, angle: number, frozen: boolean): void {
   shore.add(RECIPES.jetty, angle, 2.6, angle + Math.PI, { y: 0 });
   const boat = shore.at(angle + 0.02, 4.4);
-  if (boat) shore.put(RECIPES.boat, { x: boat.x + Math.cos(angle) * 2, z: boat.z - Math.sin(angle) * 2 }, angle + 0.15, { y: WATER_LEVEL + 0.1 });
+  if (boat) shore.put(frozen ? RECIPES.stuck : RECIPES.boat, { x: boat.x + Math.cos(angle) * 2, z: boat.z - Math.sin(angle) * 2 }, angle + 0.15, { y: WATER_LEVEL + (frozen ? 0.4 : 0.1) });
 }
 
 function flowers(shore: Shore, angle: number, k: number): void {
@@ -90,6 +93,14 @@ function birds(shore: Shore): void {
   }
 }
 
+/** L'hiver, des manchots ont pris la place des cygnes. */
+function skaters(shore: Shore): void {
+  for (let i = 0; i < 4; i++) {
+    const angle = shore.draw(5) * 6 + (i < 3 ? i * 0.16 : 2.4);
+    shore.add(SEASONAL_RECIPES.penguin, angle, 5 + (i % 2) * 1.1, angle + i * 1.7);
+  }
+}
+
 function islet(shore: Shore, { x, z }: Point): void {
   shore.put(TREE_RECIPES[2], { x, z }, shore.draw(6) * 6, { scale: 1.1 });
   for (const a of [0.6, 2.7, 4.8]) shore.put(HYDRANGEA_RECIPE, { x: x + Math.sin(a) * 2.1, z: z + Math.cos(a) * 2.1 }, a);
@@ -98,20 +109,22 @@ function islet(shore: Shore, { x, z }: Point): void {
 /** Un lac au milieu d'une grande cour, avec un îlot s'il est vaste. */
 export function lakeside(basin: Basin, banks: Banks): Item[] {
   const shore = new Shore(basin, banks);
+  const { frozen = false } = banks;
   const count = Math.max(16, Math.round(basin.reach * 1.6));
   const pier = Math.floor(shore.draw(1) * count);
   const first = Math.floor(shore.draw(2) * ROUND.length);
   for (let k = 0; k < count; k++) {
     const angle = ((k + shore.draw(k + 20) * 0.4) / count) * Math.PI * 2;
-    if (k === pier) landing(shore, angle);
+    if (k === pier) landing(shore, angle, frozen);
     // Rien ne gêne l'accès au ponton.
     if (Math.abs(k - pier) <= 1) continue;
     const kind = (k + first) % ROUND.length;
     ROUND[kind](shore, angle, k);
     if (kind % 2 === 0) shore.add(REEDS_RECIPE, angle, 1, k, { y: -0.55 });
-    if (kind % 3 === 1) for (const inward of [3, 4.4]) shore.add(RECIPES.lily, angle + inward * 0.03, inward, k + inward, { y: WATER_LEVEL });
+    if (kind % 3 === 1 && !frozen) for (const inward of [3, 4.4]) shore.add(RECIPES.lily, angle + inward * 0.03, inward, k + inward, { y: WATER_LEVEL });
   }
-  birds(shore);
+  if (frozen) skaters(shore);
+  else birds(shore);
   if (basin.island) islet(shore, basin);
   return shore.items;
 }

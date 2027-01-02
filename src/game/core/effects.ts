@@ -80,6 +80,14 @@ export class Effects {
     this.emit(new Vector3(x, y, z), new Vector3(0.35 + Math.random() * 0.2, 1.1, (Math.random() - 0.5) * 0.3), color, { life: 3.2, size: 0.42, gravity: -0.12, drag: 0.3, rise: true });
   }
 
+  /** Un tas de feuilles qui explose. */
+  leaves(x: number, y: number, z: number): void {
+    for (let i = 0; i < 46; i++) {
+      const [a, speed] = [Math.random() * Math.PI * 2, 1 + Math.random() * 3];
+      this.emit(new Vector3(x, y, z), new Vector3(Math.cos(a) * speed, 2.5 + Math.random() * 4, Math.sin(a) * speed), [0xd9772b, 0xe8a33a, 0xb8472c][i % 3], { life: 1.6 + Math.random() * 1.2, gravity: 3, drag: 1.6, size: 0.17 });
+    }
+  }
+
   splash(x: number, y: number, z: number): void {
     for (let i = 0; i < 14; i++) {
       const a = Math.random() * Math.PI * 2;

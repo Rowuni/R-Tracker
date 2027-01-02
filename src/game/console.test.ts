@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TRIAL_KINDS } from '@shared/trials';
-import { COMMANDS, COMMAND_INFO, TRIAL_INFO, complete, findSong, findTrial, parseCommand } from './console';
+import { COMMANDS, COMMAND_INFO, TRIAL_INFO, complete, findSeason, findSong, findTrial, parseCommand } from './console';
 import { CITY_SONGS } from './core/hours';
 
 describe('console', () => {
@@ -33,6 +33,10 @@ describe('console', () => {
 
   it('reconnaît un lieu qui a sa musique', () => {
     expect(['maison', 'emploi', 'Mairie', 'poste', 'café', 'atelier'].map((name) => findSong(name)?.name)).toEqual([undefined, undefined, 'Mairie', undefined, undefined, undefined]);
+  });
+
+  it('reconnaît une saison dans les deux langues', () => {
+    expect(['Hiver', 'printemps', 'été', 'ete', 'autumn', 'fall', 'mousson', ''].map(findSeason)).toEqual(['winter', 'spring', 'summer', 'summer', 'autumn', 'autumn', null, null]);
   });
 
   it('complète une commande ou une base', () => {

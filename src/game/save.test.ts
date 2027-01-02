@@ -138,8 +138,9 @@ describe('partie d’essai', () => {
   it('ne touche pas à la vraie partie', () => {
     const store = new Map([['r-tracker:game', JSON.stringify({ plan: 4, hat: 'cap', keys: { ...DEFAULT_KEYS, map: 'KeyP' } })]]);
     vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) });
+    updateSave({ season: 'spring', falling: false });
     startTrial();
-    expect(loadSave()).toMatchObject({ hat: 'none', met: true, keys: { map: 'KeyP' } });
+    expect(loadSave()).toMatchObject({ hat: 'none', met: true, keys: { map: 'KeyP' }, season: 'spring', falling: false });
     updateSave({ hat: 'crown' });
     expect(loadSave().hat).toBe('crown');
     endTrial();

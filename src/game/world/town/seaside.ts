@@ -31,21 +31,22 @@ function raiseWheel(site: Site, machinery: Machinery): void {
 }
 
 export function buildBeach({ site }: Pick<Crew, 'site'>): void {
+  const { season } = site.terrain;
   const colors = [0x4a8fbf, 0xf2a03d, 0xd9655b, 0x2f9e8f];
   colors.forEach((color, i) => {
-    site.scatter(cabin(color), `cabin:${i}`, [0, 1].map((k) => ({ x: -37 - (i + k * 4) * 3.3, z: 70.4 })), { ...LARGE, solid: true });
+    site.scatter(cabin(color), `cabin:${i}`, [{ x: -43.5 - i * 3.3, z: 70.4 }], { ...LARGE, solid: true });
+    // On ne bronze que l'été ; au printemps et en automne, il reste deux parasols.
+    if (season === 'winter' || (season !== 'summer' && i % 2 === 1)) return;
     // Le sable descend par marches : chaque parasol et sa serviette tiennent sur une seule.
-    const places = [0, 1].flatMap((k): Placed[] => {
-      const x = -31 - i * 5.5 - k * 24;
-      const depths = Array.from({ length: 11 }, (_, n) => 73.5 + ((n + Math.floor(hash(i, k) * 11)) % 11) * 0.5);
-      const z = depths.find((d) => site.level(x + 0.4, d, 1.6, 1.1) !== null);
-      return z === undefined ? [] : [{ x, z, y: site.height(x, z) }];
-    });
+    const x = -33 - i * 11;
+    const depths = Array.from({ length: 11 }, (_, n) => 73.5 + ((n + Math.floor(hash(i, 0) * 11)) % 11) * 0.5);
+    const z = depths.find((d) => site.level(x + 0.4, d, 1.6, 1.1) !== null);
+    const places: Placed[] = z === undefined ? [] : [{ x, z, y: site.height(x, z) }];
     site.scatter(beachParasol(color), `beach-parasol:${i}`, places, { ...PROP, solid: [0.3, 2] });
     site.scatter(towel(color), `towel:${i}`, places.map((p) => ({ ...p, x: p.x + 1.1 })), { voxel: 0.0625, shadow: false });
   });
   site.scatter(PALM, 'palm', [-27, -33.5, -65.5, -72].map((x) => ({ x, z: 69.8, yaw: x, scale: 1.3 })), { ...FROND, solid: [0.55, 3] });
-  for (const item of beachItems(site.layout.town, { level: (x, z, hx, hz) => site.level(x, z, hx, hz) })) {
+  for (const item of beachItems(site.layout.town, { level: (x, z, hx, hz) => site.level(x, z, hx, hz) }, season)) {
     site.sectors.plan(item);
     site.taken.add(item.x, item.z, 1.6);
   }

@@ -24,7 +24,7 @@ export class Prompter {
     this.scenery = scenery;
     this.rig = rig;
     this.screen = screen;
-    this.marker = scenery.kit.object(ARROW, { voxel: 0.09 }, 'arrow');
+    this.marker = scenery.kit.object(ARROW, { voxel: 0.09, sheltered: true }, 'arrow');
     this.marker.visible = false;
     scenery.scene.add(this.marker);
   }

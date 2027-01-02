@@ -3,6 +3,8 @@ import type { GameAudio } from '../core/audio';
 import type { Effects } from '../core/effects';
 import type { Input } from '../core/input';
 import { Kit } from '../core/kit';
+import { DRESSES } from '../models/seasons';
+import type { Season } from '../season';
 import { Counter } from '../tally';
 import { SERVICE_SITES, doorstep, type Layout } from '../world/layout';
 import type { Room } from '../world/room';
@@ -17,13 +19,15 @@ interface Tools {
   effects: Effects;
   events: EngineEvents;
   input: Input;
+  season: Season;
 }
 
 const INDOORS = new Color(0x1d2433);
 
 /** Ce que partagent les rouages du jeu : leurs outils, la ville du moment, et la pièce où l'on est. */
 export class Scenery {
-  readonly kit = new Kit();
+  readonly season: Season;
+  readonly kit: Kit;
   readonly scene: Scene;
   readonly audio: GameAudio;
   readonly effects: Effects;
@@ -43,7 +47,9 @@ export class Scenery {
   /** Porte par laquelle on est entré : on ressort par là, même si l'entreprise a déménagé entre-temps. */
   door: Doorway | null = null;
 
-  constructor({ scene, audio, effects, events, input }: Tools) {
+  constructor({ scene, audio, effects, events, input, season }: Tools) {
+    this.season = season;
+    this.kit = new Kit(DRESSES[season]);
     this.scene = scene;
     this.audio = audio;
     this.effects = effects;
@@ -75,23 +81,24 @@ export class Scenery {
 
   install(world: World): void {
     this.world = world;
-    this.scene.add(world.town.root, world.sky.root, world.water.mesh);
+    this.scene.add(world.town.root, world.sky.root, world.water.mesh, world.weather.points);
     this.showTown(this.room === null);
   }
 
   demolish(): void {
     if (!this.world) return;
-    const { town, sky, water } = this.world;
-    this.scene.remove(town.root, sky.root, water.mesh);
+    const { town, sky, water, weather } = this.world;
+    this.scene.remove(town.root, sky.root, water.mesh, weather.points);
     town.dispose();
     sky.dispose();
     water.dispose();
+    weather.dispose();
   }
 
   /** Dehors, la ville et son ciel ; dedans, un fond uni. */
   showTown(on: boolean): void {
-    const { town, sky, water } = this.world!;
-    town.root.visible = sky.root.visible = water.mesh.visible = on;
+    const { town, sky, water, weather } = this.world!;
+    town.root.visible = sky.root.visible = water.mesh.visible = weather.points.visible = on;
     this.scene.background = on ? null : INDOORS;
     if (on) sky.attach(this.scene);
     else this.scene.fog = null;

@@ -9,6 +9,8 @@ import type { Screen, SeeThrough } from '../core/see-through';
 import { floorAt, paintGeometry, type Surfaces } from './surfaces';
 import { groundGeometry, type Terrain } from './terrain';
 
+/** Petits bassins où l'on glisse l'hiver. */
+const RINKS: ReadonlySet<string> = new Set(['green:lake', 'hub:pool']);
 /** Côté d'un secteur, en mètres. */
 export const SECTOR = 64;
 /** Distance à laquelle le brouillard cache tout : inutile de bâtir plus loin. */
@@ -31,6 +33,8 @@ export interface Recipe {
   solid?: true | readonly [number, number];
   /** Se couche sous une voiture au lieu de l'arrêter, puis repousse. */
   soft?: boolean;
+  /** N'arrête personne, mais s'éparpille quand on passe dedans, puis se reforme. */
+  loose?: boolean;
   /** Rayon et hauteur de ce qui peut cacher le renard. */
   hides?: readonly [number, number];
 }
@@ -120,6 +124,8 @@ export class Sectors {
   private readonly built = new Map<number, Sector>();
   private readonly levels = new Map<number, number>();
   private readonly flats = new Set<Flat>();
+  /** Tas de feuilles debout, prêts à s'envoler. */
+  private readonly piles = new Set<Standing>();
   private work: { key: number; job: Job } | null = null;
   private readonly frustum = new Frustum();
   private readonly matrix = new Matrix4();
@@ -245,11 +251,11 @@ export class Sectors {
       mesh.matrixAutoUpdate = false;
       ground.add(mesh);
     };
-    lay(yield* groundGeometry(this.terrain, x0, z0, SECTOR, covered), { voxel: 1 }, true);
+    lay(yield* groundGeometry(this.terrain, x0, z0, SECTOR, covered), { voxel: 1, sheltered: true }, true);
     yield;
     if (!paving) return;
-    lay(paving, { voxel: 0.5 }, false);
-    lay(paintGeometry(this.surfaces.markings(x0, z0, SECTOR), relief), { voxel: 0.5, motion: 'flat' }, false);
+    lay(paving, { voxel: 0.5, sheltered: true }, false);
+    lay(paintGeometry(this.surfaces.markings(x0, z0, SECTOR), relief), { voxel: 0.5, motion: 'flat', sheltered: true }, false);
     yield;
   }
 
@@ -269,6 +275,7 @@ export class Sectors {
     }
     const standing: Standing = { item, copy, boxes: [], screen, undo: item.onShow?.() ?? null };
     this.block(standing);
+    if (item.recipe.loose) this.piles.add(standing);
     return standing;
   }
 
@@ -277,6 +284,7 @@ export class Sectors {
     standing.boxes = solid === true
       ? this.colliders.addFootings(this.kit.footings(model, options, key), x, z, yaw, scale, y)
       : solid ? [this.colliders.add(x, z, solid[0] * scale, solid[0] * scale, y + solid[1])] : [];
+    if (RINKS.has(key) && this.kit.dress.snow > 0) for (const box of standing.boxes) box.ice = true;
     if (soft) for (const box of standing.boxes) box.crush = () => this.flatten(standing);
   }
 
@@ -285,8 +293,22 @@ export class Sectors {
     if (standing.boxes.length === 0) return false;
     standing.boxes.forEach((box) => this.colliders.remove(box));
     standing.boxes = [];
-    this.flats.add({ standing, age: 0, rest: 5 + Math.random() * 5, growth: 0 });
+    this.lay(standing);
     return true;
+  }
+
+  private lay(standing: Standing): void {
+    this.flats.add({ standing, age: 0, rest: 5 + Math.random() * 5, growth: 0 });
+  }
+
+  /** Éparpille les tas de feuilles à portée ; rend où ils étaient. */
+  scatter(x: number, z: number, radius: number): Item[] {
+    const hit = [...this.piles].filter(({ item }) => Math.hypot(item.x - x, item.z - z) < radius);
+    hit.forEach((standing) => {
+      this.piles.delete(standing);
+      this.lay(standing);
+    });
+    return hit.map(({ item }) => item);
   }
 
   /** Redresse les buissons couchés ; `clear` : personne n'est dessus. */
@@ -311,6 +333,7 @@ export class Sectors {
       if (flat.growth < 1) continue;
       this.flats.delete(flat);
       this.block(standing);
+      if (standing.item.recipe.loose) this.piles.add(standing);
     }
   }
 
@@ -337,6 +360,7 @@ export class Sectors {
 
   lift(standing: Standing): void {
     const { copy, boxes, screen, undo } = standing;
+    this.piles.delete(standing);
     for (const flat of this.flats) if (flat.standing === standing) this.flats.delete(flat);
     if (screen) this.screens.remove(screen);
     boxes.forEach((box) => this.colliders.remove(box));

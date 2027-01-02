@@ -3,8 +3,10 @@ import { APPLE_TREE, ROWBOAT, SCARECROW } from '../../models/gardens';
 import { BORDER, DECK, DRIVEWAY, FIRE_PIT, FLAGSTONE, GARAGE, GARAGE_MODEL, GATE, HAMMOCK, HEDGE, LOUNGER, PICKET, POOL, TREEHOUSE } from '../../models/home';
 import { YARDS } from '../../models/nature';
 import { festoon } from '../../models/plaza';
+import type { Season } from '../../season';
 import { BOULEVARD, HOME_GROUNDS, HOME_LANE, ROAD, WATER_LEVEL, doorstep, type Point } from '../layout';
-import { BUSH_RECIPE, FLOWER_RECIPES, HYDRANGEA_RECIPE, LARGE, PALM_RECIPE, ROCK_RECIPE, TREE } from '../recipes';
+import { BUSH_RECIPE, FLOWER_RECIPES, HYDRANGEA_RECIPE, LARGE, PALM_RECIPE, ROCK_RECIPE, SWEPT, TREE } from '../recipes';
+import { HOME_TOUCHES } from '../seasonal';
 import { Placer, RACK, onRack, prop, type Furnishing } from './rack';
 
 /** Le jardin se dessine autour de son milieu, l'entrée vers +z ; la façade regarde la ville, au nord. */
@@ -33,8 +35,8 @@ export function roomFor(p: Point, y: number, yaw: number, pitch: number): number
 }
 
 export const HOME_RECIPES = {
-  garage: prop('garage', GARAGE_MODEL, { options: { voxel: 0.125, precise: true } }), driveway: prop('driveway', DRIVEWAY, { solid: undefined, shadow: false }), flagstone: prop('flagstone', FLAGSTONE, { solid: undefined, shadow: false, reach: 3 }),
-  picket: prop('picket', PICKET, { options: { voxel: 0.0625 }, reach: 3 }), gate: prop('home-gate', GATE, { options: { voxel: 0.0625, precise: true } }), hedge: prop('home-hedge', HEDGE), deck: prop('deck', DECK), pool: prop('pool', POOL), lounger: prop('lounger', LOUNGER), oak: prop('oak', TREEHOUSE, { options: LARGE, hides: [2.6, 8] }),
+  garage: prop('garage', GARAGE_MODEL, { options: { voxel: 0.125, precise: true } }), driveway: prop('driveway', DRIVEWAY, { options: SWEPT, solid: undefined, shadow: false }), flagstone: prop('flagstone', FLAGSTONE, { options: SWEPT, solid: undefined, shadow: false, reach: 3 }),
+  picket: prop('picket', PICKET, { options: { voxel: 0.0625 }, reach: 3 }), gate: prop('home-gate', GATE, { options: { voxel: 0.0625, precise: true } }), hedge: prop('home-hedge', HEDGE), deck: prop('deck', DECK), pool: prop('pool', POOL, { options: SWEPT }), lounger: prop('lounger', LOUNGER), oak: prop('oak', TREEHOUSE, { options: LARGE, hides: [2.6, 8] }),
   hammock: prop('hammock', HAMMOCK), fire: prop('fire', FIRE_PIT), border: prop('border', BORDER), lights: prop('lights', festoon(7.75), { solid: undefined, shadow: false }), vegetables: prop('home-vegetables', YARDS[0]), scarecrow: prop('home-scarecrow', SCARECROW),
   apple: prop('home-apple', APPLE_TREE, { options: TREE, solid: [0.6, 3], hides: [1.3, 3.6] }), boat: prop('home-boat', ROWBOAT), rack: RACK,
 };
@@ -99,12 +101,13 @@ function approach(placer: Placer): void {
 const HOME_RACK: Point = { x: -4.2, z: 7.8 };
 
 /** La maison du renard : son garage, son jardin et ses abords. */
-export function homeItems(): Furnishing {
+export function homeItems(season: Season): Furnishing {
   const placer = new Placer();
   placer.put(HOME_RECIPES.garage, GARAGE_DOOR.x, GARAGE_DOOR.z - GARAGE.depth / 2);
   fence(placer);
   yard(placer);
   borders(placer);
+  for (const { recipe, x, z, yaw } of HOME_TOUCHES[season]) placer.put(recipe, x, z, yaw);
   wildflowers(placer);
   approach(placer);
   placer.put(HOME_RECIPES.rack, HOME_RACK.x, HOME_RACK.z);

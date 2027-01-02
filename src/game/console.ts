@@ -6,8 +6,9 @@ import { CITY_SONGS, PERIODS, type Period } from './core/hours';
 import { ROOM_SONGS } from './core/rooms';
 import type { Song } from './core/song';
 import type { ServiceId } from './models/services';
+import { SEASONS, type Season } from './season';
 
-export const COMMANDS = ['help', 'fps', 'stats', 'noclip', 'speed', 'time', 'tp', 'where', 'boxes', 'grapes', 'unlock', 'party', 'car', 'song', 'tour', 'restart', 'bases', 'base', 'home', 'clear', 'close'] as const;
+export const COMMANDS = ['help', 'fps', 'stats', 'noclip', 'speed', 'time', 'season', 'tp', 'where', 'boxes', 'grapes', 'unlock', 'party', 'car', 'song', 'tour', 'restart', 'bases', 'base', 'home', 'clear', 'close'] as const;
 export type CommandId = (typeof COMMANDS)[number];
 
 interface CommandInfo {
@@ -24,6 +25,7 @@ export const COMMAND_INFO: Readonly<Record<CommandId, CommandInfo>> = {
   noclip: { names: ['noclip', 'noclip', 'vol', 'fly'], hint: t('Traverse tout ; sauter monte, flairer descend') },
   speed: { names: ['vitesse', 'speed'], argument: '1-10', hint: t('Multiplie la vitesse du renard') },
   time: { names: ['heure', 'time'], argument: '0-24', hint: t('Règle l’heure de la ville') },
+  season: { names: ['saison', 'season'], argument: t('hiver, printemps, été, automne, ou rien'), hint: t('Change la saison de la ville ; sans rien, celle du calendrier') },
   tp: { names: ['tp', 'tp', 'aller', 'go'], argument: t('lieu, entreprise ou x z'), hint: t('Téléporte le renard') },
   where: { names: ['ou', 'where', 'position', 'pos'], hint: t('Donne la position du renard') },
   boxes: { names: ['collisions', 'collisions', 'boxes'], hint: t('Dessine les obstacles') },
@@ -42,6 +44,11 @@ export const COMMAND_INFO: Readonly<Record<CommandId, CommandInfo>> = {
 };
 
 export const nameOf = (id: CommandId): string => COMMAND_INFO[id].names[LANG === 'fr' ? 0 : 1];
+
+const SEASON_NAMES: Readonly<Record<Season, readonly string[]>> = {
+  winter: ['hiver', 'winter'], spring: ['printemps', 'spring'], summer: ['ete', 'summer'], autumn: ['automne', 'autumn', 'fall'],
+};
+export const findSeason = (name: string): Season | null => SEASONS.find((season) => SEASON_NAMES[season].includes(normalizeText(name).trim())) ?? null;
 
 interface TrialInfo {
   names: readonly [string, string, ...string[]];

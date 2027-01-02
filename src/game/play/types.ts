@@ -3,12 +3,14 @@ import type { Turbo } from '../core/drive';
 import type { Command, PadKey } from '../core/input';
 import type { ScreenRect } from '../core/shot';
 import type { Save } from '../save';
+import type { Season } from '../season';
 import type { City } from '../world/addresses';
 import type { Layout } from '../world/layout';
 import type { RoomData } from '../world/room';
 import type { Sky, Water } from '../world/sky';
 import type { Terrain } from '../world/terrain';
 import type { Town } from '../world/town';
+import type { Weather } from '../world/weather';
 import type { Action, PanelId, Place } from '../world/zone';
 
 /** Ce que l'interface demande de montrer. */
@@ -54,6 +56,7 @@ export interface EngineOptions {
   day: string;
   data: RoomData;
   events: EngineEvents;
+  season: Season;
 }
 
 /** Les adresses, et si le pont mène à l'autre île. */
@@ -114,6 +117,7 @@ export interface World {
   town: Town;
   sky: Sky;
   water: Water;
+  weather: Weather;
 }
 
 /** Un endroit, et vers où l'on regarde en y arrivant. */

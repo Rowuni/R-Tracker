@@ -65,7 +65,7 @@ export function buildPaving({ site }: Pick<Crew, 'site'>): void {
 
 function cover({ kit, root, owned }: Site, geometry: BufferGeometry, voxel: number): void {
   owned.push(geometry);
-  const mesh = new Mesh(geometry, kit.material({ voxel }));
+  const mesh = new Mesh(geometry, kit.material({ voxel, sheltered: true }));
   mesh.receiveShadow = true;
   mesh.matrixAutoUpdate = false;
   root.add(mesh);

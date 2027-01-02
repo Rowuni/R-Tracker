@@ -1,6 +1,6 @@
 import { Matrix4, Vector3 } from 'three';
 import { finish, type Job } from './job';
-import { LAYER_CODES, MeshData, linear, matrixOf, type Layer } from './mesh-data';
+import { COVERED, LAYER_CODES, MeshData, linear, matrixOf, type Layer } from './mesh-data';
 import type { Model, Prim } from './model';
 
 /** Point local, de -0,5 à 0,5 sur chaque axe. Trop fin, un objet n'a pas d'arrondi : il disparaîtrait. */
@@ -207,6 +207,21 @@ function cornersLight(grid: Uint16Array, f: number, su: number, sv: number): num
 /** Vrai si les quatre coins ont la même lumière : la face peut s'agrandir. */
 const isFlat = (light: number): boolean => light === (light & 3) * 0b01010101;
 
+/** Vrai s'il y a quelque chose plus haut dans la même colonne. */
+function roofed(grid: Uint16Array, from: number, up: number): boolean {
+  for (let at = from; at < grid.length; at += up) if (grid[at] !== 0) return true;
+  return false;
+}
+/** Marque d'une face à l'abri, au-dessus de la couleur et de la lumière. */
+const SHELTERED = 1 << 24;
+
+export interface MeshOptions {
+  /** Faux : sans ombre dans les creux, ce que personne ne voit de loin. */
+  shaded?: boolean;
+  /** Distingue les dessus à l'abri de ceux à ciel ouvert, pour la neige. */
+  weathered?: boolean;
+}
+
 /** Ce que partagent les six côtés d'un modèle. */
 interface Sheet {
   data: MeshData;
@@ -243,16 +258,17 @@ class SideMesher {
     this.normal[axis] = direction;
   }
 
-  run({ cells, spots, starts }: Side, shaded: boolean): void {
+  run({ cells, spots, starts }: Side, { shaded = true, weathered = false }: MeshOptions): void {
     const { grid, strides } = this.sheet.bordered;
     const [ahead, su, sv] = [this.direction * strides[this.axis], strides[this.u], strides[this.v]];
+    const open = weathered && this.axis === 1 && this.direction === 1;
     for (let slice = 0; slice + 1 < starts.length; slice++) {
       const [from, to] = [starts[slice], starts[slice + 1]];
       if (from === to) continue;
       let [first, last] = [this.nv, 0];
       for (let i = from; i < to; i++) {
         const [at, spot] = [cells[i], spots[i]];
-        this.mask[spot] = (grid[at] << 8) | (shaded ? cornersLight(grid, at + ahead, su, sv) : EVEN);
+        this.mask[spot] = (grid[at] << 8) | (shaded ? cornersLight(grid, at + ahead, su, sv) : EVEN) | (open && roofed(grid, at + ahead, ahead) ? SHELTERED : 0);
         const j = Math.floor(spot / this.nu);
         if (j < first) first = j;
         if (j > last) last = j;
@@ -292,13 +308,14 @@ class SideMesher {
   private quad(value: number, slice: number, i: number, j: number, width: number, height: number): void {
     const { sheet: { data, origin, colors, voxel }, point, normal, corners, axis, u, v, direction } = this;
     const light = value & 255;
-    const { rgb: [r, g, b], code } = colors[(value >> 8) - 1];
+    const { rgb: [r, g, b], code } = colors[((value >> 8) & 0xffff) - 1];
+    const layer = code === 1 && value & SHELTERED ? COVERED : code;
     point[axis] = (slice + (direction > 0 ? 1 : 0) + origin[axis]) * voxel;
     for (let k = 0; k < 4; k++) {
       point[u] = (i + (k === 1 || k === 2 ? width : 0) + origin[u]) * voxel;
       point[v] = (j + (k > 1 ? height : 0) + origin[v]) * voxel;
       const shade = code === 1 ? SHADES[(light >> (k * 2)) & 3] : 1;
-      corners[k] = data.vertex(point[0], point[1], point[2], normal[0], normal[1], normal[2], r * shade, g * shade, b * shade, code);
+      corners[k] = data.vertex(point[0], point[1], point[2], normal[0], normal[1], normal[2], r * shade, g * shade, b * shade, layer);
     }
     // Coupe le carré dans le sens qui garde un ombrage régulier.
     const split = (light & 3) + ((light >> 4) & 3) >= ((light >> 2) & 3) + ((light >> 6) & 3) ? 0 : 1;
@@ -313,14 +330,14 @@ class SideMesher {
   }
 }
 
-/** Regroupe les faces en grands rectangles, là où la couleur et l'ombrage sont les mêmes. `shaded` faux : sans ombre dans les creux, ce que personne ne voit de loin. */
-export const meshVoxels = (shell: Shell, voxel: number, shaded = true): MeshData => finish(meshJob(shell, voxel, shaded));
+/** Regroupe les faces en grands rectangles, là où la couleur et l'ombrage sont les mêmes. */
+export const meshVoxels = (shell: Shell, voxel: number, options?: MeshOptions): MeshData => finish(meshJob(shell, voxel, options));
 
 /** La même chose par étapes, une par côté : un immeuble entier d'un coup ferait sauter une image. */
-export function* meshJob({ bordered, sides, origin, palette }: Shell, voxel: number, shaded = true): Job<MeshData> {
+export function* meshJob({ bordered, sides, origin, palette }: Shell, voxel: number, options: MeshOptions = {}): Job<MeshData> {
   const sheet: Sheet = { data: new MeshData(), bordered, origin, voxel, colors: palette.map(({ color, layer }) => ({ rgb: linear(color), code: LAYER_CODES[layer] })) };
   for (const [i, side] of sides.entries()) {
-    new SideMesher(sheet, i >> 1, i % 2 === 0 ? 1 : -1).run(side, shaded);
+    new SideMesher(sheet, i >> 1, i % 2 === 0 ? 1 : -1).run(side, options);
     yield;
   }
   return sheet.data;

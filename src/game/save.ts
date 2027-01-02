@@ -4,6 +4,7 @@ import { QUALITIES } from './core/pace';
 import { CARS } from './models/cars';
 import { COATS, HATS, SCARVES, type CoatId, type HatId, type ScarfId } from './models/characters';
 import { QUEST_IDS } from './quests';
+import { SEASON_MODES } from './season';
 import { sumTally, type Tally } from './tally';
 
 const KEY = 'r-tracker:game';
@@ -40,6 +41,9 @@ const saveSchema = z.object({
   quality: z.enum(QUALITIES).catch('auto'),
   /** Vitesse de la caméra : 1, celle d'origine. */
   turning: z.number().min(0.4).max(1.6).catch(1),
+  season: z.enum(SEASON_MODES).catch('date'),
+  /** Flocons, pétales, feuilles et lucioles. */
+  falling: z.boolean().catch(true),
   met: z.boolean().catch(false),
   /** Le sage de l'étang a offert sa mandarine. */
   gift: z.boolean().catch(false),
@@ -91,8 +95,8 @@ export function parseSave(raw: string | null): Save {
 /** Pendant l'essai d'une base de la console, la vraie partie est mise de côté : celle-ci ne s'enregistre pas. */
 let trial: Save | null = null;
 export function startTrial(): void {
-  const { keys, quality, turning } = loadSave();
-  trial = { ...parseSave(null), met: true, keys, quality, turning };
+  const { keys, quality, turning, season, falling } = loadSave();
+  trial = { ...parseSave(null), met: true, keys, quality, turning, season, falling };
 }
 export function endTrial(): void {
   trial = null;
@@ -128,8 +132,8 @@ function storeSave(save: Save): void {
 
 /** Recommence la partie : tenues, raisins et canetons. Les réglages et les adresses des entreprises restent. */
 export function restartSave(): Save {
-  const { lots, sizes, keys, sound, music, shadows, quality, turning, minimap, view } = loadSave();
-  const save = { ...parseSave(null), lots, sizes, keys, sound, music, shadows, quality, turning, minimap, view };
+  const { lots, sizes, keys, sound, music, shadows, quality, turning, season, falling, minimap, view } = loadSave();
+  const save = { ...parseSave(null), lots, sizes, keys, sound, music, shadows, quality, turning, season, falling, minimap, view };
   storeSave(save);
   return save;
 }

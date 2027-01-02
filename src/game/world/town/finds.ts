@@ -73,7 +73,7 @@ export class Finds {
   hideGrapes(found: readonly number[]): void {
     this.finders.grapes.forEach(({ x, z, y = this.site.ground(x, z) }, i) => {
       if (found.includes(i)) return;
-      const object = this.site.kit.object(GRAPES, { voxel: 0.0625 }, 'grapes');
+      const object = this.site.kit.object(GRAPES, { voxel: 0.0625, sheltered: true }, 'grapes');
       object.position.set(x, y + 0.45, z);
       object.userData.y = y + 0.45;
       this.site.root.add(object);

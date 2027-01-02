@@ -68,12 +68,16 @@ export class PlazaLife {
   private readonly pigeons: Pigeon[];
   private readonly free: (p: Point) => boolean;
 
-  /** `free` : vrai si l'on peut se poser là. */
-  constructor(kit: Kit, free: (p: Point) => boolean) {
+  private readonly frozen: boolean;
+
+  /** `free` : vrai si l'on peut se poser là. `frozen` : les jets de la fontaine restent pris dans la glace. */
+  constructor(kit: Kit, free: (p: Point) => boolean, frozen = false) {
     this.free = free;
+    this.frozen = frozen;
+    this.jets.update(0);
     this.root.add(this.jets.mesh);
     this.pigeons = Array.from({ length: FLOCK }, (_, i) => {
-      const [root, resting, flying] = [new Group(), kit.object(PIGEON, { voxel: 0.0625 }, 'pigeon:0'), kit.object(PIGEON_FLYING, { voxel: 0.0625 }, 'pigeon:1')];
+      const [root, resting, flying] = [new Group(), kit.object(PIGEON, { voxel: 0.0625, sheltered: true }, 'pigeon:0'), kit.object(PIGEON_FLYING, { voxel: 0.0625, sheltered: true }, 'pigeon:1')];
       const home = this.perch(i);
       root.add(resting, flying);
       flying.visible = false;
@@ -100,7 +104,7 @@ export class PlazaLife {
     const watched = Math.hypot(player.x, player.z) < WATCHED;
     this.root.visible = watched;
     if (!watched) return;
-    this.jets.update(time);
+    if (!this.frozen) this.jets.update(time);
     this.pigeons.forEach((pigeon, i) => {
       const { root, resting, flying } = pigeon;
       if (pigeon.flight >= 1) {

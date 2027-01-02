@@ -40,10 +40,10 @@ export function labBeside(east: number): Lab {
   });
   return {
     plaza, lots,
-    ground: { x: plaza.x + (end - 30) / 2, z: 48, w: end + 60, d: 186 },
+    ground: { x: plaza.x + (end - 30) / 2, z: 55, w: end + 60, d: 200 },
     avenue: { x: plaza.x + (PLAZA + end) / 2, z: 0, w: end - PLAZA, d: ROAD },
     services: SERVICES.map((id, i) => ({ id, x: plaza.x + START + (i + 0.5) * SERVICE_SLOT, z: -FRONT, yaw: 0 })),
-    field: { x: plaza.x + 130, z: 90, w: 320, d: 98 },
+    field: { x: plaza.x + 130, z: 96, w: 320, d: 110 },
   };
 }
 

@@ -14,7 +14,7 @@ import type { Crew } from './crew';
 export function buildPlaza(crew: Crew): PlazaLife {
   const { site, parking } = crew;
   parking.settleIn(plazaItems());
-  const life = new PlazaLife(site.kit, ({ x, z }) => site.colliders.free(x, 0.1, z, 0.5));
+  const life = new PlazaLife(site.kit, ({ x, z }) => site.colliders.free(x, 0.1, z, 0.5), site.terrain.season === 'winter');
   site.root.add(life.root);
   site.sow(BUS_STOP_RECIPE, site.stops);
   for (const stop of site.stops) site.addSpot({ id: `bus-${stop.id}`, ...waitingAt(stop), radius: 1.9, action: { type: 'bus', stop: stop.id }, marker: 3.3 });
@@ -39,13 +39,13 @@ export function buildHome({ site, parking }: Pick<Crew, 'site' | 'parking'>): vo
   // Rien ne pousse tout seul dans un jardin tenu.
   for (let dx = -w / 2; dx <= w / 2; dx += 3) for (let dz = -d / 2; dz <= d / 2; dz += 3) site.taken.add(x + dx, z + dz, 2.4);
   for (let dz = -HOME_LANE.d / 2; dz <= HOME_LANE.d / 2; dz += 3) site.taken.add(HOME_LANE.x, HOME_LANE.z + dz, 3.4);
-  parking.settleIn(homeItems());
+  parking.settleIn(homeItems(site.terrain.season));
   site.addSpot({ id: 'garage', ...GARAGE_STOP, radius: 3.4, action: { type: 'garage', riding: false, stored: false }, marker: 2.6 });
 }
 
 /** Deux jardins publics côte à côte, ouverts sur la rue. */
 export function buildSquare({ site }: Pick<Crew, 'site'>): void {
-  const soil = { ground: (x: number, z: number) => site.ground(x, z), grove: (x: number, z: number) => site.grove(x, z) };
+  const soil = { ground: (x: number, z: number) => site.ground(x, z), grove: (x: number, z: number) => site.grove(x, z), season: site.terrain.season };
   const front = SQUARE.z + 4.5;
   for (const item of [...garden('garden', { x: SQUARE.x - 7, z: front, yaw: 0, index: 1 }, soil), ...garden('bandstand', { x: SQUARE.x + 6, z: front, yaw: 0, index: 2 }, soil)]) {
     site.sectors.plan(item);

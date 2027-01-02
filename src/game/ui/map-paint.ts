@@ -57,7 +57,7 @@ export function paintTown(g: CanvasRenderingContext2D, engine: Pick<Engine, 'lay
   DECKS.forEach((r) => rect(r, '#b5835a'));
   rect(layout.bridge, '#c8463c');
   rect({ ...layout.bridge, d: ROAD }, '#8b90a0');
-  g.fillStyle = '#80c8d6';
+  g.fillStyle = engine.terrain.season === 'winter' ? '#cbe6f2' : '#80c8d6';
   for (const [x, z, r] of [[0, 0, 3.4], [POND.x, POND.z, POND.r]]) {
     const [px, py] = project(lens, x, z);
     g.beginPath();
