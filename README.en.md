@@ -76,7 +76,7 @@ npm run app
 
 ### Update
 
-The app checks once a week for a new version (you can turn this off). A dot then appears on **About** in the menu.
+The app checks once a week for a new version (you can turn this off). A dot then appears on **Settings** in the menu.
 
 - **App, on Windows and with the AppImage**: the **Install version…** button downloads the new version, checks its fingerprint, installs it and restarts R-Tracker.
 - **App, on macOS and with the `.deb`**: download the new version and install it over the current one.

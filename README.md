@@ -76,7 +76,7 @@ npm run app
 
 ### Mettre à jour
 
-L'application vérifie une fois par semaine qu'une nouvelle version existe (désactivable). Un point apparaît alors sur **À propos**, dans le menu.
+L'application vérifie une fois par semaine qu'une nouvelle version existe (désactivable). Un point apparaît alors sur **Paramètres**, dans le menu.
 
 - **Application, sous Windows et avec l'AppImage** : le bouton **Installer la version…** télécharge la nouvelle version, vérifie son empreinte, l'installe et redémarre R-Tracker.
 - **Application, sous macOS et avec le `.deb`** : téléchargez la nouvelle version et installez-la par-dessus.

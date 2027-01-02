@@ -42,7 +42,7 @@ function useBadges(): Record<string, Badge> {
     '/': { count: dueCount, title: t('Actions à mener'), urgent: true },
     '/tri': { count: apps.filter((a) => a.status === inbox.id).length, title: t('Offres à trier') },
     '/assistant': { count: news?.includes('assistant') ? 1 : 0, title: t('Nouveau'), dot: true },
-    [ABOUT_ITEM.to]: { count: updates?.available ? 1 : 0, title: t('Mise à jour disponible'), dot: true },
+    [SETTINGS_ITEM.to]: { count: updates?.available ? 1 : 0, title: t('Mise à jour disponible'), dot: true },
   };
 }
 
@@ -130,8 +130,8 @@ export function Sidebar({ onNew, onSearch, brand = true, onNavigate, compact = f
           </div>
         ))}
         <div className="mt-auto space-y-0.5">
-          <NavEntry item={SETTINGS_ITEM} compact={compact} onNavigate={onNavigate} />
-          <NavEntry item={ABOUT_ITEM} badge={badges[ABOUT_ITEM.to]} compact={compact} onNavigate={onNavigate} />
+          <NavEntry item={SETTINGS_ITEM} badge={badges[SETTINGS_ITEM.to]} compact={compact} onNavigate={onNavigate} />
+          <NavEntry item={ABOUT_ITEM} compact={compact} onNavigate={onNavigate} />
           {onToggleCompact && (
             <button
               type="button"
