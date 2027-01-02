@@ -12,12 +12,14 @@ interface PanelProps {
   id: string;
   title: string;
   action?: ReactNode;
+  /** Le contenu occupe toute la hauteur de la carte. */
+  fill?: boolean;
   children: ReactNode;
 }
 
-export function Panel({ id, title, action, children }: PanelProps) {
+export function Panel({ id, title, action, fill, children }: PanelProps) {
   return (
-    <section id={id} className={cn(BOX, 'p-5')}>
+    <section id={id} className={cn(BOX, 'p-5', fill && 'flex flex-col')}>
       <div className="mb-4 flex min-h-6 items-center justify-between gap-3"><h2 className={TITLE}>{title}</h2>{action}</div>
       {children}
     </section>
@@ -25,7 +27,7 @@ export function Panel({ id, title, action, children }: PanelProps) {
 }
 
 /** Bloc déroulé au départ, que l'on peut replier. */
-export function FoldPanel({ id, title, children }: Omit<PanelProps, 'action'>) {
+export function FoldPanel({ id, title, children }: Omit<PanelProps, 'action' | 'fill'>) {
   return (
     <details id={id} open className={cn(BOX, 'group')}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">

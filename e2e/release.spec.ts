@@ -128,15 +128,64 @@ test('l’extension de navigateur se télécharge, ajoute des offres à trier et
   await expect(page.getByRole('link', { name: 'Télécharger l’extension' })).toHaveAttribute('href', '/r-tracker-extension.zip');
 });
 
-test('la page À propos donne la version, les mises à jour, la licence et le contact', async ({ page }) => {
+test('la page À propos donne la version, la licence et le contact', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'À propos' }).click();
   await expect(page.getByText(/^Version \d+\.\d+\.\d+$/)).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'Vérifier les mises à jour automatiquement' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('heading', { name: 'Mises à jour' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Lire la licence' })).toHaveAttribute('href', /\/blob\/main\/LICENSE$/);
   await expect(page.getByRole('link', { name: 'contactrowuni@gmail.com' })).toHaveAttribute('href', 'mailto:contactrowuni@gmail.com');
   await page.getByRole('button', { name: 'Relancer la visite guidée' }).click();
   await expect(page.locator('[data-tour-card]')).toContainText('Bienvenue');
+});
+
+test('la page À propos raconte l’histoire de R-Tracker, et chaque nouveauté mène à sa page', async ({ page }) => {
+  await page.goto('/a-propos');
+  await expect(page.getByRole('heading', { name: 'Histoire du R-Tracker' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Les grandes étapes' }).getByRole('listitem')).toHaveCount(5);
+  await expect(page.getByRole('link', { name: 'Politique de confidentialité' })).toHaveAttribute('href', /\/blob\/main\/PRIVACY\.md$/);
+  await page.getByRole('list', { name: 'Nouveautés' }).getByRole('link', { name: 'Dix couleurs de plus' }).click();
+  await expect(page.getByRole('heading', { name: 'Apparence' })).toBeInViewport();
+});
+
+test('une page longue n’affiche qu’une seule barre de défilement', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  for (const [path, title] of [['/a-propos', 'À propos'], ['/parametres', 'Paramètres']] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+    expect(overflow, path).toBe(0);
+  }
+});
+
+test('l’adresse se copie, et le journal des erreurs s’ouvre depuis la page À propos', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.route('**/api/system', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, data: { ...body.data, errorLog: true } } });
+  });
+  let opened = 0;
+  await page.route('**/api/system/log/open', (route) => {
+    opened += 1;
+    return route.fulfill({ json: { success: true, data: { opened: true } } });
+  });
+  await page.goto('/a-propos');
+  await page.getByRole('button', { name: 'Copier l’adresse' }).click();
+  await expect(page.getByText('Adresse copiée')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('contactrowuni@gmail.com');
+  await page.getByRole('button', { name: 'Ouvrir le journal des erreurs' }).click();
+  await expect.poll(() => opened).toBe(1);
+});
+
+test('les mises à jour se règlent dans les paramètres, et une vérification impossible est signalée', async ({ page }) => {
+  await page.route('**/api/system/updates/check', (route) => route.fulfill({
+    json: { success: true, data: { current: '2.1.0', enabled: false, checkedAt: null, latest: null, available: false, failed: true, installable: false } },
+  }));
+  await page.goto('/parametres');
+  await expect(page.getByRole('switch', { name: 'Vérifier les mises à jour automatiquement' })).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('button', { name: 'Vérifier maintenant' }).click();
+  await expect(page.getByText('Impossible de vérifier pour le moment')).toBeVisible();
 });
 
 test.describe('en anglais', () => {

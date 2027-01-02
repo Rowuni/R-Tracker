@@ -6,7 +6,7 @@ Pour signaler une faille, utilisez **Report a vulnerability** dans l'onglet Secu
 
 ## Versions prises en charge
 
-Seule la dernière version publiée reçoit des correctifs de sécurité. L'application signale elle-même les nouvelles versions (page **À propos**).
+Seule la dernière version publiée reçoit des correctifs de sécurité. L'application signale elle-même les nouvelles versions (page **Paramètres**).
 
 ## Après un signalement
 

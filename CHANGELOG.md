@@ -34,6 +34,10 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
   - une image qui s'adapte à l'ordinateur : si le jeu ralentit, il s'allège un moment, puis retrouve toute sa netteté. La qualité de l'image et la vitesse de la caméra se règlent dans le menu Pause ;
   - touches du clavier modifiables, et bouton **Signaler un bug** dans le menu Pause, avec ou sans compte GitHub.
 
+### Modifié
+- **Page À propos refaite** ([#86](https://github.com/Rowuni/R-Tracker/issues/86)), et plus complète : l'histoire de R-Tracker et ses grandes étapes, les dernières nouveautés avec un lien vers chacune, l'aide, et ce que permet la licence.
+- **Mises à jour dans les Paramètres** ([#86](https://github.com/Rowuni/R-Tracker/issues/86)) : le bloc quitte la page À propos, et le point qui annonce une nouvelle version est maintenant à côté de **Paramètres** dans le menu.
+
 ### Corrigé
 - Statistiques : une candidature ajoutée directement dans une étape, par exemple « Entretien », ne comptait pas comme l'ayant atteinte si elle était ensuite abandonnée ou refusée.
 
