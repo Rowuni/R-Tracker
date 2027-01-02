@@ -15,6 +15,7 @@ import { HUB_RECIPES } from './hub/recipes';
 import type { Lab } from './lab';
 import { LAKE_RECIPES } from './lakes';
 import { BENCH_RECIPE, BUSH_RECIPE, BUS_STOP_RECIPE, FLOWER_RECIPES, HYDRANGEA_RECIPE, LAMP_RECIPE, LARGE, PALM_RECIPE, PROP, REEDS_RECIPE, ROCK_RECIPE, TREE_RECIPES, TUFT_RECIPE } from './recipes';
+import { SEASONAL_RECIPES } from './seasonal';
 import type { Item, Recipe } from './sectors';
 
 /** Décors qui n'existent qu'à un endroit de la ville. */
@@ -33,7 +34,7 @@ const PLANTS: readonly Recipe[] = [...TREE_RECIPES, PALM_RECIPE, BUSH_RECIPE, HY
 const SIGNS: readonly Recipe[] = (Object.keys(PROPS) as PropId[]).map((id) => large(`sign:${id}`, propAt(id, { wall: 0xf3f3f3, accent: 0x2f6fd8, second: 0xf2a03d }, [0, 0, 0])));
 
 /** Chaque rangée commence par une sorte de décor. */
-export const EXHIBITS: readonly (readonly Recipe[])[] = [PLANTS, HUB_RECIPES, GREEN_RECIPES, LAKE_RECIPES, BEACH_RECIPES, TOWN, SIGNS, HARBOUR];
+export const EXHIBITS: readonly (readonly Recipe[])[] = [PLANTS, HUB_RECIPES, GREEN_RECIPES, LAKE_RECIPES, Object.values(SEASONAL_RECIPES), BEACH_RECIPES, TOWN, SIGNS, HARBOUR];
 
 const BOARD = 0x2b3347;
 /** Le nom de code d'un objet, au ras du sol : celui à donner quand quelque chose cloche. */
@@ -42,7 +43,7 @@ export const labelOf = (name: string): Recipe => {
   return { key: `label:${name}`, options: { voxel: 0.0625 }, shadow: false, reach: 2, model: [box(0, 0, 0, width, 0.75, 0.125, BOARD), ...textModel([name], 0.0625, 0xfff1d6).map((p) => ({ ...p, at: [p.at[0], p.at[1] + 0.15, p.at[2] + 0.0625] as const }))] };
 };
 
-function extentOf(model: Model): Box3 {
+export function extentOf(model: Model): Box3 {
   const [whole, corner] = [new Box3(), new Vector3()];
   for (const prim of model) {
     if (prim.cut) continue;

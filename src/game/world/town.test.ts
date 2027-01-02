@@ -16,9 +16,11 @@ import { GARAGE_BAY, GARAGE_STOP } from './hub/home';
 import { HOME_GROUNDS, HOME_LANE, PORT_STOP, SERVICE_SITES, FAR_LOTS, WATER_LEVEL, createLayout, doorstep } from './layout';
 import { HYDRANGEA_RECIPE } from './recipes';
 import { Room, type RoomData } from './room';
+import { SECTOR } from './sectors';
 import { STREET, Surfaces } from './surfaces';
-import { createTerrain } from './terrain';
+import { createTerrain, sandy } from './terrain';
 import { Town } from './town';
+import { wild } from './town/countryside';
 import { CARPET_DEPTH } from './town/facade';
 
 /** Le halo des lampadaires se dessine sur un canevas, absent ici. */
@@ -63,6 +65,12 @@ describe('ville', { timeout: SLOW }, () => {
 
   /** Points du trajet où l'on toucherait quelque chose. */
   const bumps = (path: readonly Point[], radius: number) => pace(path, 0.25).filter(({ x, z }) => !town.colliders.free(x, town.ground(x, z), z, radius));
+
+  it('ne fait pousser ni arbre ni buisson dans le sable', () => {
+    const plants = Array.from({ length: 8 }, (_, i) => wild(town['site'], (i - 4) * SECTOR, SECTOR)).flat().filter(({ x, z }) => sandy(town['site'].terrain, x, z));
+    expect(plants.length).toBeGreaterThan(0);
+    expect(plants.filter(({ recipe }) => /^(tree|bush)/.test(recipe.key))).toEqual([]);
+  });
 
   it('laisse les habitants se promener sans rien traverser', () => {
     expect(town.crew.villagers.walks.length).toBeGreaterThan(5);

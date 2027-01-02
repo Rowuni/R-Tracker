@@ -44,7 +44,7 @@ export function buildGaps({ site, parking }: Pick<Crew, 'site' | 'parking'>): vo
 /** Au milieu des pâtés de maisons : un lac s'il y a la place, des potagers, des balançoires et des arbres autour. */
 export function buildYards({ site }: Pick<Crew, 'site'>): void {
   const places: Placed[][] = YARDS.map(() => []);
-  const banks = { lake: (x: number, z: number) => site.terrain.lake(x, z), ground: (x: number, z: number) => site.ground(x, z) };
+  const banks = { lake: (x: number, z: number) => site.terrain.lake(x, z), ground: (x: number, z: number) => site.ground(x, z), frozen: site.terrain.season === 'winter' };
   for (const plan of site.plans) {
     for (const block of plan.blocks) {
       const basin = site.terrain.basin(block);

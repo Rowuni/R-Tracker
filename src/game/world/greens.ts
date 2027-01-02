@@ -2,11 +2,13 @@ import { hash } from '../core/model';
 import type { Point } from '../core/nav';
 import { APPLE_TREE, ARCH, BANDSTAND, BED, LAKE, MUSHROOMS, PATHS, SANDBOX, SCARECROW, SLIDE, ZEN } from '../models/gardens';
 import { LOG, YARDS } from '../models/nature';
+import type { Season } from '../season';
 import { FAR_LOTS, SLOT, type Lot } from './layout';
-import { BENCH_RECIPE, BUSH_RECIPE, FLOWER_RECIPES, HYDRANGEA_RECIPE, LEAF, PROP, REEDS_RECIPE, ROCK_RECIPE, TREE, TREE_RECIPES, TUFT_RECIPE } from './recipes';
+import { BENCH_RECIPE, BUSH_RECIPE, FLOWER_RECIPES, HYDRANGEA_RECIPE, LEAF, PROP, REEDS_RECIPE, ROCK_RECIPE, SWEPT, TREE, TREE_RECIPES, TUFT_RECIPE } from './recipes';
+import { touchesOf } from './seasonal';
 import type { Item, Recipe } from './sectors';
 
-type Theme = 'lake' | 'garden' | 'grove' | 'playground' | 'zen' | 'orchard' | 'bandstand';
+export type Theme = 'lake' | 'garden' | 'grove' | 'playground' | 'zen' | 'orchard' | 'bandstand';
 /** Dans cet ordre le long d'une rue : deux voisins ne se ressemblent jamais. */
 const ROUND: readonly Theme[] = ['lake', 'garden', 'grove', 'playground', 'zen', 'orchard', 'bandstand'];
 /** Sur une pente, seulement ce qui se plante : ni bassin, ni dallage. */
@@ -18,7 +20,7 @@ const WOODED = 0.2;
 
 const prop = (key: string, model: Recipe['model'], extra: Partial<Recipe> = {}): Recipe => ({ key: `green:${key}`, model, options: PROP, solid: true, ...extra });
 const RECIPES = {
-  lake: prop('lake', LAKE), paths: prop('paths', PATHS), arch: prop('arch', ARCH), bed: prop('bed', BED), zen: prop('zen', ZEN), sandbox: prop('sandbox', SANDBOX), slide: prop('slide', SLIDE),
+  lake: prop('lake', LAKE, { options: SWEPT }), paths: prop('paths', PATHS), arch: prop('arch', ARCH), bed: prop('bed', BED), zen: prop('zen', ZEN), sandbox: prop('sandbox', SANDBOX), slide: prop('slide', SLIDE),
   bandstand: prop('bandstand', BANDSTAND, { hides: [2.5, 5] }), scarecrow: prop('scarecrow', SCARECROW), log: prop('log', LOG, { reach: 3 }),
   apple: prop('apple', APPLE_TREE, { options: TREE, solid: [0.6, 3], hides: [1.3, 3.6] }), mushrooms: prop('mushrooms', MUSHROOMS, { options: { voxel: 0.0625 }, solid: undefined, shadow: false, reach: 2 }),
   vegetables: prop('vegetables', YARDS[0]), picnic: prop('picnic', YARDS[1]), swing: prop('swing', YARDS[4]), reeds: { ...REEDS_RECIPE, options: LEAF },
@@ -30,6 +32,7 @@ interface Soil {
   ground: (x: number, z: number) => number;
   /** Essence des arbres du pâté de maisons. */
   grove: (x: number, z: number) => number;
+  season?: Season;
 }
 
 /** De quoi situer un terrain, et le distinguer de ses voisins. */
@@ -169,5 +172,6 @@ export const greenery = (lot: Lot, soil: Soil): Item[] => garden(themeOf(lot, so
 export function garden(theme: Theme, plot: Plot, soil: Soil): Item[] {
   const patch = new Patch(plot, soil);
   PLANTING[theme](patch);
+  for (const { recipe, dx, dz, yaw } of touchesOf(soil.season ?? 'summer', theme)) patch.put(recipe, dx, dz, { yaw });
   return patch.items;
 }

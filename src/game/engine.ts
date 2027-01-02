@@ -83,9 +83,11 @@ export class Engine {
   /** Rue affichée, et prochain moment où la relire. */
   private street: string | null = null;
   private streetAt = -Infinity;
+  /** Neige, pétales et feuilles tombent. */
+  private falling = true;
   private frames = { since: 0, count: 0, ratio: 1 };
 
-  constructor(container: HTMLElement, { save, day, data, events }: EngineOptions) {
+  constructor(container: HTMLElement, { save, day, data, events, season }: EngineOptions) {
     this.container = container;
     this.save = save;
     this.events = events;
@@ -101,7 +103,7 @@ export class Engine {
     this.input = new Input(canvas, save.keys, (command) => this.command(command), (x, y) => this.tap(x, y), (key) => events.onPad(key), (id) => events.onPadUsed(id));
     this.input.enabled = false;
     const { audio, effects, input, curtain, scene } = this;
-    const scenery = this.scenery = new Scenery({ scene, audio, effects, events, input });
+    const scenery = this.scenery = new Scenery({ scene, audio, effects, events, input, season });
     const screen = () => this.screen;
     const fox = this.fox = new Fox(scenery);
     fox.wear(save);
@@ -277,7 +279,8 @@ export class Engine {
     this.fox.wear(outfit);
   }
 
-  configure({ sound, music, shadows, time, keys, owned }: Pick<Save, 'sound' | 'music' | 'shadows' | 'time' | 'keys' | 'owned'>): void {
+  configure({ sound, music, shadows, falling, time, keys, owned }: Pick<Save, 'sound' | 'music' | 'shadows' | 'falling' | 'time' | 'keys' | 'owned'>): void {
+    this.falling = falling;
     this.input.bind(keys);
     this.walking.boots = owned.includes('boots');
     this.audio.configure({ sound, music });
@@ -784,5 +787,7 @@ export class Engine {
     world.sky.back = rig.back;
     world.sky.update(dt, hour, player);
     world.water.update(time, world.sky, player);
+    if (rig.calm.matches || !this.falling) world.weather.points.visible = false;
+    else world.weather.update(time, player, world.sky.night);
   }
 }

@@ -4,6 +4,8 @@ import { BENCH, BUSH, BUS_STOP, HYDRANGEA, LAMP, PALM, REEDS, ROCK, TREES, TUFT,
 import type { Recipe } from './sectors';
 
 export const PROP: KitOptions = { voxel: 0.125 };
+/** Déneigé : un tapis, une dalle, une allée. */
+export const SWEPT: KitOptions = { voxel: 0.125, sheltered: true };
 export const LARGE: KitOptions = { voxel: 0.25 };
 export const TREE: KitOptions = { voxel: 0.25, motion: 'sway' };
 export const LEAF: KitOptions = { voxel: 0.125, motion: 'sway' };

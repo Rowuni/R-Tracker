@@ -4,6 +4,7 @@ import type { Layout } from '../world/layout';
 import { Sky, Water } from '../world/sky';
 import { createTerrain } from '../world/terrain';
 import { Town } from '../world/town';
+import { Weather } from '../world/weather';
 import type { Fox } from './fox';
 import type { Scenery } from './scenery';
 import type { CityPlan, World } from './types';
@@ -43,8 +44,8 @@ export class Works {
   }
 
   *build({ layout, companies, city, shift = 0, onProgress = () => undefined }: Order): Job<World> {
-    const { fox, scenery: { kit, effects } } = this;
-    const terrain = createTerrain(layout);
+    const { fox, scenery: { kit, effects, season } } = this;
+    const terrain = createTerrain(layout, season);
     // Position au large, sur l'île fermée, ou dans une ville qui a changé de forme : on repart de la place.
     if (!this.scenery.world && (terrain.shore(fox.position.x, fox.position.z) > 8 || (!this.scenery.open && fox.position.x < layout.bridge.x))) fox.backToStart();
     const town = new Town(kit, layout, terrain, effects, this.day, this.scenery.open);
@@ -60,9 +61,9 @@ export class Works {
     yield* town.raise(center, (done) => onProgress(0.12 + done * 0.76));
     const water = new Water(terrain, center);
     yield;
-    const sky = new Sky(kit);
+    const sky = new Sky(kit, season);
     onProgress(0.9);
-    return { layout, terrain, town, sky, water };
+    return { layout, terrain, town, sky, water, weather: new Weather(season) };
   }
 
   /** Commence une ville plus grande ; `announce` : elle garde d'abord ses anciennes entreprises, les nouvelles sortiront de terre ensuite. */

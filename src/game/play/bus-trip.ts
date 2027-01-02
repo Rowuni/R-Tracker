@@ -58,7 +58,7 @@ export class BusTrip {
   start(from: BusStop, to: BusStop): void {
     const { fox, scenery: { kit, scene }, rig } = this.crew;
     this.end();
-    const bus = kit.object(BUS, { voxel: 0.125 }, 'bus');
+    const bus = kit.object(BUS, { voxel: 0.125, sheltered: true }, 'bus');
     scene.add(bus);
     this.trip = { from, to, leg: 'leave', time: 0, bus, start: { x: fox.position.x, z: fox.position.z }, aboard: false, over: false };
     fox.halt();

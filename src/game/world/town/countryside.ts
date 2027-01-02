@@ -5,6 +5,7 @@ import { BENCH, CAMPFIRE, CRATE, FENCE, LILY, LOG, REEDS, TENT } from '../../mod
 import { PARK, POND, WATER_LEVEL } from '../layout';
 import { BUSH_RECIPE, FLOWER_RECIPES, LEAF, PALM_RECIPE, PROP, ROCK_RECIPE, TREE_RECIPES, TUFT_RECIPE } from '../recipes';
 import { SECTOR, type Item, type Placed } from '../sectors';
+import { SPRING, sandy } from '../terrain';
 import type { Crew } from './crew';
 import type { Site } from './site';
 
@@ -23,16 +24,19 @@ export function buildCamp({ site, machinery, lamps }: Pick<Crew, 'site' | 'machi
   lamps.post({ x, z });
 }
 
-export function buildPark({ site, villagers }: Pick<Crew, 'site' | 'villagers'>): void {
+export function buildPark({ site, villagers, machinery }: Pick<Crew, 'site' | 'villagers' | 'machinery'>): void {
+  const frozen = site.terrain.season === 'winter';
   const { x, z, r } = POND;
   site.scatter(REEDS, 'reeds', [0.4, 1.1, 2.6, 3.9, 5.2].map((a) => ({ x: x + Math.cos(a) * (r - 0.6), z: z + Math.sin(a) * (r - 1.4), yaw: a, y: -0.6 })), LEAF);
-  site.scatter(LILY, 'lily', [[-2, 1.5], [1.5, -3], [3, 2.4], [-3.4, -1.6]].map(([dx, dz]) => ({ x: x + dx, z: z + dz, y: WATER_LEVEL, yaw: dx })));
+  if (!frozen) site.scatter(LILY, 'lily', [[-2, 1.5], [1.5, -3], [3, 2.4], [-3.4, -1.6]].map(([dx, dz]) => ({ x: x + dx, z: z + dz, y: WATER_LEVEL, yaw: dx })));
   // Le vieux raton laveur prend son bain, une mandarine sur la tête.
   const sage = new Actor(site.kit, critter('raccoon'), 'raccoon', 5);
-  const mandarin = site.kit.object(HATS.mandarin, { voxel: 0.0625 }, 'hat:mandarin');
+  const mandarin = site.kit.object(HATS.mandarin, { voxel: 0.0625, sheltered: true }, 'hat:mandarin');
   mandarin.position.set(0, 0.62, 0);
   sage.bone('head').add(mandarin);
-  const [sx, sz] = [x + 4.2, z - 1.5];
+  const [sx, sz] = [SPRING.x, SPRING.z];
+  // Tout autour, la glace ; lui reste dans sa source chaude, qui fume.
+  if (frozen) machinery.chimneys.push([sx - 0.9, WATER_LEVEL, sz + 0.8], [sx + 1, WATER_LEVEL, sz - 0.7]);
   sage.root.position.set(sx, WATER_LEVEL - 0.34, sz);
   sage.root.rotation.y = 2;
   sage.root.scale.setScalar(1.25);
@@ -64,19 +68,19 @@ export function wild(site: Site, x0: number, z0: number): Item[] {
 /** Ce qui pousse là : rien près de l'eau ou des maisons, des palmiers sur le sable, des bois dans la campagne. */
 function plantAt(site: Site, x: number, z: number): Item[] {
   const { terrain } = site;
-  const shore = terrain.shore(x, z);
-  if (shore > -3) return [];
+  if (terrain.shore(x, z) > -3) return [];
   const draw = hash(x, z);
   const y = terrain.height(x, z);
   const place = { x, z, y, yaw: draw * 40, scale: 0.8 + hash(z, x) * 0.6 };
-  if (shore > -10) {
-    if (draw < 0.2 && site.free(x, z, 3) && y > WATER_LEVEL + 0.4) return [{ ...place, recipe: PALM_RECIPE }];
+  if (sandy(terrain, x, z)) {
+    if (draw < 0.12 && site.free(x, z, 3) && y > WATER_LEVEL + 0.4) return [{ ...place, recipe: PALM_RECIPE }];
     return draw > 0.93 && site.free(x, z, 2) ? [{ ...place, recipe: ROCK_RECIPE }] : [];
   }
   if (!site.free(x, z, 1.4)) return [];
   const remote = terrain.outskirts(x, z) > 2;
   if (draw < (remote ? 0.52 : 0.24)) return [{ ...place, recipe: TREE_RECIPES[remote ? forest(site, x, z, y) : site.grove(x, z)] }];
-  if (draw < 0.6) return [{ ...place, recipe: BUSH_RECIPE }];
+  // L'automne, un buisson sur deux a disparu : roux, ils prendraient toute la place.
+  if (draw < 0.6) return terrain.season === 'autumn' && hash(x, z, 23) < 0.5 ? [] : [{ ...place, recipe: BUSH_RECIPE }];
   if (draw < 0.64) return [{ ...place, recipe: ROCK_RECIPE }];
   if (draw < 0.78) return [{ ...place, recipe: TUFT_RECIPE }];
   if (draw >= 0.95) return [];

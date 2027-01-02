@@ -167,6 +167,13 @@ export class Site {
     return h;
   }
 
+  /** Les tas de feuilles s'envolent quand on court dedans ; vrai s'il y en avait un. */
+  stir(x: number, z: number, radius: number): boolean {
+    const piles = this.sectors.scatter(x, z, radius);
+    for (const pile of piles) this.effects.leaves(pile.x, (pile.y ?? 0) + 0.3, pile.z);
+    return piles.length > 0;
+  }
+
   /** Une seule essence par pâté de maisons : verts ou cerisiers en ville, bouleaux d'automne ou sapins sur l'île d'en face. */
   grove(x: number, z: number): number {
     // De la place à la mer, que des cerisiers.

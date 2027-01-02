@@ -5,6 +5,8 @@ import type { Glow, Prim } from './model';
 export type Layer = 'solid' | Glow;
 /** Portée par chaque sommet, à la place de la transparence : un seul dessin suffit pour tout l'objet. */
 export const LAYER_CODES: Readonly<Record<Layer, number>> = { solid: 1, window: 2 / 3, light: 1 / 3 };
+/** Cube plein à l'abri d'un autre : la neige n'y tombe pas. Assez près de 1 pour rester « plein ». */
+export const COVERED = 0.9;
 
 type Values = Float32Array | Int8Array | Uint16Array | Uint32Array;
 

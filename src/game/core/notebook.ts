@@ -53,10 +53,10 @@ export class Notebook {
     if (Math.abs(size.w - this.size.w) < 1e-3 && Math.abs(size.h - this.size.h) < 1e-3 && this.frame) return;
     this.size = size;
     this.clear();
-    this.frame = this.kit.object(cover(size.w, size.h), { voxel: VOXEL }, `cover:${size.w.toFixed(2)}:${size.h.toFixed(2)}`);
+    this.frame = this.kit.object(cover(size.w, size.h), { voxel: VOXEL, sheltered: true }, `cover:${size.w.toFixed(2)}:${size.h.toFixed(2)}`);
     this.held.add(this.frame);
     this.paws = [-1, 1].map((side) => {
-      const paw = this.kit.object(PAW, { voxel: 0.02 }, 'paw');
+      const paw = this.kit.object(PAW, { voxel: 0.02, sheltered: true }, 'paw');
       paw.position.set(side * size.w * 0.37, -size.h / 2 - 0.18, 0.03);
       this.held.add(paw);
       return paw;

@@ -1,6 +1,7 @@
 import { Group, MathUtils } from 'three';
 import { FULL, SURGE, bikeTop, carBody, drive, turbo, type Motion } from '../core/drive';
 import type { Point } from '../core/nav';
+import { turnBetween } from '../core/shot';
 import { BIKES, CAMARO, CARS, RARES } from '../models/cars';
 import { GARAGE_EXIT, GARAGE_SITE, GARAGE_STOP } from '../world/hub/home';
 import { WATER_LEVEL, doorstep } from '../world/layout';
@@ -35,6 +36,8 @@ export class Driving {
   private readonly crew: Crew;
   /** Véhicule qui dort au garage. */
   private garage: number | null;
+  /** Direction où l'on avance vraiment, qui n'est pas celle du capot sur la glace. */
+  private course = 0;
   /** Mètres roulés depuis le dernier cliquetis de la chaîne. */
   private chain = 0;
   /** Voitures rares déjà demandées à la console : la suivante est l'autre. */
@@ -168,9 +171,9 @@ export class Driving {
     const { body, wheel, voxel, axle, seat, bike, top } = CARS[kind];
     const root = new Group();
     root.rotation.order = 'YXZ';
-    root.add(kit.object(body, { voxel }, `body:${kind}`));
+    root.add(kit.object(body, { voxel, sheltered: true }, `body:${kind}`));
     const wheels = [axle.front, axle.rear].flatMap((ahead) => (bike ? [0] : [-1, 1]).map((side) => {
-      const [hub, tire] = [new Group(), kit.object(wheel, { voxel }, `wheel:${kind}`)];
+      const [hub, tire] = [new Group(), kit.object(wheel, { voxel, sheltered: true }, `wheel:${kind}`)];
       hub.position.set(side * axle.x, axle.radius, ahead);
       hub.add(tire);
       root.add(hub);
@@ -223,7 +226,10 @@ export class Driving {
   private advance(dt: number, car: Car, { heading, speed }: Motion): number {
     const { fox, scenery: { town, audio, counter } } = this.crew;
     const p = fox.position;
-    const [ux, uz] = [Math.sin(heading), Math.cos(heading)];
+    // Sur la glace, la voiture tourne mais continue un moment tout droit.
+    const grip = this.crew.scenery.town.icy(p.x, p.y, p.z) ? 1 - Math.exp(-dt * 1.4) : 1;
+    this.course = grip === 1 ? heading : this.course + turnBetween(this.course, heading) * grip;
+    const [ux, uz] = [Math.sin(this.course), Math.cos(this.course)];
     const wanted = speed * dt;
     const to = { x: p.x + ux * wanted, z: p.z + uz * wanted };
     const body = carBody(car);
@@ -235,7 +241,7 @@ export class Driving {
     const pushed = this.crew.scenery.noclip ? to : town.colliders.advance(p, p.y, to, heading, body);
     // Un buisson freine à peine.
     const left = speed * 0.95 ** crushed;
-    if (this.blocked(pushed, heading, Math.sign(speed || 1) * car.length * 0.5)) return left * -0.25;
+    if (this.blocked(pushed, this.course, Math.sign(speed || 1) * car.length * 0.5)) return left * -0.25;
     const done = (pushed.x - p.x) * ux + (pushed.z - p.z) * uz;
     counter.add(car.bike ? 'cycled' : 'driven', Math.hypot(pushed.x - p.x, pushed.z - p.z));
     p.x = pushed.x;

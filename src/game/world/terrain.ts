@@ -3,6 +3,8 @@ import type { Job } from '../core/job';
 import { toGeometry } from '../core/kit';
 import { MeshData, type Corner } from '../core/mesh-data';
 import { hash, mix } from '../core/model';
+import { GROUND } from '../models/seasons';
+import type { Season } from '../season';
 import { HOME_GROUNDS, MARGIN, POND, SHORE_LINE, SOUTH_EDGE, WATER_LEVEL, smooth, within, type Layout, type Plan, type Point, type Rect } from './layout';
 import { depths, type Block } from './plan';
 
@@ -56,6 +58,9 @@ export interface Basin extends Point {
 }
 
 export interface Terrain {
+  season: Season;
+  /** Vrai sur la glace d'un étang ou d'un lac. */
+  frozen(x: number, z: number): boolean;
   islands: readonly Island[];
   /** Emprise des deux îles et du bras de mer. */
   bounds: Island;
@@ -188,7 +193,13 @@ function stepped(bounds: Island, raw: (x: number, z: number) => readonly [height
   };
 }
 
-export function createTerrain(layout: Layout): Terrain {
+/** Glace des étangs et des lacs, un peu au-dessus de l'eau : on y marche, et l'on y roule. */
+export const ICE = WATER_LEVEL + 0.25;
+/** Source chaude au milieu de l'étang : le raton laveur s'y baigne même en hiver. */
+export const SPRING = { x: POND.x + 4.2, z: POND.z - 1.5, r: 2.6 } as const;
+
+export function createTerrain(layout: Layout, season: Season = 'summer'): Terrain {
+  const icy = season === 'winter';
   const islands = islandsOf(layout);
   const { town, far, lab } = layout;
   const planAt = (x: number): Plan => (x < layout.bridge.x ? far : layout.near);
@@ -215,7 +226,7 @@ export function createTerrain(layout: Layout): Terrain {
     return Math.min(nearest, Math.max(0, fromStreet(x, z) - YARD));
   };
   /** Hauteur, et marche à laquelle l'arrondir. */
-  const raw = (x: number, z: number): readonly [number, number] => {
+  const wild = (x: number, z: number): readonly [number, number] => {
     const d = shore(x, z);
     const pond = Math.hypot(x - POND.x, (z - POND.z) * 1.15);
     if (pond < POND.r + 3) return [-1.9 * smooth(POND.r + 2.5, POND.r - 2.5, pond), COARSE];
@@ -234,25 +245,43 @@ export function createTerrain(layout: Layout): Terrain {
     const peaks = smooth(18, 72, out) * smooth(-13, -52, d) * smooth(north + 70, north - 30, z);
     return [base + inland * (1 + 5 * noise(x / 21 + 7, z / 21 + 3) ** 1.4) + peaks * (9 + 27 * noise(x / 46 + 2, z / 46 + 5) ** 1.2), COARSE];
   };
+  const raw = (x: number, z: number): readonly [number, number] => {
+    const [h, step] = wild(x, z);
+    if (!icy || h >= ICE || Math.hypot(x - SPRING.x, z - SPRING.z) < SPRING.r) return [h, step];
+    return Math.hypot(x - POND.x, z - POND.z) < POND.r + 3 || lake(x, z) > -2 ? [ICE, 0.05] : [h, step];
+  };
   const bounds = boundsOf(islands);
-  return { islands, bounds, west: town.west, east: town.east + MARGIN + 40, shore, lake, basin, outskirts, height: stepped(bounds, raw), relief };
+  const height = stepped(bounds, raw);
+  return { season, frozen: (x, z) => icy && Math.abs(height(x, z) - ICE) < 0.01, islands, bounds, west: town.west, east: town.east + MARGIN + 40, shore, lake, basin, outskirts, height, relief };
 }
 
-const GRASS = [0x86bf5a, 0x7ab552, 0x93c965];
 const SAND = 0xf0dca6;
 const ROCK = 0xa3a29a;
 const SNOW = 0xf2f6fa;
 
-const grass = (x: number, z: number): number => mix(GRASS[Math.floor(noise(x / 9, z / 9) * 2.99)], 0xa7d470, 0.12);
+/** Part de l'herbe que couvre chaque sorte de pétale ou de feuille. */
+const FALLEN = 0.01;
+/** L'herbe par grandes taches ; au printemps et en automne, des pétales ou des feuilles y sont tombés. */
+function grass({ season }: Terrain, x: number, z: number): number {
+  const { grass: tones, specks } = GROUND[season];
+  const base = tones[Math.floor(noise(x / 9, z / 9) * 2.99)];
+  const fallen = hash(Math.floor(x), Math.floor(z), 17);
+  return fallen < specks.length * FALLEN ? mix(base, specks[Math.floor(fallen / FALLEN)], 0.75) : base;
+}
+
+/** Vrai sur le sable : le tour de l'île, et toute la plage au sud du boulevard. */
+export const sandy = (terrain: Terrain, x: number, z: number): boolean => terrain.shore(x, z) > -10 || (z > SHORE_LINE && x > terrain.west && x < terrain.east);
 
 /** Teinte par grandes taches ; la matière nuance ensuite chaque cube. */
 function groundColor(terrain: Terrain, x: number, z: number, h: number): number {
   if (h < WATER_LEVEL - 0.3) return mix(0xcdbb86, 0x5f9aa0, smooth(-1.2, -3.6, h));
-  if (within(HOME_GROUNDS, x, z, 1.5)) return grass(x, z);
-  if (terrain.shore(x, z) > -9.5 || (z > SHORE_LINE && x > terrain.west && x < terrain.east) || (h < -0.25 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 4)) return mix(SAND, 0xe4cb8d, 0.3);
-  if (h > 25 + noise(x / 7, z / 7) * 4) return SNOW;
+  if (terrain.frozen(x, z)) return mix(0xbfe1ef, 0xe6f4fa, noise(x / 3.5, z / 9));
+  if (within(HOME_GROUNDS, x, z, 1.5)) return grass(terrain, x, z);
+  if (sandy(terrain, x, z) || (h < -0.25 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 4)) return mix(mix(SAND, 0xe4cb8d, 0.3), SNOW, GROUND[terrain.season].dusting);
+  // L'hiver, la neige descend jusqu'au pied des montagnes.
+  if (h > (terrain.season === 'winter' ? 7 : 25) + noise(x / 7, z / 7) * 4) return SNOW;
   if (h > 13 + noise(x / 11, z / 11) * 5) return mix(ROCK, 0x8d9b7c, 0.35);
-  return grass(x, z);
+  return grass(terrain, x, z);
 }
 
 /** Sous cette hauteur, l'eau cache tout. */

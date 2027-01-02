@@ -6,6 +6,7 @@ import type { CoatId, HatId, ScarfId } from '../models/characters';
 import type { ServiceId } from '../models/services';
 import type { Quest, Target } from '../quests';
 import { HAT_RULES, WARES, type TimeMode, type WareId } from '../save';
+import type { SeasonMode } from '../season';
 import type { StopId } from '../world/buses';
 import type { Action, PanelId, Place } from '../world/zone';
 
@@ -151,6 +152,14 @@ export function hatRule(id: HatId): string {
   if ('ware' in rule) return t('{0} grappes au marché', WARES.find((ware) => ware.id === rule.ware)?.price ?? 0);
   return t('Les {0} canetons retrouvés', rule.ducklings);
 }
+
+export const SEASON_LABELS: Readonly<Record<SeasonMode, string>> = {
+  date: t('Selon la date'),
+  winter: t('Hiver'),
+  spring: t('Printemps'),
+  summer: t('Été'),
+  autumn: t('Automne'),
+};
 
 export const TIME_LABELS: Readonly<Record<TimeMode, string>> = {
   cycle: t('Le temps passe'),

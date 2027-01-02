@@ -1,6 +1,8 @@
 /** Obstacles : boîtes posées au sol, éventuellement tournées, rangées par cases pour ne tester que les proches. */
 
 export interface Box {
+  /** On y glisse. */
+  ice?: true;
   x: number;
   z: number;
   /** Demi-largeurs, dans le repère de la boîte. */
@@ -175,7 +177,7 @@ export class Colliders {
 }
 
 /** Distance d'un point au bord d'une boîte ; 0 dedans. */
-function gap(box: Box, x: number, z: number): number {
+export function gap(box: Box, x: number, z: number): number {
   const dx = (x - box.x) * box.cos - (z - box.z) * box.sin;
   const dz = (x - box.x) * box.sin + (z - box.z) * box.cos;
   return Math.hypot(Math.max(Math.abs(dx) - box.hx, 0), Math.max(Math.abs(dz) - box.hz, 0));

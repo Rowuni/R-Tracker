@@ -185,6 +185,31 @@ test('prend le bus à un abri, de la Grand-place à la plage', async ({ page }) 
   }), { timeout: 20_000 }).toBe(true);
 });
 
+test('change de saison depuis la console, et la ville suit', async ({ page }) => {
+  await page.goto('/jeu');
+  await ready(page);
+  const season = () => canvasOf(page).evaluate((canvas) => {
+    interface SeasonalTown { icy: (x: number, y: number, z: number) => boolean; site: { terrain: { season: string; height: (x: number, z: number) => number } } }
+    // La ville se reconstruit : pendant ce temps, il n'y a pas encore de jeu.
+    const town = (canvas as unknown as { engine?: { town?: SeasonalTown } }).engine?.town;
+    if (!town) return null;
+    // Au bord de l'étang, loin de la source chaude.
+    return { name: town.site.terrain.season, icy: town.icy(-66, town.site.terrain.height(-66, 46), 46) };
+  });
+  await page.keyboard.press('Backquote');
+  const line = page.getByRole('textbox', { name: 'Commande' });
+  for (const [typed, expected] of [['été', { name: 'summer', icy: false }], ['hiver', { name: 'winter', icy: true }]] as const) {
+    await line.fill(`saison ${typed}`);
+    await line.press('Enter');
+    await expect.poll(season, { timeout: 40_000 }).toEqual(expected);
+    await ready(page);
+  }
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Saison de la ville').selectOption({ label: 'Automne' });
+  await expect.poll(season, { timeout: 40_000 }).toEqual({ name: 'autumn', icy: false });
+});
+
 test('visite l’île d’essai depuis la console, puis retrouve ses données', async ({ page, request }) => {
   await createApplication(request, { company: 'Globex', position: 'Stage Data' });
   await page.goto('/jeu');

@@ -15,7 +15,21 @@ export interface KitOptions extends Precision {
   voxel: number;
   /** Mouvement calculé par la carte graphique. */
   motion?: Motion;
+  /** La neige n'y tient pas : ce qui bouge, ce qui se lit, ce que l'on déneige. */
+  sheltered?: boolean;
 }
+
+/** Ce que la saison change aux modèles. */
+export interface Dress {
+  /** 1 : tout ce qui est à ciel ouvert blanchit. */
+  snow: number;
+  /** Couleurs remplacées, dans tous les modèles. */
+  colors: ReadonlyMap<number, number>;
+  /** Modèles remplacés, d'après leur clé. */
+  models: Readonly<Record<string, Model>>;
+}
+const SNOW = 0xf4f8fc;
+const PLAIN: Dress = { snow: 0, colors: new Map(), models: {} };
 
 /** sway : feuillage dans le vent. face : tourné vers la caméra. bob : monte et descend doucement. flat : posé au ras du sol, sans clignoter. */
 type Motion = 'sway' | 'face' | 'bob' | 'flat';
@@ -30,16 +44,17 @@ interface Shape {
   footings: readonly Footing[];
 }
 
-interface Recipe {
-  voxel: number;
-  motion?: Motion;
-}
+type Recipe = Pick<KitOptions, 'voxel' | 'motion' | 'sheltered'>;
 
 /** Objet rendu transparent : de quoi le remettre comme avant. */
 interface Ghost {
   meshes: { mesh: Mesh; plain: Material; veil: Mesh; shadow: boolean }[];
   materials: Material[];
 }
+
+/** Une couche sur les toits en pente, dont on ne voit sinon que la tranche des tuiles. Posée avant le reste : la cheminée la traverse. */
+const snowOn = (model: Model, voxel: number): Model =>
+  model.filter(({ kind, size, cut }) => kind === 'prism' && !cut && size[1] >= 0.75).map((roof) => ({ ...roof, at: [roof.at[0], roof.at[1] + voxel, roof.at[2]], color: SNOW }));
 
 export function toGeometry(data: MeshData): BufferGeometry {
   return new BufferGeometry()
@@ -79,6 +94,7 @@ const VOXEL_FRAGMENT = /* glsl */ `
   float edge = max(cellEdge.x, max(cellEdge.y, cellEdge.z));
   float detail = 1.0 - smoothstep(0.08, 0.35, length(fwidth(vLocal)) / uVoxel);
   diffuseColor.rgb *= mix(1.0, 0.93 + 0.12 * cellNoise, 0.35 + 0.65 * detail);
+  if (vLocalNormal.y > 0.5 && vColor.a > 0.95) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.97), uSnow * (0.86 + 0.14 * cellNoise));
   diffuseColor.rgb *= 1.0 - 0.13 * smoothstep(0.84, 0.98, edge) * detail;
 `;
 
@@ -100,20 +116,39 @@ export class Kit {
   readonly night: IUniform<number> = { value: 0 };
   /** Direction de la caméra : les pancartes lui font face. */
   readonly view: IUniform<number> = { value: 0 };
+  readonly dress: Dress;
   private readonly cache = new Map<string, Shape>();
   private readonly materials = new Map<string, MeshLambertMaterial>();
   private readonly ghosts = new WeakMap<Object3D, Ghost>();
 
-  private shape(model: Model, { voxel, precise, blocks }: KitOptions, key?: string): Shape {
+  constructor(dress: Dress = PLAIN) {
+    this.dress = dress;
+  }
+
+  private get snowy(): boolean {
+    return this.dress.snow > 0;
+  }
+
+  /** Le modèle tel que la saison le montre. */
+  private dressed(model: Model, { voxel, sheltered = false }: KitOptions, key?: string): Model {
+    const { snow, colors, models } = this.dress;
+    const own = key === undefined ? undefined : models[key];
+    if (own) return own;
+    const painted = colors.size === 0 || !model.some(({ color }) => colors.has(color)) ? model : model.map((prim) => ({ ...prim, color: colors.get(prim.color) ?? prim.color }));
+    return snow > 0 && !sheltered ? [...snowOn(painted, voxel), ...painted] : painted;
+  }
+
+  private shape(model: Model, options: KitOptions, key?: string): Shape {
+    const { voxel, precise, blocks } = options;
     const known = key === undefined ? undefined : this.cache.get(key);
     if (known) return known;
     let geometry: BufferGeometry | null = null;
     let shell: Shell | null = null;
     let footings: Footing[] = [];
     if (model.length > 0) {
-      const grid = voxelize(model, voxel);
+      const grid = voxelize(this.dressed(model, options, key), voxel);
       shell = shellOf(grid);
-      geometry = toGeometry(meshVoxels(shell, voxel));
+      geometry = toGeometry(meshVoxels(shell, voxel, { weathered: this.snowy }));
       footings = footingsOf(grid, voxel, { precise, blocks });
     }
     const shape: Shape = { geometry, light: null, shell, footings };
@@ -122,14 +157,15 @@ export class Kit {
   }
 
   /** Prépare un modèle par petites étapes : le poser ensuite ne coûte presque rien. */
-  *prepare(model: Model, { voxel, precise, blocks }: KitOptions, key: string): Job {
+  *prepare(model: Model, options: KitOptions, key: string): Job {
+    const { voxel, precise, blocks } = options;
     if (model.length === 0 || this.cache.has(key)) return;
-    const grid = voxelize(model, voxel);
+    const grid = voxelize(this.dressed(model, options, key), voxel);
     yield;
     const shell = shellOf(grid);
     yield;
-    const geometry = toGeometry(yield* meshJob(shell, voxel));
-    const light = toGeometry(yield* meshJob(shell, voxel, false));
+    const geometry = toGeometry(yield* meshJob(shell, voxel, { weathered: this.snowy }));
+    const light = toGeometry(yield* meshJob(shell, voxel, { shaded: false, weathered: this.snowy }));
     const footings = footingsOf(grid, voxel, { precise, blocks });
     // Posé d'un coup entre-temps : cette version-là sert déjà.
     if (this.cache.has(key)) return;
@@ -140,22 +176,22 @@ export class Kit {
     return this.shape(model, options, key).footings;
   }
 
-  material({ voxel, motion }: KitOptions): MeshLambertMaterial {
-    const key = `${voxel}:${motion}`;
+  material({ voxel, motion, sheltered = false }: KitOptions): MeshLambertMaterial {
+    const key = `${voxel}:${motion}:${sheltered}`;
     let material = this.materials.get(key);
     if (!material) {
-      material = this.create({ voxel, motion });
+      material = this.create({ voxel, motion, sheltered });
       this.materials.set(key, material);
     }
     return material;
   }
 
-  private create({ voxel, motion }: Recipe): MeshLambertMaterial {
+  private create({ voxel, motion, sheltered }: Recipe): MeshLambertMaterial {
     const flat = motion === 'flat';
     const material = new MeshLambertMaterial({ vertexColors: true, polygonOffset: flat, polygonOffsetFactor: flat ? -2 : 0, polygonOffsetUnits: flat ? -4 : 0 });
-    material.onBeforeCompile = (shader) => this.compile(shader, voxel, motion);
+    material.onBeforeCompile = (shader) => this.compile(shader, { voxel, motion, sheltered });
     material.customProgramCacheKey = () => `cubes:${motion}`;
-    material.userData.recipe = { voxel, motion } satisfies Recipe;
+    material.userData.recipe = { voxel, motion, sheltered } satisfies Recipe;
     return material;
   }
 
@@ -209,16 +245,18 @@ export class Kit {
     }
   }
 
-  private compile(shader: WebGLProgramParametersWithUniforms, voxel: number, motion?: Motion): void {
+  private compile(shader: WebGLProgramParametersWithUniforms, { voxel, motion, sheltered }: Recipe): void {
     shader.uniforms.uTime = this.time;
     shader.uniforms.uNight = this.night;
     shader.uniforms.uView = this.view;
     shader.uniforms.uVoxel = { value: voxel };
+    // Une pancarte tournée vers la caméra n'a pas de dessus.
+    shader.uniforms.uSnow = { value: sheltered || motion === 'face' ? 0 : this.dress.snow };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uView;\nvarying vec3 vLocal;\nvarying vec3 vLocalNormal;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLocal = position;\nvLocalNormal = normal;\n${motion ? MOTIONS[motion] : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uNight;\nuniform float uVoxel;\nvarying vec3 vLocal;\nvarying vec3 vLocalNormal;')
+      .replace('#include <common>', '#include <common>\nuniform float uNight;\nuniform float uVoxel;\nuniform float uSnow;\nvarying vec3 vLocal;\nvarying vec3 vLocalNormal;')
       .replace('#include <color_fragment>', COLORS)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${GLOW}`);
   }
@@ -241,7 +279,7 @@ export class Kit {
   piece(model: Model, options: KitOptions, key: string, shadow = true): Piece {
     const shape = this.shape(model, options, key);
     if (shape.shell) {
-      shape.light = toGeometry(meshVoxels(shape.shell, options.voxel, false));
+      shape.light = toGeometry(meshVoxels(shape.shell, options.voxel, { shaded: false, weathered: this.snowy }));
       // Elle a servi : quelques centaines de modèles en garderaient des dizaines de Mo.
       shape.shell = null;
     }

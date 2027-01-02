@@ -4,6 +4,7 @@ import type { ScreenRect } from '../../core/shot';
 import { Engine } from '../../engine';
 import type { EngineEvents } from '../../play/types';
 import { keepWhereabouts, loadSave, type Save } from '../../save';
+import { currentSeason } from '../../season';
 import type { Action, Place } from '../../world/zone';
 import { takePad } from '../device';
 import { readKeyboard } from '../keys';
@@ -51,6 +52,7 @@ export function useEngine({ container, data, save, trial, events }: EngineProps)
   useEffect(() => { latest.current = data; });
 
   const { ready } = data;
+  const season = currentSeason(todayISO(), save.season);
   useEffect(() => {
     if (!ready || !container.current) return undefined;
     const host = container.current;
@@ -64,7 +66,7 @@ export function useEngine({ container, data, save, trial, events }: EngineProps)
       if (cancelled) return;
       const { rooms, companies, plan } = latest.current;
       const city = new Engine(host, {
-        save: loadSave(), day: todayISO(), data: rooms,
+        save: loadSave(), day: todayISO(), season, data: rooms,
         events: {
           onPrompt: (action) => see({ action }), onPlace: (place) => {
             see({ place });
@@ -87,7 +89,7 @@ export function useEngine({ container, data, save, trial, events }: EngineProps)
       setEngine(null);
       setAround(NOWHERE);
     };
-  }, [ready, trial, container]);
+  }, [ready, trial, container, season]);
 
   useEffect(() => {
     if (!engine) return undefined;

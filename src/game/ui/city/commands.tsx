@@ -4,7 +4,7 @@ import { TRIAL_KINDS, type Trial, type TrialKind } from '@shared/trials';
 import { formatNumber, pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import type { Company } from '../../companies';
-import { COMMANDS, COMMAND_INFO, TRIAL_INFO, findSong, findTrial, nameOf, parseCommand, trialName, type CommandId, type Typed } from '../../console';
+import { COMMANDS, COMMAND_INFO, TRIAL_INFO, findSeason, findSong, findTrial, nameOf, parseCommand, trialName, type CommandId, type Typed } from '../../console';
 import { parseSong } from '../../core/song';
 import type { Engine } from '../../engine';
 import type { Summoned } from '../../play/driving';
@@ -100,6 +100,12 @@ const RUN: Readonly<Record<CommandId, (call: Call) => void>> = {
     change({ time: 'cycle' });
     engine.setHour(hour);
     say(t('Il est {0} h en ville.', formatNumber(hour)));
+  },
+  season: ({ argument, change, say, usage }) => {
+    const season = argument === '' ? 'date' : findSeason(argument);
+    if (!season) return usage();
+    change({ season });
+    say(t('La ville change de saison.'));
   },
   where: ({ engine: { player: { x, y, z } }, say }) => say(`${x.toFixed(1)} ${y.toFixed(1)} ${z.toFixed(1)}`),
   tp: goTo,

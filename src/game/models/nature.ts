@@ -206,7 +206,8 @@ export const bridgeCables = (span: number): Model => [-1, 1].flatMap((s) => [-1,
   return box((side * reach) / 2, 5.6 - length / 2, (s * span) / 2, 0.15, length, 0.15, 0xf3e6cd, { turn: [0, 0, side * Math.atan2(reach, 9.5)] });
 })));
 
-export const LOG: Model = [cyl(0, 0.02, 0, 0.5, 1.9, 0.5, 0x8a5f3e, { turn: [0, 0, Math.PI / 2] }), ...pair(box(0.93, 0.8, 0, 0.06, 0.32, 0.32, 0xd9b98a))];
+/** Couché : sa hauteur se compte avant de le tourner. */
+export const LOG: Model = [cyl(0, -0.7, 0, 0.5, 1.9, 0.5, 0x8a5f3e, { turn: [0, 0, Math.PI / 2] }), ...pair(box(0.93, 0.09, 0, 0.06, 0.32, 0.32, 0xd9b98a))];
 export const CAMPFIRE: Model = [
   ...[0, 1, 2, 3, 4, 5].map((i) => ball(Math.cos(i * 1.05) * 0.7, 0, Math.sin(i * 1.05) * 0.7, 0.4, 0.3, 0.4, 0x8d8a86)),
   cone(0, 0.05, 0, 0.8, 1.2, 0.8, 0xff9a3d, { glow: 'light' }), cone(0, 0.05, 0, 0.45, 0.8, 0.45, 0xffe08a, { glow: 'light' }),
@@ -224,7 +225,7 @@ export const GAPS: readonly Model[] = [
   // Arceaux : deux vrais vélos y sont posés
   BIKE_RACK,
   // Bacs de tri
-  [[-0.75, 0x2f9e8f], [0, 0xf2b632], [0.75, 0x4a8fbf]].flatMap(([x, color]) => [box(x, 0.1, 0, 0.6, 0.95, 0.62, color), box(x, 1.05, 0.02, 0.68, 0.12, 0.72, mix(color, 0x2b3347, 0.35))]),
+  [[-0.75, 0x2f9e8f], [0, 0xf2b632], [0.75, 0x4a8fbf]].flatMap(([x, color]) => [box(x, 0, 0, 0.6, 1.05, 0.62, color), box(x, 1.05, 0.02, 0.68, 0.12, 0.72, mix(color, 0x2b3347, 0.35))]),
   // Jardinière et son arbuste
   [box(0, 0, 0, 2, 0.5, 0.9, 0xcfc6b4), round(0, 0.4, 0, 1.6, 0.9, 0.8, 0x5f9d43), ...[-0.5, 0, 0.5].map((x, i) => ball(x, 1.1, 0.2, 0.32, 0.28, 0.32, [0xff8fab, 0xffd166, 0xffffff][i]))],
   // Caisses et tonneau, comme derrière une boutique

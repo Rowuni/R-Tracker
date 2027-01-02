@@ -19,8 +19,8 @@ export function nameplate(kit: Kit, name: string, maxWidth: number, color: numbe
   const width = text.width * voxel + MARGIN * 2;
   const height = text.height * voxel + MARGIN * 1.4;
   const object = new Group();
-  const back = kit.object([box(0, 0, 0, width, height, 0.12, mix(color, 0x1d2433, 0.45)), box(0, -0.06, 0.02, width + 0.12, 0.08, 0.2, mix(color, 0xffffff, 0.25))], { voxel: 0.0625 }, `plate:${name}:${color}:${maxWidth}`);
-  const letters = kit.object(textModel(lines, voxel, 0xfff1d6, { glow: 'light' }), { voxel }, `name:${name}:${maxWidth}`);
+  const back = kit.object([box(0, 0, 0, width, height, 0.12, mix(color, 0x1d2433, 0.45)), box(0, -0.06, 0.02, width + 0.12, 0.08, 0.2, mix(color, 0xffffff, 0.25))], { voxel: 0.0625, sheltered: true }, `plate:${name}:${color}:${maxWidth}`);
+  const letters = kit.object(textModel(lines, voxel, 0xfff1d6, { glow: 'light' }), { voxel, sheltered: true }, `name:${name}:${maxWidth}`);
   // Les lettres sont calées sur la grille : un nombre impair de carrés décale d'un demi.
   letters.position.set(text.width % 2 === 0 ? 0 : voxel / 2, MARGIN * 0.7 + text.below * voxel, 0.06);
   object.add(back, letters);

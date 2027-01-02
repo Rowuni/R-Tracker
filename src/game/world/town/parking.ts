@@ -91,10 +91,12 @@ export class Parking {
 
   /** La voiture couche ce qui est tendre sous elle ; rend le nombre de buissons écrasés. */
   trample(x: number, y: number, z: number, radius: number): number {
+    this.site.stir(x, z, radius + 0.7);
+    const dust = this.site.terrain.season === 'winter' ? 0xffffff : 0x78b552;
     let count = 0;
     for (const bush of this.site.colliders.yielding(x, y, z, radius)) {
       if (!bush.crush?.()) continue;
-      this.site.effects.puff(bush.x, y + 0.4, bush.z, 0x78b552, 7);
+      this.site.effects.puff(bush.x, y + 0.4, bush.z, dust, 7);
       count++;
     }
     return count;

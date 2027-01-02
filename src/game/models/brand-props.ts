@@ -112,7 +112,7 @@ export const PROPS = {
   badge: ['....Y....', '..AAAAA..', 'AAAAAAAAA', 'AAAWWWAAA', 'AAWWYWWAA', 'AAAWWWAAA', '.AAAAAAA.', '...BBB...'],
   siren: ['....A....', '..AAAAA..', '..AWAAA..', '..AWAAA..', '..AAAAA..', '.KKKKKKK.', 'KKKKKKKKK'],
   crane: ['YYYYYYYYY', 'S..Y.....', 'S..Y.....', 'S.YYY....', 'AA.Y.....', 'AA.Y.....', '..YYY....', '.BBBBB...'],
-  helmet: ['...AAA...', '..AABAA..', '.AAABAAA.', '.AAABAAA.', 'AAAABAAAA', 'AAAAAAAAA', '.........'],
+  helmet: ['...AAA...', '..AABAA..', '.AAABAAA.', '.AAABAAA.', 'AAAABAAAA', 'AAAAAAAAA'],
   house: ['....A....', '...AAA...', '..AAAAA..', '.AAAAAAA.', 'AAAAAAAAA', '.WWCWCWW.', '.WWWBWWW.', '.WWWBWWW.'],
   key: ['.YYY.....', 'YYYYY....', 'YY.YYYYYY', 'YY.YYYYYY', 'YYYYY.Y.Y', '.YYY..Y.Y', '.AAA.....'],
 } as const satisfies Record<string, readonly string[]>;
