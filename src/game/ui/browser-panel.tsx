@@ -7,12 +7,12 @@ import { normalizeText, offerTitle } from '@shared/text';
 import { WORK_MODES, WORK_MODE_LABELS } from '@shared/work';
 import { cn } from '@/lib/cn';
 import { LANG, t } from '@/lib/i18n';
-import { useApplications, useCreateApplication, usePipeline, useProfile, useUpdateApplication } from '@/lib/queries';
+import { useApplications, useCreateApplication, usePipeline, useUpdateApplication } from '@/lib/queries';
 import { collectPage, type PageSnapshot } from '../../../extension/src/collect';
 import { snapshotToDraft } from '../../../extension/src/offer';
-import { PORTALS, samePage, toAddress } from '../address';
+import { samePage, toAddress } from '../address';
 import { openOutside } from '../links';
-import { PixelIcon } from './pixels';
+import { Portals, useSearch } from './portals';
 import { hasBrowser, lastAddress, useWebView, type Navigation, type WebView } from './web-view';
 
 interface BrowserPanelProps {
@@ -73,6 +73,8 @@ export function BrowserPanel({ url, applicationId, onClose }: BrowserPanelProps)
   const { setHost, view, state } = useWebView(address);
   const { draft, reading, capture, forget } = useCapture(view);
   const { offer, send } = useSending(applicationId, onClose);
+  // Gardée ici : en revenant à la liste des sites, on retrouve sa recherche.
+  const search = useSearch();
 
   const go = (next: string | null) => {
     if (next !== null && !supported) {
@@ -106,7 +108,7 @@ export function BrowserPanel({ url, applicationId, onClose }: BrowserPanelProps)
       )}
       <div className="relative min-h-0 flex-1 bg-white">
         {state.loading && <div className="absolute inset-x-0 top-0 z-10 h-1 animate-pulse bg-(--g-orange)" aria-hidden />}
-        {onPage ? <div ref={setHost} className="size-full" /> : <Portals onOpen={go} supported={supported} />}
+        {onPage ? <div ref={setHost} className="size-full" /> : <Portals {...search} onOpen={go} supported={supported} />}
         {state.error !== null && <Failure reason={state.error} onRetry={() => view.current?.reload()} />}
         {draft && <CaptureCard draft={draft} onClose={forget} />}
       </div>
@@ -171,34 +173,6 @@ const Failure = ({ reason, onRetry }: { reason: string; onRetry: () => void }) =
 
 function NavButton({ label, children, ...props }: { label: string; children: ReactNode; disabled?: boolean; onClick: () => void }) {
   return <button type="button" className="g-btn g-btn-small g-btn-icon !w-8 shrink-0" aria-label={label} title={label} {...props}>{children}</button>;
-}
-
-function Portals({ onOpen, supported }: { onOpen: (url: string) => void; supported: boolean }) {
-  const { data: profile } = useProfile();
-  const [query, setQuery] = useState<string | null>(null);
-  const role = query ?? profile?.roles[0] ?? '';
-  const city = profile?.city ?? '';
-  return (
-    <div className="size-full overflow-y-auto bg-(--g-paper) p-5 sm:p-8">
-      <div className="mx-auto max-w-3xl">
-        <h3 className="font-display text-2xl font-bold">{t('Que cherchez-vous ?')}</h3>
-        <input className="g-input mt-3 !min-h-11 text-base" value={role} onChange={(e) => setQuery(e.target.value)} placeholder={t('Métier, compétence…')} aria-label={t('Métier, compétence…')} />
-        {city !== '' && <p className="mt-2 text-sm text-(--g-dim)">{t('Autour de {0}, d’après votre profil.', city)}</p>}
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-          {PORTALS.map((portal) => (
-            <li key={portal.name}>
-              <button type="button" onClick={() => onOpen(portal.url(role, city))} className="g-btn !min-h-14 w-full !justify-start text-base">
-                <span className="size-4" style={{ background: portal.color }} aria-hidden /> {portal.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {supported
-          ? <p className="mt-5 flex items-center gap-2.5 text-sm text-(--g-dim)"><PixelIcon id="alert" className="size-6 shrink-0" /> {t('Certains sites refusent la connexion avec Google, connectez-vous avec votre mot de passe du site dans ce cas-là.')}</p>
-          : <p className="mt-5 text-sm text-(--g-dim)">{t('Le navigateur intégré n’existe que dans l’application de bureau. Ici, les sites s’ouvrent dans un nouvel onglet.')}</p>}
-      </div>
-    </div>
-  );
 }
 
 /** `quiet` : hors de la page de l'annonce, seul le bouton reste. */

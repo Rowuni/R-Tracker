@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { createApplication, resetData, test } from './helpers';
+import { createApplication, resetData, setProfile, test } from './helpers';
 import { skipDrawing } from './no-gpu';
 
 test.beforeEach(async ({ page, request }, { tags }) => {
@@ -168,6 +168,38 @@ test('note une impression dans le dossier : elle est gardée même en fermant la
   await page.keyboard.press('Escape');
   await expect(file).toHaveCount(0);
   await expect.poll(async () => ((await (await request.get(`/api/applications/${id}`)).json()) as { data: { notes: string } }).data.notes).toBe('Demander la taille de l’équipe');
+});
+
+test('la borne du centre d’emploi part du profil, et filtre les sites sur un ou plusieurs types d’offres', async ({ page, request }) => {
+  await setProfile(request, { roles: ['Comptable', 'Contrôleur de gestion'], city: 'Lyon', contracts: ['internship'], workModes: ['remote'] });
+  await page.addInitScript(() => {
+    window.open = (url) => {
+      document.body.dataset.opened = String(url);
+      return null;
+    };
+  });
+  await page.goto('/jeu');
+  await ready(page);
+  await act(page, { type: 'panel', panel: 'browser' });
+  await expect(page.getByLabel('Métier, compétence…')).toHaveValue('Comptable');
+  await expect(page.getByLabel('Lieu')).toHaveValue('Lyon');
+  await expect(page.getByRole('button', { name: 'Stage', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Contrôleur de gestion' }).click();
+  await page.getByRole('button', { name: 'CDI', exact: true }).click();
+  await page.getByRole('button', { name: 'HelloWork' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-opened', /k=Contr%C3%B4leur%20de%20gestion&l=Lyon&c=Stage&c=CDI&t=Complet$/);
+  await expect(page.getByRole('button', { name: /^France Travail/ })).toContainText('À chercher à part (Stage)');
+  await page.getByRole('button', { name: /^Indeed/ }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-opened', /l=Lyon&sc=0kf%3Aattr%285QWDV%7CVDTG7%252COR%29attr%28DSQF7%29%3B$/);
+  await page.getByRole('button', { name: 'Stage', exact: true }).click();
+  await page.getByRole('button', { name: 'Peu importe', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^APEC/ })).toHaveText('APEC');
+  await page.getByRole('button', { name: 'France Travail' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-opened', /motsCles=Contr%C3%B4leur%20de%20gestion%20CDI&lieux=69123&rayon=10$/);
+  await page.getByRole('button', { name: 'Tous', exact: true }).click();
+  await page.getByLabel('Lieu').fill('');
+  await page.getByRole('button', { name: 'LinkedIn' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-opened', /keywords=Contr%C3%B4leur%20de%20gestion&geoId=105015875$/);
 });
 
 test('prend le bus à un abri, de la Grand-place à la plage', async ({ page }) => {

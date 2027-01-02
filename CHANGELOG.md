@@ -13,7 +13,7 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
   - quand le secteur d'une entreprise est clair, son bâtiment, son intérieur et son hôte lui ressemblent : 14 secteurs, de la finance aux télécoms, et trois architectures pour chacun ;
   - plus de 700 entreprises et administrations sont reconnues à leur nom : leur bâtiment est celui de leur secteur, même sans étiquette ;
   - le dossier d'une candidature montre le chemin parcouru, l'essentiel en un coup d'œil, l'historique et un bloc-notes à remplir sur place ;
-  - au centre d'emploi, une borne cherche à la main et un automate ouvre la **Recherche IA**, avec votre profil et vos prompts ;
+  - au centre d'emploi, une borne cherche à la main, à partir du métier, de la ville, des types de contrat et des préférences de télétravail de votre profil, avec les filtres de chaque site, et un automate ouvre la **Recherche IA**, avec votre profil et vos prompts ;
   - les pages de R-Tracker s'affichent sur les tableaux et les écrans de la ville, sans arrêter le jeu. La vue suit le renard, ou passe en isométrique avec **V** ;
   - dans l'application de bureau, un navigateur intégré permet de chercher une offre, de l'ajouter au suivi et de postuler sans sortir du jeu ;
   - niveau, XP et 16 succès calculés d'après vos candidatures ([#18](https://github.com/Rowuni/R-Tracker/issues/18)). Un refus rapporte autant qu'une autre réponse. Rien n'en apparaît hors du jeu ;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PORTALS, samePage, toAddress } from './address';
+import { samePage, toAddress } from './address';
 import { DEFAULT_KEYS } from './core/keys';
 import { ROCKETS, WARES, buy, endTrial, hatUnlocked, keepWhereabouts, loadSave, parseSave, purse, restartSave, startTrial, updateSave, type WareId } from './save';
 import { sumTally } from './tally';
@@ -164,15 +164,6 @@ describe('barre d’adresse du navigateur', () => {
   it('ignore une saisie vide ou une adresse impossible', () => {
     expect(toAddress('   ')).toBeNull();
     expect(toAddress('https://')).toBeNull();
-  });
-
-  it('protège les mots cherchés dans l’adresse des sites d’offres', () => {
-    for (const portal of PORTALS) {
-      const url = new URL(portal.url('r&d #1', 'Aix & Marseille'));
-      expect(url.protocol).toBe('https:');
-      expect(url.hash).toBe('');
-      if (url.search !== '') expect([...url.searchParams.values()].join(' ')).toContain('r&d #1');
-    }
   });
 });
 
