@@ -51,14 +51,13 @@ export async function lookAt({ page, boxes, under, maxChars }: LookRequest): Pro
   const full = draw(page, 1);
   const read = ({ canvas, context }: typeof full): Pixels => context.getImageData(0, 0, canvas.width, canvas.height);
   const pixels = read(full);
-  const look = { dark: isDark(pixels), tones: boxes.map((box) => (box === null ? undefined : toneOf(pixels, box))) };
-  if (under) {
-    const bare = read(draw(under.bare, 1));
-    for (const index of under.indexes) {
-      const box = boxes[index];
-      if (box && isCovered(pixels, bare, box)) look.tones[index] = 'hidden';
-    }
-  }
+  const bare = under && read(draw(under.bare, 1));
+  const maybeCovered = new Set(under?.indexes);
+  const tones = boxes.map((box, index) => {
+    if (box === null) return undefined;
+    return bare && maybeCovered.has(index) && isCovered(pixels, bare, box) ? 'hidden' : toneOf(pixels, box);
+  });
+  const look = { dark: isDark(pixels), tones };
   for (const [scale, quality] of ATTEMPTS) {
     const blob = await encode(scale === 1 ? full.canvas : draw(page, scale).canvas, quality);
     if (charsOf(blob) <= maxChars) return { ...look, image: await readDataUrl(blob) };
