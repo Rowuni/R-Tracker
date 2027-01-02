@@ -58,7 +58,7 @@ Si la cible est ambiguë, poser la question avant de commencer.
 
 **Conventions**
 - Pas de `console.log` de debug, pas de code commenté.
-- Pas de caractère « — » dans le code ou les commentaires.
+- Pas de caractère « — » dans le code ou les commentaires, sauf dans une donnée de test qui vérifie sa lecture, avec un commentaire qui le dit.
 - Imports en haut du fichier.
 - Messages de commit au format Conventional Commits.
 - Description de PR conforme à `.github/pull_request_template.md` (`Closes #<n>`, section « Vérifications / Checks » cochée honnêtement).
