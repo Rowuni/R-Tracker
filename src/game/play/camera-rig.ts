@@ -31,6 +31,8 @@ export class CameraRig {
   /** Ce que la caméra regarde, un peu en retard sur le renard. */
   readonly focus = new Vector3();
   mode: ViewMode;
+  /** Vitesse à laquelle la main tourne la caméra. */
+  turning = 1;
   yaw = 0;
   pitch = 0.27;
   distance = 9.5;
@@ -217,8 +219,8 @@ export class CameraRig {
 
   /** Ce que la souris ou le stick a demandé depuis la dernière image. */
   private hand(): Hand {
-    const { input } = this.scenery;
-    const { yaw, pitch, zoom } = input;
+    const { turning, scenery: { input } } = this;
+    const [yaw, pitch, zoom] = [input.yaw * turning, input.pitch * turning, input.zoom];
     input.yaw = input.pitch = input.zoom = 0;
     this.fox.deeds.looked += Math.abs(yaw);
     return { yaw, pitch, zoom };

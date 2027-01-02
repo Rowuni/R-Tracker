@@ -1,10 +1,10 @@
 import {
-  BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, type IUniform, type Material, type Object3D, type WebGLProgramParametersWithUniforms,
+  BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Sphere, Vector3, type IUniform, type Material, type Object3D, type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { Footing } from './colliders';
 import { footingsOf, type Precision } from './footing';
 import type { Job } from './job';
-import type { MeshData } from './mesh-data';
+import { MeshData } from './mesh-data';
 import type { Model } from './model';
 import type { Piece } from './pool';
 import { meshJob, meshVoxels, shellOf, voxelize, type Shell } from './voxel';
@@ -13,6 +13,8 @@ import { meshJob, meshVoxels, shellOf, voxelize, type Shell } from './voxel';
 export interface KitOptions extends Precision {
   /** Taille d'un cube, en mètres. */
   voxel: number;
+  /** Taille des cubes au loin, pour ce qui se répète des centaines de fois. */
+  distant?: number;
   /** Mouvement calculé par la carte graphique. */
   motion?: Motion;
 }
@@ -38,7 +40,12 @@ interface Recipe {
 /** Objet rendu transparent : de quoi le remettre comme avant. */
 interface Ghost {
   meshes: { mesh: Mesh; plain: Material; veil: Mesh; shadow: boolean }[];
-  materials: Material[];
+  veils: ReadonlyMap<Material, Veil>;
+}
+/** Les deux matières d'un objet transparent : ce qu'on voit, et sa profondeur. */
+interface Veil {
+  clear: Material;
+  depth: Material;
 }
 
 export function toGeometry(data: MeshData): BufferGeometry {
@@ -47,6 +54,25 @@ export function toGeometry(data: MeshData): BufferGeometry {
     .setAttribute('normal', new BufferAttribute(data.normals, 4, true))
     .setAttribute('color', new BufferAttribute(data.colors, 4, true))
     .setIndex(new BufferAttribute(data.indices, 1));
+}
+
+const sampleCube = (): BufferGeometry => {
+  const data = new MeshData();
+  data.quad([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [0, 0, 1], 0xffffff);
+  return toGeometry(data);
+};
+
+/** Donne d'avance la taille de l'objet : three.js parcourrait tous ses points la première fois qu'on le voit. */
+function sized(geometry: BufferGeometry, { bordered: { size }, origin }: Shell, voxel: number): BufferGeometry {
+  const middle = new Vector3(...origin.map((from, axis) => (from + size[axis] / 2) * voxel));
+  geometry.boundingSphere = new Sphere(middle, (Math.hypot(...size) / 2) * voxel);
+  return geometry;
+}
+
+/** Le même modèle en plus gros cubes : quatre fois moins de triangles, et de loin rien ne se voit. */
+function coarse(model: Model, voxel: number): BufferGeometry {
+  const shell = shellOf(voxelize(model, voxel));
+  return sized(toGeometry(meshVoxels(shell, voxel, false)), shell, voxel);
 }
 
 const PLACE = /* glsl */ `
@@ -103,6 +129,8 @@ export class Kit {
   private readonly cache = new Map<string, Shape>();
   private readonly materials = new Map<string, MeshLambertMaterial>();
   private readonly ghosts = new WeakMap<Object3D, Ghost>();
+  /** Déjà servies : jetées, la carte graphique devrait les refaire en pleine partie, et l'image se figerait. */
+  private readonly spares = new Map<Material, Veil[]>();
 
   private shape(model: Model, { voxel, precise, blocks }: KitOptions, key?: string): Shape {
     const known = key === undefined ? undefined : this.cache.get(key);
@@ -113,7 +141,7 @@ export class Kit {
     if (model.length > 0) {
       const grid = voxelize(model, voxel);
       shell = shellOf(grid);
-      geometry = toGeometry(meshVoxels(shell, voxel));
+      geometry = sized(toGeometry(meshVoxels(shell, voxel)), shell, voxel);
       footings = footingsOf(grid, voxel, { precise, blocks });
     }
     const shape: Shape = { geometry, light: null, shell, footings };
@@ -122,14 +150,14 @@ export class Kit {
   }
 
   /** Prépare un modèle par petites étapes : le poser ensuite ne coûte presque rien. */
-  *prepare(model: Model, { voxel, precise, blocks }: KitOptions, key: string): Job {
+  *prepare(model: Model, { voxel, distant, precise, blocks }: KitOptions, key: string): Job {
     if (model.length === 0 || this.cache.has(key)) return;
     const grid = voxelize(model, voxel);
     yield;
     const shell = shellOf(grid);
     yield;
-    const geometry = toGeometry(yield* meshJob(shell, voxel));
-    const light = toGeometry(yield* meshJob(shell, voxel, false));
+    const geometry = sized(toGeometry(yield* meshJob(shell, voxel)), shell, voxel);
+    const light = distant ? coarse(model, distant) : sized(toGeometry(yield* meshJob(shell, voxel, false)), shell, voxel);
     const footings = footingsOf(grid, voxel, { precise, blocks });
     // Posé d'un coup entre-temps : cette version-là sert déjà.
     if (this.cache.has(key)) return;
@@ -164,6 +192,48 @@ export class Kit {
     return recipe ? this.create(recipe) : material.clone();
   }
 
+  /** Un cube de chaque sorte, à dessiner une fois au chargement : plus aucun effet ne se prépare en pleine partie. */
+  samples(): Group {
+    const group = new Group();
+    const cube = sampleCube();
+    for (const motion of [undefined, 'sway', 'face', 'bob', 'flat'] as const) {
+      const plain = this.material({ voxel: 1, motion });
+      const veil = this.veil(plain);
+      for (const material of [plain, veil.clear, veil.depth]) {
+        for (const shadow of [true, false]) {
+          for (const mesh of [new Mesh(cube, material), new InstancedMesh(cube, material, 1)]) {
+            mesh.receiveShadow = shadow;
+            mesh.castShadow = shadow;
+            group.add(mesh);
+          }
+        }
+      }
+      this.keep(plain, veil);
+    }
+    return group;
+  }
+
+  private veil(plain: Material): Veil {
+    const spare = this.spares.get(plain)?.pop();
+    if (spare) return spare;
+    const [clear, depth] = [this.copy(plain), this.copy(plain)];
+    clear.transparent = depth.transparent = true;
+    depth.colorWrite = false;
+    return { clear, depth };
+  }
+
+  private keep(plain: Material, veil: Veil): void {
+    // Une enseigne a sa propre matière : elle ne resservirait à rien d'autre.
+    if (!plain.userData.recipe) {
+      veil.clear.dispose();
+      veil.depth.dispose();
+      return;
+    }
+    const spares = this.spares.get(plain);
+    if (spares) spares.push(veil);
+    else this.spares.set(plain, [veil]);
+  }
+
   /** Sa profondeur est dessinée d'abord : on voit à travers l'objet, pas ses faces cachées. `order` : du plus loin au plus proche. */
   fade(object: Object3D, opacity: number, order = 0): void {
     let ghost = this.ghosts.get(object);
@@ -175,26 +245,19 @@ export class Kit {
         mesh.receiveShadow = shadow;
         mesh.remove(veil);
       }
-      ghost.materials.forEach((material) => material.dispose());
+      ghost.veils.forEach((veil, plain) => this.keep(plain, veil));
       this.ghosts.delete(object);
       return;
     }
     if (!ghost) {
-      ghost = { meshes: [], materials: [] };
-      const copies = new Map<Material, { clear: Material; depth: Material }>();
+      const veils = new Map<Material, Veil>();
+      ghost = { meshes: [], veils };
       const meshes: Mesh[] = [];
       object.traverse((o) => { if (o instanceof Mesh) meshes.push(o); });
       for (const mesh of meshes) {
         const plain = mesh.material as Material;
-        let pair = copies.get(plain);
-        if (!pair) {
-          const [clear, depth] = [this.copy(plain), this.copy(plain)];
-          clear.transparent = depth.transparent = true;
-          depth.colorWrite = false;
-          pair = { clear, depth };
-          copies.set(plain, pair);
-          ghost.materials.push(clear, depth);
-        }
+        const pair = veils.get(plain) ?? this.veil(plain);
+        veils.set(plain, pair);
         const veil = new Mesh(mesh.geometry, pair.depth);
         ghost.meshes.push({ mesh, plain, veil, shadow: mesh.receiveShadow });
         mesh.material = pair.clear;
@@ -241,7 +304,7 @@ export class Kit {
   piece(model: Model, options: KitOptions, key: string, shadow = true): Piece {
     const shape = this.shape(model, options, key);
     if (shape.shell) {
-      shape.light = toGeometry(meshVoxels(shape.shell, options.voxel, false));
+      shape.light = options.distant ? coarse(model, options.distant) : sized(toGeometry(meshVoxels(shape.shell, options.voxel, false)), shape.shell, options.voxel);
       // Elle a servi : quelques centaines de modèles en garderaient des dizaines de Mo.
       shape.shell = null;
     }
@@ -255,6 +318,11 @@ export class Kit {
       light?.dispose();
     }
     for (const material of this.materials.values()) material.dispose();
+    for (const { clear, depth } of [...this.spares.values()].flat()) {
+      clear.dispose();
+      depth.dispose();
+    }
+    this.spares.clear();
     this.cache.clear();
     this.materials.clear();
   }

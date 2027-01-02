@@ -5,7 +5,7 @@ import type { Recipe } from './sectors';
 
 export const PROP: KitOptions = { voxel: 0.125 };
 export const LARGE: KitOptions = { voxel: 0.25 };
-export const TREE: KitOptions = { voxel: 0.25, motion: 'sway' };
+export const TREE: KitOptions = { voxel: 0.25, distant: 0.5, motion: 'sway' };
 export const LEAF: KitOptions = { voxel: 0.125, motion: 'sway' };
 export const FROND: KitOptions = { voxel: 0.1875, motion: 'sway' };
 

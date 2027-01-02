@@ -27,7 +27,10 @@ interface Cell {
   /** Où sont posés les exemplaires, et le plus grand agrandissement. */
   area: Box3;
   scale: number;
+  /** Comment ils ont été dessinés la dernière fois ; null : pas du tout. */
+  side: Side | null;
 }
+type Side = 'near' | 'far';
 
 /** Un exemplaire, pour le cacher ou le remontrer. */
 export interface Copy {
@@ -66,7 +69,7 @@ class Pool {
   add(sector: number, matrix: Matrix4): Copy {
     let cell = this.cells.get(sector);
     if (!cell) {
-      cell = { matrices: new Float32Array(STRIDE * 4), off: new Uint8Array(4), count: 0, gone: 0, area: new Box3(), scale: 0 };
+      cell = { matrices: new Float32Array(STRIDE * 4), off: new Uint8Array(4), count: 0, gone: 0, area: new Box3(), scale: 0, side: null };
       this.cells.set(sector, cell);
     }
     if (cell.count === cell.off.length) {
@@ -104,14 +107,26 @@ class Pool {
     return this.cells.size === 0;
   }
 
+  /** De près, de loin, ou pas du tout, à cette distance. */
+  private sideAt(level: number): Side | null {
+    return level === HIDDEN || level > this.reach ? null : level === NEAR ? 'near' : 'far';
+  }
+
+  /** Vrai si l'un de ces secteurs ne se dessine plus comme avant. */
+  stale(levels: ReadonlyMap<number, number>, changed: readonly number[]): boolean {
+    return this.dirty || changed.some((sector) => {
+      const cell = this.cells.get(sector);
+      return cell !== undefined && cell.side !== this.sideAt(levels.get(sector) ?? HIDDEN);
+    });
+  }
+
   compose(levels: ReadonlyMap<number, number>): void {
     this.dirty = false;
     const need = { near: 0, far: 0 };
-    const shown: [Cell, 'near' | 'far'][] = [];
+    const shown: [Cell, Side][] = [];
     for (const [sector, cell] of this.cells) {
-      const level = levels.get(sector) ?? HIDDEN;
-      if (level === HIDDEN || level > this.reach) continue;
-      const side = level === NEAR ? 'near' : 'far';
+      const side = cell.side = this.sideAt(levels.get(sector) ?? HIDDEN);
+      if (!side) continue;
       need[side] += cell.count - cell.gone;
       shown.push([cell, side]);
     }
@@ -230,9 +245,9 @@ export class Pools {
     }
   }
 
-  /** Prépare les dessins ; `changed` : des secteurs sont apparus ou sortis du champ. */
-  compose(levels: ReadonlyMap<number, number>, changed: boolean): void {
-    for (const pool of this.pools.values()) if (changed || pool.dirty) pool.compose(levels);
+  /** Prépare les dessins ; `changed` : secteurs qui se sont approchés, éloignés, ou qui ont quitté le champ. */
+  compose(levels: ReadonlyMap<number, number>, changed: readonly number[]): void {
+    for (const pool of this.pools.values()) if (pool.stale(levels, changed)) pool.compose(levels);
   }
 
   dispose(): void {

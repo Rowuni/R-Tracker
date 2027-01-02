@@ -1,9 +1,10 @@
 import { Box, Bug, Eye, House, LogOut, Play } from 'lucide-react';
 import { Switch } from '@/components/ui/misc';
 import { t } from '@/lib/i18n';
+import { QUALITIES, type Quality } from '../../core/pace';
 import { TIME_MODES, type Save, type TimeMode } from '../../save';
 import { Controls } from '../controls';
-import { TIME_LABELS } from '../texts';
+import { QUALITY_LABELS, TIME_LABELS } from '../texts';
 
 interface PauseMenuProps {
   save: Save;
@@ -35,6 +36,16 @@ export function PauseMenu({ save, onChange, onView, onResume, onHome, onQuit, on
         <Switch checked={save.sound} onChange={(sound) => onChange({ sound })} label={t('Bruitages')} />
         <Switch checked={save.music} onChange={(music) => onChange({ music })} label={t('Musique')} />
         <Switch checked={save.shadows} onChange={(shadows) => onChange({ shadows })} label={t('Ombres')} />
+        <label className="block text-sm font-medium">
+          {t('Qualité de l’image')}
+          <select className="g-input mt-1" value={save.quality} onChange={(e) => onChange({ quality: e.target.value as Quality })}>
+            {QUALITIES.map((quality) => <option key={quality} value={quality}>{QUALITY_LABELS[quality]}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          <span className="flex justify-between">{t('Vitesse de la caméra')} <span className="text-muted">{t('{0} %', Math.round(save.turning * 100))}</span></span>
+          <input type="range" className="mt-1 w-full accent-(--g-orange)" min={40} max={160} step={10} value={Math.round(save.turning * 100)} onChange={(e) => onChange({ turning: Number(e.target.value) / 100 })} />
+        </label>
       </div>
       <div>
         <h3 className="mb-2 font-display font-bold">{t('Commandes')}</h3>

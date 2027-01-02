@@ -360,7 +360,7 @@ export class Sectors {
   /** Choisit ce qui se dessine d'après la caméra ; `all` : tout, pour préparer la carte graphique. */
   frame(camera: Camera, player: Point, all = false): void {
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    let changed = false;
+    const changed: number[] = [];
     for (const sector of this.built.values()) {
       const distance = distanceTo(sector.key, player);
       const level = distance < SHADED ? NEAR : !all && (distance > HORIZON || !this.frustum.intersectsBox(sector.bounds)) ? HIDDEN : distance < CLOSE ? 2 : distance < MIDDLE ? 3 : 4;
@@ -368,7 +368,7 @@ export class Sectors {
       sector.level = level;
       sector.ground.visible = level !== HIDDEN;
       this.levels.set(sector.key, level);
-      changed = true;
+      changed.push(sector.key);
     }
     this.pools.compose(this.levels, changed);
   }
