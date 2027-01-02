@@ -26,10 +26,9 @@ function buildCvReview({ text, columns }: CvContent, { profile, lang }: PromptCo
 }
 
 /** Hors de la liste des prompts : il faut un CV. */
-export function cvReviewPrompt(cv: CvContent): Omit<PromptDefinition, 'id'> {
+export function cvReviewPrompt(cv: CvContent): Omit<PromptDefinition, 'id' | 'description'> {
   return {
     title: 'Avis détaillé d’une IA',
-    description: 'Points forts, reformulations et mots-clés manquants pour le métier visé.',
     scope: 'data',
     importable: false,
     build: (ctx) => buildCvReview(cv, ctx),

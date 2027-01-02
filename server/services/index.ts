@@ -24,7 +24,7 @@ export function createServices({ db, now = () => new Date() }: ServicesOptions) 
   const applicationsRepo = createApplicationsRepo(db, activeSearch);
   const events = createEventsRepo(db, activeSearch);
   const columns = createColumnsRepo(db);
-  const cv = createCvRepo(settings);
+  const cvs = createCvRepo(db);
   const profile = createProfileRepo(searchesRepo, activeSearch);
   const applications = createApplicationsService({ db, applications: applicationsRepo, events, columns, now });
   return {
@@ -34,11 +34,11 @@ export function createServices({ db, now = () => new Date() }: ServicesOptions) 
     events,
     settings,
     profile,
-    cv,
+    cvs,
     news: createNewsService(settings),
     searches: createSearchesService({ db, searches: searchesRepo, sampleData: () => settings.sampleData() && !settings.tourSample(), now }),
     pipeline: createPipelineService({ db, columns, applications: applicationsRepo, service: applications }),
-    backup: createBackupService({ db, applications: applicationsRepo, events, settings, columns, cv, searches: searchesRepo, now }),
+    backup: createBackupService({ db, applications: applicationsRepo, events, settings, columns, cvs, searches: searchesRepo, now }),
   };
 }
 

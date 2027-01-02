@@ -27,7 +27,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     label: t('Trouver'),
     items: [
       { to: '/assistant', label: t('Recherche IA'), icon: Sparkles, description: t('Faire chercher des offres par une IA') },
-      { to: '/cv', label: t('Mon CV'), icon: FileUser, description: t('Conseils sur votre CV, et profil rempli à partir de lui') },
+      { to: '/cv', label: t('Mon CV'), icon: FileUser, description: t('Ce qu’il faut améliorer dans votre CV') },
       { to: '/tri', label: t('Offres à trier'), icon: Inbox, description: t('Garder ou écarter chaque offre reçue, au clavier') },
       { to: '/import', label: t('Importer / Exporter'), icon: ArrowUpDown, description: t('Excel, CSV, JSON, relevé France Travail') },
     ],

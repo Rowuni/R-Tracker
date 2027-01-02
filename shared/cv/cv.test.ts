@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_CV } from '../../server/demo-cv';
 import { PIPELINE } from '../../test/fixtures';
-import { DEFAULT_PROFILE, type SearchProfile } from '../profile';
+import { DEFAULT_PROFILE, PROFILE_LIST_LIMITS, type SearchProfile } from '../profile';
 import { cvReviewPrompt } from '../prompts/cv';
 import { hasEmail, hasPhone, withoutContact } from './contact';
 import { hasDate, withoutDates } from './dates';
@@ -14,7 +14,7 @@ import { reviewCv } from './review';
 import { soughtContracts, titleRole } from './title';
 
 const profile = (changes: Partial<SearchProfile> = {}): SearchProfile => ({ ...DEFAULT_PROFILE, ...changes });
-const cvOf = (text: string, changes: Partial<CvContent> = {}): CvContent => ({ fileName: 'cv.pdf', pages: 1, columns: false, text, ...changes });
+const cvOf = (text: string, changes: Partial<CvContent> = {}): CvContent => ({ fileName: 'Camille Exemple.pdf', pages: 1, columns: false, text, layout: null, ...changes });
 const item = (x: number, y: number, text: string, width = text.length * 5): TextItem => ({ x, y, text, width, height: 10 });
 
 describe('ordre de lecture d’une page', () => {
@@ -58,7 +58,7 @@ describe('ordre de lecture d’une page', () => {
 describe('texte d’un document Word', () => {
   it('garde paragraphes, tabulations et caractères spéciaux', () => {
     const xml = '<w:p><w:r><w:t>R&amp;D</w:t><w:tab/><w:t xml:space="preserve">&#233;t&#xE9; </w:t></w:r></w:p><w:p><w:t>&inconnu;</w:t></w:p>';
-    expect(documentText(xml)).toEqual({ text: 'R&D été \n&inconnu;\n', columns: false });
+    expect(documentText(xml)).toEqual({ text: 'R&D été \n&inconnu;\n', columns: false, hidden: [] });
   });
 
   it('ne lit qu’une fois une zone de texte, et la signale', () => {
@@ -133,6 +133,37 @@ describe('dates et coordonnées', () => {
     expect(['2022 - 2025', '01/2024 - 06/2025', '69003 Lyon'].some(hasPhone)).toBe(false);
   });
 
+  it.each([
+    '01.2024-06.2025', '09-2023 06-2024', '01.09.2024-30.06.2025', '01-09-2024 30-06-2025', '01-2024\n03-2025', '2024-06-15 2025-01-10', '09/2024 - 06/2025', '01/23 06/24',
+  ])('ne prend pas la période %j pour un téléphone', (period) => {
+    expect(hasPhone(period)).toBe(false);
+    const text = `Expériences\nStage data, Acme, ${period}`;
+    expect(withoutContact(text)).toBe(text);
+  });
+
+  it('une période écrite avec des points ne fausse ni les remarques ni le profil', () => {
+    const cv = cvOf('Camille Exemple\nData analyst\ncamille@example.org\nExpériences\nStage data analyst, Verdanta, 01.2024-06.2024\nFormation\nMaster informatique, 09.2023-06.2025\nCompétences\nPython');
+    expect(reviewCv(cv, profile()).issues.find((issue) => issue.id === 'contact')?.title.key).toBe('Téléphone introuvable');
+    expect(proposeProfile(cv, profile()).find((p) => p.field === 'background')?.values).toEqual(['Master informatique, Stage data analyst, Verdanta. Compétences : Python']);
+  });
+
+  it.each([
+    '0470/12.34.56', '0470/12 34 56', '0470 12 34 56', '+32 470/12.34.56', '+32 (0)470/12.34.56', '02/123.45.67', '04/123 45 67',
+    'Rue des Essais 12', 'Rue des Essais 12 bte 3', 'Chaussée de l’Exemple 120B', 'Avenue de l’Essai, 45', 'Teststraat 12', 'Exemplelaan 8 bus 4',
+  ])('retire le format belge « %s » du haut du CV', (contact) => expect(withoutContact(`Camille Exemple\n${contact}\nLiège`)).toBe('Camille Exemple\nLiège'));
+
+  it('garde le code postal et la ville après une adresse, avec ou sans virgule', () => {
+    for (const address of ['12 rue des Essais 69003 Lyon', '12 rue des Essais - 69003 Lyon', '12 rue du 8 mai 1945 69003 Lyon']) {
+      expect(withoutContact(`Camille Exemple\n${address}`)).toBe('Camille Exemple\n69003 Lyon');
+    }
+    expect(withoutContact('Camille Exemple\nRue des Essais 12, 1000 Bruxelles')).toBe('Camille Exemple\n1000 Bruxelles');
+  });
+
+  it('ne prend pas une rue citée dans une expérience pour une adresse belge', () => {
+    const text = 'Expériences\nAnimation de rue en 2024\nVente avenue des Essais 12';
+    expect(withoutContact(text)).toBe(text);
+  });
+
   it('retire les coordonnées sans perdre le reste', () => {
     const text = 'Camille Exemple\ncamille@example.org | 06 00 00 00 00\n12 rue des Essais, 69003 Lyon\nhttps://exemple.example/camille\nData analyst, Acme';
     expect(withoutContact(text)).toBe('Camille Exemple\n69003 Lyon\nData analyst, Acme');
@@ -183,11 +214,11 @@ describe('remarques', () => {
   it('signalent et situent ce qui est à revoir dans le CV d’exemple', () => {
     const { lines, issues, strengths } = reviewCv(DEMO_CV.fr, profile({ roles: ['Data engineer'] }));
     expect(issues.map((issue) => issue.id)).toEqual(['columns', 'role', 'figures', 'personal', 'cliches']);
-    const marked = (id: string) => issues.find((issue) => issue.id === id)?.lines.map((line) => lines[line].text);
+    const marked = (id: string) => issues.find((issue) => issue.id === id)?.marks.map(({ line, from, to }) => lines[line].text.slice(from, to));
     expect(marked('role')).toEqual(['Data analyst']);
     expect(marked('figures')).toEqual(['Expériences']);
-    expect(marked('personal')).toEqual(['24 ans, permis B']);
-    expect(marked('cliches')?.[0]).toContain('dynamique et motivée');
+    expect(marked('personal')).toEqual(['24 ans']);
+    expect(marked('cliches')).toEqual(['dynamique', 'motivée']);
     expect(strengths.map((s) => s.key)).toContain('Rubriques reconnues');
   });
 
@@ -197,7 +228,7 @@ describe('remarques', () => {
 
   it('disent ce qui manque dans un CV presque vide', () => {
     const { issues } = reviewCv(cvOf('Camille Exemple\nExpériences\nVente en boulangerie'), profile(), 'en');
-    expect(issues.map((issue) => issue.id)).toEqual(['sections', 'contact', 'dates', 'length']);
+    expect(issues.map((issue) => issue.id)).toEqual(['sections', 'contact', 'title', 'dates', 'short']);
     expect(issues[0].advice.args).toEqual(['Education, Skills']);
   });
 
@@ -230,7 +261,8 @@ describe('remarques', () => {
   it('jugent la longueur aux pages, ou aux mots pour un document Word', () => {
     const long = 'mot '.repeat(1200);
     expect(idsOf(cvOf(long, { pages: 3 }))).toContain('length');
-    expect(idsOf(cvOf(long, { pages: 2 }))).not.toContain('length');
+    expect(idsOf(cvOf(long, { pages: 2 }))).toContain('two-pages');
+    expect(idsOf(cvOf(long, { pages: 1 }))).not.toEqual(expect.arrayContaining(['length']));
     expect(idsOf(cvOf(long, { pages: null }))).toContain('length');
   });
 });
@@ -258,6 +290,15 @@ describe('profil proposé', () => {
     expect(proposals.get('contracts')).toMatchObject({ effect: 'same', changes: {} });
   });
 
+  it('ne lit pas une ville après une année', () => {
+    expect(byField(cvOf('Camille\nDisponible en 2027 Stage'), profile()).has('city')).toBe(false);
+  });
+
+  it('dit que la liste est pleine plutôt que « déjà dans votre profil »', () => {
+    const roles = Array.from({ length: PROFILE_LIST_LIMITS.items }, (_, i) => `Métier ${i}`);
+    expect(byField(DEMO_CV.fr, profile({ roles })).get('roles')).toMatchObject({ effect: 'full', values: ['Data analyst'], changes: {} });
+  });
+
   it('n’a plus rien à proposer une fois appliqué', () => {
     const applied = Object.assign(profile(), ...proposeProfile(DEMO_CV.fr, profile()).map((p) => p.changes)) as SearchProfile;
     expect(proposeProfile(DEMO_CV.fr, applied).every((p) => p.effect === 'same')).toBe(true);
@@ -275,7 +316,8 @@ describe('profil proposé', () => {
 
   it.each([
     ['69003 Lyon camille@example.org 06 00 00 00 00', 'Lyon'], ['69003 Lyon Permis B', 'Lyon'], ['01000 Bourg-en-Bresse', 'Bourg-en-Bresse'],
-    ['85000 La Roche sur Yon, France', 'La Roche sur Yon'], ['51150 Tours-sur-Marne', 'Tours-sur-Marne'], ['95880 Enghien-les-Bains', 'Enghien-les-Bains'],
+    ['12 rue des Essais 69003 Lyon', 'Lyon'], ['12 rue des Essais - 69003 Lyon', 'Lyon'], ['1000 Bruxelles', 'Bruxelles'], ['Rue des Essais 12, 4000 Liège', 'Liège'],
+    ['B-1348 Louvain-la-Neuve', 'Louvain-la-Neuve'], ['2000 Antwerpen', 'Antwerpen'], ['85000 La Roche sur Yon, France', 'La Roche sur Yon'], ['51150 Tours-sur-Marne', 'Tours-sur-Marne'], ['95880 Enghien-les-Bains', 'Enghien-les-Bains'],
   ])('dans « %s », ne garde que la ville', (line, city) => {
     expect(byField(cvOf(`Camille\n${line}`), profile()).get('city')?.values).toEqual([city]);
   });

@@ -128,7 +128,9 @@ test('lit un CV en PDF', async () => {
   await page.getByRole('link', { name: 'Mon CV' }).click();
   const lines = ['Camille Exemple', 'Data analyst', 'Expériences', 'Stage data analyst chez Verdanta en 2026', 'Tableaux de bord pour les équipes', 'Formation', 'Master informatique, 2025 - 2027'];
   await page.getByLabel('Choisir un CV').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: makePdf([column(40, 740, lines)]) });
+  await page.getByRole('tab', { name: 'Texte lu' }).click();
   await expect(page.getByTestId('cv-text')).toContainText('Stage data analyst chez Verdanta en 2026');
+  await expect.poll(() => page.getByRole('button', { name: 'Agrandir la page 1' }).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1240);
 });
 
 test('dessine sa barre de titre, assortie au thème de l’interface', async () => {

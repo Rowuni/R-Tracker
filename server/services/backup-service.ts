@@ -17,7 +17,7 @@ export interface BackupDeps {
   events: EventsRepo;
   settings: SettingsRepo;
   columns: ColumnsRepo;
-  cv: CvRepo;
+  cvs: CvRepo;
   searches: SearchesRepo;
   now?: () => Date;
 }
@@ -71,7 +71,7 @@ function fitted(sample: Backup, pipeline: Pipeline): Pick<Backup, 'applications'
 }
 
 export function createBackupService(deps: BackupDeps) {
-  const { db, applications, events, settings, columns, cv, searches } = deps;
+  const { db, applications, events, settings, columns, cvs, searches } = deps;
   const now = deps.now ?? (() => new Date());
 
   function clear(): void {
@@ -99,7 +99,7 @@ export function createBackupService(deps: BackupDeps) {
         profile: searches.profile(searches.activeId()),
         searches: searches.exportAll(),
         activeSearch: searches.activeId(),
-        cv: cv.get(),
+        cvs: cvs.exportAll(),
       };
     },
 
@@ -120,8 +120,8 @@ export function createBackupService(deps: BackupDeps) {
         const ids = new Set(restored.map((app) => app.id));
         const restoredEvents = uniqueById(backup.events.filter((e) => ids.has(e.applicationId)));
         for (const event of restoredEvents) events.insert(event);
-        // Absent d'une sauvegarde plus ancienne : le CV actuel reste.
-        if (backup.cv !== undefined) cv.set(backup.cv);
+        // Absent d'une sauvegarde plus ancienne : les CV actuels restent.
+        if (backup.cvs) cvs.replaceAll(uniqueById(backup.cvs));
         if (backup.settings) settings.set({ ...settings.get(), ...backup.settings });
         return { applications: restored.length, events: restoredEvents.length };
       });
@@ -166,7 +166,7 @@ export function createBackupService(deps: BackupDeps) {
         throw new RuleError('Les données d’exemple ne se chargent que dans une application vide.');
       }
       return transaction(db, () => {
-        const result = service.restore({ ...sample, cv: undefined });
+        const result = service.restore({ ...sample, cvs: undefined });
         settings.setSampleData(true);
         return result;
       });

@@ -35,7 +35,7 @@ export function CvDrop({ onFile, busy }: { onFile: (file: File) => void; busy: b
       </Button>
       <CvFileInput ref={input} label={t('Choisir un CV')} onFile={onFile} />
       <p className="mt-6 max-w-md text-xs text-muted">
-        {t('Il est lu sur votre ordinateur. Seul son texte est gardé, avec vos autres données et dans vos sauvegardes.')}
+        {t('Il est lu sur votre ordinateur. Son texte et l’image de ses pages sont gardés, avec vos autres données et dans vos sauvegardes.')}
       </p>
     </div>
   );

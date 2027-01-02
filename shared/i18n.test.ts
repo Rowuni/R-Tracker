@@ -44,7 +44,7 @@ function requiredKeys(): Set<string> {
   }
   for (const file of sourceFiles(join(ROOT, 'shared'))) {
     // tr('…'), et les phrases traduites à l'affichage ({ key: '…', args }, voir Text).
-    add(...matches(readFileSync(file, 'utf8'), String.raw`\b(?:tr\(|key:)\s*${STRING}`));
+    add(...matches(readFileSync(file, 'utf8'), String.raw`\b(?:tr\(|say\(|key:)\s*${STRING}`));
   }
   for (const file of ['server', 'desktop'].flatMap((dir) => sourceFiles(join(ROOT, dir)))) {
     const text = readFileSync(file, 'utf8');

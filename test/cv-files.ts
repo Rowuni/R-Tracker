@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 
-/** Texte à placer dans une page : abscisse, ordonnée depuis le bas, contenu. */
-export type Placed = readonly [x: number, y: number, text: string];
+/** Texte à placer dans une page : abscisse, ordonnée depuis le bas, contenu, et gris de 0 (noir) à 1 (blanc). */
+export type Placed = readonly [x: number, y: number, text: string, gray?: number];
 
 const escape = (text: string): string =>
   [...text].map((char) => (/[()\\]/.test(char) ? `\\${char}` : char.charCodeAt(0) > 126 ? `\\${char.charCodeAt(0).toString(8)}` : char)).join('');
@@ -11,7 +11,7 @@ export function makePdf(pages: readonly (readonly Placed[])[], size = 10): Buffe
   const objects = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${4 + i * 2} 0 R`).join(' ')}] >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
   pages.forEach((items, i) => {
-    const content = items.map(([x, y, text]) => `BT /F1 ${size} Tf ${x} ${y} Td (${escape(text)}) Tj ET`).join('\n');
+    const content = items.map(([x, y, text, gray = 0]) => `${gray} g BT /F1 ${size} Tf ${x} ${y} Td (${escape(text)}) Tj ET`).join('\n');
     objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`);
     objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
   });

@@ -34,7 +34,7 @@ export interface AutoBackupDeps {
 }
 
 /** Rien à perdre : ni candidature, ni CV. */
-const isEmpty = (backup: Backup): boolean => backup.applications.length === 0 && !backup.cv;
+const isEmpty = (backup: Backup): boolean => backup.applications.length === 0 && !backup.cvs?.length;
 
 /** Quand copier, quelles copies garder et laquelle reprendre. */
 export function createAutoBackup({

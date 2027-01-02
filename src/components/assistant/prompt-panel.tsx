@@ -15,14 +15,19 @@ import { Step, Steps } from '../ui/steps';
 import { t } from '@/lib/i18n';
 
 interface PromptPanelProps {
-  prompt: Omit<PromptDefinition, 'id'>;
+  prompt: Omit<PromptDefinition, 'id' | 'description'>;
   profile: SearchProfile;
   /** null : une IA que R-Tracker ne sait pas ouvrir. */
   target: ChatTarget | null;
   application?: Application;
+  /**
+   * Données sensibles : accord demandé avant la copie, et prompt jamais mis dans l'adresse de l'IA,
+   * qui le recevrait dès l'ouverture, avant toute relecture.
+   */
+  confirmShare?: () => Promise<boolean>;
 }
 
-export function PromptPanel({ prompt, profile, target, application }: PromptPanelProps) {
+export function PromptPanel({ prompt, profile, target, application, confirmShare }: PromptPanelProps) {
   const { data: applications = [] } = useApplications();
   const pipeline = usePipeline();
   const [chosenFormat, setFormat] = useState<OutputFormat | null>(null);
@@ -43,12 +48,15 @@ export function PromptPanel({ prompt, profile, target, application }: PromptPane
     );
   }
 
-  const link = target && chatUrl(target, text);
+  const link = target && (confirmShare ? { url: target.home, prefilled: false } : chatUrl(target, text));
   const copy = () => copyText(text, t('Prompt copié'));
   const copyAndOpen = (url: string) => {
     // Ouvrir avant la copie, sinon le navigateur bloque la fenêtre.
     window.open(url, '_blank', 'noopener,noreferrer');
     void copy();
+  };
+  const share = async (action: () => void) => {
+    if (!confirmShare || (await confirmShare())) action();
   };
 
   return (
@@ -61,8 +69,8 @@ export function PromptPanel({ prompt, profile, target, application }: PromptPane
           </label>
         )}
         <div className="flex flex-wrap gap-2">
-          {target && link && <Button variant="primary" onClick={() => copyAndOpen(link.url)}><ExternalLink /> {t('Copier et ouvrir {0}', target.label)}</Button>}
-          <Button variant={target ? 'secondary' : 'primary'} onClick={() => void copy()}><Copy /> {t('Copier le prompt')}</Button>
+          {target && link && <Button variant="primary" onClick={() => void share(() => copyAndOpen(link.url))}><ExternalLink /> {t('Copier et ouvrir {0}', target.label)}</Button>}
+          <Button variant={target ? 'secondary' : 'primary'} onClick={() => void share(() => void copy())}><Copy /> {t('Copier le prompt')}</Button>
         </div>
         <button
           type="button" onClick={() => setOpen(!open)} aria-expanded={open}

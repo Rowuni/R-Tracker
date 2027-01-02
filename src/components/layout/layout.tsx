@@ -95,7 +95,8 @@ function Shell() {
           <SyncBanner />
           <SampleDataBanner />
           <ArchivedSearchBanner />
-          <main className="min-h-0 flex-1 overflow-y-auto">
+          {/* `relative` : sans lui, un texte masqué (sr-only) placé bas dans la page fait défiler aussi la fenêtre. */}
+          <main className="relative min-h-0 flex-1 overflow-y-auto">
             <Suspense fallback={<PageLoader />}>
               <Outlet />
             </Suspense>

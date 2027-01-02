@@ -13,8 +13,8 @@ export interface Proposal {
   field: ProposalField;
   /** Valeurs trouvées, à afficher. */
   values: string[];
-  /** same : le profil le dit déjà. */
-  effect: 'fill' | 'add' | 'replace' | 'same';
+  /** same : le profil le dit déjà. full : la liste du profil n'a plus de place. */
+  effect: 'fill' | 'add' | 'replace' | 'same' | 'full';
   /** Ce que le profil contient déjà, quand il sera remplacé ou complété. */
   current: string[];
   changes: Partial<SearchProfile>;
@@ -36,10 +36,11 @@ const CITIES = new Map([
   'Le Havre', 'Grenoble', 'Dijon', 'Angers', 'Villeurbanne', 'Nîmes', 'Clermont-Ferrand', 'Aix-en-Provence', 'Le Mans', 'Brest', 'Tours', 'Amiens', 'Limoges',
   'Annecy', 'Metz', 'Besançon', 'Perpignan', 'Orléans', 'Rouen', 'Caen', 'Nancy', 'Mulhouse', 'Avignon', 'Poitiers', 'La Rochelle', 'Pau', 'Versailles',
   'Bruxelles', 'Liège', 'Genève', 'Lausanne', 'Luxembourg', 'Montréal', 'Québec', 'London', 'Dublin', 'Berlin', 'Barcelona', 'Madrid', 'Amsterdam',
+  'Anvers', 'Antwerpen', 'Gand', 'Gent', 'Charleroi', 'Namur', 'Mons', 'Bruges', 'Louvain', 'Louvain-la-Neuve', 'Brussels',
 ].map((city) => [normalizeText(city), city]));
 
-/** Des mots à majuscule, reliés par « sur », « en »… : « 01000 Bourg-en-Bresse », « 85000 La Roche sur Yon ». */
-const POSTAL_CITY = /(?<!\d)\d{5}\s+(\p{Lu}[\p{L}'’]*(?:[ -](?:(?:le|la|les|en|sur|sous|lès|de|du|des|aux?)[ -]){0,2}(?:[dl]['’])?\p{Lu}[\p{L}'’]*){0,5})/u;
+/** Des mots à majuscule, reliés par « sur », « en »… : « 01000 Bourg-en-Bresse », « 85000 La Roche sur Yon ». Quatre chiffres en Belgique et en Suisse, sauf une année. */
+const POSTAL_CITY = /(?<!\d)(?:\d{5}|(?!19|20)\d{4})\s+(\p{Lu}[\p{L}'’]*(?:[ -](?:(?:le|la|les|en|sur|sous|lès|de|du|des|aux?)[ -]){0,2}(?:[dl]['’])?\p{Lu}[\p{L}'’]*){0,5})/u;
 const MAX_CITY = 80;
 const MAX_BACKGROUND = 500;
 const MAX_SKILLS = 220;
@@ -63,7 +64,7 @@ function findCity(lines: readonly CvLine[]): string | null {
     if (city) return titleCase(knownStart(city)).slice(0, MAX_CITY);
   }
   for (const part of places.flatMap((place) => place.split(/[,|·•()/:]|\s-\s/))) {
-    const city = CITIES.get(normalizeText(part));
+    const city = CITIES.get(normalizeText(part.replace(/^\s*(?:B-)?\d{4}\s+/, '')));
     if (city) return city;
   }
   return null;
@@ -110,8 +111,10 @@ function addTo(field: 'roles' | 'languages', found: readonly string[], profile: 
   const values = found.map((value) => value.slice(0, PROFILE_LIST_LIMITS.length));
   if (values.length === 0) return null;
   const known = new Set(current.map(idOf));
-  const added = values.filter((value) => !known.has(idOf(value))).slice(0, Math.max(0, PROFILE_LIST_LIMITS.items - current.length));
-  if (added.length === 0) return { field, values, effect: 'same', current: [], changes: {} };
+  const missing = values.filter((value) => !known.has(idOf(value)));
+  if (missing.length === 0) return { field, values, effect: 'same', current: [], changes: {} };
+  const added = missing.slice(0, Math.max(0, PROFILE_LIST_LIMITS.items - current.length));
+  if (added.length === 0) return { field, values: missing, effect: 'full', current: [], changes: {} };
   return { field, values: added, effect: current.length === 0 ? 'fill' : 'add', current: [...current], changes: { [field]: [...current, ...added] } };
 }
 
@@ -136,7 +139,8 @@ function setContracts(lines: readonly CvLine[], profile: SearchProfile, lang: La
 
 /** Ce que le CV permet de compléter dans le profil. Rien n'est changé ici : la personne choisit. */
 export function proposeProfile(cv: CvContent, profile: SearchProfile, lang: Language = 'fr'): Proposal[] {
-  const lines = parseCv(cv);
+  // Un texte caché ne décrit pas la personne.
+  const lines = parseCv(cv).filter((_, index) => !cv.layout?.hidden.includes(index));
   const role = titleRole(lines);
   // Une adresse ou un téléphone n'ont rien à faire dans le profil, que l'IA reçoit.
   const background = summarize(lines.filter((line) => !isContact(line)), lang);

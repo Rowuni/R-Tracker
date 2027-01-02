@@ -77,7 +77,30 @@ const MIGRATIONS: readonly Migration[] = [
   (db) => addColumn(db, 'applications', 'deadline', 'TEXT'),
   createSearches,
   addWithdrawnColumn,
+  createCvs,
+  (db) => {
+    addColumn(db, 'cvs', 'layout', 'TEXT');
+    addColumn(db, 'cvs', 'dismissed', "TEXT NOT NULL DEFAULT '[]'");
+  },
 ];
+
+function createCvs(db: Db): void {
+  db.exec(`CREATE TABLE IF NOT EXISTS cvs (
+    id TEXT PRIMARY KEY,
+    file_name TEXT NOT NULL,
+    pages INTEGER,
+    in_columns INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    preview TEXT NOT NULL DEFAULT '[]',
+    imported_at TEXT NOT NULL
+  )`);
+  // Une version d'essai gardait un seul CV dans les réglages.
+  db.exec(`INSERT OR IGNORE INTO cvs (id, file_name, pages, in_columns, text, imported_at)
+    SELECT lower(hex(randomblob(16))), json_extract(value, '$.fileName'), json_extract(value, '$.pages'), json_extract(value, '$.columns'),
+      json_extract(value, '$.text'), json_extract(value, '$.importedAt')
+    FROM settings WHERE key = 'cv' AND json_valid(value) AND json_type(value) = 'object';
+    DELETE FROM settings WHERE key = 'cv';`);
+}
 
 /** Une colonne supprimée par l'utilisateur reste archivée. */
 function addWithdrawnColumn(db: Db): void {
