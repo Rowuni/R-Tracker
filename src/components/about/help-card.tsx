@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { api, errorMessage } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
 import { openTutorial } from '@/lib/dialogs';
+import { usePlaying } from '@/lib/game-mode';
 import { t } from '@/lib/i18n';
 import { CONTACT_EMAIL, REPOSITORY_URL } from '@/lib/project';
 import { useSystem } from '@/lib/queries';
@@ -14,10 +15,11 @@ const openLog = () => api.openErrorLog().catch((error) => toast.info(errorMessag
 
 export function HelpCard() {
   const { data: system } = useSystem();
+  const playing = usePlaying();
   return (
     <Panel id="aide" title={t('Aide et contact')} fill>
       <ul aria-label={t('Aide et contact')} className="grid flex-1 gap-3 sm:auto-rows-fr sm:grid-cols-2">
-        <ActionTile icon={GraduationCap} tone="emerald" onClick={openTutorial}>{t('Relancer la visite guidée')}</ActionTile>
+        {!playing && <ActionTile icon={GraduationCap} tone="emerald" onClick={openTutorial}>{t('Relancer la visite guidée')}</ActionTile>}
         <ActionTile icon={Bug} tone="rose" href={`${REPOSITORY_URL}/issues/new/choose`}>{t('Signaler un problème')}</ActionTile>
         <ActionTile icon={Code} tone="violet" href={REPOSITORY_URL}>{t('Code source')}</ActionTile>
         <ActionTile

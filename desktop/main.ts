@@ -5,12 +5,14 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { dirname, join } from 'node:path';
 import { BrowserWindow, Menu, Notification, Tray, app, dialog, nativeTheme, screen, session, shell } from 'electron';
 import electronUpdater from 'electron-updater';
+import { BROWSER_PARTITION } from '../shared/browser';
 import { translator } from '../shared/i18n';
 import { BACKGROUND_FLAG, createAutostart } from '../server/autostart';
 import { PACKAGED, appImageMcpDir, databaseFile, helperLaunch, userDataDir } from '../server/config';
 import type { Uninstaller } from '../server/desktop';
 import { DEFAULT_PORT, portFrom, startServer, type RunningServer } from '../server/start';
 import { MCP_SCRIPTS, type RemovalPlan } from '../server/uninstall';
+import { browserUserAgent, guestAllowed, guestPreferences, isWebUrl, withoutPasskeys } from './browser';
 import { encodePlan, type CleanupPlan } from './cleanup';
 import { removeLegacyWeb } from './legacy';
 import { createElectronNotifier } from './notifications';
@@ -103,8 +105,10 @@ function createWindow(target: string): BrowserWindow {
     titleBarOverlay: { ...titleBarColors(background), height: TITLE_BAR_HEIGHT },
     trafficLightPosition: { x: 14, y: (TITLE_BAR_HEIGHT - 14) / 2 },
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    // webviewTag : navigateur du jeu, dont chaque vue passe par hostBrowser.
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true },
   });
+  hostBrowser(win);
   // L'interface annonce sa couleur de fond (thème, palette) : les boutons de la fenêtre la suivent.
   win.webContents.on('did-change-theme-color', (_event, color) => {
     const colors = titleBarColors(color);
@@ -146,6 +150,40 @@ function createWindow(target: string): BrowserWindow {
   });
   load(win, target);
   return win;
+}
+
+/** Navigateur du jeu : ses nouvelles fenêtres restent dans la même vue, et rien d'autre que le web ne s'y ouvre. */
+function hostBrowser(win: BrowserWindow): void {
+  win.webContents.on('will-attach-webview', (event, preferences, params) => {
+    if (!guestAllowed(params)) {
+      event.preventDefault();
+      return;
+    }
+    const imposed = guestPreferences({ ...preferences });
+    for (const name of Object.keys(preferences)) delete (preferences as Record<string, unknown>)[name];
+    Object.assign(preferences, imposed);
+  });
+  win.webContents.on('did-attach-webview', (_event, guest) => {
+    guest.setWindowOpenHandler(({ url }) => {
+      if (isWebUrl(url)) void guest.loadURL(url).catch(() => undefined);
+      return { action: 'deny' };
+    });
+    guest.on('will-navigate', (event, url) => {
+      if (!isWebUrl(url)) event.preventDefault();
+    });
+  });
+}
+
+/** Ni caméra, ni position, ni notifications pour les sites ; et aucun ne peut joindre R-Tracker. */
+function isolateBrowser(): void {
+  const browser = session.fromPartition(BROWSER_PARTITION);
+  browser.setUserAgent(browserUserAgent(browser.getUserAgent()));
+  const allowed = (permission: string) => permission === 'fullscreen' || permission === 'clipboard-sanitized-write';
+  browser.setPermissionRequestHandler((_contents, permission, callback) => callback(allowed(permission)));
+  browser.setPermissionCheckHandler((_contents, permission) => allowed(permission));
+  const local = [`http://localhost:${PORT}/*`, `http://127.0.0.1:${PORT}/*`, `http://[::1]:${PORT}/*`];
+  browser.webRequest.onBeforeRequest({ urls: local }, (_details, callback) => callback({ cancel: true }));
+  browser.webRequest.onHeadersReceived({ urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }, ({ responseHeaders }, callback) => callback({ responseHeaders: withoutPasskeys(responseHeaders) }));
 }
 
 /** Un échec (page interrompue par une autre navigation) n'a rien à signaler. */
@@ -422,6 +460,7 @@ async function main(): Promise<void> {
   }
   restrictPermissions();
   signRequests();
+  isolateBrowser();
   copyMcpForAppImage();
   // macOS : sans menu, ni copier-coller ni Cmd+Q.
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);

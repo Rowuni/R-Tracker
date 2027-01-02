@@ -1,4 +1,4 @@
-import { ArrowUpDown, ChartColumn, Inbox, Info, LayoutDashboard, List, Settings, Sparkles, SquareKanban } from 'lucide-react';
+import { ArrowUpDown, ChartColumn, Gamepad2, Inbox, Info, LayoutDashboard, List, Settings, Sparkles, SquareKanban } from 'lucide-react';
 import { t } from '@/lib/i18n';
 
 export interface NavItem {
@@ -30,6 +30,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { to: '/tri', label: t('Offres à trier'), icon: Inbox, description: t('Garder ou écarter chaque offre reçue, au clavier') },
       { to: '/import', label: t('Importer / Exporter'), icon: ArrowUpDown, description: t('Excel, CSV, JSON, relevé France Travail') },
     ],
+  },
+  {
+    label: t('Jouer'),
+    items: [{ to: '/jeu', label: t('Jeu'), icon: Gamepad2, description: t('Mener sa recherche dans une petite ville en 3D') }],
   },
 ];
 

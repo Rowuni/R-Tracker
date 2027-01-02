@@ -1,5 +1,8 @@
+import { EN_GAME } from './i18n-en-game';
+
 /** Texte français (la clé) → anglais. */
 export const EN: Readonly<Record<string, string>> = {
+  ...EN_GAME,
   // Libellés partagés : colonnes, phases, profil, champs
   'À trier': 'To sort',
   'Idée': 'Idea',
@@ -1495,4 +1498,28 @@ export const EN: Readonly<Record<string, string>> = {
   'Les garder': 'Keep them',
   'Les supprimer': 'Delete them',
   'Candidatures supprimées': 'Applications deleted',
+
+  // Niveau, XP et succès
+  'Progression': 'Progress',
+  'Niveau {0}': 'Level {0}',
+  '{0} XP': '{0} XP',
+  '{0} XP, encore {1} avant le niveau {2}': '{0} XP, {1} to go before level {2}',
+  'Succès': 'Achievements',
+  'Succès obtenu : {0}': 'Achievement unlocked: {0}',
+  '{0} succès obtenus': '{0} achievements unlocked',
+  'Obtenu': 'Unlocked',
+  'Obtenu le {0}': 'Unlocked on {0}',
+  'Première candidature': 'First application',
+  '{0} candidatures': '{0} applications',
+  '{0} offres triées': '{0} offers sorted',
+  'Première réponse': 'First answer',
+  'Premier entretien': 'First interview',
+  '{0} entretiens': '{0} interviews',
+  'Première proposition': 'First offer',
+  'Offre acceptée': 'Offer accepted',
+  'Première relance': 'First follow-up',
+  'Premier refus': 'First rejection',
+  'Refusée par vous': 'Turned down by you',
+  'Étapes': 'Milestones',
+  'Persévérance': 'Perseverance',
 };

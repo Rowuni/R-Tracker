@@ -9,6 +9,7 @@ import { createApplicationsService } from './applications-service';
 import { createBackupService } from './backup-service';
 import { createNewsService } from './news';
 import { createPipelineService } from './pipeline-service';
+import { createProgressService } from './progress';
 import { createSearchesService } from './searches-service';
 
 export interface ServicesOptions {
@@ -33,6 +34,7 @@ export function createServices({ db, now = () => new Date() }: ServicesOptions) 
     settings,
     profile,
     news: createNewsService(settings),
+    progress: createProgressService({ applications: applicationsRepo, events, columns, now }),
     searches: createSearchesService({ db, searches: searchesRepo, sampleData: () => settings.sampleData() && !settings.tourSample(), now }),
     pipeline: createPipelineService({ db, columns, applications: applicationsRepo, service: applications }),
     backup: createBackupService({ db, applications: applicationsRepo, events, settings, columns, searches: searchesRepo, now }),

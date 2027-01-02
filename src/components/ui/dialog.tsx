@@ -3,6 +3,7 @@ import { cn } from '@/lib/cn';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
+import { usePortalContainer } from './portal-container';
 
 interface BaseProps {
   open: boolean;
@@ -36,7 +37,7 @@ function CloseButton() {
 export function Modal({ open, onOpenChange, title, description, children, className }: BaseProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
-      <RadixDialog.Portal>
+      <RadixDialog.Portal container={usePortalContainer()}>
         <RadixDialog.Overlay className={OVERLAY} />
         <RadixDialog.Content
           className={cn(
@@ -62,7 +63,7 @@ export function Modal({ open, onOpenChange, title, description, children, classN
 export function Sheet({ open, onOpenChange, title, children, className }: Omit<BaseProps, 'description'>) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
-      <RadixDialog.Portal>
+      <RadixDialog.Portal container={usePortalContainer()}>
         <RadixDialog.Overlay className={OVERLAY} />
         <RadixDialog.Content
           data-tour="sheet"
@@ -91,7 +92,7 @@ export function Sheet({ open, onOpenChange, title, children, className }: Omit<B
 export function Palette({ open, onOpenChange, title, children }: Omit<BaseProps, 'description' | 'className'>) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
-      <RadixDialog.Portal>
+      <RadixDialog.Portal container={usePortalContainer()}>
         <RadixDialog.Overlay className={OVERLAY} />
         <RadixDialog.Content className="fixed top-[calc(12vh+var(--titlebar))] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl bg-surface shadow-2xl ring-1 ring-line animate-fade-in focus:outline-none">
           <RadixDialog.Title className="sr-only">{title}</RadixDialog.Title>

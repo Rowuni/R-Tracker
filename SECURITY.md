@@ -28,6 +28,12 @@ R-Tracker est prévu pour une personne, sur sa machine. Ce qu'il protège : les 
 - Un programme qui occuperait le port **pendant que R-Tracker est arrêté** pourrait recevoir le code de l'extension, ou servir une page à l'adresse de l'interface et y lire le jeton d'un navigateur relié.
 - Les entrées sont validées par des schémas, les requêtes SQL sont paramétrées et les liens limités à `http` et `https`.
 
+### Navigateur du jeu
+
+- Dans l'application de bureau, la page Jeu affiche de vrais sites. Chacun s'ouvre dans une vue isolée, avec sa propre session : ni accès au code ou au jeton de R-Tracker, ni requête vers son adresse locale, ni caméra, micro, position, notifications ou clé d'accès (la connexion passe par un mot de passe). Seules les adresses `http` et `https` s'ouvrent.
+- La page n'est lue qu'au clic sur **Attraper cette offre**. Ses cookies et vos connexions restent en clair dans le dossier des données, comme le reste.
+- Ce navigateur n'avertit pas des sites frauduleux, contrairement à Chrome ou Edge. Vérifiez l'adresse avant de saisir un mot de passe.
+
 ### IA
 
 - Une IA qui cherche des offres lit des pages écrites par des inconnus. Une page piégée pourrait lui faire proposer une offre trompeuse, ou lui faire divulguer votre profil. N'écrivez rien de confidentiel dans le profil, et vérifiez une annonce avant d'y répondre.

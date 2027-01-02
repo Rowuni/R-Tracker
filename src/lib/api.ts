@@ -18,12 +18,14 @@ import type {
 import type { AssistantState } from '@shared/assistant';
 import type { AutoBackupStatus, AutoBackupUpdate, ExperimentalStatus, ExtensionStatus, NotificationConfig, SyncOffer, SystemStatus, UninstallRequest, UninstallStarted, UpdateConfig, UpdateStatus } from '@shared/system';
 import type { NewsId } from '@shared/news';
+import type { Progress } from '@shared/progress';
 import { CLIENT_HEADER } from '@shared/http';
+import { TRIAL_HEADER, type Trial, type TrialKind } from '@shared/trials';
 import { sessionToken } from './session';
 import type { PipelineColumn } from '@shared/pipeline';
 import type { SearchProfile } from '@shared/profile';
 import type { SearchCreate, SearchPatch, SearchesState } from '@shared/searches';
-import { t, tl, tt } from '@/lib/i18n';
+import { LANG, t, tl, tt } from '@/lib/i18n';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -42,6 +44,12 @@ export class ApiError extends Error {
 /** keepalive : le navigateur le limite à 64 Ko. */
 const KEEPALIVE_MAX_CHARS = 15_000;
 
+/** Base d'essai ouverte par la console du jeu ; null : la vraie base. */
+let trial: string | null = null;
+export function setTrialBase(id: string | null): void {
+  trial = id;
+}
+
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
@@ -50,7 +58,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: { [CLIENT_HEADER]: sessionToken(), ...(json === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: { [CLIENT_HEADER]: sessionToken(), ...(trial !== null && { [TRIAL_HEADER]: trial }), ...(json === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: json,
       keepalive: json !== undefined && json.length <= KEEPALIVE_MAX_CHARS,
     });
@@ -83,6 +91,7 @@ export const api = {
   listEvents: () => request<EventWithApplication[]>('GET', '/events'),
   getSettings: () => request<Settings>('GET', '/settings'),
   updateSettings: (settings: Partial<Settings>) => request<Settings>('PUT', '/settings', settings),
+  getProgress: () => request<Progress>('GET', '/progress'),
   listColumns: () => request<PipelineColumn[]>('GET', '/pipeline/columns'),
   createColumn: (input: ColumnCreateInput) => request<PipelineColumn>('POST', '/pipeline/columns', input),
   updateColumn: (columnId: string, patch: ColumnPatch) =>
@@ -136,6 +145,8 @@ export const api = {
   findExperimental: (code?: string) => request<{ version: string }>('POST', '/system/experimental/find', { code }),
   installExperimental: (code?: string) => request<{ version: string }>('POST', '/system/experimental/install', { code }),
   leaveExperimental: () => request<{ version: string }>('POST', '/system/experimental/leave'),
+  startTrial: (kind: TrialKind) => request<Trial>('POST', '/trials', { kind, language: LANG }),
+  stopTrial: () => request<{ stopped: boolean }>('DELETE', '/trials'),
   getExtension: () => request<ExtensionStatus>('GET', '/system/extension'),
   renewPairing: () => request<ExtensionStatus>('POST', '/system/extension/pairing'),
 };

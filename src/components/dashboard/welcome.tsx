@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button, buttonClasses } from '../ui/button';
 import { openTutorial } from '@/lib/dialogs';
+import { usePlaying } from '@/lib/game-mode';
 import { Card } from '../ui/card';
 import { t } from '@/lib/i18n';
 
@@ -23,6 +24,7 @@ function Start({ title, text, action }: StartProps) {
 }
 
 export function Welcome({ onNew }: { onNew: () => void }) {
+  const playing = usePlaying();
   return (
     <Card className="overflow-hidden">
       <div className="px-6 py-10 sm:px-10">
@@ -30,9 +32,11 @@ export function Welcome({ onNew }: { onNew: () => void }) {
         <p className="mt-2 max-w-xl text-sm text-muted">
           {t('Vos données restent sur votre ordinateur. Les relances à faire et les statistiques apparaîtront ici dès la première candidature.')}
         </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button variant="primary" onClick={openTutorial}><GraduationCap /> {t('Visite guidée (5 minutes)')}</Button>
-        </div>
+        {!playing && (
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button variant="primary" onClick={openTutorial}><GraduationCap /> {t('Visite guidée (5 minutes)')}</Button>
+          </div>
+        )}
       </div>
       <div className="grid grid-cols-1 gap-px border-t border-line bg-line md:grid-cols-3">
         <Start

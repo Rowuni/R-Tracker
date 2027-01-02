@@ -24,6 +24,15 @@ function urgency(app: Application, today: string): number {
   return app.deadline >= today ? 0 : 2;
 }
 
+/** Ordre des candidatures à envoyer : la plus urgente d'abord. */
+export function bySendOrder(today: string): (a: Application, b: Application) => number {
+  return (a, b) =>
+    urgency(a, today) - urgency(b, today)
+    || (a.deadline ?? '').localeCompare(b.deadline ?? '')
+    || b.interest - a.interest
+    || a.createdAt.localeCompare(b.createdAt);
+}
+
 /** Dernier changement de chaque candidature. Un échange noté ne modifie pas `updatedAt`. */
 function lastChanges(applications: readonly Application[], events: readonly ApplicationEvent[]): Map<string, string> {
   const result = new Map(applications.map((app) => [app.id, timestampToLocalDate(app.updatedAt)]));
@@ -55,11 +64,7 @@ export function findToSend(
 
   const offers = free
     .filter((app) => app.status === ready.id)
-    .sort((a, b) =>
-      urgency(a, today) - urgency(b, today)
-      || (a.deadline ?? '').localeCompare(b.deadline ?? '')
-      || b.interest - a.interest
-      || a.createdAt.localeCompare(b.createdAt));
+    .sort(bySendOrder(today));
 
   const changes = lastChanges(applications, events);
   const lastChange = (app: Application) => changes.get(app.id) ?? today;

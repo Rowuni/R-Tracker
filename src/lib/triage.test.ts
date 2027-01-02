@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeApp } from '../../test/fixtures';
-import { canUndo, decisionFor, ratingFromKey, sortTriage } from './triage';
+import { DEFAULT_COLUMNS, createPipeline } from '@shared/pipeline';
+import { canUndo, decisionFor, ratingFromKey, sortTriage, triageColumns } from './triage';
 
 const offers = [
   makeApp({ id: 'a', interest: 3, createdAt: '2026-01-03T00:00:00.000Z' }),
@@ -53,5 +54,22 @@ describe('ratingFromKey', () => {
     expect(ratingFromKey({ key: '-', code: 'Digit6' })).toBeNull();
     expect(ratingFromKey({ key: '0', code: 'Digit0' })).toBeNull();
     expect(ratingFromKey({ key: 'a', code: 'KeyQ' })).toBeNull();
+  });
+});
+
+describe('triageColumns', () => {
+  const pipeline = createPipeline(DEFAULT_COLUMNS);
+  it('garde, met de côté ou écarte, dans les colonnes de chacun', () => {
+    const { keep, later, drop } = triageColumns(pipeline);
+    expect([keep.id, drop.id]).toEqual([pipeline.ready.id, pipeline.discard.id]);
+    expect(later && pipeline.phaseOf(later.id)).toBe('prospect');
+    expect([pipeline.inbox.id, pipeline.ready.id]).not.toContain(later?.id);
+  });
+
+  it('sans colonne pour préparer, une offre gardée est envoyée', () => {
+    const single = createPipeline(DEFAULT_COLUMNS.filter((c) => c.phase !== 'prospect' || c.id === pipeline.inbox.id));
+    const { keep, later } = triageColumns(single);
+    expect(single.phaseOf(keep.id)).toBe('sent');
+    expect(later).toBeUndefined();
   });
 });

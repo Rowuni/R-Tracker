@@ -2,7 +2,8 @@
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/bricolage-grotesque';
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* Les pages affichées dans le jeu restent claires. */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.game, .game *, .game-page, .game-page *)));
 
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;

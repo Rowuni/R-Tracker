@@ -5,6 +5,7 @@ import {
 import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { Columns3, Download, Plus, Search, Upload } from 'lucide-react';
 import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { deletionProblem, type Pipeline, type PipelineColumn } from '@shared/pipeline';
@@ -24,6 +25,7 @@ import { useReminders } from '@/hooks/use-reminders';
 import { useSheetActions } from '@/hooks/use-sheet';
 import { isStringArray, useStoredState } from '@/hooks/use-stored-state';
 import { tourApplicationIds, useTutorialOpen } from '@/lib/dialogs';
+import { usePlaying } from '@/lib/game-mode';
 import { nextColumnSort, sortColumn, type ColumnSort } from '@/lib/filters';
 import { useApplications, usePipeline, useReorderColumns, useUpdateApplication } from '@/lib/queries';
 import { t, tt } from '@/lib/i18n';
@@ -185,6 +187,7 @@ export function PipelinePage() {
   const pipeline = usePipeline();
   const reorder = useReorderColumns();
   const sheet = useSheetActions();
+  const playing = usePlaying();
   const drag = useBoardDrag(apps, reorder.mutate);
   const { byId: reminders } = useReminders();
   const [query, setQuery] = useState('');
@@ -260,9 +263,13 @@ export function PipelinePage() {
               ))}
             </SortableContext>
           </div>
-          <DragOverlay dropAnimation={null}>
-            {drag.card && <div className="w-68"><ApplicationCard app={drag.card} reminder={reminders.get(drag.card.id)} overlay /></div>}
-          </DragOverlay>
+          {/* Hors de la page : dans le jeu, elle est posée sur un tableau, et la carte s'écarterait de la souris. */}
+          {createPortal(
+            <DragOverlay dropAnimation={null} className={playing ? 'game' : undefined}>
+              {drag.card && <div className="w-68"><ApplicationCard app={drag.card} reminder={reminders.get(drag.card.id)} overlay /></div>}
+            </DragOverlay>,
+            document.body,
+          )}
         </DndContext>
       )}
 

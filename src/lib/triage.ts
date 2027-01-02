@@ -1,3 +1,4 @@
+import type { Pipeline, PipelineColumn } from '@shared/pipeline';
 import type { Application } from '@shared/schema';
 
 export interface Decision {
@@ -14,6 +15,16 @@ export function decisionFor({ id, company, status, appliedAt }: Application, to:
 
 export function canUndo(decision: Decision, apps: readonly Application[]): boolean {
   return apps.some((a) => a.id === decision.id && a.status === decision.to);
+}
+
+/** Où va une offre triée. `later` : une colonne d'attente, s'il y en a une. */
+export function triageColumns(pipeline: Pipeline): { keep: PipelineColumn; later: PipelineColumn | undefined; drop: PipelineColumn } {
+  const { inbox, ready, discard } = pipeline;
+  return {
+    keep: ready.id === inbox.id ? pipeline.first('sent') : ready,
+    later: pipeline.inPhase('prospect').find((c) => c.id !== inbox.id && c.id !== ready.id),
+    drop: discard,
+  };
 }
 
 export type TriageOrder = 'interest' | 'recent';

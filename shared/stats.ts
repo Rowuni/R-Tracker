@@ -67,19 +67,21 @@ export function triagedDates(
     .map(({ date }) => date.slice(0, 10));
 }
 
+/** Étapes atteintes, y compris celle où la candidature a été créée : elle peut entrer dans le suivi déjà en entretien. */
 function reachedIds(events: readonly ApplicationEvent[], phases: readonly Phase[], pipeline: Pipeline): Set<string> {
   return new Set(
     events
-      .filter((e) => e.type === 'status_change' && e.toStatus !== null && phases.includes(pipeline.phaseOf(e.toStatus)))
+      .filter((e) => (e.type === 'status_change' || e.type === 'created') && e.toStatus !== null && phases.includes(pipeline.phaseOf(e.toStatus)))
       .map((e) => e.applicationId),
   );
 }
 
-function firstResponseDates(events: readonly ApplicationEvent[], pipeline: Pipeline): Map<string, string> {
+/** Pour chaque candidature, sa première arrivée dans l'une de ces phases. */
+export function firstReachedDates(events: readonly ApplicationEvent[], phases: readonly Phase[], pipeline: Pipeline): Map<string, string> {
   const result = new Map<string, string>();
   for (const e of events) {
     if (e.type !== 'status_change' || e.toStatus === null) continue;
-    if (!RESPONSE_PHASES.includes(pipeline.phaseOf(e.toStatus))) continue;
+    if (!phases.includes(pipeline.phaseOf(e.toStatus))) continue;
     const current = result.get(e.applicationId);
     if (current === undefined || e.date < current) result.set(e.applicationId, e.date);
   }
@@ -112,7 +114,7 @@ export function ratio(part: number, whole: number): number | null {
 }
 
 /** Un retour en prospection annule les réponses et entretiens précédents. */
-function currentJourneyEvents(events: readonly ApplicationEvent[], pipeline: Pipeline): ApplicationEvent[] {
+export function currentJourneyEvents(events: readonly ApplicationEvent[], pipeline: Pipeline): ApplicationEvent[] {
   const restartedAt = new Map<string, string>();
   for (const e of events) {
     if (e.type !== 'status_change' || e.toStatus === null || pipeline.phaseOf(e.toStatus) !== 'prospect') continue;
@@ -145,7 +147,7 @@ export function applicationOutcomes(
   const offerIds = reachedIds(events, OFFER_PHASES, pipeline);
   const acceptedIds = reachedIds(events, ['accepted'], pipeline);
   for (const e of events) if (e.type === 'interview') interviewIds.add(e.applicationId);
-  const firsts = firstResponseDates(events, pipeline);
+  const firsts = firstReachedDates(events, RESPONSE_PHASES, pipeline);
   return applications
     .filter((app) => isSent(app, pipeline))
     .map((app) => {
