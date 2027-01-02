@@ -6,7 +6,7 @@ export type Device = 'keyboard' | PadBrand;
 
 export type PadAction = Exclude<KeyAction, 'forward' | 'back' | 'left' | 'right' | 'run'>;
 /** Bouton de chaque action, dans l'ordre d'une manette standard. */
-export const PAD_BUTTONS: Readonly<Record<PadAction | 'menu', number>> = { interact: 0, jump: 1, sniff: 2, map: 3, turn: 5, menu: 9, view: 11, rocket: 12, new: 15 };
+export const PAD_BUTTONS: Readonly<Record<PadAction | 'menu', number>> = { interact: 0, jump: 1, sniff: 2, map: 3, turn: 5, menu: 9, view: 11, rocket: 12, scent: 14, new: 15 };
 /** Boutons qui font la même chose qu'un autre. */
 export const PAD_TWINS: Readonly<Record<number, PadAction>> = { 4: 'turn', 8: 'map' };
 
@@ -16,7 +16,7 @@ const PRINTED: Readonly<Record<PadBrand, Readonly<Record<number, string>>>> = {
   playstation: { 0: '✕', 1: '○', 2: '□', 3: '△', 4: 'L1', 5: 'R1', 9: 'Options' },
   nintendo: { 0: 'B', 1: 'A', 2: 'Y', 3: 'X', 4: 'L', 5: 'R', 9: '+' },
 };
-const COMMON: Readonly<Record<number, string>> = { 11: 'R3', 12: '↑', 15: '→' };
+const COMMON: Readonly<Record<number, string>> = { 11: 'R3', 12: '↑', 14: '←', 15: '→' };
 
 /** Marque d'une manette, d'après le nom que donne le navigateur ; à défaut, les lettres d'une Xbox. */
 export function brandOf(id: string): PadBrand {

@@ -9,6 +9,7 @@ import type { TrialKind } from '@shared/trials';
 import { useReminders } from '@/hooks/use-reminders';
 import { t } from '@/lib/i18n';
 import { useApplications, useEvents, useGameProgress, usePipeline, useSearches, useSettings } from '@/lib/queries';
+import { sortTriage } from '@/lib/triage';
 import { groupCompanies, hasClosedFile, isOver, type Company } from '../../companies';
 import type { CityPlan } from '../../play/types';
 import { SERIES_XP } from '../../questions';
@@ -40,6 +41,8 @@ export interface CityData {
   due: number;
   /** Offres à trier. */
   waiting: number;
+  /** Les mêmes, les mieux notées d'abord : le vent en cache quelques-unes en ville. */
+  offers: readonly string[];
   titleOf: (id: string) => string;
   labelOf: (status: string) => string;
   companyOf: (key: string) => Company | undefined;
@@ -88,6 +91,7 @@ export function useCityData(save: Pick<Save, 'trained' | 'ducklings'>, trial: Tr
     () => computeQuests({ applications, reminders: reminders.list, pipeline, settings, today: todayISO(), ducklings: save.ducklings.length }),
     [applications, reminders.list, pipeline, settings, save.ducklings.length],
   );
+  const offers = useMemo(() => sortTriage(applications.filter((a) => a.status === pipeline.inbox.id), 'interest', []).map((a) => a.id), [applications, pipeline]);
   const byId = useMemo(() => new Map(applications.map((a) => [a.id, a])), [applications]);
   const byKey = useMemo(() => new Map(companies.map((c) => [c.key, c])), [companies]);
   const rooms = useMemo<RoomData>(() => {
@@ -106,7 +110,7 @@ export function useCityData(save: Pick<Save, 'trained' | 'ducklings'>, trial: Tr
   }, [applications, events, pipeline, byId, reminders.dueCount, progress]);
 
   return {
-    ready: loaded !== undefined && search !== null, settled: events !== undefined, search, applications, pipeline, companies, plan, quests, progress, rooms, due: reminders.dueCount, waiting: rooms.triage,
+    ready: loaded !== undefined && search !== null, settled: events !== undefined, search, applications, pipeline, companies, plan, quests, progress, rooms, due: reminders.dueCount, waiting: rooms.triage, offers,
     titleOf: useCallback((id) => byId.get(id)?.position || t('Poste non précisé'), [byId]),
     labelOf: useCallback((status) => pipeline.get(status).label, [pipeline]),
     companyOf: useCallback((key) => byKey.get(key), [byKey]),

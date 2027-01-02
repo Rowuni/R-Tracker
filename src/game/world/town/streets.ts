@@ -31,9 +31,9 @@ function centralLamps(): Placed[] {
 }
 
 /** Arbres et lampadaires des trottoirs, voitures garées, et plaques de rue. */
-export function buildStreets({ site, lamps, parking, plaques }: Crew): void {
-  // Devant une porte ou un abribus, rien ne gêne le passage.
-  const doors = [...SERVICE_SITES.map((s) => doorstep(s.x, s.z, s.yaw, 3.5)), ...site.stops];
+export function buildStreets({ site, lamps, parking, plaques, offers }: Crew): void {
+  // Devant une porte, un abribus ou un panneau d'affichage, rien ne gêne le passage.
+  const doors = [...SERVICE_SITES.map((s) => doorstep(s.x, s.z, s.yaw, 3.5)), ...site.stops, ...offers.boards];
   const clear = clearing(site, doors, plaques.reserve(doors));
   const posts = centralLamps();
   const day = seedOf(site.day) % 1000;

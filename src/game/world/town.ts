@@ -6,6 +6,7 @@ import type { Job } from '../core/job';
 import type { Kit } from '../core/kit';
 import type { Point } from '../core/nav';
 import type { SeeThrough } from '../core/see-through';
+import type { Scent } from '../save';
 import type { BusStop } from './buses';
 import type { Layout, Lot, Street } from './layout';
 import type { PlazaLife } from './plaza-life';
@@ -21,6 +22,7 @@ import { buildGaps, buildYards } from './town/gardens';
 import { Lamps } from './town/lamps';
 import { Lots } from './town/lots';
 import { Machinery } from './town/machinery';
+import { Offers } from './town/offers';
 import { Parking, type Parked } from './town/parking';
 import { buildPaving } from './town/paving';
 import { Plaques } from './town/plaques';
@@ -56,7 +58,7 @@ export class Town implements Zone {
     this.lots = new Lots(site, lamps);
     this.bridge = new Bridge(site, lamps);
     this.finds = new Finds(site);
-    this.crew = { site, lamps, machinery: new Machinery(site), parking: new Parking(site), plaques: new Plaques(site), villagers: new Villagers(site, this.routes) };
+    this.crew = { site, lamps, machinery: new Machinery(site), parking: new Parking(site), offers: new Offers(site), plaques: new Plaques(site), villagers: new Villagers(site, this.routes) };
   }
 
   get root(): Group {
@@ -98,7 +100,7 @@ export class Town implements Zone {
     const { crew } = this;
     const steps: readonly (() => void)[] = [
       () => buildPaving(crew), () => buildServices(crew), () => { this.life = buildPlaza(crew); }, () => buildHome(crew), () => buildSquare(crew), () => buildEsplanade(crew), () => buildPromenade(crew), () => buildBeach(crew), () => buildPort(crew),
-      () => buildPark(crew), () => this.bridge.build(), () => buildCamp(crew), () => this.finds.reserve(), () => buildStreets(crew), () => buildGaps(crew), () => buildYards(crew), () => buildLab(crew), () => crew.villagers.settle(),
+      () => buildPark(crew), () => this.bridge.build(), () => buildCamp(crew), () => this.finds.reserve(), () => crew.offers.reserve(), () => buildStreets(crew), () => buildGaps(crew), () => buildYards(crew), () => buildLab(crew), () => crew.villagers.settle(),
     ];
     for (const step of steps) {
       step();
@@ -204,13 +206,15 @@ export class Town implements Zone {
     return this.finds.takeDuckling(index);
   }
 
-  /** Raisins et canetons encore cachés. */
+  /** Ce qui se trouve en flairant : raisins, canetons et offres à trier. */
   get hidden(): readonly Find[] {
-    return this.finds.finds;
+    return [...this.finds.finds, ...this.crew.offers.list.map(({ x, z }): Find => ({ icon: 'triage', x, z }))];
   }
 
-  nearestFind(x: number, z: number): Point | null {
-    return this.finds.nearestFind(x, z);
+  /** La trouvaille la plus proche, pour le flair du renard. */
+  nearestFind(x: number, z: number, scent: Scent = 'all'): Find | null {
+    const away = (p: Point) => Math.hypot(p.x - x, p.z - z);
+    return this.hidden.filter(({ icon }) => scent === 'all' || icon === scent).sort((a, b) => away(a) - away(b))[0] ?? null;
   }
 
   ghosts(on: boolean): void {
@@ -224,7 +228,7 @@ export class Town implements Zone {
   }
 
   update(dt: number, time: number, player: { x: number; y: number; z: number }, driving = 0): void {
-    const { site, lots, finds, life, crew: { machinery, lamps, plaques, villagers } } = this;
+    const { site, lots, finds, life, crew: { machinery, lamps, offers, plaques, villagers } } = this;
     const before = lots.size;
     this.sectors.stream(player, STREAM);
     this.sectors.regrow(dt, (x, z) => Math.hypot(x - player.x, z - player.z) > (driving === 0 ? 1.8 : 3.4));
@@ -233,6 +237,7 @@ export class Town implements Zone {
     plaques.update(time, player);
     villagers.update(dt, time, player, driving);
     finds.update(dt, time);
+    offers.update(dt, time, player);
     machinery.update(dt, time, player, () => lots.chimneys());
     life?.update(dt, time, player);
     lamps.shine(dt, time, player);

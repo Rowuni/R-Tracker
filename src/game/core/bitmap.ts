@@ -231,7 +231,9 @@ export const ICONS = {
   wardrobe: ['...KKKKK...', '...KKKKK...', '...KKKKK...', '...KKKKK...', '...RRRRR...', '...KKKKK...', 'KKKKKKKKKKK'],
   browser: ['..KKKK.....', '.KCCCCK....', 'KCWWCCCK...', 'KCWCCCCK...', 'KCCCCCCK...', 'KCCCCCCK...', '.KCCCCK....', '..KKKKDD...', '......DDD..', '.......DDD.', '........DD.'],
   robot: ['.....Y.....', '.....K.....', '.VVVVVVVVV.', '.VKKKKKKKV.', 'VVKCKKKCKVV', 'VVKCKKKCKVV', '.VKKKKKKKV.', '.VKKCCCKKV.', '.VVVVVVVVV.', '...SSSSS...', '..SSSSSSS..'],
-  triage: ['.....Y.....', '....YYY....', '....YYY....', 'YYYYYYYYYYY', '.YYYYYYYYY.', '..YYYYYYY..', '..YYYYYYY..', '.YYYY.YYYY.', '.YY.....YY.'],
+  // Une annonce épinglée, avec sa mallette : une offre d'emploi
+  triage: ['.WWWWRWWWW.', '.WWWWWWWWW.', '.WWWDDDWWW.', '.WWWDWDWWW.', '.WBBBBBBBW.', '.WBBBBBBBW.', '.WDDDYDDDW.', '.WBBBBBBBW.', '.WBBBBBBBW.', '.WWWWWWWWW.', '.WSSSSSSSW.', '.WWWWWWWWW.'],
+  star: ['.....Y.....', '....YYY....', '....YYY....', 'YYYYYYYYYYY', '.YYYYYYYYY.', '..YYYYYYY..', '..YYYYYYY..', '.YYYY.YYYY.', '.YY.....YY.'],
   ready: ['..........C', '........CCC', '......CCCWC', '....CCCCWCC', '..CCCCCWCC.', 'CCCCCCWCCC.', '..CCCWCCC..', '....NCCCC..', '....N.CCC..', '......CC...'],
   reply: ['.WWWWWWWWW.', 'WWWWWWWWWWW', 'WWNNNNNNNWW', 'WWWWWWWWWWW', 'WWNNNNNWWWW', 'WWWWWWWWWWW', '.WWWWWWWWW.', '...WWW.....', '..WW.......'],
   // Deux personnes face à face, de part et d'autre d'une table, et une bulle : un entretien
@@ -253,6 +255,7 @@ export const ICONS = {
   folder: ['YYYYY......', 'YYYYYYYYYYY', 'YWWWWWWWWWY', 'YWWWWWWWWWY', 'YYYYYYYYYYY', 'YYYYYYYYYYY', 'YYYYYYYYYYY', 'YYYYYYYYYYY'],
   lock: ['...KKKKK...', '..KK...KK..', '..K.....K..', '..K.....K..', '.YYYYYYYYY.', '.YYYYKYYYY.', '.YYYKKKYYY.', '.YYYYKYYYY.', '.YYYYKYYYY.', '.YYYYYYYYY.'],
   propeller: ['GGGGG.GGGGG', '.GGG.Y.GGG.', '.....K.....', '...RRYRR...', '..RRRYRRR..', '.RRRYYYRRR.', '.RRRYYYRRR.', '.YYYYYYYYY.', 'NNNN.......', '.NNNN......'],
+  wind: ['......CCC..', '.....C...C.', '.........C.', 'CCCCCCCCC..', '...........', 'NNNNNNNNNNN', '...........', 'CCCCCCC....', '.......C...', '...C...C...', '....CCC....'],
   key: ['..YYY......', '.YY.YY.....', '.Y...YYYYYY', '.YY.YY..Y.Y', '..YYY...Y.Y'],
   grapes: ['......E....', '...EEEE....', '..PPPPPPP..', '.PVPPVPPVP.', '.PPPPPPPPP.', '..PVPPVPP..', '..PPPPPPP..', '...PVPPP...', '....PPP....', '.....P.....'],
   duckling: ['...YYYY....', '..YYYYYY...', '..YKYYYOO..', '..YYYYYO...', 'Y..YYYY....', 'YYYYYYYYY..', 'YYYYYYYYYY.', '.YYYYYYYY..', '...O..O....'],

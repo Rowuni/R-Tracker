@@ -5,7 +5,7 @@ import { SongPlayer, type Song } from './song';
 
 /** Sons et musique fabriqués à la volée : aucun fichier audio. */
 
-type Sound = 'step' | 'jump' | 'pick' | 'open' | 'close' | 'talk' | 'success' | 'splash' | 'quack' | 'build' | 'sniff' | 'paper' | 'whistle' | 'boom' | 'door' | 'thud' | 'rustle' | 'chain' | 'bell' | 'turbo';
+type Sound = 'step' | 'jump' | 'pick' | 'open' | 'close' | 'talk' | 'success' | 'splash' | 'quack' | 'build' | 'sniff' | 'paper' | 'whistle' | 'boom' | 'door' | 'thud' | 'rustle' | 'chain' | 'bell' | 'turbo' | 'star';
 
 /** Entre deux moments de la journée, la musique s'éteint pendant que la suivante arrive, en secondes. */
 const FADE = 5;
@@ -134,6 +134,7 @@ export class GameAudio {
       case 'door': this.noise(0.12, 0.4, 420); this.tone(110, now, 0.1, 0.25, 'sine', 0.6); break;
       case 'chain': this.noise(0.03, 0.05, 3600); break;
       case 'bell': [0, 0.13].forEach((late) => { this.tone(2093, now + late, 0.5, 0.06); this.tone(3136, now + late, 0.35, 0.03); }); break;
+      case 'star': [2093, 1760, 1568, 1318, 1046, 880].forEach((f, i) => this.tone(f, now + i * 0.3, 0.7, 0.07 + i * 0.012, 'triangle')); break;
       case 'turbo': this.noise(0.5, 0.16, 1400); this.tone(180, now, 0.45, 0.1, 'triangle', 2.2); break;
       case 'thud': this.noise(0.18, 0.5, 300); this.tone(90, now, 0.14, 0.35, 'sine', 0.5); break;
       case 'build': [196, 262, 330, 392].forEach((f, i) => this.tone(f, now + i * 0.09, 0.2, 0.18, 'square', 1.02)); break;

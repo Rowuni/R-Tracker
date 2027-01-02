@@ -7,7 +7,7 @@ import { ROOM_SONGS } from './core/rooms';
 import type { Song } from './core/song';
 import type { ServiceId } from './models/services';
 
-export const COMMANDS = ['help', 'fps', 'stats', 'noclip', 'speed', 'time', 'tp', 'where', 'boxes', 'grapes', 'unlock', 'party', 'car', 'song', 'tour', 'restart', 'bases', 'base', 'home', 'clear', 'close'] as const;
+export const COMMANDS = ['help', 'fps', 'stats', 'noclip', 'speed', 'time', 'tp', 'where', 'boxes', 'grapes', 'unlock', 'party', 'star', 'car', 'song', 'tour', 'restart', 'bases', 'base', 'home', 'clear', 'close'] as const;
 export type CommandId = (typeof COMMANDS)[number];
 
 interface CommandInfo {
@@ -30,6 +30,7 @@ export const COMMAND_INFO: Readonly<Record<CommandId, CommandInfo>> = {
   grapes: { names: ['raisins', 'grapes'], argument: '50', hint: t('Ajoute des grappes à votre poche') },
   unlock: { names: ['debloquer', 'unlock'], hint: t('Ouvre toute la garde-robe et le marché') },
   party: { names: ['fete', 'party'], hint: t('Tire un feu d’artifice') },
+  star: { names: ['etoile', 'star'], hint: t('Fait tomber une étoile filante, avec une offre à trier') },
   car: { names: ['voiture', 'car', 'auto'], argument: t('camaro, rare, vélo, ou rien'), hint: t('Gare une voiture devant le renard') },
   song: { names: ['musique', 'music', 'song'], argument: t('soirée, mairie, ville, ou rien'), hint: t('Joue la musique d’un moment de la journée ou d’un lieu, ou un morceau du compositeur ; « ville » suit l’heure') },
   tour: { names: ['tuto', 'tutorial', 'visite', 'tour'], hint: t('Relance la visite de la ville, sans rien effacer') },

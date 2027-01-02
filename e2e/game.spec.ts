@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { createApplication, resetData, test } from './helpers';
+import { createApplication, resetData, statusOf, test } from './helpers';
 import { skipDrawing } from './no-gpu';
 
 test.beforeEach(async ({ page, request }, { tags }) => {
@@ -526,4 +526,85 @@ test('affiche les boutons de la manette dès que l’on s’en sert, puis revien
   await expect(page.getByTitle('Menu (Options)')).toBeVisible();
   await page.keyboard.press('KeyA');
   await expect(page.getByTitle('Menu (Échap)')).toBeVisible();
+});
+
+test('trouve une offre à trier en ville, la garde, puis en écarte une autre', async ({ page, request }) => {
+  const first = await createApplication(request, { company: 'Globex', position: 'Stage Data', status: 'to_sort', interest: 5 });
+  const second = await createApplication(request, { company: 'Initech', position: 'Stage Réseau', status: 'to_sort', interest: 3 });
+  await page.goto('/jeu');
+  await ready(page);
+  await expect(page.getByText('Des offres se cachent en ville')).toBeVisible();
+  const goTo = (id: string) => canvasOf(page).evaluate((canvas, spot) => {
+    const { engine } = canvas as unknown as { engine: { player: { x: number; z: number }; town: { spots: { id: string; x: number; z: number }[] } } };
+    const found = engine.town.spots.find((s) => s.id === `offer-${spot}`);
+    if (!found) throw new Error('offre introuvable en ville');
+    Object.assign(engine.player, { x: found.x, z: found.z + 1.2 });
+  }, id);
+  const read = page.getByRole('button', { name: /Lire l’affiche|Dérouler le papier|Ouvrir la bouteille/ });
+
+  await goTo(first);
+  await expect(read).toBeVisible();
+  await page.keyboard.press('KeyE');
+  const panel = page.locator('[data-game-window]');
+  await expect(panel.getByRole('heading', { name: 'Stage Data' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Je la garde' }).click();
+  await expect(panel).toHaveCount(0);
+  await expect.poll(() => statusOf(request, first)).toBe('to_apply');
+
+  // Il n'en reste qu'une : elle se cache à son tour.
+  await goTo(second);
+  await expect(read).toBeVisible();
+  await page.keyboard.press('KeyE');
+  await panel.getByRole('button', { name: 'Plus tard' }).click();
+  await expect(panel).toHaveCount(0);
+  expect(await statusOf(request, second)).toBe('to_sort');
+  await expect(read).toBeVisible();
+  await page.keyboard.press('KeyE');
+  await panel.getByRole('button', { name: 'Pas pour moi' }).click();
+  await expect.poll(() => statusOf(request, second)).toBe('withdrawn');
+  // Le message de la première offre est peut-être encore là, derrière.
+  const undo = page.getByRole('listitem').filter({ hasText: 'Initech' }).getByRole('button', { name: 'Revenir en arrière' });
+  await undo.click();
+  await expect.poll(() => statusOf(request, second)).toBe('to_sort');
+});
+
+test('choisit ce que cherche le flair, et le vent change les offres de cachette', async ({ page, request }) => {
+  for (let i = 0; i < 14; i++) await createApplication(request, { company: `Globex ${i}`, position: 'Stage Data', status: 'to_sort' });
+  await page.goto('/jeu');
+  await ready(page);
+  await expect(page.getByRole('button', { name: 'Flair, Tout' })).toBeVisible();
+  await page.keyboard.press('KeyG');
+  await expect(page.getByRole('button', { name: 'Flair, Offres' })).toBeVisible();
+
+  interface Wind { scenery: { time: number }; indoors: { enter: (place: object) => void; leave: () => void }; inside: boolean; town: { crew: { offers: { list: { id: string }[] } } } }
+  const engine = <T>(run: (game: Wind) => T) => canvasOf(page).evaluate((canvas, code) => (new Function('game', `return (${code})(game)`) as (game: unknown) => T)((canvas as unknown as { engine: unknown }).engine), run.toString());
+  const before = await engine((game) => game.town.crew.offers.list.map(({ id }) => id));
+  await engine((game) => { game.scenery.time += 700; game.indoors.enter({ service: 'post' }); });
+  await expect.poll(() => engine((game) => game.inside)).toBe(true);
+  await page.waitForTimeout(600);
+  await engine((game) => game.indoors.leave());
+  await expect(page.getByText('Le vent a tourné')).toBeVisible();
+  const after = await engine((game) => game.town.crew.offers.list.map(({ id }) => id));
+  expect(after).toHaveLength(before.length);
+  expect(after.filter((id) => before.includes(id))).toEqual([]);
+
+  // Le choix reste d'une partie à l'autre.
+  await page.reload();
+  await ready(page);
+  await page.getByRole('button', { name: 'Flair, Offres' }).click();
+  await page.getByRole('button', { name: 'Flair, Raisins' }).click();
+  await expect(page.getByRole('button', { name: 'Flair, Canetons' })).toBeVisible();
+
+  // Tenir la touche ouvre la roue ; la relâcher garde ce que l'on vise.
+  await page.keyboard.down('KeyG');
+  const wheel = page.getByRole('radiogroup', { name: 'Ce que cherche le flair' });
+  await expect(wheel.getByRole('radio', { name: 'Canetons' })).toBeChecked();
+  await page.keyboard.press('ArrowUp');
+  await expect(wheel.getByRole('radio', { name: 'Tout' })).toBeChecked();
+  const box = (await wheel.boundingBox())!;
+  await page.mouse.move(box.x + box.width - 40, box.y + box.height / 2);
+  await expect(wheel.getByRole('radio', { name: 'Offres' })).toBeChecked();
+  await page.keyboard.up('KeyG');
+  await expect(wheel).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Flair, Offres' })).toBeVisible();
 });

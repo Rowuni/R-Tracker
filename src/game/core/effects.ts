@@ -26,8 +26,8 @@ export class Effects {
   private readonly scale = new Vector3();
   private show: { at: Vector3; left: number; next: number; spread: number } | null = null;
   private readonly rockets: { position: Vector3; velocity: Vector3; fuse: number; color: number }[] = [];
-  /** Appelé au départ d'une fusée, puis quand elle éclate. */
-  onRocket: ((what: 'whistle' | 'boom') => void) | null = null;
+  /** Appelé au départ d'une fusée, quand elle éclate, et quand une étoile tombe. */
+  onRocket: ((what: 'whistle' | 'boom' | 'star') => void) | null = null;
   private time = 0;
 
   constructor() {
@@ -68,6 +68,12 @@ export class Effects {
 
   scent(x: number, y: number, z: number, color: number): void {
     for (let i = 0; i < 3; i++) this.emit(new Vector3(x + (Math.random() - 0.5) * 0.3, y, z + (Math.random() - 0.5) * 0.3), new Vector3(0, 0.25 + Math.random() * 0.2, 0), i ? color : 0xffffff, { life: 2.2, size: 0.17 - i * 0.03, gravity: 0, drag: 0.4 });
+  }
+
+  /** Sillage d'une étoile filante ; `size` : à l'échelle de l'étoile. */
+  comet(x: number, y: number, z: number, color: number, size = 1): void {
+    const near = (value: number) => value + (Math.random() - 0.5) * 0.9 * size;
+    for (let i = 0; i < 4; i++) this.emit(new Vector3(near(x), near(y), near(z)), new Vector3(0, -0.4, 0), i % 2 ? color : 0xffffff, { life: 1.1 + Math.random() * 0.7, size: (0.5 - i * 0.08) * size, gravity: 0, drag: 0.3 });
   }
 
   puff(x: number, y: number, z: number, color = 0xe8dcc4, count = 2): void {

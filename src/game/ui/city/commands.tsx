@@ -114,6 +114,7 @@ const RUN: Readonly<Record<CommandId, (call: Call) => void>> = {
     say(t('Toute la garde-robe est ouverte.'));
   },
   party: ({ engine, say }) => say(engine.fireworks(14) ? t('Pan !') : t('Il faut être dehors.')),
+  star: ({ engine, say }) => say(engine.wish() ? t('Levez le museau !') : t('Il faut être dehors, avec au moins deux offres à trier.')),
   car: ({ engine, argument, say }) => say(engine.summon(VEHICLES.find(([name]) => name.test(argument))?.[1] ?? 'car') ? t('Elle est garée devant vous.') : t('Il faut être dehors, et à pied.')),
   song: playSong,
   tour: ({ startTour }) => startTour(),

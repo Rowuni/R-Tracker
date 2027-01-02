@@ -1,12 +1,12 @@
 /** Touches du clavier, par position : la même place sur un clavier français, belge ou anglais. */
 
-export const KEY_ACTIONS = ['forward', 'back', 'left', 'right', 'run', 'jump', 'interact', 'sniff', 'rocket', 'map', 'new', 'view', 'turn'] as const;
+export const KEY_ACTIONS = ['forward', 'back', 'left', 'right', 'run', 'jump', 'interact', 'sniff', 'scent', 'rocket', 'map', 'new', 'view', 'turn'] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 export type Keys = Readonly<Record<KeyAction, string>>;
 
 export const DEFAULT_KEYS: Keys = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space',
-  interact: 'KeyE', sniff: 'KeyF', rocket: 'KeyX', map: 'KeyC', new: 'KeyN', view: 'KeyV', turn: 'KeyR',
+  interact: 'KeyE', sniff: 'KeyF', scent: 'KeyG', rocket: 'KeyX', map: 'KeyC', new: 'KeyN', view: 'KeyV', turn: 'KeyR',
 };
 
 /** Prises par le jeu ou par le système : elles ne se changent pas. */
@@ -22,7 +22,7 @@ export function rebind(keys: Keys, action: KeyAction, code: string): Keys {
 }
 
 /** Touches de secours, quand celle d'une action nouvelle sert déjà à autre chose. */
-const SPARE = ['KeyX', 'KeyG', 'KeyB', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyU', 'KeyI', 'KeyO', 'KeyP'];
+const SPARE = ['KeyX', 'KeyB', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyU', 'KeyI', 'KeyO', 'KeyP'];
 
 /** Une partie enregistrée peut contenir deux fois la même touche, ou une touche interdite : on repart alors des touches d'origine. */
 export function validKeys(keys: Partial<Keys> | undefined): Keys {

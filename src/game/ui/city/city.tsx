@@ -27,7 +27,7 @@ import { useCityData, type CityData } from './use-city-data';
 import { useConsole } from './use-console';
 import { useEngine } from './use-engine';
 import { useLayers, type Layers } from './use-layers';
-import { useQuestDone, useRewards, useTracking } from './use-news';
+import { useOffers, useQuestDone, useRewards, useTracking } from './use-news';
 import { useSave } from './use-save';
 import { useTour, type Tour } from './use-tour';
 
@@ -39,7 +39,9 @@ interface CityProps {
 }
 
 /** Entreprise supprimée ou renommée : sa fenêtre n'a plus rien à montrer. */
-function showable(layer: Layer, { ready, companyOf }: CityData): boolean {
+function showable(layer: Layer, { ready, companyOf, offers }: CityData): boolean {
+  // Triée d'ici ou d'ailleurs, l'offre n'est plus à lire.
+  if (ready && layer.kind === 'offer') return offers.includes(layer.id);
   if (!ready || (layer.kind !== 'company' && layer.kind !== 'reception')) return true;
   const company = companyOf(layer.company);
   return company !== undefined && (layer.kind === 'reception' || dossierOf(company, layer.folder ?? 'current', layer.id) !== undefined);
@@ -81,6 +83,7 @@ export function City({ trial, onBase, onRestart }: CityProps) {
   const terminal = useConsole(engine && { engine, companies: data.companies, trial, change, onBase, onRestart }, () => layers.reset({ kind: 'intro' }));
 
   useTracking(engine, data, moves.guide);
+  useOffers(engine, data.offers, save.met && tour.step === null);
   useRewards(engine, data.progress);
   const followed = data.quests.find((q) => q.id === save.tracked);
   useQuestDone(followed, { tracking: save.tracked !== null, watching: engine !== null && data.settled, onDone: () => change({ tracked: null }) });

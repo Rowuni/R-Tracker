@@ -47,7 +47,7 @@ interface PadSignProps {
   className?: string;
 }
 /** Bouton de manette : rond pour une lettre ou un symbole, sinon comme une touche. */
-export const PadSign = ({ label, tint, className }: PadSignProps) => <kbd className={cn('g-key', label.length === 1 && !/[↑→+]/.test(label) && '!rounded-full', /[○□△]/.test(label) && '!text-lg !leading-none', className)} style={tint ? { background: tint } : undefined}>{label}</kbd>;
+export const PadSign = ({ label, tint, className }: PadSignProps) => <kbd className={cn('g-key', label.length === 1 && !/[↑←→+]/.test(label) && '!rounded-full', /[○□△]/.test(label) && '!text-lg !leading-none', className)} style={tint ? { background: tint } : undefined}>{label}</kbd>;
 
 /** La touche ou le bouton d'une action, tel qu'il est sous les doigts du joueur. */
 export function KeySign({ action, keys, className }: { action: Sign; keys: Keys; className?: string }) {

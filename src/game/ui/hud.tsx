@@ -9,11 +9,12 @@ import type { IconId } from '../core/bitmap';
 import { kmh, type Turbo } from '../core/drive';
 import type { Keys } from '../core/keys';
 import type { Quest, QuestId } from '../quests';
+import type { Scent } from '../save';
 import { KeySign, signOf, useDevice } from './device';
 import type { Choice, Dialogue } from './dialogues';
 import { labelOf } from './keys';
 import { PixelIcon } from './pixels';
-import { questTitle } from './texts';
+import { questTitle, SCENTS } from './texts';
 
 interface StatusProps {
   progress: Progress | null;
@@ -145,6 +146,16 @@ export function Prompt({ text, keys, onPress, anchor }: { text: string; keys: Ke
         <KeySign action="interact" keys={keys} /> <span className="truncate">{text}</span>
       </button>
     </div>
+  );
+}
+
+/** Ce que cherche le flair ; un clic passe au suivant. */
+export function Nose({ scent, keys, onNext }: { scent: Scent; keys: Keys; onNext: () => void }) {
+  const { icon, name } = SCENTS[scent];
+  return (
+    <button type="button" onClick={onNext} className="g-btn pointer-events-auto !gap-1.5 !px-2.5" title={t('Choisir quoi flairer ({0}, à tenir pour ouvrir la roue)', signOf('scent', keys, useDevice()))} aria-label={t('Flair, {0}', name)}>
+      <PixelIcon id={icon} className="size-6" /> <span className="text-sm">{name}</span> <KeySign action="scent" keys={keys} />
+    </button>
   );
 }
 

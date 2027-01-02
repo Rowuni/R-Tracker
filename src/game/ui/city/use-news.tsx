@@ -83,6 +83,18 @@ export function useTracking(engine: Engine | null, data: CityData, guide: (targe
   }, [engine, search, companies, plan, applications, pipeline, rooms]);
 }
 
+/** Les offres à trier se cachent en ville. `greet` : on peut le dire, à qui n'en a encore jamais trouvé. */
+export function useOffers(engine: Engine | null, offers: readonly string[], greet: boolean): void {
+  useEffect(() => engine?.setOffers(offers), [engine, offers]);
+  const told = useRef(false);
+  const some = offers.length > 0;
+  useEffect(() => {
+    if (!engine || !some || !greet || told.current || loadSave().tally.offers > 0) return;
+    told.current = true;
+    toast(t('Des offres se cachent en ville'), { id: 'offers', duration: 9000, icon: <PixelIcon id="triage" />, description: t('Affiches, papiers roulés, bouteilles sur la plage… Flairez pour trouver la plus proche.') });
+  }, [engine, some, greet]);
+}
+
 /** Tenue que ce niveau vient d'ouvrir. */
 function hatAt(level: number, before: number): HatId | undefined {
   const state = { grapes: 0, ducklings: 0, gift: false, owned: [] };

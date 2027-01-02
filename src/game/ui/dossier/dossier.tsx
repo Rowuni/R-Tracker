@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { toLocalISODateTime } from '@shared/dates';
 import type { Application, ApplicationEvent } from '@shared/schema';
 import { Stars } from '@/components/ui/stars';
@@ -34,7 +35,9 @@ export function Dossier({ app, company, notice, onApply, onSheet }: DossierProps
   return (
     <div className="@container flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <Heading app={app} company={company} />
+        <Heading app={app} company={company}>
+          <span className="shrink-0 border-3 border-(--g-ink) bg-white px-2 py-1 max-sm:hidden"><Stars value={app.interest} size="md" className="align-middle" /></span>
+        </Heading>
         <div className="flex flex-1 flex-col gap-4 p-4 @xl:px-6">
           {notice && <p role="status" className="flex items-center gap-3 border-3 border-(--g-orange) bg-white p-3 text-sm"><PixelIcon id="folder" className="size-7 shrink-0" /> {notice}</p>}
           <Track app={app} events={events} />
@@ -57,7 +60,8 @@ export function Dossier({ app, company, notice, onApply, onSheet }: DossierProps
   );
 }
 
-function Heading({ app, company }: { app: Application; company: Company }) {
+/** Bandeau aux couleurs de l'entreprise : son blason et le poste ; `children` : à droite. */
+export function Heading({ app, company, children }: { app: Application; company: Company; children?: ReactNode }) {
   const accent = accentOf(company);
   return (
     <header className="flex shrink-0 items-center gap-4 border-b-4 border-(--g-ink) px-4 py-3 @xl:px-6" style={{ background: css(accent), color: css(inkOn(accent)) }}>
@@ -66,7 +70,7 @@ function Heading({ app, company }: { app: Application; company: Company }) {
         <p className="truncate font-display text-xl leading-tight font-bold">{app.company}</p>
         <h3 className="line-clamp-2 font-display text-[1.75rem] leading-tight font-bold">{app.position || t('Poste non précisé')}</h3>
       </div>
-      <span className="shrink-0 border-3 border-(--g-ink) bg-white px-2 py-1 max-sm:hidden"><Stars value={app.interest} size="md" className="align-middle" /></span>
+      {children}
     </header>
   );
 }

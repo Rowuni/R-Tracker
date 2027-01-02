@@ -72,7 +72,7 @@ const counselor: Talk = (context) => {
   const { applications, waiting, ready } = context;
   return {
     name: t('Olive, conseillère'),
-    lines: [counselWords(context)],
+    lines: [counselWords(context), ...(waiting > 1 ? [t('Un coup de vent en a dispersé quelques-unes en ville. Regardez les panneaux, les jardins, le sable… et le ciel, la nuit.')] : [])],
     choices: [
       { label: t('Chercher à la main'), do: { panel: 'browser' } },
       ...(waiting > 0 ? [{ label: t('Trier les offres'), do: { panel: 'triage' as const } }] : []),

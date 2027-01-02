@@ -18,7 +18,7 @@ interface Hidden {
 }
 
 export interface Find extends Point {
-  icon: 'grapes' | 'duckling';
+  icon: 'grapes' | 'duckling' | 'triage';
 }
 
 /** Les raisins et les canetons cachés en ville. */
@@ -133,11 +133,6 @@ export class Finds {
   get finds(): Find[] {
     const at = (icon: Find['icon'], { x, z }: Point): Find => ({ icon, x, z });
     return [...[...this.ducklings.values()].map((a) => at('duckling', a.root.position)), ...[...this.grapes.values()].map((o) => at('grapes', o.position))];
-  }
-
-  /** La trouvaille la plus proche, pour le flair du renard. */
-  nearestFind(x: number, z: number): Point | null {
-    return this.finds.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? null;
   }
 
   update(dt: number, time: number): void {

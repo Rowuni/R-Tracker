@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from 'react';
+import { normalizeText } from '@shared/text';
 import { t } from '@/lib/i18n';
 import type { Engine } from '../../engine';
 import { purse, type Save } from '../../save';
@@ -6,10 +7,12 @@ import type { NpcId } from '../../world/zone';
 import { signOf } from '../device';
 import { dialogueFor, receptionDialogue, type Choice, type Dialogue } from '../dialogues';
 import { DialogueBox } from '../hud';
+import { OfferPanel } from '../offer';
 import { BusPanel, Shop, Trophies, Wardrobe } from '../panels';
 import { ReportPanel } from '../report';
-import { PANEL_NAMES, TOWN } from '../texts';
+import { OFFER_TITLES, PANEL_NAMES, TOWN } from '../texts';
 import { Panel } from '../window';
+import { ScentWheel } from '../scent-wheel';
 import type { Layer } from './layers';
 import type { CityState } from './moves';
 import { PauseMenu } from './pause-menu';
@@ -66,6 +69,21 @@ export function CityOverlay({ layer, city, moves, engine, tour, onQuit }: Overla
       };
       return side(t('Prochain départ'), <BusPanel from={layer.stop} open={engine.open} onGo={go} onMap={() => layers.reset({ kind: 'map' })} />);
     }
+    case 'offer': {
+      const app = data.applications.find(({ id }) => id === layer.id);
+      const company = app && data.companyOf(normalizeText(app.company) || app.company);
+      if (!app || !company) return null;
+      const sorted = (kept: boolean) => {
+        engine.count('offers');
+        if (kept) engine.celebrate('small');
+      };
+      return (
+        <Panel title={OFFER_TITLES[layer.found]} onClose={layers.pop}>
+          <OfferPanel app={app} company={company} onApply={moves.apply} onSheet={moves.openSheet} onSorted={sorted} onClose={layers.pop} />
+        </Panel>
+      );
+    }
+    case 'wheel': return <ScentWheel scent={save.scent} keys={save.keys} onPick={moves.setScent} onClose={layers.pop} />;
     case 'report': return <Panel title={t('Signaler un bug')} onClose={layers.pop}><ReportPanel details={technical(engine, save)} /></Panel>;
     case 'menu':
       return (

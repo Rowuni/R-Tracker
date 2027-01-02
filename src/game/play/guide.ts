@@ -1,8 +1,10 @@
 import { pace, type Point } from '../core/nav';
 import { Trail } from '../core/trail';
 import type { Target } from '../quests';
+import type { Scent } from '../save';
 import { MARKET_STOP } from '../world/hub/plaza';
 import { PORT_STOP, WATER_LEVEL } from '../world/layout';
+import type { Find } from '../world/town/finds';
 import type { Fox } from './fox';
 import type { Scenery } from './scenery';
 
@@ -12,7 +14,9 @@ const THINK = 3;
 const PROLONG = 45;
 /** Mètres entre deux bouffées d'odeur. */
 const SCENT_STEP = 1.3;
-const [GOLD, AMBER, VIOLET] = [0xffc531, 0xff9a3d, 0xb28dff];
+const [GOLD, AMBER] = [0xffc531, 0xff9a3d];
+/** Couleur de la piste, selon ce qu'elle trouve. */
+const TRAILS: Readonly<Record<Find['icon'], number>> = { triage: GOLD, grapes: 0xb28dff, duckling: 0x7fd4ff };
 
 interface Whiff {
   x: number;
@@ -25,6 +29,8 @@ interface Whiff {
 /** Montre le chemin : la traînée jaune vers une destination, et la piste du flair. */
 export class Guide {
   target: Target | null = null;
+  /** Ce que cherche le flair. */
+  scentFor: Scent = 'all';
   readonly line = new Trail();
   private readonly fox: Fox;
   private readonly scenery: Scenery;
@@ -34,7 +40,7 @@ export class Guide {
   /** Étape du trajet en cours de recherche. */
   private seek: { from: Point; to: Point; extend: boolean } | null = null;
   private legEnd: Point | null = null;
-  private nose: { from: Point; goal: Point } | null = null;
+  private nose: { from: Point; goal: Point; color: number } | null = null;
   private readonly scent: Whiff[] = [];
 
   constructor(fox: Fox, scenery: Scenery) {
@@ -93,7 +99,7 @@ export class Guide {
     }
   }
 
-  /** Piste du renard : vers le but choisi, sinon vers la trouvaille la plus proche. */
+  /** Piste du renard : vers ce qu'on lui demande de flairer, sinon vers le but choisi, sinon vers la trouvaille la plus proche. */
   sniff(): void {
     const { fox, scenery: { audio, room, zone, time } } = this;
     // En vol, cette touche fait descendre.
@@ -106,8 +112,11 @@ export class Guide {
     }
     const { town } = this.scenery;
     const { x, z } = fox.position;
-    const goal = this.goal ?? town.nearestFind(x, z);
-    if (goal) this.nose = { from: { x, z }, goal: town.leg({ x, z }, { x: goal.x, z: goal.z }, 'nose') };
+    const aim = this.scentFor === 'all' ? this.goal : null;
+    const find = aim ? null : town.nearestFind(x, z, this.scentFor);
+    const goal = aim ?? find;
+    if (goal) this.nose = { from: { x, z }, goal: town.leg({ x, z }, { x: goal.x, z: goal.z }, 'nose'), color: find ? TRAILS[find.icon] : AMBER };
+    else this.scenery.events.onLost(this.scentFor);
   }
 
   /** Le flair cherche son chemin sur plusieurs images, puis la piste s'allume. */
@@ -121,7 +130,7 @@ export class Guide {
     if (!path) return;
     const { y } = this.fox.position;
     pace(path, SCENT_STEP, 20).forEach((p, i) => {
-      this.scent.push({ x: p.x, y: Math.max(town.ground(p.x, p.z), WATER_LEVEL, y - 1) + 0.55, z: p.z, at: time + 0.35 + i * 0.05, color: this.target ? AMBER : VIOLET });
+      this.scent.push({ x: p.x, y: Math.max(town.ground(p.x, p.z), WATER_LEVEL, y - 1) + 0.55, z: p.z, at: time + 0.35 + i * 0.05, color: nose.color });
     });
   }
 

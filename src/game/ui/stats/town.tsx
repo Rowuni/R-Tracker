@@ -48,6 +48,7 @@ export function TownStats({ save, data: { companies, progress, search } }: TownS
         <Bars label={t('Distance parcourue')} bars={WAYS.map(([id, icon, label]) => ({ key: id, icon, label, size: tally[id], value: distance(tally[id]) }))} />
       </Card>
       <Figures figures={[
+        { icon: 'triage', label: t('Offres trouvées en ville'), value: count(tally.offers) },
         { icon: 'cafe', label: t('Séries au café'), value: count(save.trained) },
         { icon: 'bus', label: t('Trajets en bus'), value: count(tally.buses) },
         { icon: 'jump', label: t('Sauts'), value: count(tally.jumps) },

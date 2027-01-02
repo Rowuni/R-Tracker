@@ -1,5 +1,5 @@
 /** Ce que le jeu compte au fil des parties : des mètres, des fois, et des secondes. */
-const TALLIES = ['walked', 'swum', 'flown', 'cycled', 'driven', 'jumps', 'bushes', 'buses', 'rockets', 'naps', 'seconds'] as const;
+const TALLIES = ['walked', 'swum', 'flown', 'cycled', 'driven', 'jumps', 'bushes', 'buses', 'rockets', 'naps', 'offers', 'seconds'] as const;
 export type TallyId = (typeof TALLIES)[number];
 export type Tally = Readonly<Record<TallyId, number>>;
 

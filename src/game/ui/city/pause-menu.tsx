@@ -1,9 +1,9 @@
 import { Box, Bug, Eye, House, LogOut, Play } from 'lucide-react';
 import { Switch } from '@/components/ui/misc';
 import { t } from '@/lib/i18n';
-import { TIME_MODES, type Save, type TimeMode } from '../../save';
+import { SCENTS, TIME_MODES, type Save, type Scent, type TimeMode } from '../../save';
 import { Controls } from '../controls';
-import { TIME_LABELS } from '../texts';
+import { SCENTS as SCENT_LABELS, TIME_LABELS } from '../texts';
 
 interface PauseMenuProps {
   save: Save;
@@ -30,6 +30,12 @@ export function PauseMenu({ save, onChange, onView, onResume, onHome, onQuit, on
           {t('Heure de la ville')}
           <select className="g-input mt-1" value={save.time} onChange={(e) => onChange({ time: e.target.value as TimeMode })}>
             {TIME_MODES.map((mode) => <option key={mode} value={mode}>{TIME_LABELS[mode]}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          {t('Ce que cherche le flair')}
+          <select className="g-input mt-1" value={save.scent} onChange={(e) => onChange({ scent: e.target.value as Scent })}>
+            {SCENTS.map((scent) => <option key={scent} value={scent}>{SCENT_LABELS[scent].name}</option>)}
           </select>
         </label>
         <Switch checked={save.sound} onChange={(sound) => onChange({ sound })} label={t('Bruitages')} />

@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n';
+import type { OfferKind } from '../../offers';
 import type { View } from '../../play/types';
 import type { StopId } from '../../world/buses';
 import type { NpcId, PanelId } from '../../world/zone';
@@ -14,7 +15,9 @@ export type Layer =
   | { kind: 'talk'; npc: NpcId; spot: string }
   | { kind: 'reception'; company: string; spot: string }
   | { kind: 'bus'; stop: StopId }
-  | { kind: 'post' | 'ready' | 'wardrobe' | 'trophies' | 'training' | 'stats' | 'map' | 'menu' | 'intro' | 'outro' | 'shop' | 'report' };
+  /** Une offre à trier ; `found` : ce qui la portait. */
+  | { kind: 'offer'; id: string; found: OfferKind }
+  | { kind: 'post' | 'ready' | 'wardrobe' | 'trophies' | 'training' | 'stats' | 'map' | 'menu' | 'intro' | 'outro' | 'shop' | 'report' | 'wheel' };
 
 /** Ceux qui s'affichent dans le décor ; les autres passent par-dessus. */
 const PAGE_KINDS: ReadonlySet<Layer['kind']> = new Set(['app', 'browser', 'company', 'post', 'ready', 'training', 'stats', 'map']);

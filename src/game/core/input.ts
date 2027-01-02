@@ -2,7 +2,7 @@ import { isTypingTarget } from '@/hooks/use-hotkeys';
 import { KEY_ACTIONS, type KeyAction, type Keys } from './keys';
 import { PAD_BUTTONS, PAD_TWINS } from './pad';
 
-export type Command = 'interact' | 'jump' | 'map' | 'menu' | 'view' | 'turn' | 'sniff' | 'rocket' | 'new' | 'console';
+export type Command = 'interact' | 'jump' | 'map' | 'menu' | 'view' | 'turn' | 'sniff' | 'scent' | 'wheel' | 'rocket' | 'new' | 'console';
 
 type Move = 'forward' | 'back' | 'left' | 'right';
 const MOVES: Readonly<Record<Move, readonly [number, number]>> = { forward: [0, 1], back: [0, -1], left: [-1, 0], right: [1, 0] };
@@ -20,6 +20,8 @@ const BUTTONS: ReadonlyMap<number, Command> = new Map([
 export type PadKey = 'confirm' | 'back' | 'previous' | 'next';
 const PAD_KEYS: Readonly<Record<number, PadKey>> = { 0: 'confirm', 1: 'back', 9: 'back', 12: 'previous', 14: 'previous', 13: 'next', 15: 'next' };
 
+/** Touche du flair tenue plus longtemps, en millisecondes : elle ouvre la roue au lieu de passer au choix suivant. */
+const HOLD = 260;
 const DEAD_ZONE = 0.18;
 /** Stick assez poussé pour dire que l'on joue à la manette : au repos, un vieux stick dérive. */
 const USED = 0.35;
@@ -40,6 +42,7 @@ export class Input {
   private readonly onTap: (x: number, y: number) => void;
   private readonly onPad: (key: PadKey) => void;
   private readonly onPadUsed: (id: string) => void;
+  private holding: ReturnType<typeof setTimeout> | null = null;
   private drag: { id: number; x: number; y: number; moved: number; time: number } | null = null;
   private bound: Keys | null = null;
   private readonly abort = new AbortController();
@@ -54,8 +57,11 @@ export class Input {
     this.onTap = onTap;
     const { signal } = this.abort;
     window.addEventListener('keydown', this.keyDown, { signal });
-    window.addEventListener('keyup', (e) => this.held.delete(e.code), { signal });
-    window.addEventListener('blur', () => this.held.clear(), { signal });
+    window.addEventListener('keyup', (e) => {
+      if (this.held.get(e.code) === 'scent') this.letGo();
+      this.held.delete(e.code);
+    }, { signal });
+    window.addEventListener('blur', () => this.release(), { signal });
     element.addEventListener('pointerdown', this.pointerDown, { signal });
     element.addEventListener('pointermove', this.pointerMove, { signal });
     element.addEventListener('pointerup', this.pointerUp, { signal });
@@ -82,7 +88,7 @@ export class Input {
     return this.enabled && ([...this.held.values()].includes('run') || this.pressed.has(PAD_BUTTONS.jump));
   }
 
-  holds(action: Exclude<Command, 'menu' | 'console'>): boolean {
+  holds(action: Exclude<Command, 'menu' | 'console' | 'wheel'>): boolean {
     return this.enabled && ([...this.held.values()].includes(action) || this.pressed.has(PAD_BUTTONS[action]));
   }
 
@@ -96,8 +102,33 @@ export class Input {
     if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return;
     e.preventDefault();
     if (action !== 'menu' && action !== 'console') this.held.set(e.code, action);
-    if (!isMove(action) && action !== 'run' && !e.repeat) this.onCommand(action);
+    if (!isMove(action) && action !== 'run' && !e.repeat) this.press(action);
   };
+
+  /** Une commande, tout de suite ; pour le flair, il faut savoir si l'on tient la touche. */
+  private press(command: Command): void {
+    if (command !== 'scent') {
+      this.onCommand(command);
+      return;
+    }
+    this.forget();
+    this.holding = setTimeout(() => {
+      this.holding = null;
+      if (this.enabled) this.onCommand('wheel');
+    }, HOLD);
+  }
+
+  /** Touche du flair relâchée avant l'ouverture de la roue. */
+  private letGo(): void {
+    if (!this.holding) return;
+    this.forget();
+    if (this.enabled) this.onCommand('scent');
+  }
+
+  private forget(): void {
+    if (this.holding) clearTimeout(this.holding);
+    this.holding = null;
+  }
 
   private readonly pointerDown = (e: PointerEvent): void => {
     if (!this.enabled) return;
@@ -135,12 +166,12 @@ export class Input {
     pad?.buttons.forEach((button, i) => {
       const fresh = button.pressed && !this.pressed.has(i);
       if (button.pressed) this.pressed.add(i);
-      else this.pressed.delete(i);
+      else if (this.pressed.delete(i) && BUTTONS.get(i) === 'scent') this.letGo();
       if (!fresh) return;
       this.onPadUsed(pad.id);
       const command = BUTTONS.get(i);
       if (!this.enabled && PAD_KEYS[i]) this.onPad(PAD_KEYS[i]);
-      else if (this.enabled && command) this.onCommand(command);
+      else if (this.enabled && command) this.press(command);
     });
     if (!this.enabled) {
       this.held.clear();
@@ -174,10 +205,12 @@ export class Input {
   }
 
   release(): void {
+    this.forget();
     this.held.clear();
   }
 
   dispose(): void {
+    this.forget();
     this.abort.abort();
   }
 }
