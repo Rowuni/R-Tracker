@@ -2,6 +2,7 @@ import { pluralize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import type { Company } from '../companies';
 import type { IconId } from '../core/bitmap';
+import type { Quality } from '../core/pace';
 import type { CoatId, HatId, ScarfId } from '../models/characters';
 import type { ServiceId } from '../models/services';
 import type { Quest, Target } from '../quests';
@@ -151,6 +152,12 @@ export function hatRule(id: HatId): string {
   if ('ware' in rule) return t('{0} grappes au marché', WARES.find((ware) => ware.id === rule.ware)?.price ?? 0);
   return t('Les {0} canetons retrouvés', rule.ducklings);
 }
+
+export const QUALITY_LABELS: Readonly<Record<Quality, string>> = {
+  auto: t('Automatique'),
+  sharp: t('Qualité'),
+  smooth: t('Performance'),
+};
 
 export const TIME_LABELS: Readonly<Record<TimeMode, string>> = {
   cycle: t('Le temps passe'),

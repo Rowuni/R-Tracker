@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DEFAULT_KEYS, validKeys } from './core/keys';
+import { QUALITIES } from './core/pace';
 import { CARS } from './models/cars';
 import { COATS, HATS, SCARVES, type CoatId, type HatId, type ScarfId } from './models/characters';
 import { QUEST_IDS } from './quests';
@@ -36,6 +37,9 @@ const saveSchema = z.object({
   sound: z.boolean().catch(true),
   music: z.boolean().catch(true),
   shadows: z.boolean().catch(true),
+  quality: z.enum(QUALITIES).catch('auto'),
+  /** Vitesse de la caméra : 1, celle d'origine. */
+  turning: z.number().min(0.4).max(1.6).catch(1),
   met: z.boolean().catch(false),
   /** Le sage de l'étang a offert sa mandarine. */
   gift: z.boolean().catch(false),
@@ -87,7 +91,8 @@ export function parseSave(raw: string | null): Save {
 /** Pendant l'essai d'une base de la console, la vraie partie est mise de côté : celle-ci ne s'enregistre pas. */
 let trial: Save | null = null;
 export function startTrial(): void {
-  trial = { ...parseSave(null), met: true, keys: loadSave().keys };
+  const { keys, quality, turning } = loadSave();
+  trial = { ...parseSave(null), met: true, keys, quality, turning };
 }
 export function endTrial(): void {
   trial = null;
@@ -123,8 +128,8 @@ function storeSave(save: Save): void {
 
 /** Recommence la partie : tenues, raisins et canetons. Les réglages et les adresses des entreprises restent. */
 export function restartSave(): Save {
-  const { lots, sizes, keys, sound, music, shadows, minimap, view } = loadSave();
-  const save = { ...parseSave(null), lots, sizes, keys, sound, music, shadows, minimap, view };
+  const { lots, sizes, keys, sound, music, shadows, quality, turning, minimap, view } = loadSave();
+  const save = { ...parseSave(null), lots, sizes, keys, sound, music, shadows, quality, turning, minimap, view };
   storeSave(save);
   return save;
 }

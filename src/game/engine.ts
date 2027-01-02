@@ -5,6 +5,7 @@ import { ColliderView, FrameClock } from './core/debug';
 import type { Turbo } from './core/drive';
 import { Effects } from './core/effects';
 import { Input, type Command } from './core/input';
+import { Pace } from './core/pace';
 import { spread, type Job } from './core/job';
 import type { Point } from './core/nav';
 import { positionOf } from './core/shot';
@@ -83,7 +84,8 @@ export class Engine {
   /** Rue affichée, et prochain moment où la relire. */
   private street: string | null = null;
   private streetAt = -Infinity;
-  private frames = { since: 0, count: 0, ratio: 1 };
+  private readonly pace = new Pace();
+  private drawings = 0;
 
   constructor(container: HTMLElement, { save, day, data, events }: EngineOptions) {
     this.container = container;
@@ -277,7 +279,10 @@ export class Engine {
     this.fox.wear(outfit);
   }
 
-  configure({ sound, music, shadows, time, keys, owned }: Pick<Save, 'sound' | 'music' | 'shadows' | 'time' | 'keys' | 'owned'>): void {
+  configure({ sound, music, shadows, quality, turning, time, keys, owned }: Pick<Save, 'sound' | 'music' | 'shadows' | 'quality' | 'turning' | 'time' | 'keys' | 'owned'>): void {
+    this.pace.choose(quality);
+    this.lighten();
+    this.rig.turning = turning;
     this.input.bind(keys);
     this.walking.boots = owned.includes('boots');
     this.audio.configure({ sound, music });
@@ -476,7 +481,10 @@ export class Engine {
 
   /** Dessine tout une fois, hors champ compris : la carte graphique a tout avant que l'on joue. */
   private async warm(): Promise<void> {
-    const { scene, renderer, town, rig: { camera, shot } } = this;
+    const { scene, renderer, town, scenery: { kit }, rig: { camera, shot } } = this;
+    const samples = kit.samples();
+    samples.position.copy(camera.position);
+    scene.add(samples);
     town.ghosts(true);
     // Tout ce qui est bâti, même derrière la caméra.
     town.frame(camera, this.player, shot.yaw, true);
@@ -494,6 +502,7 @@ export class Engine {
     if (!this.disposed) renderer.render(scene, camera);
     hidden.forEach((mesh) => { mesh.frustumCulled = true; });
     town.ghosts(false);
+    scene.remove(samples);
   }
 
   private play(): void {
@@ -652,34 +661,33 @@ export class Engine {
     this.curtain.step(now);
     // Une page est ouverte : 30 images par seconde suffisent au décor.
     if (this.reader.shown === 1 && !this.curtain.closed && now - this.drawn < 30) return;
-    if (this.drawn > 0) this.clock.add(now - this.drawn);
+    const spent = this.drawn > 0 ? now - this.drawn : 0;
+    if (spent > 0) this.clock.add(spent);
     this.drawn = now;
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.update(dt);
+    if (this.drawings++ % this.pace.load.shadows === 0) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.rig.camera);
     this.reader.render(this.renderer);
-    this.adapt(now);
+    this.adapt(spent);
   };
 
-  /** Ordinateur trop lent : moins de pixels plutôt que des saccades. */
-  private adapt(now: number): void {
-    const { frames } = this;
-    frames.count++;
-    if (this.reader.shown > 0) {
-      frames.since = now;
-      frames.count = 0;
-      return;
-    }
-    if (now - frames.since < 3000) return;
-    const fps = (frames.count * 1000) / (now - frames.since);
-    if (frames.since > 0 && fps < 38 && frames.ratio > 0.55 && !document.hidden) {
-      frames.ratio *= 0.8;
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * frames.ratio);
-      this.resize();
-    }
-    frames.since = now;
-    frames.count = 0;
+  /** Ordinateur trop lent : une image plus légère plutôt que des saccades. */
+  private adapt(ms: number): void {
+    if (this.reader.shown > 0 || this.curtain.closed || document.hidden) this.pace.skip();
+    else if (this.pace.add(ms)) this.lighten();
+  }
+
+  /** Applique la qualité choisie : netteté, et fréquence des ombres. */
+  private lighten(): void {
+    const { renderer, pace: { load } } = this;
+    renderer.shadowMap.autoUpdate = load.shadows === 1;
+    renderer.shadowMap.needsUpdate = true;
+    const ratio = Math.min(window.devicePixelRatio, 2) * load.ratio;
+    if (renderer.getPixelRatio() === ratio) return;
+    renderer.setPixelRatio(ratio);
+    this.resize();
   }
 
   private update(dt: number): void {

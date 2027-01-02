@@ -217,6 +217,24 @@ test('prend le bus à un abri, de la Grand-place à la plage', async ({ page }) 
   }), { timeout: 20_000 }).toBe(true);
 });
 
+test('règle la qualité de l’image et la vitesse de la caméra dans le menu Pause', async ({ page }) => {
+  await page.goto('/jeu');
+  await ready(page);
+  const applied = () => canvasOf(page).evaluate((canvas) => {
+    const { renderer, rig } = (canvas as unknown as { engine: { renderer: { getPixelRatio: () => number; shadowMap: { autoUpdate: boolean } }; rig: { turning: number } } }).engine;
+    return { ratio: renderer.getPixelRatio() / Math.min(window.devicePixelRatio, 2), everyFrame: renderer.shadowMap.autoUpdate, turning: rig.turning };
+  });
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Qualité de l’image').selectOption({ label: 'Performance' });
+  await page.getByLabel('Vitesse de la caméra').fill('60');
+  await expect.poll(applied).toEqual({ ratio: 0.75, everyFrame: false, turning: 0.6 });
+  await page.getByLabel('Qualité de l’image').selectOption({ label: 'Qualité' });
+  await expect.poll(applied).toEqual({ ratio: 1, everyFrame: true, turning: 0.6 });
+  await page.reload();
+  await ready(page);
+  await expect.poll(applied).toEqual({ ratio: 1, everyFrame: true, turning: 0.6 });
+});
+
 test('visite l’île d’essai depuis la console, puis retrouve ses données', async ({ page, request }) => {
   await createApplication(request, { company: 'Globex', position: 'Stage Data' });
   await page.goto('/jeu');

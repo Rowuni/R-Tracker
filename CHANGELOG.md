@@ -29,6 +29,7 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
   - des voitures, avec un turbo, et des vélos que l'on peut conduire. Le garage en garde un d'une partie à l'autre ;
   - sept sortes d'espaces verts, du petit lac au verger, là où aucune entreprise n'est encore installée, et de grands lacs au milieu des pâtés de maisons ;
   - des grappes de raisin à ramasser, puis à échanger au marché contre des écharpes, des pelages, des bottes de course ou des fusées ;
+  - une image qui s'adapte à l'ordinateur : si le jeu ralentit, il s'allège un moment, puis retrouve toute sa netteté. La qualité de l'image et la vitesse de la caméra se règlent dans le menu Pause ;
   - touches du clavier modifiables, et bouton **Signaler un bug** dans le menu Pause, avec ou sans compte GitHub.
 
 ### Corrigé
