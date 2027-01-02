@@ -117,6 +117,7 @@ async function pagesOf(document: Pdfjs.PDFDocumentProxy, ops: typeof Pdfjs.OPS):
         const sheet = pages[page];
         return [page, ...[x / sheet.width, 1 - (y + height * 0.85) / sheet.height, width / sheet.width, (height * 1.15) / sheet.height].map(rounded)] as CvBox;
       }),
+      measured: pages.every((_, index) => looks[index]?.measured ?? false),
       hidden: indexesOf(lines, (line) => line.tone === 'hidden'),
       faint: indexesOf(lines, (line) => line.tone === 'faint'),
       grid: indexesOf(lines, (line) => line.grid),

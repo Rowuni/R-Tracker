@@ -18,7 +18,7 @@ const WORD: CvInput = { ...CV, fileName: 'autre.docx', pages: null, preview: [] 
 const { preview: _preview, ...CONTENT } = CV;
 const LAYOUT: CvLayout = {
   pages: [{ width: 595, height: 842, dark: false, image: 0, fill: 0.5 }], boxes: [[0, 0.1, 0.1, 0.3, 0.02], [0, 0.1, 0.15, 0.2, 0.02]],
-  hidden: [1], faint: [], grid: [], columnStart: null, smallText: false, tightMargins: false, headerContact: false,
+  measured: true, hidden: [1], faint: [], grid: [], columnStart: null, smallText: false, tightMargins: false, headerContact: false,
 };
 const BACKED_UP = { ...CV, id: 'cv-1', importedAt: NOW.toISOString(), dismissed: [] };
 
@@ -162,31 +162,7 @@ describe('CV et sauvegardes', () => {
   });
 });
 
-describe('passage d’un CV unique à plusieurs', () => {
-  const migrated = (stored: string) => {
-    const dir = mkdtempSync(join(tmpdir(), 'r-tracker-cv-'));
-    const file = join(dir, 'suivi.db');
-    try {
-      const old = openDatabase(file);
-      old.exec('DROP TABLE cvs; PRAGMA user_version = 7;');
-      old.prepare("INSERT INTO settings (key, value) VALUES ('cv', ?)").run(stored);
-      old.close();
-      const db = openDatabase(file);
-      const cvs = createServices({ db }).cvs.exportAll();
-      const left = db.prepare("SELECT COUNT(*) AS n FROM settings WHERE key = 'cv'").get() as { n: number };
-      db.close();
-      return { cvs, left: left.n };
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  };
-
-  it('reprend le CV gardé dans les réglages, qui n’en contiennent plus', () => {
-    const { cvs, left } = migrated(JSON.stringify({ ...CONTENT, importedAt: NOW.toISOString() }));
-    expect(cvs).toEqual([{ ...CONTENT, id: expect.any(String), importedAt: NOW.toISOString(), preview: [], dismissed: [] }]);
-    expect(left).toBe(0);
-  });
-
+describe('base de données', () => {
   it('ajoute les mesures à une base qui avait déjà plusieurs CV', () => {
     const dir = mkdtempSync(join(tmpdir(), 'r-tracker-cv-'));
     const file = join(dir, 'suivi.db');
@@ -200,9 +176,5 @@ describe('passage d’un CV unique à plusieurs', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
-
-  it.each(['null', '{"fileName":"cv.pdf"}', 'abîmé'])('ignore %s sans empêcher le démarrage', (stored) => {
-    expect(migrated(stored)).toEqual({ cvs: [], left: 0 });
   });
 });

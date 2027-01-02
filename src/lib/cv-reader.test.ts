@@ -12,7 +12,7 @@ const RIGHT = ['Expériences', 'Stage data analyst, Verdanta, avril 2026', 'Tabl
 describe('lecture d’un CV', () => {
   it('lit un PDF en deux colonnes, dans l’ordre', async () => {
     const cv = await readCv(fileOf('CV.pdf', makePdf([[...column(40, 740, LEFT), ...column(260, 740, RIGHT), [40, 790, 'Camille Exemple']]])), load);
-    expect(cv).toEqual({ fileName: 'CV.pdf', pages: 1, columns: true, preview: [], text: ['Camille Exemple', ...LEFT, ...RIGHT].join('\n'), layout: expect.objectContaining({ columnStart: 8, hidden: [], smallText: false, tightMargins: false }) });
+    expect(cv).toEqual({ fileName: 'CV.pdf', pages: 1, columns: true, preview: [], text: ['Camille Exemple', ...LEFT, ...RIGHT].join('\n'), layout: expect.objectContaining({ columnStart: 8, measured: false, hidden: [], smallText: false, tightMargins: false }) });
     expect(cv.layout?.pages).toEqual([expect.objectContaining({ width: 595, height: 842 })]);
     expect(cv.layout?.boxes).toHaveLength(14);
     const [page, x, y] = cv.layout!.boxes[0];
@@ -26,7 +26,7 @@ describe('lecture d’un CV', () => {
 
   it('lit un document Word', async () => {
     const cv = await readCv(fileOf('cv.docx', makeDocx([...LEFT, ...RIGHT].map(paragraph).join(''))));
-    expect(cv).toEqual({ fileName: 'cv.docx', pages: null, columns: false, preview: [], text: [...LEFT, ...RIGHT].join('\n'), layout: expect.objectContaining({ hidden: [], headerContact: false }) });
+    expect(cv).toEqual({ fileName: 'cv.docx', pages: null, columns: false, preview: [], text: [...LEFT, ...RIGHT].join('\n'), layout: expect.objectContaining({ measured: true, hidden: [], headerContact: false }) });
   });
 
   it.each([

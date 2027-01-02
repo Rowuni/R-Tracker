@@ -28,6 +28,8 @@ export const cvLayoutSchema = z.object({
   })).max(MAX_CV_PAGES),
   /** Vide pour un document Word. */
   boxes: z.array(boxSchema).max(MAX_LINES),
+  /** Chaque texte a été regardé sur sa page dessinée, ou dans le document Word. Sinon, rien ne dit qu'aucun n'est caché. */
+  measured: z.boolean().default(false),
   /** Lignes lues par une machine, mais invisibles. */
   hidden: lineList,
   /** Lignes trop pâles. */

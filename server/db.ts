@@ -94,12 +94,6 @@ function createCvs(db: Db): void {
     preview TEXT NOT NULL DEFAULT '[]',
     imported_at TEXT NOT NULL
   )`);
-  // Une version d'essai gardait un seul CV dans les réglages.
-  db.exec(`INSERT OR IGNORE INTO cvs (id, file_name, pages, in_columns, text, imported_at)
-    SELECT lower(hex(randomblob(16))), json_extract(value, '$.fileName'), json_extract(value, '$.pages'), json_extract(value, '$.columns'),
-      json_extract(value, '$.text'), json_extract(value, '$.importedAt')
-    FROM settings WHERE key = 'cv' AND json_valid(value) AND json_type(value) = 'object';
-    DELETE FROM settings WHERE key = 'cv';`);
 }
 
 /** Une colonne supprimée par l'utilisateur reste archivée. */

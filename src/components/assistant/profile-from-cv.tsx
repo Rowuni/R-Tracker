@@ -6,11 +6,13 @@ import type { CvContent } from '@shared/cv/model';
 import { proposeProfile, type Proposal, type ProposalField } from '@shared/cv/proposals';
 import { PROFILE_LIST_LIMITS, type SearchProfile } from '@shared/profile';
 import { useShownCv } from '@/hooks/use-shown-cv';
+import { errorMessage } from '@/lib/api';
 import { LANG, t } from '@/lib/i18n';
 import { CRITERION_LABELS } from '@/lib/labels';
 import { CvPicker } from '../cv/cv-picker';
 import { Button, buttonClasses } from '../ui/button';
 import { Modal } from '../ui/dialog';
+import { PageLoader } from '../ui/misc';
 
 const FIELD_LABELS: Readonly<Record<ProposalField, string>> = {
   roles: t('Métier recherché'),
@@ -88,7 +90,7 @@ interface ProfileFromCvProps {
 
 /** Reprend dans le formulaire ce qu'un CV importé dit déjà. */
 export function ProfileFromCv({ profile, patch }: ProfileFromCvProps) {
-  const { cvs, cv, setShown } = useShownCv();
+  const { cvs, cv, isLoading, error, setShown } = useShownCv();
   const [open, setOpen] = useState(false);
   // « Annuler » s'applique au profil tel qu'il est alors, pas tel qu'il était à l'ouverture.
   const latest = useRef(patch);
@@ -117,6 +119,8 @@ export function ProfileFromCv({ profile, patch }: ProfileFromCvProps) {
               <Proposals key={cv.id} cv={cv} profile={profile} onApply={apply} />
             </>
           )
+          : error ? <p role="alert" className="text-sm text-fg">{errorMessage(error)}</p>
+          : isLoading ? <PageLoader />
           : (
             <div className="flex flex-col items-start gap-4 text-sm text-muted">
               <p>{t('Importez d’abord un CV : son métier, son parcours, ses langues et sa ville pourront être repris ici.')}</p>

@@ -3,14 +3,14 @@ import { DEFAULT_PROFILE, type SearchProfile } from '../profile';
 import { withoutContact } from './contact';
 import { documentLayout, documentText } from './docx';
 import { pageText, type TextItem } from './layout';
-import { cleanText, type CvContent, type CvLayout } from './model';
+import { cleanText, cvLayoutSchema, type CvContent, type CvLayout } from './model';
 import { isCovered, isDark, toneOf, type Pixels } from './pixels';
 import { proposeProfile } from './proposals';
 import { reviewCv } from './review';
 
 const A4 = { width: 595, height: 842, dark: false, image: 0, fill: 0.8 };
 const layoutOf = (changes: Partial<CvLayout> = {}): CvLayout => ({
-  pages: [A4], boxes: [], hidden: [], faint: [], grid: [], columnStart: null, smallText: false, tightMargins: false, headerContact: false, ...changes,
+  pages: [A4], boxes: [], measured: true, hidden: [], faint: [], grid: [], columnStart: null, smallText: false, tightMargins: false, headerContact: false, ...changes,
 });
 const GOOD = ['Camille Exemple', 'Data analyst', 'camille@example.org', '06 00 00 00 00', 'Expériences', 'Stage data, Acme, 01/2025 - 06/2025', 'Suivi de 12 tableaux', 'Formation', 'Master, 2023 - 2025', 'Compétences', Array.from({ length: 90 }, (_, i) => `notion${i}`).join(' ')];
 const cvOf = (lines: readonly string[], changes: Partial<CvContent> = {}): CvContent => ({ fileName: 'Camille Exemple.pdf', pages: 1, columns: false, text: lines.join('\n'), layout: layoutOf(), ...changes });
@@ -27,6 +27,14 @@ describe('remarques sur la page', () => {
     expect(ids(cvOf(GOOD, { layout: null }))).toEqual([]);
     expect(review(cvOf(GOOD)).strengths.map((s) => s.key)).toContain('Aucun texte caché');
     expect(review(cvOf(GOOD, { layout: null })).strengths.map((s) => s.key)).not.toContain('Aucun texte caché');
+  });
+
+  it('ne disent pas qu’aucun texte n’est caché quand une page n’a pas été dessinée', () => {
+    const strengths = (layout: CvLayout) => review(cvOf(GOOD, { layout })).strengths.map((s) => s.key);
+    expect(strengths(layoutOf({ measured: false }))).not.toContain('Aucun texte caché');
+    // Mesures gardées avant que ce soit noté.
+    const { measured: _measured, ...older } = layoutOf();
+    expect(strengths(cvLayoutSchema.parse(older))).not.toContain('Aucun texte caché');
   });
 
   it('mettent le texte caché en premier, comme grave', () => {
@@ -254,7 +262,7 @@ describe('document Word', () => {
 
   it('lit l’orientation et l’en-tête', () => {
     const layout = documentLayout('<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>', [run('camille@example.org')], []);
-    expect(layout).toMatchObject({ pages: [{ width: 841.9, height: 595.3 }], headerContact: true });
+    expect(layout).toMatchObject({ pages: [{ width: 841.9, height: 595.3 }], headerContact: true, measured: true });
     expect(documentLayout('', [], []).pages).toEqual([]);
   });
 });

@@ -32,8 +32,7 @@ export function reviewCv(cv: CvContent, profile: SearchProfile, lang: Language =
     fine('contact') && say('E-mail et téléphone trouvés'),
     fine('columns', 'grid') && say('Une seule colonne'),
     fine('length', 'short', 'two-pages') && say('Longueur adaptée'),
-    // Mesuré seulement sur une page dessinée, ou dans un document Word.
-    cv.layout !== null && fine('hidden', 'injection') && say('Aucun texte caché'),
+    cv.layout?.measured === true && fine('hidden', 'injection') && say('Aucun texte caché'),
   ].filter((strength) => strength !== false);
   return { lines, words, issues, strengths };
 }

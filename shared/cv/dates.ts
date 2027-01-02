@@ -19,10 +19,12 @@ export function withoutDates(text: string): string {
 }
 
 const MONTH_RANK: readonly RegExp[] = [/^jan/, /^f[eé]/, /^mar/, /^a[vp]r/, /^ma[iy]/, /^ju(?:in|ne?)/, /^jui?l/, /^a[ou]/, /^sep/, /^oct/, /^nov/, /^d[eé]c/];
-const ONE = String.raw`(?:(?:\d{1,2}[/.])?(\d{1,2})[/.]|(${MONTH})\.?\s+)?((?:19|20)\d{2})`;
+const ONE = String.raw`(?:(?:(\d{1,2})[/.])?(\d{1,2})[/.]|(${MONTH})\.?\s+)?((?:19|20)\d{2})`;
 const PERIOD = new RegExp(String.raw`(?<![\p{L}\d/.])${ONE}\s*(?:-|\u2013|\u2014|à|au|to)\s*${ONE}(?![\p{L}\d])`, 'giu');
 /** « 13/2024 », sauf la fin de « 12/05/2024 ». */
 const BAD_MONTH = /(?<![\d/.])(?:1[3-9]|[2-9]\d|00)[/.](?:19|20)\d{2}(?!\d)/g;
+/** « 05/28/2024 » : le mois d'abord. Une date ambiguë, « 05/06/2024 », se lit à la française, sauf si l'autre tranche. */
+const isMonthFirst = (first: string | undefined, second: string | undefined): boolean => first !== undefined && Number(first) <= 12 && Number(second) > 12;
 /** Un diplôme se prépare rarement plus de temps. */
 const MAX_YEARS_AHEAD = 8;
 
@@ -32,8 +34,9 @@ export function impossibleDates(text: string, year = new Date().getFullYear()): 
     if (number !== undefined) return Number(number);
     return name === undefined ? null : MONTH_RANK.findIndex((month) => month.test(name.toLowerCase())) + 1;
   };
-  const periods = [...text.matchAll(PERIOD)].filter(([, m1, n1, y1, m2, n2, y2]) => {
-    const [start, end] = [rank(m1, n1), rank(m2, n2)];
+  const periods = [...text.matchAll(PERIOD)].filter(([, d1, m1, n1, y1, d2, m2, n2, y2]) => {
+    const monthFirst = isMonthFirst(d1, m1) || isMonthFirst(d2, m2);
+    const [start, end] = [rank(monthFirst ? d1 ?? m1 : m1, n1), rank(monthFirst ? d2 ?? m2 : m2, n2)];
     if (Number(y2) > year + MAX_YEARS_AHEAD) return true;
     return start !== null && end !== null ? Number(y2) * 12 + end < Number(y1) * 12 + start : Number(y2) < Number(y1);
   });

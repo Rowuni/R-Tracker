@@ -12,9 +12,11 @@ export interface PlacedItem extends TextItem {
 export interface PageLook extends LookAnswer {
   /** Part de la page couverte par des images sans texte par-dessus. */
   imageShare: number;
+  /** Faux si la page n'est pas dessinée, ou si un texte est posé sur une image absente. */
+  measured: boolean;
 }
 
-const UNSEEN: PageLook = { image: null, dark: false, imageShare: 0, tones: [] };
+const UNSEEN: PageLook = { image: null, dark: false, imageShare: 0, measured: false, tones: [] };
 
 /** En pixels : environ 150 points par pouce sur une feuille A4. */
 const WIDTH = 1240;
@@ -135,7 +137,9 @@ async function lookAtPage(page: PDFPageProxy, items: readonly PlacedItem[], maxC
   const missing = images.filter((image) => image.missing);
   const places = items.map((item) => itemBox(item, sheet));
   // Un titre blanc sur une photo absente paraîtrait caché.
-  const skip = (index: number): boolean => items[index].text.trim() === '' || missing.some((image) => holds(image, places[index]));
+  const isBlank = (index: number): boolean => items[index].text.trim() === '';
+  const isUncertain = (index: number): boolean => missing.some((image) => holds(image, places[index]));
+  const skip = (index: number): boolean => isBlank(index) || isUncertain(index);
   const covers = images.filter(({ left, right, top, bottom, missing: absent }) => !absent && (right - left) * (bottom - top) < SCAN_SHARE * sheet.width * sheet.height);
   const indexes = places.flatMap((place, index) => (!skip(index) && covers.some((image) => holds(image, place)) ? [index] : []));
   const textOps = [ops.showText, ops.showSpacedText, ops.nextLineShowText, ops.nextLineSetSpacingShowText];
@@ -144,7 +148,7 @@ async function lookAtPage(page: PDFPageProxy, items: readonly PlacedItem[], maxC
     under: indexes.length > 0 ? { bare: await createImageBitmap(await drawPage(page, viewport, textOps)), indexes } : null,
     boxes: items.map((item, index) => (skip(index) ? null : { ...itemBox(item, viewport), gap: gapOf(item) * scale })),
   });
-  return look === null ? UNSEEN : { ...look, imageShare: shareOf(images, places, sheet) };
+  return look === null ? UNSEEN : { ...look, imageShare: shareOf(images, places, sheet), measured: items.every((_, index) => isBlank(index) || !isUncertain(index)) };
 }
 
 /** Dessine chaque page, en garde l'image et mesure ce qui s'y voit. Sans dessin possible, le texte reste utile seul. */

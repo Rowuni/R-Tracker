@@ -89,7 +89,7 @@ export function documentLayout(xml: string, headers: readonly string[], hidden: 
   const around = headers.map((header) => documentText(header).text).join('\n');
   return {
     pages: width > 0 && height > 0 ? [{ width: Math.min(width, 20_000), height: Math.min(height, 20_000), dark: false, image: 0, fill: 1 }] : [],
-    boxes: [], hidden, faint: [], grid: [], columnStart: null, smallText: false, tightMargins: false,
+    boxes: [], measured: true, hidden, faint: [], grid: [], columnStart: null, smallText: false, tightMargins: false,
     headerContact: hasEmail(around) || hasPhone(around),
   };
 }

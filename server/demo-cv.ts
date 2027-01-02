@@ -81,6 +81,6 @@ export function demoLayout(lang: Language): CvLayout {
   return {
     pages: [{ width: WIDTH, height: HEIGHT, dark: false, image: 0, fill: 0.75 }], columnStart,
     boxes: lines.map(({ text, x, y, size, bold }) => [0, x / WIDTH, (y - size * 0.85) / HEIGHT, (text.length * size * (bold ? 0.54 : 0.47)) / WIDTH, (size * 1.15) / HEIGHT]),
-    hidden: [], faint: [], grid: [], smallText: false, tightMargins: false, headerContact: false,
+    measured: true, hidden: [], faint: [], grid: [], smallText: false, tightMargins: false, headerContact: false,
   };
 }

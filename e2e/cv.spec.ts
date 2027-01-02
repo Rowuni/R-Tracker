@@ -200,3 +200,27 @@ test('le profil se remplit avec un CV, sans remplacer ce qui est déjà écrit',
   await page.getByRole('button', { name: 'Annuler' }).click();
   await expect.poll(profile).toMatchObject({ roles: ['Data engineer'], city: 'Lille', languages: [], background: '' });
 });
+
+test('dit que les CV n’ont pas pu être lus, au lieu d’en demander un', async ({ page }) => {
+  await page.route('**/api/cvs', (route) => route.fulfill({ status: 500, json: { success: false, error: { message: 'Lecture impossible' } } }));
+  await page.goto('/assistant?vue=profil');
+  await page.getByRole('button', { name: 'Remplir avec mon CV' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Remplir mon profil grâce au CV' });
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Importer un CV' })).toBeHidden();
+});
+
+test('une page trop longue pour être dessinée n’est pas dite sans texte caché', async ({ page }) => {
+  const long = makePdf([column(40, 740, ['Camille Exemple', 'Data analyst', 'Expériences', 'Stage data analyst, Verdanta, 04/2026 - 08/2026', 'Tableaux de bord pour 12 équipes', 'Formation', 'Master informatique, 2025 - 2027'])]);
+  const strength = page.locator('[data-group="good"]').getByText('Aucun texte caché');
+  const load = (name: string, buffer: Buffer) => page.getByLabel('Choisir un CV').setInputFiles({ name, mimeType: 'application/pdf', buffer });
+  await page.goto('/cv');
+  await load('a4.pdf', long);
+  await expect(shownCv(page)).toContainText('a4.pdf');
+  await expect(strength).toBeVisible();
+  // Même longueur de texte : les adresses du PDF restent justes.
+  await load('longue.pdf', Buffer.from(long.toString('latin1').replace('[0 0 595 842]', '[0 0 200 842]'), 'latin1'));
+  await expect(shownCv(page)).toContainText('longue.pdf');
+  await expect(page.getByText('n’a pas pu être dessinée')).toBeVisible();
+  await expect(strength).toBeHidden();
+});
