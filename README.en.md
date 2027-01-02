@@ -119,6 +119,7 @@ On an empty tracker, the **guided tour** shows about twenty fictitious applicati
 | **Statistics** | Funnel up to the offer, response time, response and interview rates by source, tag and work mode. |
 | **Several searches** | "Internship", then "Full-time": separate applications, statistics and profile. A finished search can be archived. |
 | **Application details** | Link, contact, notes, interest, deadline and history. Duplicates (same company, position and location) are flagged. |
+| **My CV** | Your CVs (PDF or Word) with what to improve, sorted by severity, and the text a machine reads in them. They can also fill in your search profile. |
 | **Calendar** | Interviews and calls to Google Calendar, Outlook or Apple Calendar, or as an `.ics` file. |
 | **Import and export** | Import Excel, OpenDocument, CSV, JSON or pasted text, reviewed by you before anything is added. Export Excel, CSV or JSON, a PDF report of your job search for France Travail (the French employment agency), plus full backups. |
 | **Notifications** | Morning summary, reminder an hour before an interview, deadlines, offers found. |
@@ -191,6 +192,7 @@ None of your data as long as you use neither an AI nor a synced folder. The week
 | If you… | What is sent |
 |---|---|
 | copy a prompt | your profile and, if the box stays checked, the tracked companies, positions and locations |
+| copy the prompt from the **My CV** page | the role, contract type, background and languages in your profile, and the text of the CV, without the emails, phone numbers, addresses and links it recognizes |
 | connect an AI over MCP | everything it reads in your tracker, notes and contacts included |
 | pick a synced folder | a copy of all your data, to the sync service |
 

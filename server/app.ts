@@ -8,6 +8,7 @@ import { appClientOnly, appWindowOnly, authenticated, errorHandler, localhostOnl
 import { rateLimit } from './rate-limit';
 import { applicationsRouter } from './routes/applications';
 import { assistantRouter } from './routes/assistant';
+import { cvsRouter } from './routes/cvs';
 import { extensionRouter } from './routes/extension';
 import { newsRouter } from './routes/news';
 import { pipelineRouter } from './routes/pipeline';
@@ -53,6 +54,8 @@ export function createApp(options: AppOptions): Express {
   app.use('/api', authenticated(auth));
   // Seuls l'import et la restauration reçoivent de gros volumes.
   app.use(['/api/applications/bulk', '/api/backup/restore'], express.json({ limit: '20mb' }));
+  // Le texte d'un CV et l'image de ses pages (MAX_PREVIEW_CHARS).
+  app.use('/api/cvs', express.json({ limit: '2mb' }));
   app.use('/api', express.json({ limit: '1mb' }));
   // Restauration et remise à zéro font une copie de sécurité ; les autres agissent hors de la base.
   app.post(['/api/backup/restore', '/api/backup/reset'], rateLimit(120));
@@ -64,6 +67,7 @@ export function createApp(options: AppOptions): Express {
   app.use('/api/settings', settingsRouter(services.settings));
   app.use('/api/pipeline', pipelineRouter(services.pipeline));
   app.use('/api/profile', profileRouter(services.profile));
+  app.use('/api/cvs', cvsRouter(services.cvs, services.now));
   app.use('/api/searches', searchesRouter(services.searches, desktop));
   app.use('/api/assistant', assistantRouter(services, mcpLaunch(dbFile)));
   app.use('/api/news', newsRouter(services.news));

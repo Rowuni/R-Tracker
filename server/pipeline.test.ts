@@ -195,8 +195,8 @@ describe('base de données', () => {
     const file = join(dir, 'suivi.db');
     const rewind = (sql: string) => {
       const db = openDatabase(file);
-      const { user_version: version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
-      db.exec(`${sql}; PRAGMA user_version = ${version - 1};`);
+      // Juste avant la septième migration, celle de « Abandonnée ».
+      db.exec(`${sql}; PRAGMA user_version = 6;`);
       db.close();
     };
     rewind("DELETE FROM pipeline_columns WHERE id = 'withdrawn'; INSERT INTO pipeline_columns (id, label, tone, phase, position) VALUES ('c-1', 'Mienne', 'lime', 'responded', 7)");

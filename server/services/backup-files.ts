@@ -33,9 +33,10 @@ export interface FileInfo {
   origin: CopyOrigin | null;
 }
 
-/** Ignore la date d'export, l'ordinateur et la recherche ouverte. */
+/** Ignore la date d'export, l'ordinateur, la recherche ouverte, et l'absence de CV, que les anciennes sauvegardes ne notaient pas. */
 export function fingerprint(backup: object): string {
-  const { exportedAt: _e, device: _d, activeSearch: _a, profile: _p, ...content } = backup as Record<string, unknown>;
+  const { exportedAt: _e, device: _d, activeSearch: _a, profile: _p, cvs, ...rest } = backup as Record<string, unknown>;
+  const content = Array.isArray(cvs) && cvs.length > 0 ? { ...rest, cvs } : rest;
   return createHash('sha256').update(JSON.stringify(content)).digest('hex');
 }
 

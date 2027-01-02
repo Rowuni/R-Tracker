@@ -33,6 +33,9 @@ export interface AutoBackupDeps {
   isNetwork?: (path: string) => boolean;
 }
 
+/** Rien à perdre : ni candidature, ni CV. */
+const isEmpty = (backup: Backup): boolean => backup.applications.length === 0 && !backup.cvs?.length;
+
 /** Quand copier, quelles copies garder et laquelle reprendre. */
 export function createAutoBackup({
   backup, settings, defaultDir, now, suggestions = () => [], deviceName = hostname, maxFileBytes, isNetwork = isNetworkPath,
@@ -48,7 +51,7 @@ export function createAutoBackup({
   function changedSince(dir: string, current: Backup): boolean {
     const { device } = sync.state();
     const latest = files.list(dir).find((file) => sync.isOwn(file.name, device));
-    if (!latest) return current.applications.length > 0;
+    if (!latest) return !isEmpty(current);
     const saved = files.inspect(dir, latest).fingerprint;
     return saved === null || saved !== fingerprint(current);
   }
@@ -118,7 +121,7 @@ export function createAutoBackup({
     const current = backup.export();
     const mine = fingerprint(current);
     if (latest.info.fingerprint === mine) return null;
-    const changedHere = !settings.sampleData() && current.applications.length > 0 && mine !== sync.state().base;
+    const changedHere = !settings.sampleData() && !isEmpty(current) && mine !== sync.state().base;
     return {
       name: latest.name,
       device: latest.info.origin.name,

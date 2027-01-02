@@ -4,6 +4,7 @@ import { DEFAULT_COLUMNS, createPipeline, type Pipeline, type PipelineColumn } f
 import type { SearchPatch, SearchesState } from '@shared/searches';
 import type { Application, ApplicationCreateInput, ApplicationPatch, ColumnPatch, EventInput, Settings } from '@shared/schema';
 import { DEFAULT_SETTINGS } from '@shared/schema';
+import type { CvInput, StoredCv } from '@shared/cv/model';
 import { api } from './api';
 import { localColumn } from './labels';
 import { LANG } from './i18n';
@@ -15,6 +16,8 @@ const queryKeys = {
   settings: ['settings'] as const,
   columns: ['columns'] as const,
   profile: ['profile'] as const,
+  cvs: ['cvs'] as const,
+  cvPreview: (cv: StoredCv) => ['cv-preview', cv.id, cv.importedAt] as const,
   searches: ['searches'] as const,
   assistant: ['assistant'] as const,
   news: ['news'] as const,
@@ -196,6 +199,22 @@ export function useReorderColumns() {
 
 /** `scope` garantit l'ordre : la dernière saisie l'emporte. */
 export const useUpdateProfile = () => useCachingMutation(queryKeys.profile, api.updateProfile, 'profile');
+
+const invalidateCvs = (qc: QueryClient) => invalidate(qc, [queryKeys.cvs]);
+
+export function useCvs() {
+  return useQuery({ queryKey: queryKeys.cvs, queryFn: api.listCvs });
+}
+/** L'image d'un CV ne change pas : un remplacement change sa date, donc sa clé. */
+export function useCvPreview(cv: StoredCv) {
+  return useQuery({ queryKey: queryKeys.cvPreview(cv), queryFn: () => api.getCvPreview(cv.id), staleTime: Infinity });
+}
+/** Sans `id`, un CV de plus ; sinon, il remplace celui-là. */
+export const useSaveCv = () =>
+  useInvalidatingMutation(({ id, cv }: { id: string | null; cv: CvInput }) => (id === null ? api.addCv(cv) : api.replaceCv(id, cv)), invalidateCvs);
+export const useDismissCvIssues = () =>
+  useInvalidatingMutation(({ id, dismissed }: { id: string; dismissed: string[] }) => api.dismissCvIssues(id, dismissed), invalidateCvs);
+export const useDeleteCv = () => useInvalidatingMutation(api.deleteCv, invalidateCvs);
 
 export const useSetMcpAccess = () => useCachingMutation(queryKeys.assistant, api.setMcpAccess);
 

@@ -6,6 +6,7 @@ import { transaction, type Db } from '../db';
 import { RuleError } from '../errors';
 import type { ApplicationsRepo } from '../repos/applications-repo';
 import type { ColumnsRepo } from '../repos/columns-repo';
+import type { CvRepo } from '../repos/cv-repo';
 import type { EventsRepo } from '../repos/events-repo';
 import type { SearchesRepo } from '../repos/searches-repo';
 import type { SettingsRepo } from '../repos/settings-repo';
@@ -16,6 +17,7 @@ export interface BackupDeps {
   events: EventsRepo;
   settings: SettingsRepo;
   columns: ColumnsRepo;
+  cvs: CvRepo;
   searches: SearchesRepo;
   now?: () => Date;
 }
@@ -69,7 +71,7 @@ function fitted(sample: Backup, pipeline: Pipeline): Pick<Backup, 'applications'
 }
 
 export function createBackupService(deps: BackupDeps) {
-  const { db, applications, events, settings, columns, searches } = deps;
+  const { db, applications, events, settings, columns, cvs, searches } = deps;
   const now = deps.now ?? (() => new Date());
 
   function clear(): void {
@@ -97,6 +99,7 @@ export function createBackupService(deps: BackupDeps) {
         profile: searches.profile(searches.activeId()),
         searches: searches.exportAll(),
         activeSearch: searches.activeId(),
+        cvs: cvs.exportAll(),
       };
     },
 
@@ -117,6 +120,8 @@ export function createBackupService(deps: BackupDeps) {
         const ids = new Set(restored.map((app) => app.id));
         const restoredEvents = uniqueById(backup.events.filter((e) => ids.has(e.applicationId)));
         for (const event of restoredEvents) events.insert(event);
+        // Absent d'une sauvegarde plus ancienne : les CV actuels restent.
+        if (backup.cvs) cvs.replaceAll(uniqueById(backup.cvs));
         if (backup.settings) settings.set({ ...settings.get(), ...backup.settings });
         return { applications: restored.length, events: restoredEvents.length };
       });
@@ -161,7 +166,7 @@ export function createBackupService(deps: BackupDeps) {
         throw new RuleError('Les données d’exemple ne se chargent que dans une application vide.');
       }
       return transaction(db, () => {
-        const result = service.restore(sample);
+        const result = service.restore({ ...sample, cvs: undefined });
         settings.setSampleData(true);
         return result;
       });

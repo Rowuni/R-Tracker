@@ -6,6 +6,9 @@ Les changements notables de chaque version. Le format suit [Keep a Changelog](ht
 
 ## [Non publié]
 
+### Ajouté
+- **Page Mon CV** ([#63](https://github.com/Rowuni/R-Tracker/issues/63)) : importez jusqu'à dix CV, en PDF ou en Word (.docx). Votre CV s'affiche avec les passages à revoir surlignés, à côté de son analyse, triée par gravité, et du texte qu'un logiciel de recrutement ou une IA y lit. Chaque remarque donne un conseil : texte caché, consigne glissée pour une IA, format paysage, fond sombre, CV sur deux pages, rubrique coupée, dates, chiffres, qualités sans exemple… Une remarque qui ne vous concerne pas s'ignore. Dans **Recherche IA > Mon profil**, **Remplir avec mon CV** reprend le métier, le type de contrat, le parcours, les langues et la ville trouvés, champ par champ. Un prompt, dont les coordonnées reconnues sont retirées, demande un avis détaillé à l'IA de votre choix. Le CV est lu sur votre ordinateur : son texte et l'image de ses pages sont gardés avec vos données, et dans vos sauvegardes. Un document Word n'a pas d'aperçu.
+
 ### Modifié
 - **Page À propos refaite** ([#86](https://github.com/Rowuni/R-Tracker/issues/86)), et plus complète : l'histoire de R-Tracker et ses grandes étapes, les dernières nouveautés avec un lien vers chacune, l'aide, et ce que permet la licence.
 - **Mises à jour dans les Paramètres** ([#86](https://github.com/Rowuni/R-Tracker/issues/86)) : le bloc quitte la page À propos, et le point qui annonce une nouvelle version est maintenant à côté de **Paramètres** dans le menu.

@@ -21,6 +21,7 @@ import type { NewsId } from '@shared/news';
 import { CLIENT_HEADER } from '@shared/http';
 import { sessionToken } from './session';
 import type { PipelineColumn } from '@shared/pipeline';
+import type { CvInput, StoredCv } from '@shared/cv/model';
 import type { SearchProfile } from '@shared/profile';
 import type { SearchCreate, SearchPatch, SearchesState } from '@shared/searches';
 import { t, tl, tt } from '@/lib/i18n';
@@ -94,6 +95,12 @@ export const api = {
     request<{ moved: number; column: PipelineColumn }>('POST', '/pipeline/no-answer', { ids }),
   getProfile: () => request<SearchProfile>('GET', '/profile'),
   updateProfile: (profile: SearchProfile) => request<SearchProfile>('PUT', '/profile', profile),
+  listCvs: () => request<StoredCv[]>('GET', '/cvs'),
+  getCvPreview: (cvId: string) => request<string[]>('GET', `/cvs/${id(cvId)}/preview`),
+  addCv: (cv: CvInput) => request<StoredCv>('POST', '/cvs', cv),
+  replaceCv: (cvId: string, cv: CvInput) => request<StoredCv>('PUT', `/cvs/${id(cvId)}`, cv),
+  dismissCvIssues: (cvId: string, dismissed: string[]) => request<StoredCv>('PATCH', `/cvs/${id(cvId)}`, { dismissed }),
+  deleteCv: (cvId: string) => request<{ deleted: boolean }>('DELETE', `/cvs/${id(cvId)}`),
   getSearches: () => request<SearchesState>('GET', '/searches'),
   createSearch: (input: SearchCreate) => request<SearchesState>('POST', '/searches', input),
   updateSearch: (searchId: string, patch: SearchPatch) => request<SearchesState>('PATCH', `/searches/${id(searchId)}`, patch),

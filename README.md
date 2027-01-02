@@ -119,6 +119,7 @@ La **visite guidée** affiche une vingtaine de candidatures fictives quand le su
 | **Statistiques** | Entonnoir jusqu'à l'offre, délai de réponse, taux de réponse et d'entretien par source, étiquette et mode de travail. |
 | **Plusieurs recherches** | « Stage M2 », puis « CDI » : candidatures, statistiques et profil séparés. Une recherche terminée s'archive. |
 | **Fiche** | Lien, contact, notes, intérêt, date limite et historique des échanges. Les doublons (même entreprise, poste et lieu) sont signalés. |
+| **Mon CV** | Vos CV (PDF ou Word) avec leurs points à améliorer, triés par gravité, et le texte qu'une machine y lit. Ils peuvent aussi remplir votre profil de recherche. |
 | **Agenda** | Entretiens et appels vers Google Agenda, Outlook ou Apple Calendrier, ou en fichier `.ics`. |
 | **Import et export** | Import Excel, OpenDocument, CSV, JSON ou texte collé, validé par vous avant ajout. Export Excel, CSV ou JSON, relevé de démarches en PDF pour France Travail, et sauvegarde complète. |
 | **Notifications** | Résumé du matin, rappel une heure avant un entretien, dates limites, offres trouvées. |
@@ -191,6 +192,7 @@ Aucune de vos données tant que vous n'utilisez pas d'IA ni de dossier synchroni
 | Si vous… | Sont transmis |
 |---|---|
 | copiez un prompt | votre profil et, si la case reste cochée, les entreprises, postes et lieux suivis |
+| copiez le prompt de la page **Mon CV** | le métier, le type de contrat, le parcours et les langues de votre profil, et le texte du CV, sans les e-mails, téléphones, adresses et liens reconnus |
 | connectez une IA en MCP | tout ce qu'elle lit dans votre suivi, notes et contacts compris |
 | choisissez un dossier synchronisé | une copie de toutes vos données, au service de synchronisation |
 

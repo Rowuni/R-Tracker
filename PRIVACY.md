@@ -1,6 +1,6 @@
 # Politique de confidentialité
 
-*Dernière mise à jour : 24 décembre 2026* · [English below](#privacy-policy)
+*Dernière mise à jour : 1er janvier 2027* · [English below](#privacy-policy)
 
 R-Tracker est un logiciel gratuit, au code ouvert, qui tourne sur votre ordinateur. Il n'a ni compte, ni serveur distant, ni mesure d'audience, ni publicité. Ses auteurs ne reçoivent aucune de vos données.
 
@@ -16,7 +16,7 @@ R-Tracker est un logiciel gratuit, au code ouvert, qui tourne sur votre ordinate
 
 ## L'application
 
-Vos candidatures, notes, contacts et réglages sont enregistrés dans un fichier sur votre ordinateur. Ils n'en sortent que dans les cas suivants, tous choisis par vous :
+Vos candidatures, notes, contacts et réglages, ainsi que le texte et l'image des pages des CV que vous importez, sont enregistrés dans un fichier sur votre ordinateur. Ils n'en sortent que dans les cas suivants, tous choisis par vous :
 
 | Cas | Ce qui est envoyé | À qui |
 |---|---|---|
@@ -39,7 +39,7 @@ Pour toute question : [contactrowuni@gmail.com](mailto:contactrowuni@gmail.com),
 
 # Privacy policy
 
-*Last updated: December 24, 2026*
+*Last updated: January 1, 2027*
 
 R-Tracker is free, source-available software that runs on your computer. It has no account, no remote server, no analytics and no advertising. Its authors receive none of your data.
 
@@ -55,7 +55,7 @@ R-Tracker is free, source-available software that runs on your computer. It has 
 
 ## The application
 
-Your applications, notes, contacts and settings are saved in a file on your computer. They leave it only in the following cases, all chosen by you:
+Your applications, notes, contacts and settings, and the text and page images of the CVs you import, are saved in a file on your computer. They leave it only in the following cases, all chosen by you:
 
 | Case | What is sent | To whom |
 |---|---|---|

@@ -17,7 +17,7 @@ Répondre dans la langue de l'utilisateur. Le code, les commentaires, les commit
 - Une migration publiée ne se modifie pas : en ajouter une à la fin de la liste dans `server/db.ts`.
 - Une nouvelle donnée enregistrée sur l'ordinateur, ou un nouveau lancement au démarrage, est aussi couvert par `server/uninstall.ts` et le tableau « Désinstaller » du README.
 - Aucune donnée réelle dans le code, les tests ou les captures. `npm run dev` ouvre la vraie base de l'utilisateur : préférer `npm run demo`, ou `STAGE_DB=data/dev.db`.
-- Pas de caractère « — », pas d'emoji sans accord, pas de code commenté.
+- Pas de caractère « — », pas d'emoji sans accord, pas de code commenté. Seule exception pour « — » : une donnée de test qui vérifie sa lecture (un CV ou une offre peut en contenir), avec un commentaire qui le dit.
 - Un changement visible par l'utilisateur va dans « Non publié » de `CHANGELOG.md`.
 
 ## Git
